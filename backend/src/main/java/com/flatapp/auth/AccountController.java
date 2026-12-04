@@ -1,0 +1,96 @@
+package com.flatapp.auth;
+
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.flatapp.platform.InvoiceDetails;
+import com.flatapp.platform.Organization;
+import com.flatapp.platform.OrganizationService;
+
+@RestController
+@RequestMapping("/api/v1")
+class AccountController {
+
+	/** Indian mobile in E.164, e.g. +919876543210. */
+	static final String PHONE = "^\\+91[6-9]\\d{9}$";
+
+	record OnboardingRequest(
+			@NotBlank @Size(max = 100) String name,
+			@Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
+			@NotBlank @Size(max = 120) String organizationName,
+			@NotNull @Valid InvoiceDetails invoice) {
+	}
+
+	record OnboardingResponse(UUID organizationId) {
+	}
+
+	record ProfileRequest(
+			@NotBlank @Size(max = 100) String name,
+			@Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
+	}
+
+	record OrgSummary(UUID id, String name, String plan) {
+	}
+
+	/** {@code onboarded = false} means: show the onboarding screen. */
+	record Me(UUID userId, String email, boolean onboarded, String name, String phone, String role, OrgSummary organization) {
+	}
+
+	private final AccountService accounts;
+	private final OrganizationService organizations;
+
+	AccountController(AccountService accounts, OrganizationService organizations) {
+		this.accounts = accounts;
+		this.organizations = organizations;
+	}
+
+	/** P1-AUTH-04. */
+	@PostMapping("/onboarding")
+	@ResponseStatus(HttpStatus.CREATED)
+	OnboardingResponse onboard(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OnboardingRequest req) {
+		Organization org = accounts.onboard(userId(jwt), jwt.getClaimAsString("email"), req.name(), req.phone(),
+				req.organizationName(), req.invoice());
+		return new OnboardingResponse(org.getId());
+	}
+
+	/** P1-AUTH-05. */
+	@GetMapping("/me")
+	Me me(@AuthenticationPrincipal Jwt jwt) {
+		UUID id = userId(jwt);
+		return accounts.find(id).map(this::toMe)
+			.orElseGet(() -> new Me(id, jwt.getClaimAsString("email"), false, null, null, null, null));
+	}
+
+	/** P1-AUTH-05 (photo comes with the file module; password change is done in Supabase Auth). */
+	@PutMapping("/me")
+	Me updateMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileRequest req) {
+		return toMe(accounts.updateProfile(userId(jwt), req.name(), req.phone()));
+	}
+
+	private Me toMe(AppUser u) {
+		OrgSummary org = u.getOrgId() == null ? null
+				: organizations.find(u.getOrgId()).map(o -> new OrgSummary(o.getId(), o.getName(), o.getPlanCode())).orElse(null);
+		return new Me(u.getId(), u.getEmail(), true, u.getName(), u.getPhone(), u.getRole(), org);
+	}
+
+	private static UUID userId(Jwt jwt) {
+		return UUID.fromString(jwt.getSubject());
+	}
+
+}

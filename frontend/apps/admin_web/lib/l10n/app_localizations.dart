@@ -1,0 +1,2216 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatApp'**
+  String get appName;
+
+  /// No description provided for @tagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent, dues and repairs in one place'**
+  String get tagline;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get loginTitle;
+
+  /// No description provided for @signupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get signupTitle;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @mobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get mobile;
+
+  /// No description provided for @mobileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'98765 43210'**
+  String get mobileHint;
+
+  /// No description provided for @loginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get loginButton;
+
+  /// No description provided for @signupButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get signupButton;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @noAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Create an account'**
+  String get noAccount;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Log in'**
+  String get haveAccount;
+
+  /// No description provided for @checkEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get checkEmailTitle;
+
+  /// No description provided for @checkEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a link to {email}. Open it to verify your email, then log in.'**
+  String checkEmailBody(String email);
+
+  /// No description provided for @backToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to login'**
+  String get backToLogin;
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetTitle;
+
+  /// No description provided for @resetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email and we\'ll send a link to set a new password. The link works once and expires in 1 hour.'**
+  String get resetBody;
+
+  /// No description provided for @sendLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send link'**
+  String get sendLink;
+
+  /// No description provided for @resetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for that email, a reset link is on its way.'**
+  String get resetSent;
+
+  /// No description provided for @newPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a new password'**
+  String get newPasswordTitle;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @savePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Save password'**
+  String get savePassword;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your account'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A few details to get your first invoices right. You can change them later in Settings.'**
+  String get onboardingIntro;
+
+  /// No description provided for @organizationName.
+  ///
+  /// In en, this message translates to:
+  /// **'Business or owner name'**
+  String get organizationName;
+
+  /// No description provided for @organizationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunrise Rentals'**
+  String get organizationHint;
+
+  /// No description provided for @invoiceDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice details'**
+  String get invoiceDetails;
+
+  /// No description provided for @dueDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent due on day'**
+  String get dueDay;
+
+  /// No description provided for @dueDayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Day of the month, 1–28'**
+  String get dueDayHelp;
+
+  /// No description provided for @invoicePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice number prefix'**
+  String get invoicePrefix;
+
+  /// No description provided for @receiptPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt number prefix'**
+  String get receiptPrefix;
+
+  /// No description provided for @upiId.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID (optional)'**
+  String get upiId;
+
+  /// No description provided for @upiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@bank'**
+  String get upiHint;
+
+  /// No description provided for @finishSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setup'**
+  String get finishSetup;
+
+  /// No description provided for @welcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome, {name}'**
+  String welcome(String name);
+
+  /// No description provided for @homeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: add your first property.'**
+  String get homeNext;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// No description provided for @genericError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get genericError;
+
+  /// No description provided for @navDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get navDashboard;
+
+  /// No description provided for @navProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'Properties'**
+  String get navProperties;
+
+  /// No description provided for @propertiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Properties'**
+  String get propertiesTitle;
+
+  /// No description provided for @addProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add property'**
+  String get addProperty;
+
+  /// No description provided for @editProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit property'**
+  String get editProperty;
+
+  /// No description provided for @noProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'No properties yet. Add your first building to start adding flats.'**
+  String get noProperties;
+
+  /// No description provided for @propertyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Property name'**
+  String get propertyName;
+
+  /// No description provided for @address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get address;
+
+  /// No description provided for @city.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get city;
+
+  /// No description provided for @state.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get state;
+
+  /// No description provided for @pincode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pincode'**
+  String get pincode;
+
+  /// No description provided for @invalidPincode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 6-digit pincode'**
+  String get invalidPincode;
+
+  /// No description provided for @flatsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{flats} flats · {occupied} occupied'**
+  String flatsSummary(int flats, int occupied);
+
+  /// No description provided for @archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archive;
+
+  /// No description provided for @archivePropertyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this property? It will no longer appear in lists.'**
+  String get archivePropertyConfirm;
+
+  /// No description provided for @archiveFlatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive flat {number}? Its number can be reused.'**
+  String archiveFlatConfirm(String number);
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @addFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Add flat'**
+  String get addFlat;
+
+  /// No description provided for @editFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit flat'**
+  String get editFlat;
+
+  /// No description provided for @addBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Add block'**
+  String get addBlock;
+
+  /// No description provided for @blockName.
+  ///
+  /// In en, this message translates to:
+  /// **'Block or wing name'**
+  String get blockName;
+
+  /// No description provided for @allBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allBlocks;
+
+  /// No description provided for @noBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'No block'**
+  String get noBlock;
+
+  /// No description provided for @noFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'No flats in this property yet.'**
+  String get noFlats;
+
+  /// No description provided for @flatNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat number'**
+  String get flatNumber;
+
+  /// No description provided for @floor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor'**
+  String get floor;
+
+  /// No description provided for @flatType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get flatType;
+
+  /// No description provided for @area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area (sq ft)'**
+  String get area;
+
+  /// No description provided for @status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// No description provided for @statusVacant.
+  ///
+  /// In en, this message translates to:
+  /// **'Vacant'**
+  String get statusVacant;
+
+  /// No description provided for @statusOccupied.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupied'**
+  String get statusOccupied;
+
+  /// No description provided for @statusMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get statusMaintenance;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get invalidNumber;
+
+  /// No description provided for @required.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get required;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get invalidEmail;
+
+  /// No description provided for @passwordRule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters with a letter and a number'**
+  String get passwordRule;
+
+  /// No description provided for @invalidMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit Indian mobile number'**
+  String get invalidMobile;
+
+  /// No description provided for @invalidDueDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a day from 1 to 28'**
+  String get invalidDueDay;
+
+  /// No description provided for @invalidPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Use capital letters, digits or -'**
+  String get invalidPrefix;
+
+  /// No description provided for @invalidUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a UPI ID like name@bank'**
+  String get invalidUpi;
+
+  /// No description provided for @importFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Excel'**
+  String get importFlats;
+
+  /// No description provided for @importHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the template: one flat per row. Blocks that don\'t exist yet are created. Bad rows are skipped and listed below.'**
+  String get importHelp;
+
+  /// No description provided for @downloadTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download template'**
+  String get downloadTemplate;
+
+  /// No description provided for @chooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose .xlsx file'**
+  String get chooseFile;
+
+  /// No description provided for @importDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} flats added'**
+  String importDone(int count);
+
+  /// No description provided for @importRowError.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {row}'**
+  String importRowError(int row);
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @orDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get orDivider;
+
+  /// No description provided for @block.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get block;
+
+  /// No description provided for @accountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Account name'**
+  String get accountName;
+
+  /// No description provided for @accountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get accountNumber;
+
+  /// No description provided for @action.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get action;
+
+  /// No description provided for @activeFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Active from'**
+  String get activeFrom;
+
+  /// No description provided for @activeTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Active to'**
+  String get activeTo;
+
+  /// No description provided for @activeToOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Active to (optional)'**
+  String get activeToOptional;
+
+  /// No description provided for @addCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Add charge'**
+  String get addCharge;
+
+  /// No description provided for @addDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Add document'**
+  String get addDocument;
+
+  /// No description provided for @addExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Add expense'**
+  String get addExpense;
+
+  /// No description provided for @addLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add line'**
+  String get addLine;
+
+  /// No description provided for @addNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note or reply'**
+  String get addNote;
+
+  /// No description provided for @addOccupant.
+  ///
+  /// In en, this message translates to:
+  /// **'Add occupant'**
+  String get addOccupant;
+
+  /// No description provided for @addOccupantFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the occupant first'**
+  String get addOccupantFirst;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhoto;
+
+  /// No description provided for @adhocInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad hoc invoice'**
+  String get adhocInvoice;
+
+  /// No description provided for @age.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get age;
+
+  /// No description provided for @ageDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Today} =1{1 day} other{{days} days}}'**
+  String ageDays(int days);
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @allowPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Residents may pay part of a bill online'**
+  String get allowPartial;
+
+  /// No description provided for @allProperties.
+  ///
+  /// In en, this message translates to:
+  /// **'All properties'**
+  String get allProperties;
+
+  /// No description provided for @alreadyBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} flats were already billed for this month and were skipped.'**
+  String alreadyBilled(int count);
+
+  /// No description provided for @amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amount;
+
+  /// No description provided for @amountExceedsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount is more than the balance of {balance}'**
+  String amountExceedsDue(String balance);
+
+  /// No description provided for @attachBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach bill (PDF/JPG/PNG)'**
+  String get attachBill;
+
+  /// No description provided for @audience.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to'**
+  String get audience;
+
+  /// No description provided for @auditLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit log'**
+  String get auditLog;
+
+  /// No description provided for @balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get balance;
+
+  /// No description provided for @bankName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank name'**
+  String get bankName;
+
+  /// No description provided for @bill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get bill;
+
+  /// No description provided for @billAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill attached'**
+  String get billAttached;
+
+  /// No description provided for @billingRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing rules'**
+  String get billingRules;
+
+  /// No description provided for @branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get branch;
+
+  /// No description provided for @calculation.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculation'**
+  String get calculation;
+
+  /// No description provided for @cancelInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel invoice'**
+  String get cancelInvoice;
+
+  /// No description provided for @cancelInvoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {number}?'**
+  String cancelInvoiceTitle(String number);
+
+  /// No description provided for @category.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get category;
+
+  /// No description provided for @changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get changes;
+
+  /// No description provided for @changeStatusTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as {status}'**
+  String changeStatusTo(String status);
+
+  /// No description provided for @channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get channel;
+
+  /// No description provided for @channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Send by'**
+  String get channels;
+
+  /// No description provided for @channelsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Push reaches residents in the app. SMS and WhatsApp count toward your monthly message quota.'**
+  String get channelsHelp;
+
+  /// No description provided for @chargesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly charges added to every invoice of this flat'**
+  String get chargesHelp;
+
+  /// No description provided for @chargeType.
+  ///
+  /// In en, this message translates to:
+  /// **'Charge'**
+  String get chargeType;
+
+  /// No description provided for @chequeNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque number'**
+  String get chequeNo;
+
+  /// No description provided for @chooseFileFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chooseFileFirst;
+
+  /// No description provided for @chooseFlatForLedger.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a flat to see its ledger.'**
+  String get chooseFlatForLedger;
+
+  /// No description provided for @collectionByMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected by month'**
+  String get collectionByMonth;
+
+  /// No description provided for @createLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Create link'**
+  String get createLink;
+
+  /// No description provided for @currentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get currentPlan;
+
+  /// No description provided for @date.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get date;
+
+  /// No description provided for @daysOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day overdue} other{{days} days overdue}}'**
+  String daysOverdue(int days);
+
+  /// No description provided for @deductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get deductions;
+
+  /// No description provided for @deductionsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept from the deposit at move-out (repairs, cleaning, unpaid bills).'**
+  String get deductionsHelp;
+
+  /// No description provided for @deposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get deposit;
+
+  /// No description provided for @depositAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Security deposit'**
+  String get depositAmount;
+
+  /// No description provided for @depositDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit due'**
+  String get depositDue;
+
+  /// No description provided for @depositHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit held'**
+  String get depositHeld;
+
+  /// No description provided for @depositReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get depositReceived;
+
+  /// No description provided for @depositRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get depositRefunded;
+
+  /// No description provided for @description.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get description;
+
+  /// No description provided for @documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// No description provided for @documentType.
+  ///
+  /// In en, this message translates to:
+  /// **'Document type'**
+  String get documentType;
+
+  /// No description provided for @downloadPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF'**
+  String get downloadPdf;
+
+  /// No description provided for @dueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get dueDate;
+
+  /// No description provided for @duesFromDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Dues paid from deposit'**
+  String get duesFromDeposit;
+
+  /// No description provided for @duesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Dues still unpaid'**
+  String get duesLeft;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @editCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit charge'**
+  String get editCharge;
+
+  /// No description provided for @editExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit expense'**
+  String get editExpense;
+
+  /// No description provided for @editLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit lease'**
+  String get editLease;
+
+  /// No description provided for @editOccupant.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit occupant'**
+  String get editOccupant;
+
+  /// No description provided for @emergencyContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contact'**
+  String get emergencyContact;
+
+  /// No description provided for @endDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End date'**
+  String get endDate;
+
+  /// No description provided for @endDateOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'End date (optional)'**
+  String get endDateOptional;
+
+  /// No description provided for @entity.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get entity;
+
+  /// No description provided for @enumLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar} PAN{PAN} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} other{{value}}}'**
+  String enumLabel(String value);
+
+  /// No description provided for @error.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get error;
+
+  /// No description provided for @exportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel'**
+  String get exportExcel;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get exportPdf;
+
+  /// No description provided for @failedJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed jobs'**
+  String get failedJobs;
+
+  /// No description provided for @features.
+  ///
+  /// In en, this message translates to:
+  /// **'Features (comma separated)'**
+  String get features;
+
+  /// No description provided for @fileName.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get fileName;
+
+  /// No description provided for @flat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get flat;
+
+  /// No description provided for @flatsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Flats'**
+  String get flatsUsed;
+
+  /// No description provided for @from.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get from;
+
+  /// No description provided for @generate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get generate;
+
+  /// No description provided for @generateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new invoices} =1{1 invoice created} other{{count} invoices created}}'**
+  String generateDone(int count);
+
+  /// No description provided for @generateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates this month\'s invoices for every flat with an active lease now, instead of waiting for the nightly run. Flats already billed are skipped.'**
+  String get generateHelp;
+
+  /// No description provided for @generateInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate now'**
+  String get generateInvoices;
+
+  /// No description provided for @graceDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days'**
+  String get graceDays;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get history;
+
+  /// No description provided for @idLast4.
+  ///
+  /// In en, this message translates to:
+  /// **'ID last 4 characters'**
+  String get idLast4;
+
+  /// No description provided for @idLast4Rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter only the last 4 characters'**
+  String get idLast4Rule;
+
+  /// No description provided for @idProof.
+  ///
+  /// In en, this message translates to:
+  /// **'ID proof'**
+  String get idProof;
+
+  /// No description provided for @ifsc.
+  ///
+  /// In en, this message translates to:
+  /// **'IFSC'**
+  String get ifsc;
+
+  /// No description provided for @internalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal note'**
+  String get internalNote;
+
+  /// No description provided for @internalNoteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal note (the resident does not see it)'**
+  String get internalNoteHelp;
+
+  /// No description provided for @invalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount'**
+  String get invalidAmount;
+
+  /// No description provided for @invoiceNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get invoiceNo;
+
+  /// No description provided for @issueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Issued'**
+  String get issueDate;
+
+  /// No description provided for @kpiBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed {amount}'**
+  String kpiBilled(String amount);
+
+  /// No description provided for @kpiCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Collected this month'**
+  String get kpiCollected;
+
+  /// No description provided for @kpiComplaints.
+  ///
+  /// In en, this message translates to:
+  /// **'Open complaints'**
+  String get kpiComplaints;
+
+  /// No description provided for @kpiExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses this month'**
+  String get kpiExpenses;
+
+  /// No description provided for @kpiLeasesEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Leases ending in 30 days'**
+  String get kpiLeasesEnding;
+
+  /// No description provided for @kpiNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net income'**
+  String get kpiNet;
+
+  /// No description provided for @kpiOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupancy'**
+  String get kpiOccupancy;
+
+  /// No description provided for @kpiOccupancyCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{occupied} of {flats} flats · {properties} properties'**
+  String kpiOccupancyCaption(int occupied, int flats, int properties);
+
+  /// No description provided for @kpiOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get kpiOverdue;
+
+  /// No description provided for @kpiOverdueFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 flat} other{{count} flats}}'**
+  String kpiOverdueFlats(int count);
+
+  /// No description provided for @kpiPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending this month'**
+  String get kpiPending;
+
+  /// No description provided for @labelOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Label (optional)'**
+  String get labelOptional;
+
+  /// No description provided for @lastActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Last activity'**
+  String get lastActivity;
+
+  /// No description provided for @lateFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Late fee'**
+  String get lateFee;
+
+  /// No description provided for @lateFeeAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Late fee (₹)'**
+  String get lateFeeAmount;
+
+  /// No description provided for @lateFeePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Late fee (% of balance)'**
+  String get lateFeePercent;
+
+  /// No description provided for @leadDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice days before due'**
+  String get leadDays;
+
+  /// No description provided for @leaseEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease ends'**
+  String get leaseEnds;
+
+  /// No description provided for @lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get lines;
+
+  /// No description provided for @linkCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment link created'**
+  String get linkCreated;
+
+  /// No description provided for @maxFlatsBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Max flats (blank = unlimited)'**
+  String get maxFlatsBlank;
+
+  /// No description provided for @membersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'People living here'**
+  String get membersCount;
+
+  /// No description provided for @message.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get message;
+
+  /// No description provided for @messageLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages log'**
+  String get messageLog;
+
+  /// No description provided for @messagesUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages this month'**
+  String get messagesUsed;
+
+  /// No description provided for @mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get mode;
+
+  /// No description provided for @month.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get month;
+
+  /// No description provided for @monthlyMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages per month'**
+  String get monthlyMessages;
+
+  /// No description provided for @monthlyRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly rent'**
+  String get monthlyRent;
+
+  /// No description provided for @moveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Move out'**
+  String get moveOut;
+
+  /// No description provided for @moveOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Move out and settle'**
+  String get moveOutConfirm;
+
+  /// No description provided for @moveOutDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Move-out date'**
+  String get moveOutDate;
+
+  /// No description provided for @moveOutHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This ends the lease, creates the final pro-rated invoice, pays dues from the deposit, keeps the deductions and records the refund. It cannot be undone.'**
+  String get moveOutHelp;
+
+  /// No description provided for @navComplaints.
+  ///
+  /// In en, this message translates to:
+  /// **'Complaints'**
+  String get navComplaints;
+
+  /// No description provided for @navExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get navExpenses;
+
+  /// No description provided for @navInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get navInvoices;
+
+  /// No description provided for @navNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices'**
+  String get navNotices;
+
+  /// No description provided for @navOccupants.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupants'**
+  String get navOccupants;
+
+  /// No description provided for @navOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator'**
+  String get navOperator;
+
+  /// No description provided for @navPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get navPayments;
+
+  /// No description provided for @navReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get navReports;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @newBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'New balance {amount}'**
+  String newBalance(String amount);
+
+  /// No description provided for @newComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'New complaint'**
+  String get newComplaint;
+
+  /// No description provided for @newLease.
+  ///
+  /// In en, this message translates to:
+  /// **'New lease'**
+  String get newLease;
+
+  /// No description provided for @newNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'New notice'**
+  String get newNotice;
+
+  /// No description provided for @nextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due'**
+  String get nextDue;
+
+  /// No description provided for @noAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes recorded yet.'**
+  String get noAudit;
+
+  /// No description provided for @noCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'No monthly charges. Rent comes from the lease; add maintenance, water or parking here.'**
+  String get noCharges;
+
+  /// No description provided for @noComplaints.
+  ///
+  /// In en, this message translates to:
+  /// **'No complaints here.'**
+  String get noComplaints;
+
+  /// No description provided for @noExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses for this filter.'**
+  String get noExpenses;
+
+  /// No description provided for @noFailedJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'No failed jobs.'**
+  String get noFailedJobs;
+
+  /// No description provided for @noInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'No invoices yet.'**
+  String get noInvoices;
+
+  /// No description provided for @noLease.
+  ///
+  /// In en, this message translates to:
+  /// **'No active lease. Add the occupant, then create a lease to start billing.'**
+  String get noLease;
+
+  /// No description provided for @noMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages sent yet.'**
+  String get noMessages;
+
+  /// No description provided for @noNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'No notices yet.'**
+  String get noNotices;
+
+  /// No description provided for @noOccupant.
+  ///
+  /// In en, this message translates to:
+  /// **'No occupant'**
+  String get noOccupant;
+
+  /// No description provided for @noOccupants.
+  ///
+  /// In en, this message translates to:
+  /// **'No occupants here.'**
+  String get noOccupants;
+
+  /// No description provided for @noOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'No overdue flats.'**
+  String get noOverdue;
+
+  /// No description provided for @noPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet.'**
+  String get noPayments;
+
+  /// No description provided for @noReportRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in this period.'**
+  String get noReportRows;
+
+  /// No description provided for @noteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get noteOptional;
+
+  /// No description provided for @occupant.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupant'**
+  String get occupant;
+
+  /// No description provided for @occupantKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupant type'**
+  String get occupantKind;
+
+  /// No description provided for @occupants.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupants'**
+  String get occupants;
+
+  /// No description provided for @offsetsRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 8 numbers from -30 to 30, separated by commas'**
+  String get offsetsRule;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @organization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get organization;
+
+  /// No description provided for @organizations.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get organizations;
+
+  /// No description provided for @paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paid;
+
+  /// No description provided for @paidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get paidOn;
+
+  /// No description provided for @paymentLinkHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A Razorpay link for {amount}. The invoice is marked paid as soon as the payment arrives.'**
+  String paymentLinkHelp(String amount);
+
+  /// No description provided for @period.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get period;
+
+  /// No description provided for @photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get photo;
+
+  /// No description provided for @planCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{price}/flat · {flats} flats · {messages} messages'**
+  String planCaption(String price, String flats, int messages);
+
+  /// No description provided for @plans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get plans;
+
+  /// No description provided for @preferredVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred visit time'**
+  String get preferredVisit;
+
+  /// No description provided for @pricePerFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per flat'**
+  String get pricePerFlat;
+
+  /// No description provided for @priority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get priority;
+
+  /// No description provided for @property.
+  ///
+  /// In en, this message translates to:
+  /// **'Property'**
+  String get property;
+
+  /// No description provided for @publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish'**
+  String get publish;
+
+  /// No description provided for @qty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get qty;
+
+  /// No description provided for @queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get queue;
+
+  /// No description provided for @raisedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Raised'**
+  String get raisedOn;
+
+  /// No description provided for @rangeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter {min} to {max}'**
+  String rangeRule(int min, int max);
+
+  /// No description provided for @rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get rate;
+
+  /// No description provided for @ratePerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount per month'**
+  String get ratePerMonth;
+
+  /// No description provided for @ratePerSqft.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate per sq ft'**
+  String get ratePerSqft;
+
+  /// No description provided for @ratePerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate per unit'**
+  String get ratePerUnit;
+
+  /// No description provided for @reactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get reactivate;
+
+  /// No description provided for @reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reason;
+
+  /// No description provided for @reasonRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 3 characters'**
+  String get reasonRule;
+
+  /// No description provided for @receipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receipt;
+
+  /// No description provided for @receiptNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receiptNo;
+
+  /// No description provided for @recipient.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get recipient;
+
+  /// No description provided for @recordDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Record deposit'**
+  String get recordDeposit;
+
+  /// No description provided for @recordPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Record payment'**
+  String get recordPayment;
+
+  /// No description provided for @reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference (UTR, txn id)'**
+  String get reference;
+
+  /// No description provided for @refund.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund'**
+  String get refund;
+
+  /// No description provided for @refundMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund paid by'**
+  String get refundMode;
+
+  /// No description provided for @reminderOffsets.
+  ///
+  /// In en, this message translates to:
+  /// **'Days from due date (−3 = 3 days before)'**
+  String get reminderOffsets;
+
+  /// No description provided for @reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get reminders;
+
+  /// No description provided for @remindersForFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reminders for this flat'**
+  String get remindersForFlat;
+
+  /// No description provided for @remindersForFlatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS before and after the due date (Settings → Billing rules)'**
+  String get remindersForFlatHelp;
+
+  /// No description provided for @remindersOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send due reminders'**
+  String get remindersOn;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @removeChargeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this charge? Invoices already made keep it.'**
+  String get removeChargeConfirm;
+
+  /// No description provided for @removeDocumentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this document?'**
+  String get removeDocumentConfirm;
+
+  /// No description provided for @removeExpenseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this expense?'**
+  String get removeExpenseConfirm;
+
+  /// No description provided for @removeNoticeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this notice from the residents\' feed?'**
+  String get removeNoticeConfirm;
+
+  /// No description provided for @rentIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly rent increase (%)'**
+  String get rentIncrease;
+
+  /// No description provided for @reportName.
+  ///
+  /// In en, this message translates to:
+  /// **'{name, select, collection{Collection} dues{Dues & defaulters} expenses{Expenses by category} income_expense{Income vs expense} ledger{Flat ledger} other{{name}}}'**
+  String reportName(String name);
+
+  /// No description provided for @reverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get reverse;
+
+  /// No description provided for @reverseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this for a payment recorded by mistake. The invoice balance goes back up; nothing is deleted.'**
+  String get reverseHelp;
+
+  /// No description provided for @reverseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse payment of {amount}?'**
+  String reverseTitle(String amount);
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @savePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & send receipt'**
+  String get savePayment;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @sendPaymentLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send payment link'**
+  String get sendPaymentLink;
+
+  /// No description provided for @settlement.
+  ///
+  /// In en, this message translates to:
+  /// **'Settlement'**
+  String get settlement;
+
+  /// No description provided for @startDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get startDate;
+
+  /// No description provided for @subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subscription;
+
+  /// No description provided for @suspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get suspend;
+
+  /// No description provided for @suspendConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend {name}? Its users can no longer make changes.'**
+  String suspendConfirm(String name);
+
+  /// No description provided for @tabCharges.
+  ///
+  /// In en, this message translates to:
+  /// **'Charges'**
+  String get tabCharges;
+
+  /// No description provided for @tabLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease'**
+  String get tabLease;
+
+  /// No description provided for @tabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get tabOverview;
+
+  /// No description provided for @thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get thread;
+
+  /// No description provided for @title.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get title;
+
+  /// No description provided for @to.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get to;
+
+  /// No description provided for @topOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Top overdue flats'**
+  String get topOverdue;
+
+  /// No description provided for @total.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get type;
+
+  /// No description provided for @unlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get unlimited;
+
+  /// No description provided for @upgradeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'To change your plan, contact support. Online upgrades are coming soon.'**
+  String get upgradeHelp;
+
+  /// No description provided for @uploadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload file'**
+  String get uploadFile;
+
+  /// No description provided for @validTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid till'**
+  String get validTill;
+
+  /// No description provided for @vendorOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get vendorOptional;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @codeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code'**
+  String get codeRule;
+
+  /// No description provided for @mfaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step verification'**
+  String get mfaTitle;
+
+  /// No description provided for @mfaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and enter the 6-digit code for FlatApp.'**
+  String get mfaBody;
+
+  /// No description provided for @mfaCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get mfaCode;
+
+  /// No description provided for @verify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verify;
+
+  /// No description provided for @mfaSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up the authenticator app'**
+  String get mfaSetupTitle;
+
+  /// No description provided for @mfaSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'In your authenticator app choose \"Add account\" → \"Enter a setup key\" and type the key below (time-based). Then enter the 6-digit code it shows.'**
+  String get mfaSetupBody;
+
+  /// No description provided for @mfaSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup key'**
+  String get mfaSecret;
+
+  /// No description provided for @mfaUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste this link into an app that accepts it'**
+  String get mfaUri;
+
+  /// No description provided for @mfaHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator app'**
+  String get mfaHeading;
+
+  /// No description provided for @mfaRequiredSuperAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for the operator account: operator pages work only after you verify with a code.'**
+  String get mfaRequiredSuperAdmin;
+
+  /// No description provided for @mfaOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. When it is on, logging in also asks for a code from your phone, so a stolen password is not enough.'**
+  String get mfaOptional;
+
+  /// No description provided for @mfaEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get mfaEnable;
+
+  /// No description provided for @mfaOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get mfaOn;
+
+  /// No description provided for @mfaRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off two-step verification for this account?'**
+  String get mfaRemoveConfirm;
+
+  /// No description provided for @leasesEndingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Leases ending in the next 60 days'**
+  String get leasesEndingSoon;
+
+  /// No description provided for @daysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Ends today} =1{1 day left} other{{days} days left}}'**
+  String daysLeft(int days);
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

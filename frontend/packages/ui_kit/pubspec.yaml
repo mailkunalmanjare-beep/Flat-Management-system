@@ -1,0 +1,17 @@
+name: ui_kit
+description: Soft Blue v1 theme and shared widgets (docs/uiux.md).
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  intl: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

@@ -1,0 +1,118 @@
+# Task board
+
+> **Living doc — the single source of "what's next".** Update it in every PR.
+> Status: `[ ]` todo · `[~]` in progress (add date + who) · `[x]` done (add date) · `[!]` blocked (add reason).
+> Work top to bottom inside the current milestone. Each task names its PRD ID; tasks without one are setup work.
+>
+> Current milestone: **M0 – Foundations** · Last updated: 2026-12-03
+
+---
+
+## Now — M0 Foundations (2 weeks)
+
+### Accounts & services (owner does these; agents cannot)
+- [ ] Create Supabase projects: `flatapp-staging`, `flatapp-prod` (region: Mumbai, ap-south-1); enable Pro on prod
+- [x] File storage bucket — 2026-12-05: Supabase Storage bucket `files` instead of Cloudflare R2 (owner decision, ADR-024; migration 0008)
+- [ ] Twilio account: Verify service (OTP) + Messaging service; start India DLT registration for sender ID and templates
+- [ ] Razorpay account in test mode; enable Route
+- [ ] Meta WhatsApp Cloud API app + phone number; submit first templates
+- [ ] Firebase project (Hosting + Cloud Messaging)
+- [ ] SMTP provider (Resend or Amazon SES) with verified sending domain
+- [ ] Sentry projects: backend, admin_web
+- [ ] GitHub repo with `main` protected; secrets added to GitHub Actions
+
+### Repository
+- [~] Create repo layout: `docs/`, `plans/`, `supabase/`, `backend/`, `frontend/` (architecture.md §13) — 2026-12-03: `backend/`, `frontend/` created; `supabase/` comes with `supabase init`
+- [x] Add `.gitignore`, `.env.example` (all variables from architecture.md / System Design §13, no values) — 2026-12-03; `git init` on `main`
+- [ ] Owner: install Docker Desktop and Supabase CLI (`scoop install supabase`) — blocks `supabase init` and backend tests
+
+### Database (supabase/)
+- [x] `supabase init` — 2026-12-05 (`supabase/config.jsonc`, token hook registered for the local stack); enable extensions: pgcrypto, pg_trgm, pg_cron, pgmq, supabase_vault, pgtap
+- [~] (written 2026-12-03, not yet applied — needs CLI + Docker) Migration 0001 platform & auth: plans, plan_features, organizations, users, org_settings, number_sequences, `next_number()`, `set_updated_at()`, `auth_org()`, `auth_role()` (reads `app_role`)
+- [~] `custom_access_token_hook` adding `org_id`, `app_role`, `user_id` (ADR-016) — function in 0001 (2026-12-03); register it in `config.toml` after `supabase init` and in Dashboard → Auth → Hooks
+- [x] Seed: plans in migration 0001b; demo org/property/flats in `supabase/seed.sql` (local/CI only) — 2026-12-05; test users: sign up locally
+- [~] pgTAP: users/org isolation; app roles cannot write — `supabase/tests/database/0001_platform_auth.test.sql` written 2026-12-03, not yet run
+
+### Auth (P1-AUTH-01..07)
+- [ ] Supabase Auth: email confirmations on, custom SMTP, redirect URLs (admin web), password policy, MFA (TOTP) enabled
+- [~] Spring: OAuth2 resource server with Supabase JWKS; map `app_role` → authorities (done 2026-12-03, `config/SecurityConfig`); `TenantContext` + Hibernate `@Filter` still open (needs first entity)
+- [x] `POST /api/v1/onboarding` (creates org, OWNER_ADMIN user, settings, Free plan) — P1-AUTH-04 — 2026-12-03 (`AccountControllerTests`; not yet run against a real DB)
+- [ ] Onboarding step "first property" — P1-AUTH-04, needs migration 0002 + property module
+- [x] `GET/PUT /api/v1/me` (name, phone) — P1-AUTH-05 — 2026-12-03
+- [ ] Profile photo (needs `file` module) and profile screen in admin_web — P1-AUTH-05
+
+### Backend skeleton (backend/)
+- [x] Spring Boot 4.2 + Java 21 + Maven project with Spring Modulith (ADR-018) — 2026-12-03
+- [x] Phase 1 modules from architecture.md §7 as packages (`package-info.java`) — 2026-12-03; P2/P3 modules added when their phase starts
+- [x] `SecurityConfig`: public `/actuator/health`, `/v3/api-docs`, `/swagger-ui/**`; everything else needs a JWT; stateless, `app_role` → `ROLE_*` — 2026-12-03 (`SecurityConfigTests`)
+- [x] `common`: ApiError `{code,message,field,traceId}` + `ApiException` + global handler, PageResponse — 2026-12-03 (`ApiExceptionHandlerTests`)
+- [ ] `common`: BaseEntity — with the first entity (migration 0001); standard columns differ per table (database.md), so only shared ones go in it
+- [x] `common`: Idempotency-Key handling — 2026-12-04: unique column `payments.idempotency_key` (ADR-023)
+- [~] `config`: CORS done 2026-12-03 (`CORS_ALLOWED_ORIGINS`); OpenAPI/Sentry/Actuator work from properties — check once the app runs against a DB
+- [x] `file`: Supabase Storage signed URLs (ADR-024, AWS SDK removed); `POST /files/upload-url`, `GET /files/download-url` — 2026-12-04 (`FileServiceTests`)
+- [x] `queue`: pgmq consumer (read vt 60 s, batch 20, delete on success, DLQ after 5) — 2026-12-04 (`QueueService`, Super Admin retry)
+- [ ] Testcontainers base test with Supabase Postgres image + migrations applied
+- [x] Modulith verification test (`ModularityTests`) — 2026-12-03
+
+### Frontend skeleton (frontend/)
+- [x] Pub workspace (ADR-020, replaces Melos): `apps/admin_web`, `packages/core`, `packages/ui_kit` — 2026-12-03
+- [x] `core`: Supabase init, `AppSession` auth state, go_router guards (`redirectFor`), dio + token interceptor (refresh on 401) — 2026-12-03
+- [ ] `api_client`: generation from Spring OpenAPI
+- [~] `ui_kit`: tokens + theme, AppCard, AuthLayout, ErrorBanner done 2026-12-03; AppShell, StatusChip, MoneyText, DataTablePage, EmptyState with their first screens; Poppins/Noto fonts as assets
+- [x] admin_web: Sign up, Check email, Login, Forgot/Reset password, Onboarding (org + invoice details), Home placeholder — 2026-12-03 (`rules_test.dart`; not yet tried against live Supabase)
+- [ ] Before M3/M4 (ADR-019): spike installable PWA (manifest, service worker, FCM web push incl. iPhone Home-screen) and guard offline outbox on a low-end Android phone in Chrome (24 h target)
+
+### CI/CD
+- [ ] Database PR: Supabase Branching preview + pgTAP
+- [ ] Backend PR: tests + build; main → Docker → staging (Railway/Render)
+- [ ] admin_web: build → Firebase Hosting preview channel per PR; live on main
+
+**M0 exit criteria:** an owner can sign up, verify email and finish onboarding on staging; the JWT carries `org_id` + `app_role`; CI is green.
+
+---
+
+## Next — M1 Phase 1 core (6 weeks)
+
+- [x] Google sign-in — P1-AUTH-08 — 2026-12-03: button on login + signup (ADR-022). Google OAuth client created; Supabase Google provider enabled, Site URL + redirect `http://localhost:5000/**` set; button reaches Google sign-in. 2026-12-04: round trip verified (Google user created, back on the site). Open: add the production origin when hosted.
+- [x] Properties & blocks — P1-PROP-01..03 — 2026-12-04: migration 0002a, `property` module writes (`/properties`, `/properties/{id}/blocks`), admin_web Properties grid + dialog; reads via Data API. Not yet run against Supabase. Open: property limit per plan (PRD says "limit by plan" but plans have no property limit → ask), photo (needs `file`)
+- [~] Flats CRUD, grid, flat detail — P1-PROP-04..06, P1-PROP-08 — 2026-12-03: flat detail page (Overview: header, property/block, type/floor/area, edit/archive) at `/flats/:id`; tiles open it. 2026-12-04: create/edit/archive, unique number, plan flat limit, VACANT/MAINTENANCE by admin, grid with block filter + StatusChip. Open: dues colours on tiles (needs invoices), table view toggle, flat detail page (P1-PROP-08), "active lease blocks archive" check against `leases`
+- [x] Flats Excel import — P1-PROP-07 — 2026-12-03: `POST /properties/{id}/flats/import` (POI, ADR-021), public template download, missing blocks created, bad rows skipped and listed with row number + reason; import dialog on the property page. Not yet run against Supabase; 500-row timing not measured.
+- [~] Occupants & documents — P1-OCC-01, P1-OCC-04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Leases & deposits — P1-OCC-02, 03, 05, 07 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Flat charges & billing settings — P1-BILL-01, 02 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Invoice generation (Cron → queue → Spring), pro-rating, numbering — P1-BILL-03, 04, 06, 11 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Ad hoc invoices, cancel, invoice PDF — P1-BILL-05, 09, 10 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Overdue + late fee SQL function + Cron — P1-BILL-07, 08 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Offline payments, receipts, reversals — P1-PAY-01..03, 06..08 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Move-out & settlement — P1-OCC-06 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Expenses — P1-EXP-01..03 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Complaints — P1-CMP-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+
+## Later — M2 Phase 1 complete (4 weeks)
+
+- [~] Razorpay payment links + webhook + nightly reconciliation — P1-PAY-04, 05 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Notices, SMS/WhatsApp, reminders, message log, quotas — P1-NOT-01..06 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Dashboard (materialized views + Cron refresh) & reports — P1-RPT-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Settings, subscription, audit log — P1-SET-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [~] Super Admin — P1-OPS-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [ ] Follow-ups found 2026-12-04: self-serve plan upgrade (P1-SET-03 via Razorpay subscriptions); TOTP enrolment screen (P1-AUTH-06); flats grid dues colours + table view (P1-PROP-06); lists past 300 rows need paging; Testcontainers integration tests for billing/payment flows
+- [ ] Pilot with 5 owners for one full billing cycle
+
+## Backlog — M3 Phase 2, M4 Phase 3
+
+See PRD §7 (P2-*) and §8 (P3-*). Break into tasks here when M2 is done.
+
+---
+
+## Blocked / waiting
+
+| Task | Waiting on | Since |
+|---|---|---|
+| Apply migrations 0001–0007 to the hosted dev project, register the token hook, run pgTAP | Owner: `DB_PASSWORD` in `.env` | 2026-12-04 |
+| SMS / WhatsApp / online payments live | Owner: Twilio, WhatsApp, Razorpay keys in `.env` | 2026-12-04 |
+
+## Done log
+
+| Date | Task | PR |
+|---|---|---|
+| 2026-12-02 | Planning docs: PRD, architecture, database, uiux, decisions, changelog, ponytail, CLAUDE.md | — |

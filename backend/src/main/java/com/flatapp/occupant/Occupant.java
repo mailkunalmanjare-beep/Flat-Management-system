@@ -1,0 +1,98 @@
+package com.flatapp.occupant;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** Table {@code occupants} (migration 0002b), P1-OCC-01. */
+@Entity
+@Table(name = "occupants")
+class Occupant {
+
+	@Id
+	UUID id;
+
+	@Column(name = "org_id", nullable = false, updatable = false)
+	UUID orgId;
+
+	@Column(name = "flat_id", nullable = false, updatable = false)
+	UUID flatId;
+
+	@Column(nullable = false)
+	String name;
+
+	String phone;
+
+	String email;
+
+	@Column(nullable = false)
+	String kind;
+
+	@Column(name = "members_count", nullable = false)
+	int membersCount;
+
+	@Column(name = "id_proof_type")
+	String idProofType;
+
+	@Column(name = "id_proof_last4")
+	String idProofLast4;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(name = "emergency_contact")
+	Map<String, String> emergencyContact;
+
+	@Column(nullable = false)
+	String status = "ACTIVE";
+
+	@Column(name = "moved_out_on")
+	LocalDate movedOutOn;
+
+	@Column(name = "user_id")
+	UUID userId;
+
+	@Column(name = "created_by", updatable = false)
+	UUID createdBy;
+
+	@Column(name = "deleted_at")
+	Instant deletedAt;
+
+	@Version
+	int version;
+
+	protected Occupant() {
+	}
+
+	Occupant(UUID orgId, UUID flatId, UUID createdBy) {
+		this.id = UUID.randomUUID();
+		this.orgId = orgId;
+		this.flatId = flatId;
+		this.createdBy = createdBy;
+	}
+
+	void apply(OccupantController.OccupantRequest r) {
+		name = r.name().trim();
+		phone = blank(r.phone());
+		email = blank(r.email());
+		kind = r.kind();
+		membersCount = r.membersCount() == null ? 1 : r.membersCount();
+		idProofType = blank(r.idProofType());
+		idProofLast4 = r.idProofLast4() == null || r.idProofLast4().isBlank() ? null : r.idProofLast4().trim().toUpperCase();
+		emergencyContact = r.emergencyName() == null || r.emergencyName().isBlank() ? null
+				: Map.of("name", r.emergencyName().trim(), "phone", r.emergencyPhone() == null ? "" : r.emergencyPhone());
+	}
+
+	static String blank(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
+	}
+
+}

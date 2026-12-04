@@ -1,0 +1,16 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Public settings only (CLAUDE.md rule 9), passed at build time:
+/// `flutter run --dart-define-from-file=../../../.env` (see frontend/README.md).
+abstract final class AppConfig {
+  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+  static const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8080/api/v1');
+
+  static Future<void> init() async {
+    if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
+      throw StateError('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be set with --dart-define');
+    }
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
+  }
+}

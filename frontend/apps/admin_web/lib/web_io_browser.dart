@@ -1,0 +1,37 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:typed_data';
+
+import 'package:web/web.dart' as web;
+
+/// Opens the browser's file chooser. Completes only when a file is picked (a cancelled chooser just never completes).
+Future<({String name, Uint8List bytes})> pickFile(String accept) {
+  final done = Completer<({String name, Uint8List bytes})>();
+  final input = web.HTMLInputElement()
+    ..type = 'file'
+    ..accept = accept;
+  input.onChange.listen((_) async {
+    final file = input.files?.item(0);
+    if (file == null) return;
+    final buffer = await file.arrayBuffer().toDart;
+    done.complete((name: file.name, bytes: buffer.toDart.asUint8List()));
+  });
+  input.click();
+  return done.future;
+}
+
+void openUrl(String url) => web.window.open(url, '_blank');
+
+/// Hands a file from the API to the browser: PDFs open in a tab ([open]), others download.
+void saveBytes(String name, Uint8List bytes, String mime, {bool open = false}) {
+  final url = web.URL.createObjectURL(web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mime)));
+  if (open) {
+    web.window.open(url, '_blank');
+  } else {
+    (web.HTMLAnchorElement()
+          ..href = url
+          ..download = name)
+        .click();
+  }
+  Future.delayed(const Duration(minutes: 1), () => web.URL.revokeObjectURL(url));
+}

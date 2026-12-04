@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "admin-web",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "Set-Location 'C:/Users/Admin/Desktop/flat-management-docs/flat-management/frontend/apps/admin_web'; flutter run -d web-server --release --web-port 5000 --dart-define-from-file=../../.env.web"
+      ],
+      "port": 5000
+    }
+  ]
+}

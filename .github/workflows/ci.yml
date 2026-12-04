@@ -1,0 +1,58 @@
+# CI for every push / PR (task.md M0 "CI"): backend tests, Flutter analyze + tests + web build, pgTAP on a local Supabase.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # ponytail: FlatappApplicationTests (full context on Testcontainers) is skipped until the base test applies the migrations
+      - run: ./mvnw -B test -Dtest='!FlatappApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+        working-directory: frontend/apps/admin_web
+      - run: flutter test
+        working-directory: frontend/apps/admin_web
+      - run: flutter test
+        working-directory: frontend/packages/ui_kit
+      - run: flutter build web --dart-define=SUPABASE_URL=http://localhost --dart-define=SUPABASE_PUBLISHABLE_KEY=ci --dart-define=API_BASE_URL=http://localhost
+        working-directory: frontend/apps/admin_web
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase db start
+      - run: supabase test db

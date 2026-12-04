@@ -1,0 +1,483 @@
+# Database
+
+> **Living doc.** Every new migration in `supabase/migrations/` must update this file in the same PR: the table section **and** the Migration log at the bottom. The SQL files are the source of truth; this doc is the map.
+>
+> Last updated: 2026-12-03 · Engine: Supabase Postgres 15+ (Mumbai) · Requirements: [PRD.md](PRD.md) · Architecture: [architecture.md](architecture.md)
+
+---
+
+## 1. Conventions
+
+| Rule | Detail |
+|---|---|
+| Schema | `public` for app tables; Supabase-managed: `auth`, `storage` (unused), `cron`, `pgmq`, `vault` |
+| Primary key | `id uuid primary key default gen_random_uuid()` |
+| Tenant key | `org_id uuid not null references organizations(id)` on every business table + index |
+| Standard columns | `created_at timestamptz default now()`, `updated_at timestamptz default now()`, `created_by uuid`, `deleted_at timestamptz`, `version int default 0` |
+| Money | `numeric(12,2)` with `check (x >= 0)` where it applies |
+| Enums | `text` + `check (col in (...))` (easier to evolve than Postgres enums) |
+| Files | `*_key text` = Supabase Storage object key in bucket `files`, never a URL |
+| Soft delete | `deleted_at is not null` = deleted; unique indexes use `where deleted_at is null` |
+| Naming | snake_case, plural tables, `fk_col` = `<singular>_id` |
+| RLS | `enable row level security` on **every** table, no exceptions |
+| `updated_at` | trigger `set_updated_at()` on every table |
+| Migrations | `supabase migration new <name>` → `YYYYMMDDHHMMSS_<name>.sql`; additive only; drop a column one release after code stops using it |
+
+## 2. Entity map
+
+```text
+organizations ─< users
+organizations ─< properties ─< blocks ─< flats
+flats ─< occupants ─< leases ── deposits
+flats ─< flat_charges
+flats ─< invoices ─< invoice_items
+invoices ─< payments            invoices ─< payment_links
+properties ─< expenses
+flats ─< complaints ─< complaint_attachments
+notices ─< notice_targets >─ flats
+message_logs, audit_logs, number_sequences, org_settings, plans, plan_features
+-- P2
+users >─< flats (user_flats)    complaints ─< complaint_comments, complaint_ratings
+users ─< device_tokens, notifications   leases ─< lease_requests   invoices ─< payment_orders
+-- P3
+flats ─< visitor_entries >─ visitors    gate: passes, daily helps, parcels, sos, patrol
+staff, vendors, vehicles, parking, meter_readings, shared_bills, lease docs, amenities
+```
+
+## 3. Phase 1 tables (DDL)
+
+```sql
+-- extensions (migration 0001) -------------------------------------------
+create extension if not exists pgcrypto;
+create extension if not exists pg_trgm;
+-- pg_cron, pgmq, supabase_vault, pgtap: enable from Dashboard → Database → Extensions
+-- (or in migration 0006), Supabase installs them in their own schemas.
+
+-- helpers -------------------------------------------------------------
+create or replace function set_updated_at() returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end $$;
+
+create or replace function auth_org()  returns uuid language sql stable as $$ select (auth.jwt() ->> 'org_id')::uuid $$;
+-- NOTE: the app role is in the custom claim 'app_role'. The standard 'role' claim must stay
+-- 'authenticated' — PostgREST/Realtime use it to pick the database role (see decisions.md ADR-016).
+create or replace function auth_role() returns text language sql stable as $$ select auth.jwt() ->> 'app_role' $$;
+
+-- platform ------------------------------------------------------------
+create table plans (
+  code text primary key,                       -- FREE, BASIC, PRO, PREMIUM
+  name text not null,
+  price_per_flat numeric(12,2) not null default 0,
+  max_flats int,                               -- null = unlimited
+  monthly_messages int not null default 0
+);
+create table plan_features (
+  plan_code text references plans(code),
+  feature text not null,                       -- AUTO_INVOICE, REMINDERS, RESIDENT_APP, GATE, ...
+  primary key (plan_code, feature)
+);
+create table organizations (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  plan_code text not null references plans(code) default 'FREE',
+  plan_valid_till date,
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','SUSPENDED','CLOSED')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table users (
+  id uuid primary key references auth.users(id),
+  org_id uuid references organizations(id),    -- null only for SUPER_ADMIN
+  role text not null check (role in ('SUPER_ADMIN','OWNER_ADMIN','SUB_ADMIN','RESIDENT','GUARD')),
+  name text not null,
+  email text, phone text,
+  auth_method text not null check (auth_method in ('EMAIL','PHONE')),
+  photo_key text,
+  active boolean not null default true,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create unique index users_email_uq on users (lower(email)) where email is not null and deleted_at is null;
+create unique index users_phone_uq on users (phone) where phone is not null and deleted_at is null;
+
+create table org_settings (
+  org_id uuid primary key references organizations(id),
+  due_day int not null default 5 check (due_day between 1 and 28),
+  lead_days int not null default 5 check (lead_days between 0 and 20),
+  grace_days int not null default 3 check (grace_days between 0 and 30),
+  late_fee_type text not null default 'NONE' check (late_fee_type in ('NONE','FIXED','PERCENT')),
+  late_fee_value numeric(12,2) not null default 0,
+  reminder_offsets int[] not null default '{-3,0,3,7}',
+  reminders_enabled boolean not null default true,
+  invoice_prefix text not null default 'INV',
+  receipt_prefix text not null default 'RCP',
+  upi_id text, bank_details jsonb, logo_key text,
+  razorpay_secret_id uuid,                     -- vault.secrets id, never the secret itself
+  updated_at timestamptz not null default now()
+);
+create table number_sequences (
+  org_id uuid references organizations(id),
+  seq_type text check (seq_type in ('INVOICE','RECEIPT')),
+  fy text,                                     -- '2026-27'
+  next_value int not null default 1,
+  primary key (org_id, seq_type, fy)
+);
+create or replace function next_number(p_org uuid, p_type text, p_fy text) returns int
+language plpgsql as $$
+declare v int;
+begin
+  insert into number_sequences(org_id, seq_type, fy) values (p_org, p_type, p_fy)
+  on conflict do nothing;
+  update number_sequences set next_value = next_value + 1
+   where org_id = p_org and seq_type = p_type and fy = p_fy
+  returning next_value - 1 into v;
+  return v;
+end $$;
+
+-- property ------------------------------------------------------------
+create table properties (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  name text not null, address text, city text, state text, pincode text, photo_key text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  created_by uuid, deleted_at timestamptz, version int not null default 0
+);
+create table blocks (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  property_id uuid not null references properties(id),
+  name text not null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create unique index blocks_uq on blocks (property_id, name) where deleted_at is null;
+
+create table flats (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  property_id uuid not null references properties(id),
+  block_id uuid references blocks(id),
+  number text not null,
+  floor int,
+  type text not null check (type in ('1RK','1BHK','2BHK','3BHK','4BHK','SHOP','OFFICE','OTHER')),
+  area_sqft numeric(10,2) check (area_sqft > 0),
+  status text not null default 'VACANT' check (status in ('VACANT','OCCUPIED','MAINTENANCE')),
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  created_by uuid, deleted_at timestamptz, version int not null default 0
+);
+create unique index flats_uq on flats (property_id, coalesce(block_id, '00000000-0000-0000-0000-000000000000'::uuid), number)
+  where deleted_at is null;
+create index flats_number_trgm on flats using gin (number gin_trgm_ops);
+
+-- occupant ------------------------------------------------------------
+create table occupants (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  flat_id uuid not null references flats(id),
+  name text not null, phone text, email text,
+  kind text not null check (kind in ('TENANT','FAMILY','SELF')),
+  members_count int not null default 1,
+  id_proof_type text, id_proof_last4 text check (id_proof_last4 ~ '^[0-9A-Z]{4}$'),
+  emergency_contact jsonb,
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','MOVED_OUT')),
+  user_id uuid references users(id),           -- P2
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  created_by uuid, deleted_at timestamptz, version int not null default 0
+);
+create index occupants_flat_idx on occupants (flat_id, status);
+create index occupants_search_idx on occupants
+  using gin (to_tsvector('simple', coalesce(name,'') || ' ' || coalesce(phone,'')));
+
+create table leases (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  flat_id uuid not null references flats(id),
+  occupant_id uuid not null references occupants(id),
+  start_date date not null, end_date date,
+  monthly_rent numeric(12,2) not null check (monthly_rent >= 0),
+  deposit_amount numeric(12,2) not null default 0,
+  rent_increase_pct numeric(5,2) not null default 0,
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','ENDED','TERMINATED')),
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  created_by uuid, deleted_at timestamptz, version int not null default 0,
+  check (end_date is null or end_date >= start_date)
+);
+create unique index leases_one_active on leases (flat_id) where status = 'ACTIVE' and deleted_at is null;
+
+create table deposits (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  lease_id uuid not null unique references leases(id),
+  amount numeric(12,2) not null, received numeric(12,2) not null default 0,
+  refunded numeric(12,2) not null default 0, deductions jsonb not null default '[]',
+  status text not null default 'PENDING' check (status in ('PENDING','HELD','SETTLED')),
+  updated_at timestamptz not null default now(), version int not null default 0
+);
+create table occupant_documents (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  occupant_id uuid not null references occupants(id),
+  doc_type text not null check (doc_type in ('AGREEMENT','ID_PROOF','POLICE_VERIFICATION','PHOTO','OTHER')),
+  file_key text not null,
+  status text not null default 'APPROVED' check (status in ('PENDING','APPROVED','REJECTED')),
+  uploaded_by uuid, created_at timestamptz not null default now(), deleted_at timestamptz
+);
+
+-- billing -------------------------------------------------------------
+create table flat_charges (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  flat_id uuid not null references flats(id),
+  charge_type text not null check (charge_type in ('MAINTENANCE','WATER','ELECTRICITY','PARKING','OTHER')),
+  calc text not null check (calc in ('FIXED','PER_SQFT','PER_UNIT')),
+  rate numeric(12,2) not null check (rate >= 0),
+  label text,
+  active_from date not null, active_to date,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create table invoices (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  flat_id uuid not null references flats(id),
+  occupant_id uuid references occupants(id),
+  lease_id uuid references leases(id),
+  invoice_no text not null,
+  kind text not null check (kind in ('MONTHLY','ADHOC','FINAL')),
+  period text check (period ~ '^\d{4}-\d{2}$'),          -- '2026-12'
+  issue_date date not null, due_date date not null,
+  subtotal numeric(12,2) not null default 0,
+  late_fee numeric(12,2) not null default 0,
+  discount numeric(12,2) not null default 0,
+  total numeric(12,2) not null default 0,
+  amount_paid numeric(12,2) not null default 0 check (amount_paid >= 0),
+  status text not null default 'UNPAID' check (status in ('UNPAID','PARTIAL','PAID','OVERDUE','CANCELLED')),
+  pdf_key text, cancel_reason text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  created_by uuid, version int not null default 0,
+  check (amount_paid <= total)
+);
+-- one monthly invoice per flat per month, even if cancelled; a replacement after cancelling is an ADHOC invoice.
+-- generation inserts with: on conflict (flat_id, period) where kind = 'MONTHLY' do nothing
+create unique index invoices_monthly_uq on invoices (flat_id, period) where kind = 'MONTHLY';
+create unique index invoices_no_uq on invoices (org_id, invoice_no);
+create index invoices_status_idx on invoices (org_id, status, due_date);
+
+create table invoice_items (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  invoice_id uuid not null references invoices(id) on delete cascade,
+  charge_type text not null,                    -- RENT, MAINTENANCE, ..., LATE_FEE
+  description text not null,
+  qty numeric(12,3) not null default 1, rate numeric(12,2) not null, amount numeric(12,2) not null
+);
+create unique index invoice_items_one_late_fee on invoice_items (invoice_id) where charge_type = 'LATE_FEE';
+
+-- payment -------------------------------------------------------------
+create table payments (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  invoice_id uuid references invoices(id),
+  occupant_id uuid references occupants(id),
+  type text not null default 'INVOICE' check (type in ('INVOICE','DEPOSIT','REFUND','REVERSAL')),
+  amount numeric(12,2) not null check (amount > 0),
+  mode text not null check (mode in ('CASH','UPI','CHEQUE','BANK','ONLINE')),
+  reference text, note text,
+  paid_at timestamptz not null default now(),
+  receipt_no text, receipt_key text,
+  source text not null default 'MANUAL' check (source in ('MANUAL','RAZORPAY')),
+  gateway_payment_id text,
+  reverses_payment_id uuid references payments(id),
+  created_at timestamptz not null default now(), created_by uuid
+);
+create unique index payments_gateway_uq on payments (gateway_payment_id) where gateway_payment_id is not null;
+create index payments_org_date_idx on payments (org_id, paid_at);
+
+create table payment_links (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  invoice_id uuid not null references invoices(id),
+  gateway_link_id text not null unique, short_url text not null,
+  status text not null default 'CREATED' check (status in ('CREATED','PAID','EXPIRED','CANCELLED')),
+  created_at timestamptz not null default now()
+);
+
+-- expense / complaint / notice ---------------------------------------
+create table expenses (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  property_id uuid not null references properties(id),
+  category text not null, amount numeric(12,2) not null check (amount > 0),
+  expense_date date not null, vendor_name text, note text, bill_key text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  created_by uuid, deleted_at timestamptz
+);
+create index expenses_org_date_idx on expenses (org_id, expense_date);
+
+create table complaints (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  property_id uuid not null references properties(id),
+  flat_id uuid references flats(id),            -- null = common area
+  raised_by uuid references users(id),
+  category text not null,
+  priority text not null default 'MEDIUM' check (priority in ('LOW','MEDIUM','HIGH','URGENT')),
+  title text not null, description text,
+  status text not null default 'OPEN' check (status in ('OPEN','IN_PROGRESS','RESOLVED','CLOSED','REOPENED')),
+  assigned_to uuid, resolved_at timestamptz,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  deleted_at timestamptz, version int not null default 0
+);
+create index complaints_status_idx on complaints (org_id, status);
+create table complaint_attachments (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  complaint_id uuid not null references complaints(id),
+  file_key text not null, created_at timestamptz not null default now()
+);
+create table notices (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  title text not null, body text not null,
+  audience text not null check (audience in ('ALL','PROPERTY','FLATS')),
+  property_id uuid references properties(id),
+  channels text[] not null default '{}',        -- SMS, WHATSAPP, PUSH
+  published_at timestamptz,
+  created_at timestamptz not null default now(), created_by uuid, deleted_at timestamptz
+);
+create table notice_targets (
+  notice_id uuid references notices(id) on delete cascade,
+  flat_id uuid references flats(id),
+  org_id uuid not null references organizations(id),
+  primary key (notice_id, flat_id)
+);
+
+-- logs ------------------------------------------------------------------
+create table message_logs (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null references organizations(id),
+  channel text not null check (channel in ('SMS','WHATSAPP','PUSH','EMAIL')),
+  recipient text not null, template text not null,
+  status text not null default 'QUEUED' check (status in ('QUEUED','SENT','DELIVERED','FAILED')),
+  provider_msg_id text, related_type text, related_id uuid, error text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create index message_logs_org_idx on message_logs (org_id, created_at desc);
+create table audit_logs (
+  id bigint generated always as identity primary key,
+  org_id uuid, user_id uuid, entity text not null, entity_id uuid,
+  action text not null check (action in ('INSERT','UPDATE','DELETE')),
+  before jsonb, after jsonb, at timestamptz not null default now()
+);
+```
+
+## 4. Phase 1 views & functions
+
+| Object | Purpose |
+|---|---|
+| `next_number(org, type, fy)` | Gap-safe invoice/receipt numbers |
+| `custom_access_token_hook(event jsonb)` | Adds `org_id`, `app_role`, `user_id` claims from `public.users` (never overwrites the standard `role` claim) |
+| `v_flat_balance` | Due per flat = Σ(invoice total − amount_paid) for non-cancelled invoices |
+| `v_defaulters` | Flats with OVERDUE invoices, amount and days overdue |
+| `dashboard_summary(p_month, p_property)` | Dashboard numbers + 6-month series in one call (security invoker). Replaces the planned `mv_monthly_summary` until it is too slow |
+| `fn_apply_overdue_and_late_fees()` | Cron 01:00 IST |
+| Cron `due-reminders` | 09:00 IST → `pgmq.send('jobs', SEND_REMINDERS)` → Spring `NoticeService` |
+| `audit_trigger()` | On invoices, invoice_items, payments, leases, deposits, occupants |
+
+## 5. RLS policy patterns
+
+```sql
+alter table invoices enable row level security;
+
+-- admins (owner + sub-admin) read their org
+create policy admin_read on invoices for select
+  using (org_id = auth_org() and auth_role() in ('OWNER_ADMIN','SUB_ADMIN'));
+
+-- residents read their flats (P2)
+create policy resident_read on invoices for select
+  using (auth_role() = 'RESIDENT'
+         and flat_id in (select flat_id from user_flats where user_id = auth.uid()));
+
+-- no insert/update/delete policies: Spring (bypass role) is the only writer
+```
+
+| Table group | Admin | Resident (P2) | Guard (P3) |
+|---|---|---|---|
+| properties, flats, blocks | org | own flats | own properties |
+| invoices, invoice_items, payments | org | own flats | — |
+| complaints, comments | org | own flats / raised_by | — |
+| notices | org | targeted to own flats | — |
+| notifications | own user_id | own user_id | own user_id |
+| visitor_entries, parcels, passes | org | own flats | own properties |
+| sos_alerts | org | own | own properties |
+| message_logs, audit_logs | org (OWNER_ADMIN) | — | — |
+| plans, plan_features | read all | read all | — |
+
+**Every table must have a pgTAP test** in `supabase/tests/` proving a user from org A cannot read org B, and app roles cannot write.
+
+## 6. Phase 2 tables
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `resident_invites` | occupant_id, phone, expires_at, accepted_at | valid 7 days |
+| `user_flats` | user_id, flat_id, relation (PRIMARY, FAMILY) | PK (user_id, flat_id); RLS source for residents |
+| `family_members` | occupant_id, name, relation, phone, user_id | |
+| `complaint_comments` | complaint_id, author_id, body, file_keys text[] | Realtime |
+| `complaint_ratings` | complaint_id unique, rating 1–5, feedback | |
+| `device_tokens` | user_id, fcm_token unique, platform, last_seen | |
+| `notifications` | user_id, type, title, body, data jsonb, read_at | Realtime |
+| `notice_reads` | notice_id, user_id, read_at | PK (notice_id, user_id) |
+| `lease_requests` | lease_id, type (RENEW, VACATE), requested_date, status, decided_by | |
+| `payment_orders` | invoice_id, user_id, amount, gateway_order_id unique, status | |
+
+## 7. Phase 3 tables
+
+| Group | Tables | Notes |
+|---|---|---|
+| Access | `user_permissions(user_id, permission)`, `user_properties(user_id, property_id)` | |
+| Gate | `guard_shifts`, `visitors`, `visitor_entries`, `preapproved_passes`, `daily_helps`, `daily_help_flats`, `daily_help_attendance`, `parcels`, `sos_alerts`, `patrol_checkpoints`, `patrol_logs` | offline tables have `client_uuid uuid unique`; `visitor_entries` + `sos_alerts` in Realtime publication |
+| Staff | `staff`, `staff_attendance`, `vendors`, `complaint_assignments` | |
+| Parking | `vehicles` (unique org + number), `parking_slots`, `vehicle_logs` | |
+| Utilities | `meter_readings` (unique flat + meter_type + period), `shared_bills`, `shared_bill_splits` | |
+| Lease | `autopay_mandates`, `lease_templates`, `lease_documents`, `move_checklists`, `checklist_items` | |
+| Amenities | `amenities`, `amenity_bookings` | exclusion constraint on `tstzrange(start_at, end_at)` per amenity |
+
+## 8. Supabase extensions & config
+
+| Extension / feature | Why |
+|---|---|
+| `pgcrypto` | `gen_random_uuid()` |
+| `pg_trgm` | fuzzy search on flat numbers, names, phones |
+| `pg_cron` | Supabase Cron |
+| `pgmq` | Supabase Queues (`jobs`, `notify`, `documents`, `gate_timeouts` + DLQs) |
+| `supabase_vault` | per-org secrets |
+| `pgtap` | RLS tests |
+| Realtime publication | `notifications`, `complaint_comments` (P2), `visitor_entries`, `sos_alerts` (P3) |
+
+## 9. Seed data (`supabase/seed.sql`)
+
+- Plans: FREE (25 flats, 0 msgs), BASIC (₹9, 150 flats, 500 msgs), PRO (₹19, unlimited, 2,000), PREMIUM (₹29, unlimited, 5,000) + plan_features.
+- Demo org "Sunrise Rentals": 2 properties, 3 blocks, 40 flats, 30 active leases, 3 months of invoices and payments, 10 complaints.
+- Test users (dev/staging only): owner, sub-admin, 2 residents, 1 guard — credentials only in `.env.example`, never real people.
+
+---
+
+## Migration log
+
+> Add one row per migration, newest first. Status: ⬜ planned · ⏳ in PR · ✅ applied to prod.
+
+| # | File | Phase | What it does | Status |
+|---|---|---|---|---|
+| 0008 | `20261205090000_storage_bucket.sql` | 1 | Supabase Storage bucket `files` (private, 10 MB, PDF/JPG/PNG); replaces R2 (ADR-024) | ⏳ |
+| 0007 | `20261204140000_cron_queues.sql` | 1 | pg_cron + pgmq; queues jobs/notify + DLQs; Cron (UTC): invoice-generation 19:00, overdue-late-fees 19:15, due-reminders 03:30, razorpay-reconcile 21:30, plan-expiry 18:35, weekly message-log purge | ⏳ |
+| 0006 | `20261204130000_views_functions.sql` | 1 | `v_flat_balance`, `v_defaulters` (security_invoker), `dashboard_summary(month, property)` (plain function instead of `mv_monthly_summary` — refresh-free; switch if > 2 s at 500 flats), `fn_apply_overdue_and_late_fees()`, `audit_trigger()` on money tables | ⏳ |
+| 0005 | `20261204120000_expenses_complaints_notices.sql` | 1 | expenses, complaints, complaint_attachments, **complaint_comments created now** (`internal` flag: admin notes P1 + resident chat P2 in one thread), notices, notice_targets, message_logs (unique reminder per invoice+template+channel), audit_logs | ⏳ |
+| 0004 | `20261204110000_billing_payments.sql` | 1 | flat_charges, invoices (one MONTHLY per flat+period), invoice_items (one late-fee line), payments (+ `flat_id`, `deposit_id`, `idempotency_key`, mode `DEPOSIT`, one reversal per payment — ADR-023), payment_links; `flats.reminders_enabled`, `org_settings.allow_partial_payments` | ⏳ |
+| 0003 | `20261204100000_occupants_leases.sql` | 1 | occupants (E.164 phone, ID last 4 only), leases (one ACTIVE per flat, `ended_on`), deposits (refunded ≤ received), occupant_documents; test `0003_phase1_tables.test.sql` (20 checks: constraints, late fee once, balances, org isolation, no app writes) | ⏳ |
+| 0002a | `20261204090000_properties.sql` | 1 | properties, blocks, flats (unique number per property + block, pincode check), admin read RLS; test `tests/database/0002a_properties.test.sql` | ⏳ |
+| 0001b | `20261203140100_plans.sql` | 1 | 4 plans + plan_features from PRD §9 (upsert, re-runnable) | ⏳ |
+| 0006 | `…_cron_jobs.sql` | 1 | Cron schedules + queues | ⬜ |
+| 0005 | `…_views_functions.sql` | 1 | next_number, balances, summaries, overdue, reminders, audit trigger | ⬜ |
+| 0004 | `…_rls_policies.sql` | 1 | RLS on all P1 tables | ⬜ |
+| 0003 | `…_billing_payments.sql` | 1 | flat_charges → payment_links | ⬜ |
+| 0002 | `…_core_tables.sql` | 1 | occupants → occupant_documents, expenses, complaints, notices, logs (properties/blocks/flats moved to 0002a) | ⬜ |
+| 0001 | `20261203140000_platform_auth.sql` | 1 | extensions, plans, organizations, users, settings, sequences, `next_number`, token hook, RLS read policies for these tables; test `tests/database/0001_platform_auth.test.sql` | ⏳ not yet run (needs Supabase CLI + Docker) |

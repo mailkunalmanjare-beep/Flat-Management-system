@@ -1,0 +1,461 @@
+# PRD — Flat Management SaaS
+
+| | |
+|---|---|
+| **Version** | 1.0 (draft for development) |
+| **Date** | 2026-12-02 |
+| **Status** | Ready for Phase 1 development |
+| **Companion docs** | [architecture.md](architecture.md) · [database.md](database.md) · [uiux.md](uiux.md) · [decisions.md](decisions.md) · original System Design: [source/system-design.md](source/system-design.md) |
+| **Stack** | Flutter Web for all apps (ADR-019) · Spring Boot · Supabase (Postgres, Auth, RLS, Data API, Realtime, Cron, Queues, Vault, Storage) · Twilio · Razorpay · WhatsApp Cloud API · FCM |
+
+---
+
+## 1. Product summary
+
+A multi-tenant SaaS for flat owners in India to manage their properties, tenants, rent, maintenance, expenses and complaints from one admin website, then give residents a web app they can install on their phone (Phase 2) and add gate security with a guard app (Phase 3).
+
+**Problem.** Owners track rent, deposits, dues and repairs in notebooks, Excel and WhatsApp. They miss payments, forget lease end dates, cannot show residents a clear ledger, and have no record of who entered the building.
+
+**Solution.** Automatic monthly invoices, online and offline payment tracking, reminders by SMS/WhatsApp, a complaint desk, notices, a live dashboard, and later a resident app and a guard app — all sold as a subscription per flat.
+
+---
+
+## 2. Goals and success metrics
+
+| Goal | Metric | Target (6 months after Phase 1 launch) |
+|---|---|---|
+| Owners adopt the product | Paying organizations | 100 |
+| Billing runs itself | Invoices generated automatically vs manually | ≥ 95% automatic |
+| Owners get paid on time | Invoices paid by due date + grace | ≥ 70% |
+| Online collection | Share of payments made online (Razorpay) | ≥ 40% (after Phase 2) |
+| Complaints get closed | Median time from OPEN to RESOLVED | < 72 hours |
+| Retention | Monthly logo churn | < 3% |
+| Reliability | API availability | ≥ 99.5% |
+
+---
+
+## 3. Users and roles
+
+| Role | Phase | App | Sign-in | What they do |
+|---|---|---|---|---|
+| Super Admin | 1 | Admin website (operator pages) | Email + password + TOTP | Manages organizations, plans, failed jobs, support |
+| Owner Admin | 1 | Admin website | Email + password | Owns the organization; full access |
+| Resident (tenant / family) | 2 | Resident web app (installable) | Phone OTP | Pays bills, raises complaints, reads notices, approves visitors (P3) |
+| Sub-admin / Manager | 3 | Admin website | Email invite + password | Works on assigned properties with granted permissions |
+| Guard | 3 | Guard web app (installable) | Phone OTP | Logs visitors, parcels, vehicles, patrols; responds to SOS |
+
+### Personas
+- **Ramesh, 52, owns 18 flats in two buildings.** Collects rent by UPI and cash, chases late payers on WhatsApp, keeps a register. Wants: "Who hasn't paid this month, and remind them for me."
+- **Priya, 29, tenant.** Wants to pay rent from her phone, get a receipt, and report a leaking tap without calling the owner.
+- **Suresh, guard.** Basic Android phone (uses the app in Chrome), patchy internet at the gate. Wants big buttons and something that works offline.
+
+---
+
+## 4. Scope by phase
+
+| Phase | Theme | Apps | Pricing plans unlocked |
+|---|---|---|---|
+| **1** | Owner runs everything from the admin website | Admin website | Free, Basic |
+| **2** | Residents self-serve | + Resident web app | Basic, Pro |
+| **3** | Gate security and operations | + Guard web app | Pro, Premium |
+| 4 (later, not in this PRD) | Scale, AI, marketplace, white-label | — | Enterprise |
+
+### Out of scope for Phases 1–3
+- iOS apps (Flutter code allows it later)
+- Full double-entry accounting, balance sheet, GST filing
+- Marketplace, ads, AI features
+- Multiple currencies or countries (India only, INR only)
+- White-label apps, public API
+
+---
+
+## 5. Requirement conventions
+
+- IDs: `P1-AUTH-01` = Phase 1, module AUTH, requirement 01. Use these IDs in tickets, branches and tests.
+- **Priority:** `Must` = release blocker · `Should` = in the phase unless it slips · `Could` = if time allows.
+- **AC** = acceptance criteria, written to be tested directly.
+- All money in INR, two decimals, stored as `numeric(12,2)`; all dates shown in IST (Asia/Kolkata).
+- Every list screen has search, filters, pagination (default 20) and Excel export unless stated.
+
+---
+
+## 6. Phase 1 — Admin website
+
+### 6.1 Authentication and account (AUTH)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-AUTH-01 | Owner signs up with name, email, password, phone | Must |
+| P1-AUTH-02 | Email verification required before first login | Must |
+| P1-AUTH-03 | Login with email + password; "Forgot password" by email link | Must |
+| P1-AUTH-04 | First login runs onboarding: organization name, first property, invoice details | Must |
+| P1-AUTH-05 | Profile edit: name, phone, photo; change password | Must |
+| P1-AUTH-06 | Optional two-factor (TOTP) for Owner Admin; mandatory for Super Admin | Should |
+| P1-AUTH-08 | "Continue with Google" on login and signup (Supabase Google provider); new Google users go through the same onboarding, where the phone number is asked | Should |
+| P1-AUTH-07 | Session stays signed in until logout or 30 days of inactivity (Supabase session inactivity timeout); logout clears it | Must |
+
+**AC**
+- Password ≥ 8 characters with a letter and a number (Supabase Auth password policy). Repeated failed sign-ins are throttled by Supabase Auth rate limits (configured in the dashboard).
+- An unverified email cannot reach any screen except "Check your email".
+- After onboarding the JWT carries `org_id` and `app_role = OWNER_ADMIN` (custom claims; the standard `role` claim stays `authenticated`); the session refreshes without logging out.
+- Reset link expires in 1 hour and works once.
+
+### 6.2 Properties, blocks and flats (PROP)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-PROP-01 | Create, edit, archive a property: name, address, city, state, pincode, photo | Must |
+| P1-PROP-02 | One organization can hold many properties (limit by plan) | Must |
+| P1-PROP-03 | Optional blocks/wings per property | Must |
+| P1-PROP-04 | Create, edit, archive a flat: number, floor, block, type (1RK/1BHK/2BHK/3BHK/4BHK/Shop/Office), area in sq ft, status | Must |
+| P1-PROP-05 | Flat status: VACANT, OCCUPIED, MAINTENANCE — OCCUPIED set automatically by an active lease | Must |
+| P1-PROP-06 | Flats grid view coloured by status and by dues (paid / due / overdue) | Must |
+| P1-PROP-07 | Bulk import flats from an Excel template, with a row-by-row error report | Should |
+| P1-PROP-08 | Flat detail page: occupant, lease, charges, invoices, payments, complaints, documents, history | Must |
+
+**AC**
+- Flat number is unique within a property + block; a duplicate shows an inline error.
+- Creating a flat beyond the plan's flat limit is blocked with an "Upgrade plan" message.
+- A flat with an active lease cannot be archived.
+- Import of 500 rows finishes in under 30 seconds; bad rows are skipped and listed with the reason.
+
+### 6.3 Occupants and leases (OCC)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-OCC-01 | Add an occupant to a flat: name, phone, email, kind (TENANT / FAMILY / SELF), members count, ID proof type + last 4 digits, emergency contact | Must |
+| P1-OCC-02 | Create a lease: start date, end date, monthly rent, deposit amount, yearly increase % | Must |
+| P1-OCC-03 | Only one ACTIVE lease per flat | Must |
+| P1-OCC-04 | Upload documents per occupant: rent agreement, ID proof, police verification, photo (PDF/JPG/PNG) | Must |
+| P1-OCC-05 | Deposit tracking: amount due, received, refunded, deductions | Must |
+| P1-OCC-06 | Move-out: end date → final pro-rated invoice → deposit settlement (deposit − dues − deductions) → refund entry → settlement PDF | Must |
+| P1-OCC-07 | Occupant history per flat (past occupants and leases, read-only) | Must |
+| P1-OCC-08 | Lease end reminders on the dashboard (60/30/7 days) | Should |
+
+**AC**
+- Phone is a valid Indian mobile (+91, 10 digits); stored in E.164.
+- Only the last 4 digits of any ID number are saved.
+- Documents: max 10 MB PDF, 5 MB image; stored in a private Supabase Storage bucket; viewable only by the organization.
+- Settlement PDF shows deposit, each deduction, pending dues and the refund amount; the sum must balance to ₹0.00.
+
+### 6.4 Charges and billing (BILL)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-BILL-01 | Per-flat charges besides rent: maintenance, water, electricity, parking, other — FIXED, PER_SQFT or PER_UNIT, with active-from / active-to dates | Must |
+| P1-BILL-02 | Organization billing settings: due day (1–28), generation lead days, grace days, late fee (fixed ₹ or % of unpaid), invoice/receipt prefixes, UPI ID, bank details, logo | Must |
+| P1-BILL-03 | Automatic monthly invoice for every flat with an active lease (rent + active charges) | Must |
+| P1-BILL-04 | First month pro-rated by days from lease start | Must |
+| P1-BILL-05 | Ad hoc invoice for one-off charges (repairs, penalties) | Must |
+| P1-BILL-06 | Invoice numbering per organization per financial year, no gaps from failures (e.g. `INV/2026-27/0001`) | Must |
+| P1-BILL-07 | Invoice statuses: UNPAID, PARTIAL, PAID, OVERDUE, CANCELLED | Must |
+| P1-BILL-08 | Late fee added once when due date + grace days passes | Must |
+| P1-BILL-09 | Invoice PDF (logo, flat, occupant, line items, total, paid, balance, UPI/bank details, payment link if any) | Must |
+| P1-BILL-10 | Cancel an invoice with a mandatory reason (kept in audit log) | Must |
+| P1-BILL-11 | "Generate now" for a property and month, for the admin | Should |
+
+**Business rules**
+- Generation date = the due date minus lead days (default lead = 5); it can fall in the previous month (due 5 Jan, lead 5 → generated 31 Dec). Job runs daily at 00:30 IST.
+- A cancelled monthly invoice is not regenerated; the replacement is an ad hoc invoice for the same period.
+- PER_SQFT amount = rate × flat area; PER_UNIT = rate × units (units entered on the invoice or, in P3, from meter readings).
+- Rounding: each line rounded half-up to 2 decimals; total = sum of lines.
+- Late fee: fixed amount, or % of unpaid balance at the moment it is applied; one late-fee line per invoice, ever.
+- Monthly invoice is unique per flat per month; a re-run never creates a duplicate.
+
+**AC**
+- Running generation twice for the same month creates zero extra invoices.
+- Lease starting on the 20th of a 30-day month with ₹15,000 rent → first invoice rent line ₹5,500.00 (11 days).
+- Overdue status and late fee appear by 01:00 IST the day after grace ends.
+- Cancelled invoices are excluded from dues and reports but remain visible with a "Cancelled" badge.
+
+### 6.5 Payments (PAY)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-PAY-01 | Record offline payment: amount, mode (CASH/UPI/CHEQUE/BANK), reference, date, note | Must |
+| P1-PAY-02 | Partial payments allowed; balance carried on the same invoice | Must |
+| P1-PAY-03 | Receipt with its own number and PDF, created on every payment | Must |
+| P1-PAY-04 | Razorpay payment link for an invoice, sent by SMS/WhatsApp | Must |
+| P1-PAY-05 | Online payment auto-marks the invoice via Razorpay webhook | Must |
+| P1-PAY-06 | Payment history per flat, per occupant and for the organization | Must |
+| P1-PAY-07 | Deposit received and deposit refund recorded as payments of type DEPOSIT / REFUND | Must |
+| P1-PAY-08 | Reverse a wrongly recorded offline payment (with reason; creates a reversal entry, never deletes) | Should |
+
+**AC**
+- A payment larger than the invoice balance is rejected.
+- The same Razorpay payment delivered twice (webhook retry) creates exactly one payment.
+- If the webhook is late, the nightly reconciliation marks the invoice paid by next morning.
+- Receipt PDF is available within 10 seconds of the payment.
+
+### 6.6 Expenses (EXP)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-EXP-01 | Add expense: property, category (Repair, Electricity, Water, Salary, Tax, Cleaning, Security, Other), amount, date, vendor, note | Must |
+| P1-EXP-02 | Attach bill photo/PDF | Must |
+| P1-EXP-03 | Filter by property, category, date range; totals shown | Must |
+| P1-EXP-04 | Custom categories per organization | Could |
+
+### 6.7 Complaints (CMP)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-CMP-01 | Admin logs a complaint for a flat or common area: category, priority (LOW/MEDIUM/HIGH/URGENT), title, description, photos | Must |
+| P1-CMP-02 | Status flow: OPEN → IN_PROGRESS → RESOLVED → CLOSED; RESOLVED can be REOPENED | Must |
+| P1-CMP-03 | Notes per complaint; resolution date recorded | Must |
+| P1-CMP-04 | Complaint list with filters and age (days open) | Must |
+
+### 6.8 Notices and reminders (NOT)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-NOT-01 | Create a notice for all flats, one property, or selected flats | Must |
+| P1-NOT-02 | Send notice by SMS and/or WhatsApp | Must |
+| P1-NOT-03 | Automatic due reminders at configurable offsets (default −3, 0, +3, +7 days) | Must |
+| P1-NOT-04 | Reminder on/off per organization and per flat | Should |
+| P1-NOT-05 | Message log: channel, recipient, status (QUEUED/SENT/DELIVERED/FAILED), time | Must |
+| P1-NOT-06 | Message quota per plan; sends blocked with a clear message when the quota is used up | Must |
+
+**AC**
+- No reminder is sent for a PAID or CANCELLED invoice.
+- A failed send is retried up to 5 times, then shown as FAILED in the log.
+- SMS templates are DLT-registered before go-live (operational prerequisite).
+
+### 6.9 Dashboard and reports (RPT)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-RPT-01 | Dashboard: properties, flats, occupied vs vacant, this month billed / collected / pending, overdue amount, expenses, net income, open complaints, leases ending in 30 days | Must |
+| P1-RPT-02 | Property filter and month picker on the dashboard | Must |
+| P1-RPT-03 | Reports: monthly collection, dues & defaulters, expenses by category, income vs expense (monthly/yearly), flat ledger | Must |
+| P1-RPT-04 | Export every report to PDF and Excel | Must |
+
+**AC**
+- Dashboard loads in under 2 seconds for an organization with 500 flats.
+- Dashboard numbers equal the sum of the underlying invoices and payments (verified by test).
+
+### 6.10 Settings and subscription (SET)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-SET-01 | Organization profile, logo, invoice details, billing rules, reminder rules | Must |
+| P1-SET-02 | Current plan, flat count vs limit, message quota used, renewal date | Must |
+| P1-SET-03 | Upgrade/downgrade plan; subscription paid by Razorpay | Should |
+| P1-SET-04 | Audit log viewer (who changed what money/lease data, when) | Should |
+
+### 6.11 Super Admin (OPS)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P1-OPS-01 | List organizations with plan, flats, status, last activity | Must |
+| P1-OPS-02 | Suspend / reactivate an organization | Must |
+| P1-OPS-03 | Edit plans, prices, limits, feature flags | Must |
+| P1-OPS-04 | View failed background jobs (dead-letter queue) and retry them | Must |
+
+---
+
+## 7. Phase 2 — Resident app (Flutter Web, installable)
+
+### 7.1 Onboarding (RES)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P2-RES-01 | Admin invites an occupant by SMS (link to the resident web app) | Must |
+| P2-RES-02 | Resident logs in with phone OTP (Twilio); phone matched to the invite links them to the flat | Must |
+| P2-RES-03 | One resident can be linked to more than one flat; a flat switcher appears | Must |
+| P2-RES-04 | Primary resident adds family members (name, relation, phone); family members can log in with OTP | Should |
+| P2-RES-05 | Admin sees invite status: sent, accepted, expired (invite valid 7 days, resendable) | Must |
+| P2-RES-06 | Moving out removes app access to that flat immediately | Must |
+
+**AC**
+- A phone number not invited by any organization sees "Ask your owner for an invite".
+- OTP: 6 digits, valid 10 minutes, max 5 attempts.
+
+### 7.2 Home, bills and payments (RBL)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P2-RBL-01 | Home: total due, next due date, Pay button, latest notices, open complaints | Must |
+| P2-RBL-02 | Bills list (Unpaid / Paid / Overdue tabs), bill detail, PDF download | Must |
+| P2-RBL-03 | Pay in app with Razorpay (UPI, card, net banking) | Must |
+| P2-RBL-04 | Partial payment if the organization allows it | Should |
+| P2-RBL-05 | Receipt shown and downloadable right after payment | Must |
+| P2-RBL-06 | Payment history; deposit status | Must |
+
+**AC**
+- After a successful payment the bill shows PAID within 5 seconds (verify call), and stays correct even if the app closes mid-payment (webhook).
+- Residents can only see bills of their own flats (RLS test).
+
+### 7.3 Complaints (RCM)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P2-RCM-01 | Raise complaint: category, description, up to 5 photos, preferred visit time | Must |
+| P2-RCM-02 | Track status; chat thread with admin (live updates) | Must |
+| P2-RCM-03 | Rate 1–5 after resolution; reopen if not fixed | Must |
+
+### 7.4 Notices, notifications, documents, lease (RNT)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P2-RNT-01 | Notices feed with read status | Must |
+| P2-RNT-02 | Push notifications: new bill, payment received, due reminder, notice, complaint update | Must |
+| P2-RNT-03 | In-app notification centre with unread badge (live) | Must |
+| P2-RNT-04 | View agreement, receipts, notices; upload own ID/police verification for admin review | Should |
+| P2-RNT-05 | Lease info: dates, rent, deposit; request renewal or give notice to vacate | Should |
+| P2-RNT-06 | Language: English, Hindi, Marathi | Should |
+| P2-RNT-07 | Delete account (soft delete, anonymised after 30 days) | Must |
+
+### 7.5 Admin additions in Phase 2
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P2-ADM-01 | Resident invite management screen | Must |
+| P2-ADM-02 | Lease request inbox (approve / reject with note) | Should |
+| P2-ADM-03 | Document review (approve / reject) | Should |
+| P2-ADM-04 | Complaint chat from the admin side, live | Must |
+| P2-ADM-05 | Notices also sent as push to app users | Must |
+
+---
+
+## 8. Phase 3 — Gate security and operations
+
+### 8.1 Guard app (GRD)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P3-GRD-01 | Guard login by OTP; assigned to one or more properties | Must |
+| P3-GRD-02 | Shift start / end | Should |
+| P3-GRD-03 | New visitor: name, phone, photo, flat, purpose (GUEST/DELIVERY/CAB/SERVICE) | Must |
+| P3-GRD-04 | Approval request to residents; result shown live | Must |
+| P3-GRD-05 | No answer in 60 s → NO_RESPONSE; guard can call resident or override with a reason | Must |
+| P3-GRD-06 | Visitor exit entry; visitor log | Must |
+| P3-GRD-07 | Verify pre-approved pass by OTP or QR scan | Must |
+| P3-GRD-08 | Daily help check-in / check-out by pass code | Must |
+| P3-GRD-09 | Parcel entry with photo; resident collects with OTP | Must |
+| P3-GRD-10 | Vehicle in/out log | Should |
+| P3-GRD-11 | Patrol: scan QR at checkpoints | Could |
+| P3-GRD-12 | Works offline: entries saved locally and synced; no duplicates after sync | Must |
+| P3-GRD-13 | SOS alert full-screen with siren; acknowledge button | Must |
+
+**AC**
+- Approval appears on the guard screen within 2 seconds of the resident's tap (online).
+- 50 entries made offline sync in under 10 seconds once online; re-sync creates no duplicates.
+- Offline entries are flagged "manual – not approved" for admin review.
+- UI usable with one hand: buttons ≥ 56 dp, text ≥ 16 sp.
+
+### 8.2 Resident additions (RGT)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P3-RGT-01 | Approve / reject visitor from a pop-up notification | Must |
+| P3-RGT-02 | Create guest pass (OTP + QR), valid for a date/time window and number of uses | Must |
+| P3-RGT-03 | Daily help: add, link to flat, see attendance | Should |
+| P3-RGT-04 | Parcels at gate list | Must |
+| P3-RGT-05 | SOS button (hold 3 s) alerts guards, admin, emergency contacts | Must |
+| P3-RGT-06 | Amenity booking | Could |
+| P3-RGT-07 | Submit meter reading with photo | Should |
+
+### 8.3 Operations for admin (OPR)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| P3-OPR-01 | Sub-admins: invite by email, set permissions and properties | Must |
+| P3-OPR-02 | Guards: create, assign properties, deactivate | Must |
+| P3-OPR-03 | Staff register, attendance, monthly salary (recorded as expense) | Should |
+| P3-OPR-04 | Vendor directory; assign complaints to staff or vendor (vendor notified by SMS) | Should |
+| P3-OPR-05 | Vehicles and parking slots per flat | Should |
+| P3-OPR-06 | Meter readings per flat per month → units × rate added to the invoice | Must |
+| P3-OPR-07 | Shared bills split across flats (equal, by sq ft, or by occupants) → invoice lines | Must |
+| P3-OPR-08 | UPI AutoPay mandate for monthly rent | Should |
+| P3-OPR-09 | Rent agreement from template + e-sign | Should |
+| P3-OPR-10 | Move-in / move-out checklist with photos and charges, feeding the settlement | Should |
+| P3-OPR-11 | Automatic yearly rent increase on lease anniversary | Should |
+| P3-OPR-12 | Amenities and booking approval (no overlapping bookings) | Could |
+| P3-OPR-13 | Gate reports: visitors, daily help attendance, parcels, SOS history | Must |
+
+---
+
+## 9. Pricing and feature gating
+
+Price per flat per month, billed yearly (2 months free) or monthly.
+
+| Plan | Price | Flat limit | Includes |
+|---|---|---|---|
+| Free | ₹0 | 25 | P1 core: properties, flats, occupants, leases, manual invoices, offline payments, complaints, notices (no SMS/WhatsApp), 1 admin |
+| Basic | ₹9 | 150 | All of Phase 1 + automatic invoices, Razorpay links, reminders, reports, 500 messages/month; resident app (P2) |
+| Pro | ₹19 | Unlimited | + Guard app, visitors, passes, parcels, SOS, daily help, staff, vendors, parking, 2,000 messages/month, sub-admins |
+| Premium | ₹29 | Unlimited | + Meter and shared billing, AutoPay, e-sign, checklists, amenities, priority support, 5,000 messages/month |
+
+- Gating is enforced on the backend (`@RequiresFeature`) and hidden in the UI.
+- New organizations get a 14-day Pro trial, then fall back to Free unless they subscribe.
+- Add-ons: message packs, extra storage, data migration, on-site setup.
+
+---
+
+## 10. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Security | Tenant isolation by RLS + backend filter; no app writes directly to the database; secrets only on the backend / Vault |
+| Privacy | India DPDP Act: consent text at sign-up, data export on request, deletion within 30 days; only last 4 digits of ID numbers |
+| Performance | API p95 < 300 ms; list screens < 1 s for 1,000 rows; dashboard < 2 s |
+| Availability | 99.5% monthly; daily backups + point-in-time recovery |
+| Money integrity | No duplicate invoices/payments; every money change in the audit log; totals always reconcile |
+| Offline | Guard app fully usable offline for 24 hours |
+| Devices | Resident/guard apps: Chrome on Android 8.0+, Safari on iOS 16.4+; admin website on latest Chrome, Edge, Safari, Firefox; usable at 1280 px and on tablets |
+| Accessibility | Text scaling up to 130% without broken layout; colour is never the only signal |
+| Localisation | English at launch; Hindi and Marathi in Phase 2 |
+| Observability | Errors in Sentry; failed jobs visible to Super Admin; alert on invoice job failure |
+
+---
+
+## 11. Integrations (summary — details in the System Design)
+
+| Service | Used for | Phase |
+|---|---|---|
+| Supabase | Database, Auth (email, phone OTP, MFA), RLS, Data API, Realtime, Cron, Queues, Vault | 1 |
+| Supabase Storage | Documents, photos, bills (ADR-024) | 1 |
+| Razorpay | Payment links, in-app checkout, webhooks, Route payouts, AutoPay | 1 / 2 / 3 |
+| Twilio | OTP (via Supabase Auth), SMS reminders and invites | 1 / 2 |
+| WhatsApp Cloud API | Bills, reminders, notices | 1 |
+| Firebase | Cloud Messaging (push), Hosting (all three web apps) | 1 / 2 |
+| Resend or Amazon SES | Auth emails | 1 |
+
+---
+
+## 12. Release plan
+
+| Milestone | Contents | Exit criteria |
+|---|---|---|
+| **M0 – Foundations** (2 weeks) | Repos, Supabase project + migrations, auth + token hook, Spring skeleton, Flutter monorepo, CI/CD, storage bucket | Owner can sign up, verify email, finish onboarding on staging |
+| **M1 – Phase 1 core** (6 weeks) | PROP, OCC, BILL, PAY (offline), EXP, CMP | Invoices generate automatically on staging for test data; all P1 Must AC pass |
+| **M2 – Phase 1 complete** (4 weeks) | Razorpay links + webhooks, NOT, RPT, SET, OPS | 5 pilot owners using it for one full billing cycle |
+| **M3 – Phase 2** (8 weeks) | Resident app, push, Realtime chat, in-app payments, admin additions | Resident web app live for pilot properties; ≥ 40% of pilot residents activated |
+| **M4 – Phase 3** (10 weeks) | Guard app, gate features, operations, utilities, AutoPay | 2 pilot properties run the gate on the app for 2 weeks with no paper register |
+
+Durations assume 2–3 developers and are estimates.
+
+---
+
+## 13. Definition of done (every requirement)
+
+- Acceptance criteria pass in automated tests (unit, integration or Flutter integration).
+- RLS and tenant-isolation tests pass for any new table or endpoint.
+- API documented in OpenAPI; Dart client regenerated.
+- Works on staging with seed data; reviewed by a second developer.
+- Errors reported to Sentry; no new Supabase Security Advisor warnings.
+
+---
+
+## 14. Assumptions and open questions
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Customers are individual flat owners/landlords renting out flats (not housing-society committees) | Assumed |
+| 2 | Rent is collected into each owner's own bank account through Razorpay Route | Assumed — confirm with Razorpay onboarding |
+| 3 | File storage is Supabase Storage, not Cloudflare R2 | Decided 2026-12-05 by the owner (ADR-024) |
+| 4 | GST on rent invoices for commercial units | Open — needed before Premium launch |
+| 5 | SMS DLT registration of sender ID and templates | To do before Phase 1 go-live |
+| 6 | Exact plan prices and message quotas | Proposed — validate with pilot customers |
+| 7 | iOS apps | Out of scope until demand is proven |

@@ -1,0 +1,181 @@
+# Decisions (ADR log)
+
+> **Living doc.** Add a new entry whenever a choice is made that someone would later ask "why did we do this?" — a library, a service, a data model, a trade-off. Never edit an old decision's text; if it changes, add a new entry that **supersedes** it and set the old one's status to `Superseded by ADR-NNN`.
+>
+> Template at the bottom. Newest first in the index; full entries below in number order.
+
+## Index
+
+| ADR | Title | Status | Date |
+|---|---|---|---|
+| 022 | Google sign-in for owners (Supabase provider) | Accepted | 2026-12-03 |
+| 021 | Apache POI for Excel; package:web for browser file pick and links | Accepted | 2026-12-03 |
+| 020 | Dart pub workspace instead of Melos; no Riverpod yet | Accepted (changes the tooling in ADR-008) | 2026-12-03 |
+| 019 | Resident and guard apps as Flutter Web (installable), not Android | Accepted (supersedes ADR-001; mobile part of ADR-008) | 2026-12-03 |
+| 018 | Spring Boot 4.2 + Maven for the backend | Accepted (supersedes version in ADR-006) | 2026-12-03 |
+| 017 | "Soft Blue v1" visual theme for website version 1 | Accepted | 2026-12-02 |
+| 016 | Business role goes in JWT claim `app_role`, not `role` | Accepted (corrects System Design §4) | 2026-12-02 |
+| 015 | Cloudflare R2 for file storage (not Supabase Storage) | Accepted (open for review) | 2026-12-02 |
+| 014 | Supabase CLI migrations instead of Flyway | Accepted | 2026-12-02 |
+| 013 | Supabase Cron + Queues instead of JobRunr | Accepted | 2026-12-02 |
+| 012 | Apps read simple lists directly from Supabase Data API | Accepted | 2026-12-02 |
+| 011 | Supabase Vault for per-organization secrets | Accepted | 2026-12-02 |
+| 010 | Twilio for OTP and SMS | Accepted | 2026-12-01 |
+| 009 | Email + password for admins, phone OTP for residents/guards | Accepted | 2026-12-01 |
+| 008 | Flutter for admin website and Android apps | Accepted; apps part superseded by ADR-019 | 2026-12-01 |
+| 007 | Supabase for database, auth and realtime | Accepted | 2026-12-01 |
+| 006 | Spring Boot as the backend | Accepted; version superseded by ADR-018 | 2026-12-01 |
+| 005 | Shared database, `org_id` tenancy, RLS + backend filter | Accepted | 2026-12-01 |
+| 004 | Modular monolith, not microservices | Accepted | 2026-12-01 |
+| 003 | Per-flat-per-month SaaS pricing in 4 plans | Accepted | 2026-12-01 |
+| 002 | Phase 1 = admin-only web panel for flat owners | Accepted | 2026-12-01 |
+| 001 | Android first; iOS out of scope | Superseded by ADR-019 | 2026-12-01 |
+
+---
+
+### ADR-001 — Android first; iOS out of scope
+- **Context:** Target users (Indian tenants, guards) are mostly on Android; iOS needs an Apple developer account and a Mac.
+- **Decision:** Ship Android apps only in Phases 2–3.
+- **Consequences:** Same Flutter code can build iOS later; avoid Android-only plugins where an iOS alternative exists.
+
+### ADR-002 — Phase 1 = admin-only web panel for flat owners
+- **Context:** Owners pay; residents and guards add value only once owners' data is in the system.
+- **Decision:** Phase 1 is the owner's admin website; owner enters all data. Residents get the app in Phase 2, guards in Phase 3.
+- **Consequences:** Phase 1 residents receive SMS/WhatsApp only. Customers assumed to be individual owners/landlords, not society committees (revisit if that changes).
+
+### ADR-003 — Per-flat-per-month pricing in 4 plans
+- **Decision:** Free (≤ 25 flats), Basic ₹9, Pro ₹19, Premium ₹29 per flat/month; Enterprise later. 14-day Pro trial.
+- **Consequences:** Backend must enforce flat limits and feature flags (`plan_features`, `@RequiresFeature`). Prices to be validated with pilots.
+
+### ADR-004 — Modular monolith
+- **Context:** 2–3 developers; microservices would multiply deployments and failure modes.
+- **Decision:** One Spring Boot app with Spring Modulith module boundaries.
+- **Consequences:** Can split a module (e.g. notification worker) later if load requires it.
+
+### ADR-005 — Shared database tenancy
+- **Decision:** One database; `org_id` on every business table; RLS on every table; Spring adds a Hibernate tenant filter because its DB role bypasses RLS.
+- **Consequences:** Every new table needs `org_id`, RLS policies and a pgTAP isolation test. Enterprise clients can get a dedicated Supabase project later.
+
+### ADR-006 — Spring Boot backend
+- **Context:** Team preference for Java; money logic needs strong typing, transactions and tests.
+- **Decision:** Java 21 + Spring Boot 3.x.
+- **Alternatives:** Node/NestJS (faster to start), Rust (too slow to build, hard to hire), Supabase-only with Edge Functions (weaker for complex billing).
+- **Consequences:** ~512 MB–1 GB RAM per instance.
+
+### ADR-007 — Supabase for database, auth and realtime
+- **Decision:** Supabase Postgres (Mumbai), Supabase Auth, Supabase Realtime.
+- **Consequences:** Spring validates Supabase JWTs (JWKS); roles come from `public.users` via Custom Access Token Hook.
+
+### ADR-008 — Flutter for all frontends
+- **Decision:** Flutter Web for the admin website; Flutter Android for resident and guard apps; one Melos monorepo.
+- **Consequences:** Admin website has a 2–4 MB first load (fine for a logged-in tool); SEO landing page built separately as static HTML.
+
+### ADR-009 — Sign-in methods
+- **Decision:** Admins/sub-admins: email + password (custom SMTP, because Supabase's built-in mailer is rate-limited). Residents/guards: phone OTP. Super Admin: + TOTP.
+
+### ADR-010 — Twilio for OTP and SMS
+- **Decision:** Twilio Verify as Supabase's phone provider; Twilio Messaging for reminders and invites. Replaces MSG91.
+- **Consequences:** India DLT registration required for SMS templates; higher per-SMS cost than local providers — move reminders to WhatsApp as volume grows.
+
+### ADR-011 — Supabase Vault for per-org secrets
+- **Decision:** Store owners' own Razorpay keys (and any per-org tokens) in Vault; `org_settings` holds only the secret id.
+
+### ADR-012 — Apps read simple lists from Supabase Data API
+- **Context:** "Use Supabase as much as possible"; many screens are read-only lists.
+- **Decision:** Apps read notices, notifications, own invoices/payments/complaints, dashboard views and guard caches directly under RLS. All writes stay in Spring.
+- **Consequences:** RLS must be correct on every table (pgTAP tests mandatory). Two read paths to maintain.
+
+### ADR-013 — Supabase Cron + Queues instead of JobRunr
+- **Decision:** pg_cron fires schedules; pure-SQL jobs run in the DB; outside-service work goes to pgmq queues consumed by Spring (vt 60 s, 5 retries, DLQ).
+- **Consequences:** No scheduler or Redis in Spring; cron times written in UTC.
+
+### ADR-014 — Supabase CLI migrations instead of Flyway
+- **Decision:** Schema, RLS, functions, cron and seed in `supabase/migrations`; Hibernate `ddl-auto=validate`; preview databases via Supabase Branching.
+
+### ADR-015 — Cloudflare R2 for files
+- **Context:** User chose R2; Supabase Storage would keep everything on Supabase.
+- **Decision:** R2 with presigned URLs issued by Spring; DB stores object keys.
+- **Why:** No download (egress) fees for receipts, PDFs and gate photos.
+- **Open:** Revisit before Phase 1 go-live; switching to Supabase Storage only changes the `file` module.
+
+### ADR-016 — Business role in JWT claim `app_role`
+- **Date:** 2026-12-02 · **Status:** Accepted
+- **Context:** The System Design (§2, §4) says the Custom Access Token Hook adds `org_id`, `role` and `user_id`. In Supabase the standard `role` claim (`authenticated`) is what the Data API and Realtime use to switch to the Postgres role; overwriting it with `OWNER_ADMIN` would break every direct read.
+- **Decision:** The hook adds `org_id`, `app_role` and `user_id`; it never changes `role`. SQL helper `auth_role()` reads `app_role`; Spring maps `app_role` to authorities.
+- **Consequences:** All docs use `app_role`. The original design in `docs/source/` is left unchanged as the historical source.
+
+### ADR-017 — "Soft Blue v1" visual theme
+- **Date:** 2026-12-02 · **Status:** Accepted
+- **Context:** The owner chose a reference design (soft blue, card-based smart-home style UI) for version 1 of the website.
+- **Decision:** Pale blue-grey page, white radius-24 cards with soft blue shadows, one solid-blue highlight per group, line icons in pale-blue tiles, Poppins + Noto Sans Devanagari. Tokens and components in `uiux.md` §1–§5.
+- **Alternatives:** Earlier flat Material look (previous `uiux.md` tokens).
+- **Consequences:** `ui_kit` builds a custom `ThemeData` + `ThemeExtension`; fonts bundled as assets; no new packages. Status colours kept separate from the brand blue so money states stay readable.
+
+### ADR-018 — Spring Boot 4.2 + Maven
+- **Date:** 2026-12-03 · **Status:** Accepted (supersedes the "Spring Boot 3.x" version in ADR-006; Spring Boot itself stays)
+- **Context:** Spring Initializr no longer offers Boot 3.x. The owner asked for Maven, Java 21 and `application.properties`.
+- **Decision:** Spring Boot 4.2.0, Maven wrapper (`mvnw`), Java 21, Spring Modulith 2.2.0, properties config with env variables. Libraries: web MVC, security + OAuth2 resource server, data JPA, validation, actuator, PostgreSQL driver, Modulith core/actuator, configuration processor, Testcontainers; plus springdoc-openapi 3.2.1, AWS SDK `s3` 2.59.16 (R2), Sentry 8.67.0 (`sentry-spring-boot-4-starter`).
+- **Alternatives:** Gradle (old plan); Boot 3.5 by hand (end of open-source support soon); `spring-modulith-starter-jpa` dropped — its event table would need a migration, add it with one when module events must be persisted.
+- **Consequences:** Commands are `./mvnw test` / `./mvnw spring-boot:run`. Tests use Testcontainers, so Docker is needed locally and in CI.
+
+### ADR-019 — All three apps on Flutter Web
+- **Date:** 2026-12-03 · **Status:** Accepted (supersedes ADR-001 and the "Flutter Android" part of ADR-008)
+- **Context:** The owner decided that the resident app (P2) and guard app (P3) run as Flutter Web, like the admin website.
+- **Decision:** `resident_app` and `guard_app` are Flutter Web apps hosted on Firebase Hosting, installable from the browser ("Add to Home screen", PWA manifest + service worker). No Play Store release. Same Melos monorepo.
+- **Alternatives:** Flutter Android apps on the Play Store (ADR-001/008).
+- **Consequences:**
+  - Works on Android and iPhone browsers with one build; no store review; updates go live on deploy.
+  - Invites (P2-RES-01) send the app's web link, not a Play Store link.
+  - Push: FCM web push. On iPhone it works only after the app is added to the Home screen (iOS 16.4+); SMS/WhatsApp stay the fallback.
+  - Payments: Razorpay web Checkout / Payment Links instead of `razorpay_flutter`.
+  - Guard offline (P3-GRD-12): service worker caches the app; the outbox uses drift's web (SQLite-WASM) storage. Browsers can clear storage, so the app requests persistent storage and syncs as soon as it is online — **verify the 24-hour offline target on a low-end Android phone in Chrome before M4**.
+  - Camera (visitor photos) through the browser camera; SOS siren needs the app open (no background audio on web).
+  - Android-only plugins are not allowed; every Flutter package must support web.
+
+### ADR-020 — Pub workspace instead of Melos; plain ChangeNotifier instead of Riverpod
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** The System Design named Melos for the Flutter monorepo and `flutter_riverpod` for state. Dart 3.6+ has native pub workspaces; the first screens only need "who is signed in and onboarded".
+- **Decision:** `frontend/pubspec.yaml` is a pub workspace (one lockfile, one `flutter pub get`). Auth state is `AppSession` (a `ChangeNotifier`) used as go_router's `refreshListenable`. Packages used: `supabase_flutter`, `dio`, `go_router`, `flutter_localizations` + `intl`.
+- **Alternatives:** Melos (extra global tool, not needed for get/analyze/test); Riverpod now (no shared state yet that needs it).
+- **Consequences:** Add Riverpod with its own ADR when screens share async state (lists + Realtime). Generated OpenAPI client (`api_client`) still open; `core/ApiClient` calls Spring directly until then. Web builds read only `frontend/.env.web` (public values), never the root `.env`.
+
+### ADR-021 — Apache POI for Excel; `package:web` for browser file pick and links
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** P1-PROP-07 imports flats from an Excel template with a row-by-row error report; later imports (meter readings) and report exports need Excel too. The admin website must pick a local file and open the template link.
+- **Decision:** Backend adds `org.apache.poi:poi-ooxml` 5.4.1 (already named in architecture.md §5). `admin_web` depends directly on `web` 1.1.1 (Dart team package, already in the lockfile through supabase_flutter) for a hidden `<input type=file>` and `window.open`; a stub keeps VM unit tests compiling.
+- **Alternatives:** CSV only (owners work in Excel; ruled out by the PRD wording); `file_picker` + `url_launcher` (two plugins for two small browser calls); parsing Excel in Flutter with `excel` (validation must run on the server anyway).
+- **Consequences:** Import runs inside the request (≤ 1,000 rows, each in its own transaction, so bad rows are skipped and good rows stay). Move it to the `jobs` queue if files grow past a few thousand rows. The template download (`GET /api/v1/flats/import-template`) is public because it holds no data.
+
+### ADR-022 — Google sign-in for owners
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** The owner asked for Google authentication. Owners sign up with email + password today (P1-AUTH-01..03).
+- **Decision:** Add Supabase Auth's Google provider next to email + password (P1-AUTH-08). The web app calls `signInWithOAuth(OAuthProvider.google)` from `supabase_flutter` (no new package) and returns to the site's origin. Google users have a verified email, so they skip the check-email step; onboarding still creates the org and asks the phone number. The JWT claims and the custom access token hook are unchanged.
+- **Alternatives:** Google only (locks out owners without a Google account); `google_sign_in` package (extra plugin, not needed on web).
+- **Consequences:** Owner task: create a Google OAuth client (Google Cloud Console → Credentials, type Web) with redirect URI `https://<project>.supabase.co/auth/v1/callback`, then paste its client ID + secret in Supabase → Authentication → Sign In / Providers → Google, and list each site origin under URL Configuration → Redirect URLs. Supabase links a Google login to an existing email account with the same verified address.
+
+### ADR-023 — PDFs, idempotency storage and gateway clients for Phase 1 money flows
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** Invoices, receipts, deposit settlements and reports need PDFs (P1-BILL-09, P1-PAY-03, P1-OCC-06, P1-RPT-04). Payments must be idempotent (CLAUDE.md rule 5); database.md did not say where the `Idempotency-Key` lives. Razorpay, Twilio and WhatsApp need HTTP clients.
+- **Decision:** (1) Backend adds `com.github.librepdf:openpdf` **3.0.7** (LGPL/MPL; 4.x needs Java 25). PDFs are built on request from the database, not stored in R2: they always match the current invoice/payment and need no regeneration job (`invoices.pdf_key` stays unused). (2) The idempotency key is a column `payments.idempotency_key` with a unique index `(org_id, idempotency_key)`; online payments are idempotent on `gateway_payment_id`. (3) Razorpay, Twilio and the WhatsApp Cloud API are called with `java.net.http.HttpClient` + Jackson — no vendor SDKs.
+- **Alternatives:** iText (AGPL); a headless-browser HTML→PDF service (heavy); a shared `idempotency_keys` table (only one endpoint needs it today); Razorpay/Twilio Java SDKs (three more dependency trees for ~6 REST calls).
+- **Consequences:** A PDF costs a few ms of CPU per download; store it in R2 if downloads ever dominate. A second idempotent endpoint gets its own unique column (or the shared table then, with an ADR). The WhatsApp sender uses one approved utility template `flatapp_message` until per-message templates are approved.
+
+### ADR-024 — Supabase Storage instead of Cloudflare R2
+- **Date:** 2026-12-05 · **Status:** Accepted (owner decision) · Replaces the R2 parts of the stack (CLAUDE.md rule 8, architecture §11)
+- **Context:** The owner asked to keep everything in Supabase and not use Cloudflare R2 (PRD open question 3).
+- **Decision:** One private bucket `files` (migration 0008: 10 MB, PDF/JPG/PNG). Spring signs upload URLs (`POST /storage/v1/object/upload/sign`) and 15-minute download URLs (`POST /storage/v1/object/sign`) with the Supabase secret key through the JDK HTTP client; apps PUT/GET directly. No `storage.objects` policies for app users, so files are reachable only through Spring-issued URLs. Keys keep the layout `{kind}/{org_id}/{uuid}.{ext}`. The AWS SDK dependency is removed.
+- **Alternatives:** Cloudflare R2 (zero egress fees, but one more vendor and keys); Supabase Storage through its S3 endpoint with the AWS SDK (keeps a heavy SDK for two calls).
+- **Consequences:** One vendor fewer and no extra keys. Storage size and egress count against the Supabase plan (Pro: 100 GB storage, 250 GB egress, then pay as you go) — revisit R2 if monthly egress passes that. Public assets (logos) also use signed URLs for now.
+
+---
+
+## Template
+
+```markdown
+### ADR-NNN — <short title>
+- **Date:** YYYY-MM-DD · **Status:** Proposed | Accepted | Superseded by ADR-NNN
+- **Context:** what problem or constraint forced a choice
+- **Decision:** what we chose
+- **Alternatives:** what else we considered and why not
+- **Consequences:** what this makes easier/harder; follow-up work
+```

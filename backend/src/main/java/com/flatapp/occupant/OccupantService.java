@@ -1,0 +1,326 @@
+package com.flatapp.occupant;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.flatapp.common.ApiException;
+import com.flatapp.common.Money;
+import com.flatapp.common.Tenant;
+import com.flatapp.property.PropertyService;
+
+/**
+ * Occupants, leases, deposits, documents (P1-OCC-01..05, 07). Reads for screens go through the Data API;
+ * this service holds the writes and the small public API billing/payment use.
+ */
+@Service
+public class OccupantService {
+
+	public record LeaseInfo(UUID id, UUID flatId, UUID occupantId, LocalDate startDate, LocalDate endDate, LocalDate endedOn,
+			BigDecimal monthlyRent, BigDecimal depositAmount, String status) {
+	}
+
+	public record OccupantInfo(UUID id, UUID flatId, String name, String phone, String email, UUID userId, String status) {
+	}
+
+	public record Deduction(String label, BigDecimal amount) {
+	}
+
+	public record DepositInfo(UUID id, UUID leaseId, BigDecimal amount, BigDecimal received, BigDecimal refunded,
+			List<Deduction> deductions, String status) {
+
+		public BigDecimal totalDeductions() {
+			return deductions.stream().map(Deduction::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+		}
+	}
+
+	private final OccupantRepository occupants;
+	private final LeaseRepository leases;
+	private final DepositRepository deposits;
+	private final DocumentRepository documents;
+	private final PropertyService properties;
+
+	OccupantService(OccupantRepository occupants, LeaseRepository leases, DepositRepository deposits,
+			DocumentRepository documents, PropertyService properties) {
+		this.occupants = occupants;
+		this.leases = leases;
+		this.deposits = deposits;
+		this.documents = documents;
+		this.properties = properties;
+	}
+
+	// --- occupants (P1-OCC-01) -------------------------------------------------------
+
+	@Transactional
+	public UUID createOccupant(Tenant t, OccupantController.OccupantRequest req) {
+		properties.flatInfo(t.orgId(), req.flatId());
+		Occupant o = new Occupant(t.orgId(), req.flatId(), t.userId());
+		o.apply(req);
+		return occupants.save(o).id;
+	}
+
+	@Transactional
+	public void updateOccupant(Tenant t, UUID id, OccupantController.OccupantRequest req) {
+		Occupant o = occupant(t.orgId(), id);
+		if (!o.flatId.equals(req.flatId())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "FLAT_CHANGE_NOT_ALLOWED", "An occupant cannot move to another flat", "flatId");
+		}
+		o.apply(req);
+	}
+
+	/** Only an occupant without any lease can be removed (a mistake); others move out. */
+	@Transactional
+	public void removeOccupant(Tenant t, UUID id) {
+		Occupant o = occupant(t.orgId(), id);
+		if (leases.existsByOccupantIdAndDeletedAtIsNull(id)) {
+			throw new ApiException(HttpStatus.CONFLICT, "OCCUPANT_HAS_LEASE", "This occupant has a lease. Use Move out instead.");
+		}
+		o.deletedAt = Instant.now();
+	}
+
+	// --- leases (P1-OCC-02/03) and deposits (P1-OCC-05) --------------------------------
+
+	@Transactional
+	public UUID createLease(Tenant t, OccupantController.LeaseRequest req) {
+		Occupant o = occupant(t.orgId(), req.occupantId());
+		if (!o.flatId.equals(req.flatId()) || !"ACTIVE".equals(o.status)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "OCCUPANT_NOT_IN_FLAT", "Choose a current occupant of this flat", "occupantId");
+		}
+		if (leases.findActive(t.orgId(), req.flatId()).isPresent()) {
+			throw new ApiException(HttpStatus.CONFLICT, "LEASE_ALREADY_ACTIVE", "This flat already has an active lease. End it first.");
+		}
+		Lease l = new Lease(t.orgId(), req.flatId(), req.occupantId(), t.userId());
+		l.startDate = req.startDate();
+		l.endDate = req.endDate();
+		l.monthlyRent = Money.round(req.monthlyRent());
+		l.depositAmount = Money.round(req.depositAmount() == null ? BigDecimal.ZERO : req.depositAmount());
+		l.rentIncreasePct = req.rentIncreasePct() == null ? BigDecimal.ZERO : req.rentIncreasePct();
+		try {
+			leases.saveAndFlush(l);
+		}
+		catch (DataIntegrityViolationException e) {
+			// leases_one_active caught a parallel request
+			throw new ApiException(HttpStatus.CONFLICT, "LEASE_ALREADY_ACTIVE", "This flat already has an active lease. End it first.");
+		}
+		deposits.save(new Deposit(t.orgId(), l.id, l.depositAmount));
+		properties.setOccupied(t.orgId(), req.flatId(), true);
+		return l.id;
+	}
+
+	/** End date, rent (for future invoices) and yearly increase of an active lease. */
+	@Transactional
+	public void updateLease(Tenant t, UUID id, OccupantController.LeaseUpdate req) {
+		Lease l = leases.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Lease"));
+		if (!"ACTIVE".equals(l.status)) {
+			throw new ApiException(HttpStatus.CONFLICT, "LEASE_NOT_ACTIVE", "Only an active lease can be changed");
+		}
+		if (req.endDate() != null && req.endDate().isBefore(l.startDate)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "End date must be after the start date", "endDate");
+		}
+		l.endDate = req.endDate();
+		l.monthlyRent = Money.round(req.monthlyRent());
+		l.rentIncreasePct = req.rentIncreasePct() == null ? BigDecimal.ZERO : req.rentIncreasePct();
+	}
+
+	@Transactional
+	public void setDeductions(Tenant t, UUID depositId, List<Deduction> list) {
+		Deposit d = deposits.lock(depositId, t.orgId()).orElseThrow(() -> ApiException.notFound("Deposit"));
+		if ("SETTLED".equals(d.status)) {
+			throw new ApiException(HttpStatus.CONFLICT, "DEPOSIT_SETTLED", "This deposit is already settled");
+		}
+		d.deductions = list.stream().map(x -> new Deduction(x.label().trim(), Money.round(x.amount()))).toList();
+	}
+
+	// --- documents (P1-OCC-04) --------------------------------------------------------------
+
+	@Transactional
+	public UUID addDocument(Tenant t, UUID occupantId, String docType, String fileKey, String fileName, String status) {
+		occupant(t.orgId(), occupantId);
+		// Keys are issued by the file module as "{kind}/{org}/…": a key from another org is refused.
+		if (!fileKey.startsWith("documents/" + t.orgId() + "/")) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILE_KEY", "Upload the file again", "fileKey");
+		}
+		return documents.save(new OccupantDocument(t.orgId(), occupantId, docType, fileKey, fileName, t.userId(), status)).id;
+	}
+
+	@Transactional
+	public void removeDocument(Tenant t, UUID id) {
+		documents.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Document")).deletedAt = Instant.now();
+	}
+
+	/** P2-ADM-03: approve or reject a document a resident uploaded. */
+	@Transactional
+	public void reviewDocument(Tenant t, UUID id, boolean approve) {
+		documents.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Document")).status = approve ? "APPROVED" : "REJECTED";
+	}
+
+	// --- public API for billing / payment / resident ---------------------------------------
+
+	@Transactional(readOnly = true)
+	public LeaseInfo lease(UUID orgId, UUID leaseId) {
+		return leases.findLive(leaseId, orgId).orElseThrow(() -> ApiException.notFound("Lease")).info();
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<LeaseInfo> activeLease(UUID orgId, UUID flatId) {
+		return leases.findActive(orgId, flatId).map(Lease::info);
+	}
+
+	/** Active leases of an org that overlap [from, to] (monthly invoice generation). */
+	@Transactional(readOnly = true)
+	public List<LeaseInfo> activeLeases(UUID orgId, LocalDate from, LocalDate to) {
+		return leases.activeOverlapping(orgId, from, to).stream().map(Lease::info).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public OccupantInfo occupantInfo(UUID orgId, UUID occupantId) {
+		Occupant o = occupant(orgId, occupantId);
+		return new OccupantInfo(o.id, o.flatId, o.name, o.phone, o.email, o.userId, o.status);
+	}
+
+	/** Current occupants of a flat (reminders, notices, invites). */
+	@Transactional(readOnly = true)
+	public List<OccupantInfo> currentOccupants(UUID orgId, UUID flatId) {
+		return occupants.current(orgId, flatId).stream()
+			.map(o -> new OccupantInfo(o.id, o.flatId, o.name, o.phone, o.email, o.userId, o.status))
+			.toList();
+	}
+
+	/** P2-RES-02: link a signed-in resident to the occupant they were invited as. */
+	@Transactional
+	public void linkUser(UUID orgId, UUID occupantId, UUID userId) {
+		occupant(orgId, occupantId).userId = userId;
+	}
+
+	/** Move-out step 1 (P1-OCC-06): lease ENDED, occupants MOVED_OUT, flat VACANT. */
+	@Transactional
+	public LeaseInfo endLease(UUID orgId, UUID leaseId, LocalDate endedOn) {
+		Lease l = leases.findLive(leaseId, orgId).orElseThrow(() -> ApiException.notFound("Lease"));
+		if (!"ACTIVE".equals(l.status)) {
+			throw new ApiException(HttpStatus.CONFLICT, "LEASE_NOT_ACTIVE", "This lease has already ended");
+		}
+		if (endedOn.isBefore(l.startDate)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Move-out date is before the lease start", "endDate");
+		}
+		l.status = "ENDED";
+		l.endedOn = endedOn;
+		for (Occupant o : occupants.current(orgId, l.flatId)) {
+			o.status = "MOVED_OUT";
+			o.movedOutOn = endedOn;
+		}
+		properties.setOccupied(orgId, l.flatId, false);
+		return l.info();
+	}
+
+	@Transactional(readOnly = true)
+	public DepositInfo depositOfLease(UUID orgId, UUID leaseId) {
+		return deposits.findByLeaseIdAndOrgId(leaseId, orgId).orElseThrow(() -> ApiException.notFound("Deposit")).info();
+	}
+
+	/** Deposit money in (P1-PAY-07); joins the payment transaction, deposit row locked. */
+	@Transactional
+	public DepositInfo depositReceived(UUID orgId, UUID depositId, BigDecimal amount) {
+		Deposit d = deposits.lock(depositId, orgId).orElseThrow(() -> ApiException.notFound("Deposit"));
+		if ("SETTLED".equals(d.status)) {
+			throw new ApiException(HttpStatus.CONFLICT, "DEPOSIT_SETTLED", "This deposit is already settled");
+		}
+		if (d.received.add(amount).compareTo(d.amount) > 0) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "AMOUNT_EXCEEDS_DEPOSIT",
+					"Only " + Money.inr(d.amount.subtract(d.received)) + " of the deposit is still to be received", "amount");
+		}
+		d.received = d.received.add(amount);
+		d.status = "HELD";
+		return d.info();
+	}
+
+	/** Deposit money back (refund), never more than was received. */
+	@Transactional
+	public DepositInfo depositRefunded(UUID orgId, UUID depositId, BigDecimal amount) {
+		Deposit d = deposits.lock(depositId, orgId).orElseThrow(() -> ApiException.notFound("Deposit"));
+		if (d.refunded.add(amount).compareTo(d.received) > 0) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "AMOUNT_EXCEEDS_DEPOSIT", "Refund is more than the deposit held", "amount");
+		}
+		d.refunded = d.refunded.add(amount);
+		return d.info();
+	}
+
+	/** Reverses a deposit-received payment (P1-PAY-08). */
+	@Transactional
+	public void depositReceivedReversed(UUID orgId, UUID depositId, BigDecimal amount) {
+		Deposit d = deposits.lock(depositId, orgId).orElseThrow(() -> ApiException.notFound("Deposit"));
+		if (d.received.subtract(amount).compareTo(d.refunded) < 0 || "SETTLED".equals(d.status)) {
+			throw new ApiException(HttpStatus.CONFLICT, "DEPOSIT_ALREADY_USED", "This deposit was already refunded or settled");
+		}
+		d.received = d.received.subtract(amount);
+		d.status = d.received.signum() == 0 ? "PENDING" : "HELD";
+	}
+
+	@Transactional
+	public DepositInfo settleDeposit(UUID orgId, UUID depositId) {
+		Deposit d = deposits.lock(depositId, orgId).orElseThrow(() -> ApiException.notFound("Deposit"));
+		d.status = "SETTLED";
+		return d.info();
+	}
+
+	private Occupant occupant(UUID orgId, UUID id) {
+		return occupants.findLive(id, orgId).orElseThrow(() -> ApiException.notFound("Occupant"));
+	}
+
+}
+
+interface OccupantRepository extends JpaRepository<Occupant, UUID> {
+
+	@Query("select o from Occupant o where o.id = :id and o.orgId = :orgId and o.deletedAt is null")
+	Optional<Occupant> findLive(UUID id, UUID orgId);
+
+	@Query("select o from Occupant o where o.orgId = :orgId and o.flatId = :flatId and o.status = 'ACTIVE' and o.deletedAt is null order by o.kind desc")
+	List<Occupant> current(UUID orgId, UUID flatId);
+
+}
+
+interface LeaseRepository extends JpaRepository<Lease, UUID> {
+
+	@Query("select l from Lease l where l.id = :id and l.orgId = :orgId and l.deletedAt is null")
+	Optional<Lease> findLive(UUID id, UUID orgId);
+
+	@Query("select l from Lease l where l.orgId = :orgId and l.flatId = :flatId and l.status = 'ACTIVE' and l.deletedAt is null")
+	Optional<Lease> findActive(UUID orgId, UUID flatId);
+
+	@Query("""
+			select l from Lease l where l.orgId = :orgId and l.status = 'ACTIVE' and l.deletedAt is null
+			  and l.startDate <= :to and (l.endDate is null or l.endDate >= :from)""")
+	List<Lease> activeOverlapping(UUID orgId, LocalDate from, LocalDate to);
+
+	boolean existsByOccupantIdAndDeletedAtIsNull(UUID occupantId);
+
+}
+
+interface DepositRepository extends JpaRepository<Deposit, UUID> {
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select d from Deposit d where d.id = :id and d.orgId = :orgId")
+	Optional<Deposit> lock(UUID id, UUID orgId);
+
+	Optional<Deposit> findByLeaseIdAndOrgId(UUID leaseId, UUID orgId);
+
+}
+
+interface DocumentRepository extends JpaRepository<OccupantDocument, UUID> {
+
+	@Query("select d from OccupantDocument d where d.id = :id and d.orgId = :orgId and d.deletedAt is null")
+	Optional<OccupantDocument> findLive(UUID id, UUID orgId);
+
+}

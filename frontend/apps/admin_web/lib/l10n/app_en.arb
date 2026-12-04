@@ -1,0 +1,544 @@
+{
+  "@@locale": "en",
+  "appName": "FlatApp",
+  "tagline": "Rent, dues and repairs in one place",
+  "loginTitle": "Log in",
+  "signupTitle": "Create your account",
+  "email": "Email",
+  "password": "Password",
+  "fullName": "Full name",
+  "mobile": "Mobile number",
+  "mobileHint": "98765 43210",
+  "loginButton": "Log in",
+  "signupButton": "Create account",
+  "forgotPassword": "Forgot password?",
+  "noAccount": "New here? Create an account",
+  "haveAccount": "Already have an account? Log in",
+  "checkEmailTitle": "Check your email",
+  "checkEmailBody": "We sent a link to {email}. Open it to verify your email, then log in.",
+  "@checkEmailBody": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "backToLogin": "Back to login",
+  "resetTitle": "Reset password",
+  "resetBody": "Enter your email and we'll send a link to set a new password. The link works once and expires in 1 hour.",
+  "sendLink": "Send link",
+  "resetSent": "If an account exists for that email, a reset link is on its way.",
+  "newPasswordTitle": "Set a new password",
+  "newPassword": "New password",
+  "savePassword": "Save password",
+  "onboardingTitle": "Set up your account",
+  "onboardingIntro": "A few details to get your first invoices right. You can change them later in Settings.",
+  "organizationName": "Business or owner name",
+  "organizationHint": "Sunrise Rentals",
+  "invoiceDetails": "Invoice details",
+  "dueDay": "Rent due on day",
+  "dueDayHelp": "Day of the month, 1–28",
+  "invoicePrefix": "Invoice number prefix",
+  "receiptPrefix": "Receipt number prefix",
+  "upiId": "UPI ID (optional)",
+  "upiHint": "name@bank",
+  "finishSetup": "Finish setup",
+  "welcome": "Welcome, {name}",
+  "@welcome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNext": "Next: add your first property.",
+  "signOut": "Sign out",
+  "retry": "Try again",
+  "genericError": "Something went wrong. Please try again.",
+  "navDashboard": "Dashboard",
+  "navProperties": "Properties",
+  "propertiesTitle": "Properties",
+  "addProperty": "Add property",
+  "editProperty": "Edit property",
+  "noProperties": "No properties yet. Add your first building to start adding flats.",
+  "propertyName": "Property name",
+  "address": "Address",
+  "city": "City",
+  "state": "State",
+  "pincode": "Pincode",
+  "invalidPincode": "Enter a 6-digit pincode",
+  "flatsSummary": "{flats} flats · {occupied} occupied",
+  "@flatsSummary": {
+    "placeholders": {
+      "flats": {
+        "type": "int"
+      },
+      "occupied": {
+        "type": "int"
+      }
+    }
+  },
+  "archive": "Archive",
+  "archivePropertyConfirm": "Archive this property? It will no longer appear in lists.",
+  "archiveFlatConfirm": "Archive flat {number}? Its number can be reused.",
+  "@archiveFlatConfirm": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "save": "Save",
+  "addFlat": "Add flat",
+  "editFlat": "Edit flat",
+  "addBlock": "Add block",
+  "blockName": "Block or wing name",
+  "allBlocks": "All",
+  "noBlock": "No block",
+  "noFlats": "No flats in this property yet.",
+  "flatNumber": "Flat number",
+  "floor": "Floor",
+  "flatType": "Type",
+  "area": "Area (sq ft)",
+  "status": "Status",
+  "statusVacant": "Vacant",
+  "statusOccupied": "Occupied",
+  "statusMaintenance": "Maintenance",
+  "invalidNumber": "Enter a number",
+  "required": "Required",
+  "invalidEmail": "Enter a valid email",
+  "passwordRule": "At least 8 characters with a letter and a number",
+  "invalidMobile": "Enter a 10-digit Indian mobile number",
+  "invalidDueDay": "Enter a day from 1 to 28",
+  "invalidPrefix": "Use capital letters, digits or -",
+  "invalidUpi": "Enter a UPI ID like name@bank",
+  "importFlats": "Import from Excel",
+  "importHelp": "Fill the template: one flat per row. Blocks that don't exist yet are created. Bad rows are skipped and listed below.",
+  "downloadTemplate": "Download template",
+  "chooseFile": "Choose .xlsx file",
+  "importDone": "{count} flats added",
+  "@importDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importRowError": "Row {row}",
+  "@importRowError": {
+    "placeholders": {
+      "row": {
+        "type": "int"
+      }
+    }
+  },
+  "close": "Close",
+  "continueWithGoogle": "Continue with Google",
+  "orDivider": "or",
+  "block": "Block",
+  "accountName": "Account name",
+  "accountNumber": "Account number",
+  "action": "Action",
+  "activeFrom": "Active from",
+  "activeTo": "Active to",
+  "activeToOptional": "Active to (optional)",
+  "addCharge": "Add charge",
+  "addDocument": "Add document",
+  "addExpense": "Add expense",
+  "addLine": "Add line",
+  "addNote": "Write a note or reply",
+  "addOccupant": "Add occupant",
+  "addOccupantFirst": "Add the occupant first",
+  "addPhoto": "Add photo",
+  "adhocInvoice": "Ad hoc invoice",
+  "age": "Age",
+  "ageDays": "{days, plural, =0{Today} =1{1 day} other{{days} days}}",
+  "@ageDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "all": "All",
+  "allowPartial": "Residents may pay part of a bill online",
+  "allProperties": "All properties",
+  "alreadyBilled": "{count} flats were already billed for this month and were skipped.",
+  "@alreadyBilled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "amount": "Amount",
+  "amountExceedsDue": "Amount is more than the balance of {balance}",
+  "@amountExceedsDue": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "attachBill": "Attach bill (PDF/JPG/PNG)",
+  "audience": "Send to",
+  "auditLog": "Audit log",
+  "balance": "Balance",
+  "bankName": "Bank name",
+  "bill": "Bill",
+  "billAttached": "Bill attached",
+  "billingRules": "Billing rules",
+  "branch": "Branch",
+  "calculation": "Calculation",
+  "cancelInvoice": "Cancel invoice",
+  "cancelInvoiceTitle": "Cancel {number}?",
+  "@cancelInvoiceTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "category": "Category",
+  "changes": "Changes",
+  "changeStatusTo": "Mark as {status}",
+  "@changeStatusTo": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "channel": "Channel",
+  "channels": "Send by",
+  "channelsHelp": "Push reaches residents in the app. SMS and WhatsApp count toward your monthly message quota.",
+  "chargesHelp": "Monthly charges added to every invoice of this flat",
+  "chargeType": "Charge",
+  "chequeNo": "Cheque number",
+  "chooseFileFirst": "Choose a file",
+  "chooseFlatForLedger": "Choose a flat to see its ledger.",
+  "collectionByMonth": "Collected by month",
+  "createLink": "Create link",
+  "currentPlan": "Plan",
+  "date": "Date",
+  "daysOverdue": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
+  "@daysOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "deductions": "Deductions",
+  "deductionsHelp": "Kept from the deposit at move-out (repairs, cleaning, unpaid bills).",
+  "deposit": "Deposit",
+  "depositAmount": "Security deposit",
+  "depositDue": "Deposit due",
+  "depositHeld": "Deposit held",
+  "depositReceived": "Received",
+  "depositRefunded": "Refunded",
+  "description": "Description",
+  "documents": "Documents",
+  "documentType": "Document type",
+  "downloadPdf": "Download PDF",
+  "dueDate": "Due date",
+  "duesFromDeposit": "Dues paid from deposit",
+  "duesLeft": "Dues still unpaid",
+  "edit": "Edit",
+  "editCharge": "Edit charge",
+  "editExpense": "Edit expense",
+  "editLease": "Edit lease",
+  "editOccupant": "Edit occupant",
+  "emergencyContact": "Emergency contact",
+  "endDate": "End date",
+  "endDateOptional": "End date (optional)",
+  "entity": "Record",
+  "enumLabel": "{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar} PAN{PAN} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} other{{value}}}",
+  "@enumLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "error": "Error",
+  "exportExcel": "Excel",
+  "exportPdf": "PDF",
+  "failedJobs": "Failed jobs",
+  "features": "Features (comma separated)",
+  "fileName": "File",
+  "flat": "Flat",
+  "flatsUsed": "Flats",
+  "from": "From",
+  "generate": "Generate",
+  "generateDone": "{count, plural, =0{No new invoices} =1{1 invoice created} other{{count} invoices created}}",
+  "@generateDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "generateHelp": "Creates this month's invoices for every flat with an active lease now, instead of waiting for the nightly run. Flats already billed are skipped.",
+  "generateInvoices": "Generate now",
+  "graceDays": "Grace days",
+  "history": "History",
+  "idLast4": "ID last 4 characters",
+  "idLast4Rule": "Enter only the last 4 characters",
+  "idProof": "ID proof",
+  "ifsc": "IFSC",
+  "internalNote": "Internal note",
+  "internalNoteHelp": "Internal note (the resident does not see it)",
+  "invalidAmount": "Enter an amount",
+  "invoiceNo": "Invoice",
+  "issueDate": "Issued",
+  "kpiBilled": "Billed {amount}",
+  "@kpiBilled": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "kpiCollected": "Collected this month",
+  "kpiComplaints": "Open complaints",
+  "kpiExpenses": "Expenses this month",
+  "kpiLeasesEnding": "Leases ending in 30 days",
+  "kpiNet": "Net income",
+  "kpiOccupancy": "Occupancy",
+  "kpiOccupancyCaption": "{occupied} of {flats} flats · {properties} properties",
+  "@kpiOccupancyCaption": {
+    "placeholders": {
+      "occupied": {
+        "type": "int"
+      },
+      "flats": {
+        "type": "int"
+      },
+      "properties": {
+        "type": "int"
+      }
+    }
+  },
+  "kpiOverdue": "Overdue",
+  "kpiOverdueFlats": "{count, plural, =1{1 flat} other{{count} flats}}",
+  "@kpiOverdueFlats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kpiPending": "Pending this month",
+  "labelOptional": "Label (optional)",
+  "lastActivity": "Last activity",
+  "lateFee": "Late fee",
+  "lateFeeAmount": "Late fee (₹)",
+  "lateFeePercent": "Late fee (% of balance)",
+  "leadDays": "Invoice days before due",
+  "leaseEnds": "Lease ends",
+  "lines": "Lines",
+  "linkCreated": "Payment link created",
+  "maxFlatsBlank": "Max flats (blank = unlimited)",
+  "membersCount": "People living here",
+  "message": "Message",
+  "messageLog": "Messages log",
+  "messagesUsed": "Messages this month",
+  "mode": "Mode",
+  "month": "Month",
+  "monthlyMessages": "Messages per month",
+  "monthlyRent": "Monthly rent",
+  "moveOut": "Move out",
+  "moveOutConfirm": "Move out and settle",
+  "moveOutDate": "Move-out date",
+  "moveOutHelp": "This ends the lease, creates the final pro-rated invoice, pays dues from the deposit, keeps the deductions and records the refund. It cannot be undone.",
+  "navComplaints": "Complaints",
+  "navExpenses": "Expenses",
+  "navInvoices": "Invoices",
+  "navNotices": "Notices",
+  "navOccupants": "Occupants",
+  "navOperator": "Operator",
+  "navPayments": "Payments",
+  "navReports": "Reports",
+  "navSettings": "Settings",
+  "newBalance": "New balance {amount}",
+  "@newBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "newComplaint": "New complaint",
+  "newLease": "New lease",
+  "newNotice": "New notice",
+  "nextDue": "Next due",
+  "noAudit": "No changes recorded yet.",
+  "noCharges": "No monthly charges. Rent comes from the lease; add maintenance, water or parking here.",
+  "noComplaints": "No complaints here.",
+  "noExpenses": "No expenses for this filter.",
+  "noFailedJobs": "No failed jobs.",
+  "noInvoices": "No invoices yet.",
+  "noLease": "No active lease. Add the occupant, then create a lease to start billing.",
+  "noMessages": "No messages sent yet.",
+  "noNotices": "No notices yet.",
+  "noOccupant": "No occupant",
+  "noOccupants": "No occupants here.",
+  "noOverdue": "No overdue flats.",
+  "noPayments": "No payments yet.",
+  "noReportRows": "Nothing in this period.",
+  "noteOptional": "Note (optional)",
+  "occupant": "Occupant",
+  "occupantKind": "Occupant type",
+  "occupants": "Occupants",
+  "offsetsRule": "Up to 8 numbers from -30 to 30, separated by commas",
+  "open": "Open",
+  "organization": "Organization",
+  "organizations": "Organizations",
+  "paid": "Paid",
+  "paidOn": "Paid on",
+  "paymentLinkHelp": "A Razorpay link for {amount}. The invoice is marked paid as soon as the payment arrives.",
+  "@paymentLinkHelp": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "period": "Period",
+  "photo": "Photo",
+  "planCaption": "{price}/flat · {flats} flats · {messages} messages",
+  "@planCaption": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "flats": {
+        "type": "String"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "plans": "Plans",
+  "preferredVisit": "Preferred visit time",
+  "pricePerFlat": "Price per flat",
+  "priority": "Priority",
+  "property": "Property",
+  "publish": "Publish",
+  "qty": "Qty",
+  "queue": "Queue",
+  "raisedOn": "Raised",
+  "rangeRule": "Enter {min} to {max}",
+  "@rangeRule": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "rate": "Rate",
+  "ratePerMonth": "Amount per month",
+  "ratePerSqft": "Rate per sq ft",
+  "ratePerUnit": "Rate per unit",
+  "reactivate": "Reactivate",
+  "reason": "Reason",
+  "reasonRule": "Write at least 3 characters",
+  "receipt": "Receipt",
+  "receiptNo": "Receipt",
+  "recipient": "To",
+  "recordDeposit": "Record deposit",
+  "recordPayment": "Record payment",
+  "reference": "Reference (UTR, txn id)",
+  "refund": "Refund",
+  "refundMode": "Refund paid by",
+  "reminderOffsets": "Days from due date (−3 = 3 days before)",
+  "reminders": "Reminders",
+  "remindersForFlat": "Payment reminders for this flat",
+  "remindersForFlatHelp": "SMS before and after the due date (Settings → Billing rules)",
+  "remindersOn": "Send due reminders",
+  "remove": "Remove",
+  "removeChargeConfirm": "Remove this charge? Invoices already made keep it.",
+  "removeDocumentConfirm": "Remove this document?",
+  "removeExpenseConfirm": "Remove this expense?",
+  "removeNoticeConfirm": "Remove this notice from the residents' feed?",
+  "rentIncrease": "Yearly rent increase (%)",
+  "reportName": "{name, select, collection{Collection} dues{Dues & defaulters} expenses{Expenses by category} income_expense{Income vs expense} ledger{Flat ledger} other{{name}}}",
+  "@reportName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reverse": "Reverse",
+  "reverseHelp": "Use this for a payment recorded by mistake. The invoice balance goes back up; nothing is deleted.",
+  "reverseTitle": "Reverse payment of {amount}?",
+  "@reverseTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "saved": "Saved",
+  "savePayment": "Save & send receipt",
+  "send": "Send",
+  "sendPaymentLink": "Send payment link",
+  "settlement": "Settlement",
+  "startDate": "Start date",
+  "subscription": "Subscription",
+  "suspend": "Suspend",
+  "suspendConfirm": "Suspend {name}? Its users can no longer make changes.",
+  "@suspendConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tabCharges": "Charges",
+  "tabLease": "Lease",
+  "tabOverview": "Overview",
+  "thread": "Updates",
+  "title": "Title",
+  "to": "To",
+  "topOverdue": "Top overdue flats",
+  "total": "Total",
+  "type": "Type",
+  "unlimited": "Unlimited",
+  "upgradeHelp": "To change your plan, contact support. Online upgrades are coming soon.",
+  "uploadFile": "Upload file",
+  "validTill": "Valid till",
+  "vendorOptional": "Vendor",
+  "security": "Security",
+  "codeRule": "Enter the 6-digit code",
+  "mfaTitle": "Two-step verification",
+  "mfaBody": "Open your authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and enter the 6-digit code for FlatApp.",
+  "mfaCode": "6-digit code",
+  "verify": "Verify",
+  "mfaSetupTitle": "Set up the authenticator app",
+  "mfaSetupBody": "In your authenticator app choose \"Add account\" → \"Enter a setup key\" and type the key below (time-based). Then enter the 6-digit code it shows.",
+  "mfaSecret": "Setup key",
+  "mfaUri": "Or paste this link into an app that accepts it",
+  "mfaHeading": "Authenticator app",
+  "mfaRequiredSuperAdmin": "Required for the operator account: operator pages work only after you verify with a code.",
+  "mfaOptional": "Optional. When it is on, logging in also asks for a code from your phone, so a stolen password is not enough.",
+  "mfaEnable": "Turn on",
+  "mfaOn": "On",
+  "mfaRemoveConfirm": "Turn off two-step verification for this account?",
+  "leasesEndingSoon": "Leases ending in the next 60 days",
+  "daysLeft": "{days, plural, =0{Ends today} =1{1 day left} other{{days} days left}}",
+  "@daysLeft": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  }
+}

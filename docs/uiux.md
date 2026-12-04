@@ -1,0 +1,265 @@
+# UI / UX
+
+> **Living doc.** Update when a screen is added, a component changes, or a design rule is decided. Keep the **Screen status** table at the bottom current — it is the team's view of what is designed and built.
+>
+> Last updated: 2026-12-02 · Theme: **Soft Blue v1** (ADR-017) · Toolkit: Flutter (Material 3, custom theme) · Shared package: `frontend/packages/ui_kit` · Requirements: [PRD.md](PRD.md)
+
+---
+
+## 1. Theme: Soft Blue v1
+
+Version 1 of the website (and later the apps) uses a **soft, light, card-based blue theme**: a pale blue-grey page, white rounded cards that float on soft shadows, one strong blue for the active or most important element, and line icons inside pale-blue rounded tiles.
+
+What defines the look:
+
+| Trait | Rule |
+|---|---|
+| Page | Pale blue-grey background; content sits in white cards, never on a bare page |
+| Cards | Large radius (20–24), no borders, very soft blue-tinted shadow |
+| Emphasis | **One** filled blue element per group — the active tile, the main KPI, the primary button. Everything else stays white |
+| Icons | Thin line icons (1.5 px stroke) inside 40–48 px pale-blue rounded squares |
+| Selected state | Card turns solid blue with white text and icon (like an "on" device tile) |
+| Navigation in a page | Text tabs with a small dot or short underline under the active one; segmented pill control for periods (Today · Week · Month) |
+| Charts | Pale-blue bars; the selected/current bar solid blue with a blue value bubble above it |
+| Toggles | Small pill switches, blue when on |
+| Buttons | Rounded rectangle, solid blue, soft blue glow; secondary = pale-blue fill with blue text; round arrow buttons for "go" actions |
+| Typography | Geometric sans, semibold titles, small muted grey sub-labels |
+| Density | Airy: generous padding (20–24 inside cards, 16–24 between cards) |
+
+Rule from the theme that matters for this product: **money and status stay readable first.** The blue highlight goes to what needs action (overdue total, Pay now, Record payment), not to decoration.
+
+## 2. Design tokens
+
+### Colour
+
+| Token | Value | Use |
+|---|---|---|
+| `color.primary` | `#3D7BF7` | Active tiles, primary buttons, selected tab, current chart bar, toggles on |
+| `color.primaryDark` | `#2F66DB` | Pressed state, gradient end |
+| `color.primaryGradient` | `#4F8BFF → #3D7BF7` (top-left → bottom-right) | Filled hero cards and the active tile only |
+| `color.primarySoft` | `#EAF1FF` | Icon tiles, secondary buttons, selected row, segmented-control track |
+| `color.primaryMuted` | `#C9DAFD` | Inactive chart bars, toggle track off-ring, dividers on blue |
+| `color.background` | `#EEF2FA` | Page background |
+| `color.surface` | `#FFFFFF` | Cards, sheets, dialogs |
+| `color.surfaceAlt` | `#F6F8FD` | Nested panels inside a card, table header |
+| `color.text` | `#1B2540` | Titles and body (deep navy, not black) |
+| `color.textMuted` | `#8A94A6` | Sub-labels, captions, axis labels |
+| `color.textOnPrimary` | `#FFFFFF` | Text/icons on blue |
+| `color.border` | `#E3E8F2` | Inputs and table lines only (cards have no border) |
+| `color.success` / `successSoft` | `#1E9E5A` / `#E6F6EE` | Paid, Approved, Resolved |
+| `color.warning` / `warningSoft` | `#C27C0E` / `#FFF4E0` | Due soon, Partial, Pending |
+| `color.danger` / `dangerSoft` | `#D93D3D` / `#FDECEC` | Overdue, Rejected, SOS |
+| `color.neutral` / `neutralSoft` | `#6B7385` / `#EFF1F5` | Cancelled, Vacant, Closed |
+
+Contrast: `text` on `surface` and white on `primary` both pass WCAG AA for normal text; `textMuted` is for secondary text ≥ 12 px only, never for amounts or status.
+
+### Shape, shadow, spacing
+
+| Token | Value | Use |
+|---|---|---|
+| `radius.xl` | 24 | Page-level cards, dialogs, bottom sheets |
+| `radius.lg` | 20 | Tiles, KPI cards |
+| `radius.md` | 14 | Buttons, inputs, icon tiles |
+| `radius.sm` | 10 | Small chips inside cards, tooltips/value bubbles |
+| `radius.pill` | 999 | Status chips, toggles, segmented control |
+| `shadow.card` | `0 8 24 rgba(61,123,247,0.08)` | Every white card |
+| `shadow.raised` | `0 12 28 rgba(61,123,247,0.30)` | Filled blue cards and primary buttons only |
+| Spacing scale | 4, 8, 12, 16, 20, 24, 32, 48 | Card padding 20 (mobile) / 24 (web); grid gap 16 / 24 |
+| Icon tile | 44 × 44 (web), 40 × 40 (mobile), icon 22 | Pale-blue square, radius 14 |
+
+### Typography
+
+| Token | Font | Size / weight | Use |
+|---|---|---|---|
+| `font.family` | **Poppins** (Latin) + **Noto Sans Devanagari** (Hindi, Marathi) | — | Bundled in the app; no runtime font download |
+| `display` | Poppins | 32 / 600 | KPI numbers on hero cards (₹2,75,550) |
+| `h1` | Poppins | 24 / 600 | Page title |
+| `h2` | Poppins | 18 / 600 | Card title ("Collection by month") |
+| `body` | Poppins | 14 / 400 | Default text, table cells |
+| `bodyStrong` | Poppins | 14 / 500 | Names, amounts in lists |
+| `caption` | Poppins | 12 / 400, `textMuted` | Sub-labels ("Flat B-302 · 2BHK") |
+| `numbers` | Poppins, tabular figures | — | All money and counts, so columns line up |
+
+### Dark mode
+Not in version 1 of the website. Tokens are named by role, so a dark set can be added later (resident app, Phase 2).
+
+## 3. Formats
+
+| Thing | Format | Example |
+|---|---|---|
+| Money | ₹ + Indian grouping, 2 decimals in detail, 0 in lists and KPIs | ₹1,25,000 · ₹1,25,000.00 |
+| Date | DD MMM YYYY | 05 Dec 2026 |
+| Month (period) | MMM YYYY | Dec 2026 |
+| Time | 12-hour | 7:42 PM |
+| Phone | +91 98765 43210 | |
+| Relative | "3 days overdue", "due in 2 days" | |
+| Change vs last period | arrow + % in caption size, green up / red down for money in | ↑ 3.2% |
+
+## 4. Status chips (`StatusChip`)
+
+Pill shape, soft background + strong text colour + small dot. Colour is never the only signal — the label is always shown.
+
+| Domain | Values → style |
+|---|---|
+| Invoice | UNPAID → warning · PARTIAL → warning · PAID → success · OVERDUE → danger · CANCELLED → neutral |
+| Flat | VACANT → neutral · OCCUPIED → success · MAINTENANCE → warning |
+| Complaint | OPEN → warning · IN_PROGRESS → primary (`primarySoft` bg) · RESOLVED → success · CLOSED → neutral · REOPENED → danger |
+| Visitor (P3) | PENDING → warning · APPROVED → success · REJECTED → danger · NO_RESPONSE → neutral · INSIDE → primary |
+| Message | QUEUED → neutral · SENT → primary · DELIVERED → success · FAILED → danger |
+
+## 5. Components (`ui_kit`)
+
+| Component | Look (Soft Blue v1) | Behaviour |
+|---|---|---|
+| `AppShell` | Page bg `background`. Left sidebar = white card (radius 24) with logo, icon + label nav items; active item = `primarySoft` pill with blue icon/text. Top bar: page title left; property switcher (pill), search, notification bell in a **solid blue rounded square** (like the bell in the reference), avatar right | Sidebar collapses to icons < 1280 px; drawer < 1024 px |
+| `KpiCard` | White card, icon tile top-left, caption label, `display` number, change % caption. **Hero variant:** blue gradient, white text, `shadow.raised` | Tap → filtered list. Max one hero KPI per row |
+| `TileCard` | Square-ish card with icon tile, title, caption and an optional toggle or arrow (like the device tiles). **Selected variant** = solid blue | Used for properties, flats grid, quick actions |
+| `ListRowCard` | Icon tile + title + caption + trailing round arrow button (`primarySoft`, blue arrow) | Settings lists, notices, reports list |
+| `SegmentedControl` | Pill track `primarySoft`; selected segment white with blue text and short underline | Period filters: This month · Quarter · Year |
+| `TextTabs` | Plain text tabs; active = `text` colour + blue dot under it; inactive = `textMuted` | Flat detail tabs, property switch on dashboard |
+| `BarChart` | Rounded bars (radius 8) in `primaryMuted`; selected/current bar `primary` with blue value bubble above; month labels in caption | Billed vs collected, expenses by month (`fl_chart`) |
+| `ProgressRing` | Thin blue ring on a pale track with the value in the centre | Collection rate %, occupancy % |
+| `MoneyText` | Tabular figures; overdue amounts in `danger` | |
+| `StatusChip` | See §4 | |
+| `PrimaryButton` | Solid `primary`, radius 14, height 48, white 14/600 text, `shadow.raised` | One per screen region |
+| `SecondaryButton` | `primarySoft` fill, blue text, no shadow | |
+| `RoundArrowButton` | 40 px white (or `primarySoft`) circle with blue → arrow | "Open", "Go" on cards and promo banners |
+| `PromoBanner` | Full-width blue gradient card, white title + caption, round white arrow button right | Upgrade plan, "Send reminders to 6 overdue flats" |
+| `Toggle` | Small pill switch, blue when on | Reminders on/off, notification settings |
+| `DataTablePage` | Table sits inside a white card (radius 24); header row `surfaceAlt`, no vertical lines, 56 px rows, row hover `primarySoft`; search pill + filter chips above; pagination as small round buttons | All list pages, Excel export button as `SecondaryButton` |
+| `FormSection` | White card with h2 title; inputs height 48, radius 14, `border` colour, focus ring `primary` 2 px; labels above inputs | Sticky save bar (white card, blue Save) when dirty |
+| `AvatarCard` | Round photo (or initials on `primarySoft`) centred, name, caption, blue "Edit profile" button | Profile, occupant header |
+| `FilePickerTile` | Dashed `primaryMuted` border card with icon tile and "Upload" caption; progress bar blue | Storage signed-URL upload |
+| `ConfirmDialog` | White radius-24 dialog; title states the consequence; destructive button `danger` | Reason field where the PRD requires it |
+| `EmptyState` | Icon tile + one line + primary action, centred in the card | |
+| `Toast` | White card with coloured left dot; errors stay until dismissed and show traceId | |
+| `Skeleton` | Pale `primarySoft` shimmer blocks shaped like the cards | No spinners on lists |
+
+## 6. Navigation
+
+### Admin website (Phase 1)
+```text
+Sidebar
+  Dashboard
+  Properties ─ Flats ─ Flat detail (TextTabs: Overview · Lease · Charges · Invoices · Payments · Complaints · Documents · History)
+  Occupants
+  Billing ─ Invoices · Payments · Generate
+  Expenses
+  Complaints
+  Notices ─ Messages log
+  Reports
+  Settings ─ Organization · Billing rules · Reminders · Subscription · Audit log
+  (P2) Residents ─ Invites · Lease requests · Document review
+  (P3) Gate ─ Visitors · Parcels · SOS · Guards
+       Operations ─ Staff · Vendors · Parking · Meters · Shared bills · Amenities
+       Users & permissions
+```
+
+### Resident app (Phase 2) — bottom nav
+`Home · Bills · Complaints · Notices · More` in a white floating bar (radius 24); active icon in a blue rounded square. More: Documents, Lease, Family, Profile, Settings; P3 adds Visitors, Passes, Parcels, Daily help, Amenities. **SOS** (P3) = red round floating button on Home, hold 3 s.
+
+### Guard app (Phase 3) — single home grid
+Six large `TileCard`s (2 × 3): `New visitor · Verify pass · Daily help · Parcels · Vehicles · Patrol`; the most used ("New visitor") is the blue tile. Persistent sync indicator and SOS banner on top.
+
+## 7. Key screen specs (website v1)
+
+### Dashboard
+```text
+┌ Top bar: "Good morning, Ramesh" · 02 Dec 2026 · [Property ▾] [Month ▾] [🔔] [avatar] ┐
+│ Row 1 KPIs: [HERO blue: Collected this month ₹2,75,550 ↑3.2%] [Pending ₹48,000]     │
+│             [Overdue ₹21,500 (danger)] [Occupancy ProgressRing 86%]                   │
+│ Row 2: [BarChart card "Collection by month" + SegmentedControl Month·Quarter·Year]    │
+│        [Top overdue flats: ListRowCards with flat, name, amount, days, Remind arrow]  │
+│ Row 3: [PromoBanner "6 flats overdue — send reminders →"]                            │
+│ Row 4: [Open complaints by priority] [Leases ending in 30 days] [Expenses this month] │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+```
+Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
+
+### Properties
+- Grid of `TileCard`s: property photo or icon tile, name, city caption, "40 flats · 34 occupied", RoundArrowButton. Selected property = blue tile.
+
+### Flats grid
+- `TileCard` per flat: number (h2), type caption, occupant name, due amount (`MoneyText`), `StatusChip`. Card is blue when selected; a small coloured dot shows dues (green paid, amber due, red overdue, grey vacant).
+- Toggle grid/table with a `SegmentedControl`. `TextTabs` for blocks (Block A · Block B · All).
+
+### Flat detail
+- Header card: flat number, property, occupant `AvatarCard` (compact), balance hero chip, actions (Record payment = PrimaryButton, Send link = SecondaryButton).
+- `TextTabs` for sections; each section in its own white card.
+
+### Record payment (dialog)
+- White radius-24 dialog. Balance shown in a `primarySoft` panel. Mode = `SegmentedControl` (Cash · UPI · Cheque · Bank); reference; date (today).
+- Primary: "Save & send receipt". New balance shown live; amount > balance blocked with an inline error.
+
+### Invoice detail
+- Header card: invoice no., `StatusChip`, due date, total / paid / balance as three small KPI blocks.
+- Lines table; payments list; actions: Record payment · Send payment link · Download PDF · Cancel (reason required, `danger`).
+
+### Settings
+- `ListRowCard` list (Organization, Billing rules, Reminders, Subscription, Audit log) with RoundArrowButtons; inside each, `FormSection` cards; on/off settings as `Toggle` rows (like the Permission list in the reference).
+
+### Login / Sign up
+- Split screen ≥ 1024 px: left = blue gradient panel with product name and one line ("Rent, dues and repairs in one place"); right = white card with the form. < 1024 px: form card only.
+
+### Resident Home (P2) and visitor approval (P3)
+- Resident Home: hero blue card "₹12,500 due by 05 Dec" + white "Pay now" button; if nothing due, white card "All paid ✓" + last receipt. Below: notices and complaints as `ListRowCard`s.
+- Visitor approval: full-screen white card, visitor photo in a ring, name, purpose; **Allow** (success) / **Deny** (danger) buttons, 60 s countdown ring.
+
+## 8. Accessibility & devices
+
+| Rule | Target |
+|---|---|
+| Touch targets | ≥ 48 px (guard app ≥ 56) |
+| Text size | Body 14 px web / 16 sp mobile; supports 130% scaling without clipping card content |
+| Contrast | Body text `text` on white; never `textMuted` for amounts or status; white on `primary` only at ≥ 14 px / 500 |
+| Colour | Status always has a label; selected blue tiles also show a check or bold title for colour-blind users |
+| Screen readers | Every icon button has a semantic label; charts have a text summary ("Highest: Feb, ₹3,50,000") |
+| Keyboard (web) | Full tab order, visible blue focus ring (2 px), Enter submits, Esc closes dialogs |
+| Breakpoints (web) | ≥ 1280 full sidebar · 1024–1279 icon sidebar · 768–1023 drawer · < 768 single column, read-mostly, "best on a larger screen" note |
+| Motion | Card hover lift 2 px + shadow; 150–200 ms ease-out; respects reduce-motion |
+| Phones (resident/guard web apps) | Chrome on Android 8.0+ and Safari on iOS 16.4+; tested on a low-end 2 GB Android phone (shadows reduced if frame rate drops) |
+
+## 9. Copy & localisation
+
+- All strings in ARB files (`en`, `hi`, `mr`); no hard-coded text.
+- Short card labels (≤ 3 words) like the reference; detail goes in captions.
+- Error messages say what happened + what to do: "Payment is more than the balance (₹2,000). Enter ₹2,000 or less."
+- SMS templates ≤ 160 characters; WhatsApp templates Meta-approved.
+
+## 10. Implementation notes (Flutter)
+
+- One `ThemeData` built in `ui_kit/theme.dart` from the tokens above (`ColorScheme` seeded manually, not `fromSeed`, so the exact blues are kept); `ThemeExtension<AppTokens>` for radius, shadows, soft colours.
+- Fonts bundled as assets (Poppins 400/500/600, Noto Sans Devanagari 400/600). Adding them as assets needs no new package.
+- Shadows via `BoxShadow` from tokens; gradients only on hero cards, active tiles and the promo banner.
+- Icons: Flutter's built-in `Icons.*_outlined` / `Icons.*_rounded` set (no package). Thinner variable-weight Material Symbols would need an extra package, so that needs an ADR first.
+- Charts: `fl_chart` styled per `BarChart` above (already in the stack).
+
+---
+
+## Screen status
+
+> Update when a screen moves stage. Stages: ⬜ not started · ✏️ designed · ⏳ building · ✅ shipped.
+
+| App | Screen | PRD IDs | Stage |
+|---|---|---|---|
+| Admin | Sign up / Verify email / Login / Reset | P1-AUTH-01..03 | ⏳ |
+| Admin | Onboarding | P1-AUTH-04 | ⏳ (first-property step pending) |
+| Admin | Dashboard | P1-RPT-01..02 | ⏳ built, needs live data check |
+| Admin | Properties + form | P1-PROP-01..03 | ⏳ |
+| Admin | Flats grid + form + import | P1-PROP-04..07 | ⏳ (no dues colours or table view yet) |
+| Admin | Flat detail | P1-PROP-08 | ⏳ built (6 tabs) |
+| Admin | Occupants + lease + move-out | P1-OCC-01..08 | ⏳ built |
+| Admin | Charges + billing settings | P1-BILL-01..02 | ⏳ built |
+| Admin | Invoices list + detail | P1-BILL-03..11 | ⏳ built |
+| Admin | Record payment + payments list | P1-PAY-01..08 | ⏳ built |
+| Admin | Expenses | P1-EXP-01..04 | ⏳ built |
+| Admin | Complaints | P1-CMP-01..04 | ⏳ built |
+| Admin | Notices + messages log | P1-NOT-01..06 | ⏳ built |
+| Admin | Reports | P1-RPT-03..04 | ⏳ built |
+| Admin | Settings + subscription + audit | P1-SET-01..04 | ⏳ built (upgrade via operator) |
+| Admin | Super Admin | P1-OPS-01..04 | ⏳ built |
+| Resident | OTP login / Home / Bills / Pay / Receipts | P2-RES, P2-RBL | ⬜ |
+| Resident | Complaints + chat | P2-RCM | ⬜ |
+| Resident | Notices / Notifications / Documents / Lease | P2-RNT | ⬜ |
+| Guard | All screens | P3-GRD | ⬜ |
+| Resident | Visitor approval / Passes / Parcels / SOS | P3-RGT | ⬜ |

@@ -1,0 +1,32 @@
+# Secrets — never commit (CLAUDE.md)
+.env
+.env.*
+!*.example
+*.pem
+*.p12
+*.jks
+*-service-account*.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Backend (also see backend/.gitignore)
+backend/target/
+
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# Claude Code local settings
+.claude/settings.local.json

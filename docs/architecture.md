@@ -1,0 +1,179 @@
+# Architecture
+
+> **Living doc.** Update this file in the same PR whenever a component, integration, data flow or module boundary changes. Record *why* in [decisions.md](decisions.md) and *what shipped* in [changelog.md](changelog.md).
+>
+> Last updated: 2026-12-02 · Phase in progress: **Phase 1** · Source of requirements: [PRD.md](PRD.md) · Original design: [source/system-design.md](source/system-design.md) (exported from the Google/Word doc)
+
+---
+
+## 1. One-line summary
+
+Flutter apps log in and read through **Supabase**, send every write to **Spring Boot**, and move files straight to **Supabase Storage** with signed URLs. Supabase holds the data, auth, realtime, schedules and queues; Spring Boot owns business rules, money and outside integrations.
+
+## 2. System diagram
+
+```text
+┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
+│ Admin website    │   │ Resident app     │   │ Guard app        │
+│ Flutter Web (P1) │   │ Flutter Web      │   │ Flutter Web      │
+│                  │   │ (P2)             │   │  (P3)            │
+└────────┬─────────┘   └────────┬─────────┘   └────────┬─────────┘
+         └──────────────┬───────┴──────────────┬───────┘
+     login, reads,      │                      │  writes, actions
+     realtime           ▼                      ▼  (Bearer JWT)
+┌──────────────────────────────────┐  SQL  ┌───────────────────────┐
+│ SUPABASE (Mumbai)                │◀─────▶│ SPRING BOOT API       │
+│ Auth  · email, phone OTP, MFA    │       │ JWT check, org filter │
+│ Postgres + RLS · all data        │       │ writes + money logic  │
+│ Data API · read-only lists       │       │ queue consumers       │
+│ Realtime · changes, presence     │       │ Storage signed URLs   │
+│ Cron · schedules                 │       └───┬───────────────┬───┘
+│ Queues (pgmq) · background work  │           ▼               ▼
+│ Vault · per-org secrets          │   ┌──────────────┐ ┌─────────────────┐
+│ Views/functions · totals, numbers│   │ Sb Storage   │ │ Razorpay, Twilio│
+└──────────────────────────────────┘   │ files        │ │ WhatsApp, FCM   │
+                                       └──────▲───────┘ └─────────────────┘
+               apps PUT/GET files directly ───┘
+```
+
+## 3. Golden rules
+
+1. **Only Spring Boot writes** to the database. App users have **no** insert/update/delete RLS policies.
+2. Apps **read** simple lists through the Supabase Data API and receive live updates through Supabase Realtime; RLS limits both to the user's own rows.
+3. Every business row has `org_id`. Isolation = **RLS** (apps) + **Hibernate tenant filter** (Spring, whose DB role bypasses RLS).
+4. Money logic lives in Spring, inside transactions, and is idempotent (unique constraints + idempotency keys).
+5. Schedules live in **Supabase Cron**; anything that calls an outside service goes through a **Supabase Queue** consumed by Spring.
+6. Secrets live only on the backend or in **Supabase Vault**. Flutter holds only the Supabase URL + anon key.
+7. Files are stored in Supabase Storage under random keys; the database stores the key, never a URL.
+
+## 4. Components
+
+| Component | Does | Never does |
+|---|---|---|
+| Supabase Auth | Email sign-up/verify/reset, phone OTP via Twilio Verify, MFA, JWT with `org_id`, `app_role`, `user_id` (Custom Access Token Hook) | Store business roles (read from `public.users`); the standard `role` claim stays `authenticated` |
+| Supabase Postgres + RLS | Source of truth; tenant/flat/property isolation | — |
+| Supabase Data API | Read-only lists for apps | Accept app writes |
+| Supabase Realtime | Row changes (notifications, comments, visitor entries, SOS), Presence (guards online), Broadcast (SOS siren) | Accept app writes |
+| Supabase Cron | Fire daily/hourly jobs | Call outside services |
+| Supabase Queues | Hold background work with retries + dead-letter | — |
+| Supabase Vault | Per-org secrets (owner's Razorpay keys) | Expose secrets to apps |
+| Spring Boot | Writes, rules, money, permissions, plan gating, queue consumers, integrations, signed URLs, PDFs | Own the schema; hold session state |
+| Supabase Storage | Store files (bucket `files`, private) | Serve files without a signed URL; no app-user policies on `storage.objects` |
+| Flutter apps | UI, Supabase reads + Realtime, guard offline outbox | Write to DB/Storage without Spring |
+
+## 5. Tech stack
+
+| Layer | Choice |
+|---|---|
+| Admin website | Flutter Web → Firebase Hosting |
+| Resident / guard apps | Flutter Web (installable PWA) → Firebase Hosting — ADR-019 |
+| Backend | Java 21, Spring Boot 4.2, Maven, Spring Modulith 2.2, Spring Data JPA (`ddl-auto=validate`) — ADR-018 |
+| Database / Auth / Realtime / Cron / Queues / Vault | Supabase (Pro, Mumbai) |
+| Migrations | Supabase CLI (`supabase/migrations`) |
+| Files | Supabase Storage REST API (signed upload/download URLs, JDK HttpClient) — ADR-024 |
+| Auth email | Custom SMTP (Resend or SES) |
+| OTP / SMS | Twilio Verify (via Supabase) / Twilio Messaging |
+| WhatsApp | Meta WhatsApp Cloud API |
+| Payments | Razorpay (links, orders, webhooks, Route, AutoPay) |
+| Push | Firebase Cloud Messaging |
+| PDF / Excel | OpenPDF / Apache POI |
+| API contract | springdoc-openapi → generated Dart client |
+| Hosting | Docker on Railway/Render → AWS ECS Mumbai later |
+| Errors | Sentry (Spring + Flutter) |
+
+## 6. Auth & tenancy
+
+| Who | Sign-in | Scope (RLS + Spring) |
+|---|---|---|
+| SUPER_ADMIN | Email + password + TOTP | All orgs (operator screens) |
+| OWNER_ADMIN | Email + password | Own org |
+| SUB_ADMIN (P3) | Email invite | Own org ∩ `user_permissions` ∩ `user_properties` |
+| RESIDENT (P2) | Phone OTP | Flats in `user_flats` |
+| GUARD (P3) | Phone OTP | Properties in `user_properties` |
+
+Request path: Flutter gets JWT from Supabase → `Authorization: Bearer` to Spring → Spring validates against Supabase **JWKS** → reads claims `org_id`, `app_role`, `sub` → `TenantContext(orgId, userId, appRole)` → Hibernate `@Filter("org")` on every query → 404 on cross-org IDs.
+
+> The business role is the custom claim **`app_role`**, not `role`. Supabase's standard `role` claim must stay `authenticated`, because the Data API and Realtime use it to choose the Postgres role. (ADR-016 — corrects the System Design doc, which says `role`.)
+
+Onboarding: email sign-up → verify → `POST /onboarding` (creates org, OWNER_ADMIN user, settings, Free plan) → `refreshSession()`.
+
+## 7. Backend modules (Spring Modulith)
+
+```text
+common  config  queue  platform  auth  property  occupant  billing  payment
+expense  complaint  notice  notification  report  file
+resident (P2)  gate staff parking utility lease amenity (P3)
+```
+Each module: `api/` (controllers + record DTOs) · `service/` · `repo/` · `domain/`. Cross-module calls only through public services; Modulith verification test enforces it.
+
+**Standards:** `BigDecimal` ↔ `numeric(12,2)`, HALF_UP per line · `uuid` ids · `timestamptz` UTC, business TZ Asia/Kolkata · soft delete · `@Version` on money rows · error shape `{code,message,field,traceId}` · pagination `{items,page,size,total}` · `Idempotency-Key` on payment/invoice/sync · `@RequiresFeature` plan gating.
+
+## 8. Reads vs writes
+
+| Path | Used for |
+|---|---|
+| Supabase Data API (RLS) | Notices, notifications, own invoices/payments/complaints (resident), dashboard views, defaulters, message log, guard offline cache |
+| Spring `/api/v1` | Everything that creates/changes data, payments, files, PDFs, exports, invites, webhooks |
+| Supabase Realtime | `notifications`, `complaint_comments`, `visitor_entries`, `sos_alerts`; Presence on `gate:{property_id}` |
+
+## 9. Background work
+
+| Mechanism | Jobs |
+|---|---|
+| Cron → SQL only | Overdue + late fee (01:00), plan expiry, expire passes/invites, refresh materialized views, purge old logs |
+| Cron → Queue → Spring | Invoice generation (00:30), reminders (09:00), Razorpay reconciliation (03:00), lease alerts, AutoPay sync, rent increase |
+| Spring → Queue → Spring | PDFs, SMS/WhatsApp/push sends, Excel import, report export, visitor 60 s timeout |
+
+Queues: `jobs`, `notify`, `documents`, `gate_timeouts`, each with a `*_dlq`. Consumer: `pgmq.read` (vt 60 s, batch 20) → `pgmq.delete` on success → after 5 tries archive + DLQ. pg_cron schedules are in **UTC** (00:30 IST = 19:00 UTC previous day).
+
+## 10. Key flows (summary)
+
+| Flow | Path |
+|---|---|
+| Monthly invoices | Cron → `jobs` → Spring builds lines per active lease → `next_number()` → insert `on conflict (flat_id, period) do nothing` → PDF + notify via queues |
+| Offline payment | `POST /payments` → lock invoice → amount ≤ due → insert + receipt no. → update status → PDF + notify |
+| Online payment | Razorpay link/order → webhook `POST /webhooks/razorpay` (HMAC) → idempotent on `gateway_payment_id` → same logic; nightly reconciliation |
+| Complaint | Status change → `notifications` row (Realtime) + FCM |
+| Visitor (P3) | Guard `POST /gate/entries` → PENDING + push → resident decides → guard sees via Realtime (< 2 s) → 60 s timeout → NO_RESPONSE |
+| Guard offline (P3) | drift outbox with `client_uuid` → `POST /gate/sync` → `on conflict (client_uuid) do nothing` |
+| SOS (P3) | `POST /sos` → Broadcast to guards + FCM admin + SMS contacts → ack |
+| Move-out | End lease → pro-rated invoice → settlement → refund → PDF → remove `user_flats` |
+
+## 11. Files (Supabase Storage, ADR-024)
+
+Bucket: `files` (private, 10 MB, PDF/JPG/PNG — migration 0008). No storage policies for app users; only Spring (secret key) signs URLs.
+Flow: `POST /files/upload-url` → Spring checks permission/type/size → signed upload URL → app PUTs the bytes → app saves the key via API → `GET /files/download-url` → signed GET (15 min).
+Key layout: `{kind}/{org_id}/{uuid}.{ext}`. Limits: images 5 MB, PDFs 10 MB.
+
+## 12. Environments
+
+| Env | Supabase | Backend | Web | Files |
+|---|---|---|---|---|
+| Dev | `supabase start` (local) | local | `flutter run -d chrome` | Storage in the project |
+| Preview | Branch per PR | — | Firebase preview channel | branch Storage |
+| Staging | separate project | Railway/Render | Firebase staging | Storage in the project |
+| Prod | Pro, Mumbai, PITR | Railway/Render ×2 | Firebase live | Storage in the project |
+
+## 13. Repository layout
+
+```text
+repo/
+├── CLAUDE.md    instructions for AI agents working in this repo
+├── plans/       task.md — live task board
+├── docs/        architecture.md, database.md, decisions.md, changelog.md, uiux.md, PRD.md, ponytail.md
+│   └── source/  original System Design (.docx, .md export, diagram)
+├── supabase/    config.toml, migrations/, seed.sql, tests/ (pgTAP)
+├── backend/     Spring Boot (Maven, mvnw) + Dockerfile
+└── frontend/    Flutter pub workspace (ADR-020): apps/admin_web, apps/resident_app, apps/guard_app,
+                 packages/core, packages/api_client, packages/ui_kit
+```
+
+## 14. Status by phase
+
+| Area | Phase 1 | Phase 2 | Phase 3 |
+|---|---|---|---|
+| Apps | Admin website ⏳ | Resident app ⬜ | Guard app ⬜ |
+| Supabase | Postgres, Auth email/MFA, RLS, Data API, Cron, Queues, Vault ⏳ | + Phone OTP, Realtime ⬜ | + Presence, Broadcast ⬜ |
+| Spring modules | platform, auth, property, occupant, billing, payment, expense, complaint, notice, notification, report, file, queue ✅ (code + unit tests; not yet run against the hosted DB) | resident ⬜ | gate, staff, parking, utility, lease, amenity ⬜ |
+
+Legend: ✅ done · ⏳ in progress · ⬜ not started. **Update this table when a module ships.**

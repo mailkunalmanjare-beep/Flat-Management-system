@@ -1,0 +1,1267 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'FlatApp';
+
+  @override
+  String get tagline => 'Rent, dues and repairs in one place';
+
+  @override
+  String get loginTitle => 'Log in';
+
+  @override
+  String get signupTitle => 'Create your account';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get mobile => 'Mobile number';
+
+  @override
+  String get mobileHint => '98765 43210';
+
+  @override
+  String get loginButton => 'Log in';
+
+  @override
+  String get signupButton => 'Create account';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get noAccount => 'New here? Create an account';
+
+  @override
+  String get haveAccount => 'Already have an account? Log in';
+
+  @override
+  String get checkEmailTitle => 'Check your email';
+
+  @override
+  String checkEmailBody(String email) {
+    return 'We sent a link to $email. Open it to verify your email, then log in.';
+  }
+
+  @override
+  String get backToLogin => 'Back to login';
+
+  @override
+  String get resetTitle => 'Reset password';
+
+  @override
+  String get resetBody =>
+      'Enter your email and we\'ll send a link to set a new password. The link works once and expires in 1 hour.';
+
+  @override
+  String get sendLink => 'Send link';
+
+  @override
+  String get resetSent =>
+      'If an account exists for that email, a reset link is on its way.';
+
+  @override
+  String get newPasswordTitle => 'Set a new password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get savePassword => 'Save password';
+
+  @override
+  String get onboardingTitle => 'Set up your account';
+
+  @override
+  String get onboardingIntro =>
+      'A few details to get your first invoices right. You can change them later in Settings.';
+
+  @override
+  String get organizationName => 'Business or owner name';
+
+  @override
+  String get organizationHint => 'Sunrise Rentals';
+
+  @override
+  String get invoiceDetails => 'Invoice details';
+
+  @override
+  String get dueDay => 'Rent due on day';
+
+  @override
+  String get dueDayHelp => 'Day of the month, 1–28';
+
+  @override
+  String get invoicePrefix => 'Invoice number prefix';
+
+  @override
+  String get receiptPrefix => 'Receipt number prefix';
+
+  @override
+  String get upiId => 'UPI ID (optional)';
+
+  @override
+  String get upiHint => 'name@bank';
+
+  @override
+  String get finishSetup => 'Finish setup';
+
+  @override
+  String welcome(String name) {
+    return 'Welcome, $name';
+  }
+
+  @override
+  String get homeNext => 'Next: add your first property.';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get genericError => 'Something went wrong. Please try again.';
+
+  @override
+  String get navDashboard => 'Dashboard';
+
+  @override
+  String get navProperties => 'Properties';
+
+  @override
+  String get propertiesTitle => 'Properties';
+
+  @override
+  String get addProperty => 'Add property';
+
+  @override
+  String get editProperty => 'Edit property';
+
+  @override
+  String get noProperties =>
+      'No properties yet. Add your first building to start adding flats.';
+
+  @override
+  String get propertyName => 'Property name';
+
+  @override
+  String get address => 'Address';
+
+  @override
+  String get city => 'City';
+
+  @override
+  String get state => 'State';
+
+  @override
+  String get pincode => 'Pincode';
+
+  @override
+  String get invalidPincode => 'Enter a 6-digit pincode';
+
+  @override
+  String flatsSummary(int flats, int occupied) {
+    return '$flats flats · $occupied occupied';
+  }
+
+  @override
+  String get archive => 'Archive';
+
+  @override
+  String get archivePropertyConfirm =>
+      'Archive this property? It will no longer appear in lists.';
+
+  @override
+  String archiveFlatConfirm(String number) {
+    return 'Archive flat $number? Its number can be reused.';
+  }
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get addFlat => 'Add flat';
+
+  @override
+  String get editFlat => 'Edit flat';
+
+  @override
+  String get addBlock => 'Add block';
+
+  @override
+  String get blockName => 'Block or wing name';
+
+  @override
+  String get allBlocks => 'All';
+
+  @override
+  String get noBlock => 'No block';
+
+  @override
+  String get noFlats => 'No flats in this property yet.';
+
+  @override
+  String get flatNumber => 'Flat number';
+
+  @override
+  String get floor => 'Floor';
+
+  @override
+  String get flatType => 'Type';
+
+  @override
+  String get area => 'Area (sq ft)';
+
+  @override
+  String get status => 'Status';
+
+  @override
+  String get statusVacant => 'Vacant';
+
+  @override
+  String get statusOccupied => 'Occupied';
+
+  @override
+  String get statusMaintenance => 'Maintenance';
+
+  @override
+  String get invalidNumber => 'Enter a number';
+
+  @override
+  String get required => 'Required';
+
+  @override
+  String get invalidEmail => 'Enter a valid email';
+
+  @override
+  String get passwordRule => 'At least 8 characters with a letter and a number';
+
+  @override
+  String get invalidMobile => 'Enter a 10-digit Indian mobile number';
+
+  @override
+  String get invalidDueDay => 'Enter a day from 1 to 28';
+
+  @override
+  String get invalidPrefix => 'Use capital letters, digits or -';
+
+  @override
+  String get invalidUpi => 'Enter a UPI ID like name@bank';
+
+  @override
+  String get importFlats => 'Import from Excel';
+
+  @override
+  String get importHelp =>
+      'Fill the template: one flat per row. Blocks that don\'t exist yet are created. Bad rows are skipped and listed below.';
+
+  @override
+  String get downloadTemplate => 'Download template';
+
+  @override
+  String get chooseFile => 'Choose .xlsx file';
+
+  @override
+  String importDone(int count) {
+    return '$count flats added';
+  }
+
+  @override
+  String importRowError(int row) {
+    return 'Row $row';
+  }
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get orDivider => 'or';
+
+  @override
+  String get block => 'Block';
+
+  @override
+  String get accountName => 'Account name';
+
+  @override
+  String get accountNumber => 'Account number';
+
+  @override
+  String get action => 'Action';
+
+  @override
+  String get activeFrom => 'Active from';
+
+  @override
+  String get activeTo => 'Active to';
+
+  @override
+  String get activeToOptional => 'Active to (optional)';
+
+  @override
+  String get addCharge => 'Add charge';
+
+  @override
+  String get addDocument => 'Add document';
+
+  @override
+  String get addExpense => 'Add expense';
+
+  @override
+  String get addLine => 'Add line';
+
+  @override
+  String get addNote => 'Write a note or reply';
+
+  @override
+  String get addOccupant => 'Add occupant';
+
+  @override
+  String get addOccupantFirst => 'Add the occupant first';
+
+  @override
+  String get addPhoto => 'Add photo';
+
+  @override
+  String get adhocInvoice => 'Ad hoc invoice';
+
+  @override
+  String get age => 'Age';
+
+  @override
+  String ageDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+      zero: 'Today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get allowPartial => 'Residents may pay part of a bill online';
+
+  @override
+  String get allProperties => 'All properties';
+
+  @override
+  String alreadyBilled(int count) {
+    return '$count flats were already billed for this month and were skipped.';
+  }
+
+  @override
+  String get amount => 'Amount';
+
+  @override
+  String amountExceedsDue(String balance) {
+    return 'Amount is more than the balance of $balance';
+  }
+
+  @override
+  String get attachBill => 'Attach bill (PDF/JPG/PNG)';
+
+  @override
+  String get audience => 'Send to';
+
+  @override
+  String get auditLog => 'Audit log';
+
+  @override
+  String get balance => 'Balance';
+
+  @override
+  String get bankName => 'Bank name';
+
+  @override
+  String get bill => 'Bill';
+
+  @override
+  String get billAttached => 'Bill attached';
+
+  @override
+  String get billingRules => 'Billing rules';
+
+  @override
+  String get branch => 'Branch';
+
+  @override
+  String get calculation => 'Calculation';
+
+  @override
+  String get cancelInvoice => 'Cancel invoice';
+
+  @override
+  String cancelInvoiceTitle(String number) {
+    return 'Cancel $number?';
+  }
+
+  @override
+  String get category => 'Category';
+
+  @override
+  String get changes => 'Changes';
+
+  @override
+  String changeStatusTo(String status) {
+    return 'Mark as $status';
+  }
+
+  @override
+  String get channel => 'Channel';
+
+  @override
+  String get channels => 'Send by';
+
+  @override
+  String get channelsHelp =>
+      'Push reaches residents in the app. SMS and WhatsApp count toward your monthly message quota.';
+
+  @override
+  String get chargesHelp =>
+      'Monthly charges added to every invoice of this flat';
+
+  @override
+  String get chargeType => 'Charge';
+
+  @override
+  String get chequeNo => 'Cheque number';
+
+  @override
+  String get chooseFileFirst => 'Choose a file';
+
+  @override
+  String get chooseFlatForLedger => 'Choose a flat to see its ledger.';
+
+  @override
+  String get collectionByMonth => 'Collected by month';
+
+  @override
+  String get createLink => 'Create link';
+
+  @override
+  String get currentPlan => 'Plan';
+
+  @override
+  String get date => 'Date';
+
+  @override
+  String daysOverdue(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days overdue',
+      one: '1 day overdue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deductions => 'Deductions';
+
+  @override
+  String get deductionsHelp =>
+      'Kept from the deposit at move-out (repairs, cleaning, unpaid bills).';
+
+  @override
+  String get deposit => 'Deposit';
+
+  @override
+  String get depositAmount => 'Security deposit';
+
+  @override
+  String get depositDue => 'Deposit due';
+
+  @override
+  String get depositHeld => 'Deposit held';
+
+  @override
+  String get depositReceived => 'Received';
+
+  @override
+  String get depositRefunded => 'Refunded';
+
+  @override
+  String get description => 'Description';
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get documentType => 'Document type';
+
+  @override
+  String get downloadPdf => 'Download PDF';
+
+  @override
+  String get dueDate => 'Due date';
+
+  @override
+  String get duesFromDeposit => 'Dues paid from deposit';
+
+  @override
+  String get duesLeft => 'Dues still unpaid';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get editCharge => 'Edit charge';
+
+  @override
+  String get editExpense => 'Edit expense';
+
+  @override
+  String get editLease => 'Edit lease';
+
+  @override
+  String get editOccupant => 'Edit occupant';
+
+  @override
+  String get emergencyContact => 'Emergency contact';
+
+  @override
+  String get endDate => 'End date';
+
+  @override
+  String get endDateOptional => 'End date (optional)';
+
+  @override
+  String get entity => 'Record';
+
+  @override
+  String enumLabel(String value) {
+    String _temp0 = intl.Intl.selectLogic(value, {
+      'UNPAID': 'Unpaid',
+      'PARTIAL': 'Partly paid',
+      'PAID': 'Paid',
+      'OVERDUE': 'Overdue',
+      'CANCELLED': 'Cancelled',
+      'OPEN': 'Open',
+      'IN_PROGRESS': 'In progress',
+      'RESOLVED': 'Resolved',
+      'CLOSED': 'Closed',
+      'REOPENED': 'Reopened',
+      'QUEUED': 'Queued',
+      'SENT': 'Sent',
+      'DELIVERED': 'Delivered',
+      'FAILED': 'Failed',
+      'ACTIVE': 'Active',
+      'MOVED_OUT': 'Moved out',
+      'ENDED': 'Ended',
+      'TERMINATED': 'Terminated',
+      'SUSPENDED': 'Suspended',
+      'SETTLED': 'Settled',
+      'PENDING': 'Pending',
+      'REVIEWED': 'Reviewed',
+      'REJECTED': 'Rejected',
+      'REVERSED': 'Reversed',
+      'TENANT': 'Tenant',
+      'FAMILY': 'Family member',
+      'SELF': 'Owner',
+      'AADHAAR': 'Aadhaar',
+      'PAN': 'PAN',
+      'PASSPORT': 'Passport',
+      'DRIVING_LICENCE': 'Driving licence',
+      'VOTER_ID': 'Voter ID',
+      'OTHER': 'Other',
+      'AGREEMENT': 'Agreement',
+      'ID_PROOF': 'ID proof',
+      'POLICE_VERIFICATION': 'Police verification',
+      'PHOTO': 'Photo',
+      'RENT': 'Rent',
+      'MAINTENANCE': 'Maintenance',
+      'WATER': 'Water',
+      'ELECTRICITY': 'Electricity',
+      'PARKING': 'Parking',
+      'LATE_FEE': 'Late fee',
+      'FIXED': 'Fixed per month',
+      'PER_SQFT': 'Per sq ft',
+      'PER_UNIT': 'Per unit',
+      'PERCENT': 'Percent of balance',
+      'NONE': 'None',
+      'CASH': 'Cash',
+      'UPI': 'UPI',
+      'CHEQUE': 'Cheque',
+      'BANK': 'Bank transfer',
+      'ONLINE': 'Online',
+      'INVOICE': 'Payment',
+      'DEPOSIT': 'Deposit',
+      'REFUND': 'Refund',
+      'REVERSAL': 'Reversal',
+      'REPAIR': 'Repair',
+      'SALARY': 'Salary',
+      'TAX': 'Tax',
+      'CLEANING': 'Cleaning',
+      'SECURITY': 'Security',
+      'PLUMBING': 'Plumbing',
+      'ELECTRICAL': 'Electrical',
+      'CARPENTRY': 'Carpentry',
+      'LIFT': 'Lift',
+      'PAINTING': 'Painting',
+      'APPLIANCE': 'Appliance',
+      'LOW': 'Low',
+      'MEDIUM': 'Medium',
+      'HIGH': 'High',
+      'URGENT': 'Urgent',
+      'ALL': 'Everyone',
+      'PROPERTY': 'One property',
+      'FLATS': 'Chosen flats',
+      'SMS': 'SMS',
+      'WHATSAPP': 'WhatsApp',
+      'PUSH': 'App',
+      'MONTHLY': 'Monthly',
+      'ADHOC': 'Ad hoc',
+      'FINAL': 'Final',
+      'INSERT': 'Created',
+      'UPDATE': 'Changed',
+      'DELETE': 'Deleted',
+      'INVOICES': 'Invoice',
+      'PAYMENTS': 'Payment',
+      'LEASES': 'Lease',
+      'DEPOSITS': 'Deposit',
+      'OCCUPANTS': 'Occupant',
+      'FLAT_CHARGES': 'Charge',
+      'RAZORPAY_LINKS': 'Payment links',
+      'REMINDERS': 'Reminders',
+      'REPORTS': 'Reports',
+      'EXPORTS': 'Exports',
+      'WHATSAPP_MSGS': 'WhatsApp',
+      'other': '$value',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get error => 'Error';
+
+  @override
+  String get exportExcel => 'Excel';
+
+  @override
+  String get exportPdf => 'PDF';
+
+  @override
+  String get failedJobs => 'Failed jobs';
+
+  @override
+  String get features => 'Features (comma separated)';
+
+  @override
+  String get fileName => 'File';
+
+  @override
+  String get flat => 'Flat';
+
+  @override
+  String get flatsUsed => 'Flats';
+
+  @override
+  String get from => 'From';
+
+  @override
+  String get generate => 'Generate';
+
+  @override
+  String generateDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invoices created',
+      one: '1 invoice created',
+      zero: 'No new invoices',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get generateHelp =>
+      'Creates this month\'s invoices for every flat with an active lease now, instead of waiting for the nightly run. Flats already billed are skipped.';
+
+  @override
+  String get generateInvoices => 'Generate now';
+
+  @override
+  String get graceDays => 'Grace days';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get idLast4 => 'ID last 4 characters';
+
+  @override
+  String get idLast4Rule => 'Enter only the last 4 characters';
+
+  @override
+  String get idProof => 'ID proof';
+
+  @override
+  String get ifsc => 'IFSC';
+
+  @override
+  String get internalNote => 'Internal note';
+
+  @override
+  String get internalNoteHelp => 'Internal note (the resident does not see it)';
+
+  @override
+  String get invalidAmount => 'Enter an amount';
+
+  @override
+  String get invoiceNo => 'Invoice';
+
+  @override
+  String get issueDate => 'Issued';
+
+  @override
+  String kpiBilled(String amount) {
+    return 'Billed $amount';
+  }
+
+  @override
+  String get kpiCollected => 'Collected this month';
+
+  @override
+  String get kpiComplaints => 'Open complaints';
+
+  @override
+  String get kpiExpenses => 'Expenses this month';
+
+  @override
+  String get kpiLeasesEnding => 'Leases ending in 30 days';
+
+  @override
+  String get kpiNet => 'Net income';
+
+  @override
+  String get kpiOccupancy => 'Occupancy';
+
+  @override
+  String kpiOccupancyCaption(int occupied, int flats, int properties) {
+    return '$occupied of $flats flats · $properties properties';
+  }
+
+  @override
+  String get kpiOverdue => 'Overdue';
+
+  @override
+  String kpiOverdueFlats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count flats',
+      one: '1 flat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get kpiPending => 'Pending this month';
+
+  @override
+  String get labelOptional => 'Label (optional)';
+
+  @override
+  String get lastActivity => 'Last activity';
+
+  @override
+  String get lateFee => 'Late fee';
+
+  @override
+  String get lateFeeAmount => 'Late fee (₹)';
+
+  @override
+  String get lateFeePercent => 'Late fee (% of balance)';
+
+  @override
+  String get leadDays => 'Invoice days before due';
+
+  @override
+  String get leaseEnds => 'Lease ends';
+
+  @override
+  String get lines => 'Lines';
+
+  @override
+  String get linkCreated => 'Payment link created';
+
+  @override
+  String get maxFlatsBlank => 'Max flats (blank = unlimited)';
+
+  @override
+  String get membersCount => 'People living here';
+
+  @override
+  String get message => 'Message';
+
+  @override
+  String get messageLog => 'Messages log';
+
+  @override
+  String get messagesUsed => 'Messages this month';
+
+  @override
+  String get mode => 'Mode';
+
+  @override
+  String get month => 'Month';
+
+  @override
+  String get monthlyMessages => 'Messages per month';
+
+  @override
+  String get monthlyRent => 'Monthly rent';
+
+  @override
+  String get moveOut => 'Move out';
+
+  @override
+  String get moveOutConfirm => 'Move out and settle';
+
+  @override
+  String get moveOutDate => 'Move-out date';
+
+  @override
+  String get moveOutHelp =>
+      'This ends the lease, creates the final pro-rated invoice, pays dues from the deposit, keeps the deductions and records the refund. It cannot be undone.';
+
+  @override
+  String get navComplaints => 'Complaints';
+
+  @override
+  String get navExpenses => 'Expenses';
+
+  @override
+  String get navInvoices => 'Invoices';
+
+  @override
+  String get navNotices => 'Notices';
+
+  @override
+  String get navOccupants => 'Occupants';
+
+  @override
+  String get navOperator => 'Operator';
+
+  @override
+  String get navPayments => 'Payments';
+
+  @override
+  String get navReports => 'Reports';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String newBalance(String amount) {
+    return 'New balance $amount';
+  }
+
+  @override
+  String get newComplaint => 'New complaint';
+
+  @override
+  String get newLease => 'New lease';
+
+  @override
+  String get newNotice => 'New notice';
+
+  @override
+  String get nextDue => 'Next due';
+
+  @override
+  String get noAudit => 'No changes recorded yet.';
+
+  @override
+  String get noCharges =>
+      'No monthly charges. Rent comes from the lease; add maintenance, water or parking here.';
+
+  @override
+  String get noComplaints => 'No complaints here.';
+
+  @override
+  String get noExpenses => 'No expenses for this filter.';
+
+  @override
+  String get noFailedJobs => 'No failed jobs.';
+
+  @override
+  String get noInvoices => 'No invoices yet.';
+
+  @override
+  String get noLease =>
+      'No active lease. Add the occupant, then create a lease to start billing.';
+
+  @override
+  String get noMessages => 'No messages sent yet.';
+
+  @override
+  String get noNotices => 'No notices yet.';
+
+  @override
+  String get noOccupant => 'No occupant';
+
+  @override
+  String get noOccupants => 'No occupants here.';
+
+  @override
+  String get noOverdue => 'No overdue flats.';
+
+  @override
+  String get noPayments => 'No payments yet.';
+
+  @override
+  String get noReportRows => 'Nothing in this period.';
+
+  @override
+  String get noteOptional => 'Note (optional)';
+
+  @override
+  String get occupant => 'Occupant';
+
+  @override
+  String get occupantKind => 'Occupant type';
+
+  @override
+  String get occupants => 'Occupants';
+
+  @override
+  String get offsetsRule =>
+      'Up to 8 numbers from -30 to 30, separated by commas';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get organization => 'Organization';
+
+  @override
+  String get organizations => 'Organizations';
+
+  @override
+  String get paid => 'Paid';
+
+  @override
+  String get paidOn => 'Paid on';
+
+  @override
+  String paymentLinkHelp(String amount) {
+    return 'A Razorpay link for $amount. The invoice is marked paid as soon as the payment arrives.';
+  }
+
+  @override
+  String get period => 'Period';
+
+  @override
+  String get photo => 'Photo';
+
+  @override
+  String planCaption(String price, String flats, int messages) {
+    return '$price/flat · $flats flats · $messages messages';
+  }
+
+  @override
+  String get plans => 'Plans';
+
+  @override
+  String get preferredVisit => 'Preferred visit time';
+
+  @override
+  String get pricePerFlat => 'Price per flat';
+
+  @override
+  String get priority => 'Priority';
+
+  @override
+  String get property => 'Property';
+
+  @override
+  String get publish => 'Publish';
+
+  @override
+  String get qty => 'Qty';
+
+  @override
+  String get queue => 'Queue';
+
+  @override
+  String get raisedOn => 'Raised';
+
+  @override
+  String rangeRule(int min, int max) {
+    return 'Enter $min to $max';
+  }
+
+  @override
+  String get rate => 'Rate';
+
+  @override
+  String get ratePerMonth => 'Amount per month';
+
+  @override
+  String get ratePerSqft => 'Rate per sq ft';
+
+  @override
+  String get ratePerUnit => 'Rate per unit';
+
+  @override
+  String get reactivate => 'Reactivate';
+
+  @override
+  String get reason => 'Reason';
+
+  @override
+  String get reasonRule => 'Write at least 3 characters';
+
+  @override
+  String get receipt => 'Receipt';
+
+  @override
+  String get receiptNo => 'Receipt';
+
+  @override
+  String get recipient => 'To';
+
+  @override
+  String get recordDeposit => 'Record deposit';
+
+  @override
+  String get recordPayment => 'Record payment';
+
+  @override
+  String get reference => 'Reference (UTR, txn id)';
+
+  @override
+  String get refund => 'Refund';
+
+  @override
+  String get refundMode => 'Refund paid by';
+
+  @override
+  String get reminderOffsets => 'Days from due date (−3 = 3 days before)';
+
+  @override
+  String get reminders => 'Reminders';
+
+  @override
+  String get remindersForFlat => 'Payment reminders for this flat';
+
+  @override
+  String get remindersForFlatHelp =>
+      'SMS before and after the due date (Settings → Billing rules)';
+
+  @override
+  String get remindersOn => 'Send due reminders';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get removeChargeConfirm =>
+      'Remove this charge? Invoices already made keep it.';
+
+  @override
+  String get removeDocumentConfirm => 'Remove this document?';
+
+  @override
+  String get removeExpenseConfirm => 'Remove this expense?';
+
+  @override
+  String get removeNoticeConfirm =>
+      'Remove this notice from the residents\' feed?';
+
+  @override
+  String get rentIncrease => 'Yearly rent increase (%)';
+
+  @override
+  String reportName(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'collection': 'Collection',
+      'dues': 'Dues & defaulters',
+      'expenses': 'Expenses by category',
+      'income_expense': 'Income vs expense',
+      'ledger': 'Flat ledger',
+      'other': '$name',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get reverse => 'Reverse';
+
+  @override
+  String get reverseHelp =>
+      'Use this for a payment recorded by mistake. The invoice balance goes back up; nothing is deleted.';
+
+  @override
+  String reverseTitle(String amount) {
+    return 'Reverse payment of $amount?';
+  }
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get savePayment => 'Save & send receipt';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get sendPaymentLink => 'Send payment link';
+
+  @override
+  String get settlement => 'Settlement';
+
+  @override
+  String get startDate => 'Start date';
+
+  @override
+  String get subscription => 'Subscription';
+
+  @override
+  String get suspend => 'Suspend';
+
+  @override
+  String suspendConfirm(String name) {
+    return 'Suspend $name? Its users can no longer make changes.';
+  }
+
+  @override
+  String get tabCharges => 'Charges';
+
+  @override
+  String get tabLease => 'Lease';
+
+  @override
+  String get tabOverview => 'Overview';
+
+  @override
+  String get thread => 'Updates';
+
+  @override
+  String get title => 'Title';
+
+  @override
+  String get to => 'To';
+
+  @override
+  String get topOverdue => 'Top overdue flats';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get type => 'Type';
+
+  @override
+  String get unlimited => 'Unlimited';
+
+  @override
+  String get upgradeHelp =>
+      'To change your plan, contact support. Online upgrades are coming soon.';
+
+  @override
+  String get uploadFile => 'Upload file';
+
+  @override
+  String get validTill => 'Valid till';
+
+  @override
+  String get vendorOptional => 'Vendor';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get codeRule => 'Enter the 6-digit code';
+
+  @override
+  String get mfaTitle => 'Two-step verification';
+
+  @override
+  String get mfaBody =>
+      'Open your authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and enter the 6-digit code for FlatApp.';
+
+  @override
+  String get mfaCode => '6-digit code';
+
+  @override
+  String get verify => 'Verify';
+
+  @override
+  String get mfaSetupTitle => 'Set up the authenticator app';
+
+  @override
+  String get mfaSetupBody =>
+      'In your authenticator app choose \"Add account\" → \"Enter a setup key\" and type the key below (time-based). Then enter the 6-digit code it shows.';
+
+  @override
+  String get mfaSecret => 'Setup key';
+
+  @override
+  String get mfaUri => 'Or paste this link into an app that accepts it';
+
+  @override
+  String get mfaHeading => 'Authenticator app';
+
+  @override
+  String get mfaRequiredSuperAdmin =>
+      'Required for the operator account: operator pages work only after you verify with a code.';
+
+  @override
+  String get mfaOptional =>
+      'Optional. When it is on, logging in also asks for a code from your phone, so a stolen password is not enough.';
+
+  @override
+  String get mfaEnable => 'Turn on';
+
+  @override
+  String get mfaOn => 'On';
+
+  @override
+  String get mfaRemoveConfirm =>
+      'Turn off two-step verification for this account?';
+
+  @override
+  String get leasesEndingSoon => 'Leases ending in the next 60 days';
+
+  @override
+  String daysLeft(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left',
+      one: '1 day left',
+      zero: 'Ends today',
+    );
+    return '$_temp0';
+  }
+}
