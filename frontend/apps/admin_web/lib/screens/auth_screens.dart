@@ -70,7 +70,7 @@ class _GoogleButtonState extends State<_GoogleButton> {
         icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: AppColors.primary)),
         label: Text(t.continueWithGoogle),
         onPressed: () => _guard(this, (e) => setState(() => _error = e),
-            () => widget.session.auth.signInWithOAuth(OAuthProvider.google, redirectTo: Uri.base.origin)),
+            () => widget.session.auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}/')),
       ),
       const SizedBox(height: 16),
       Row(children: [
@@ -277,7 +277,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     final ok = await _guard(this, (e) => setState(() => _error = e), () async {
-      await widget.session.auth.resetPasswordForEmail(_email.text.trim(), redirectTo: Uri.base.origin);
+      await widget.session.auth.resetPasswordForEmail(_email.text.trim(), redirectTo: '${Uri.base.origin}/');
     });
     if (mounted) {
       setState(() {

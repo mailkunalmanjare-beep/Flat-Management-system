@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 24),
             if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 12)],
             OutlinedButton.icon(
-              onPressed: _busy ? null : () => _run(() => _auth.signInWithOAuth(OAuthProvider.google, redirectTo: Uri.base.origin)),
+              onPressed: _busy ? null : () => _run(() => _auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}/')),
               icon: const Icon(Icons.g_mobiledata, size: 28),
               label: Text(t.continueWithGoogle),
             ),
