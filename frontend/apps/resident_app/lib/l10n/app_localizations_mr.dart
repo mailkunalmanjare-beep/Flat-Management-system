@@ -485,6 +485,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String docType(String t) {
     String _temp0 = intl.Intl.selectLogic(t, {
+      'PASSPORT': 'पासपोर्ट',
       'AADHAAR': 'आधार कार्ड',
       'PAN': 'पॅन कार्ड',
       'SIGNATURE': 'सही',
@@ -584,4 +585,56 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get completeProfileBody =>
       'तुमची माहिती आणि KYC कागदपत्रे (आधार, पॅन, फोटो, सही) जोडा.';
+
+  @override
+  String get autofillAadhaar => 'आधारवरून भरा (QR स्कॅन)';
+
+  @override
+  String get autofillHint =>
+      'आधारच्या QR कोड असलेल्या बाजूचा स्पष्ट फोटो अपलोड करा. तुमचे नाव, जन्मतारीख, लिंग आणि पत्ता आपोआप भरला जाईल, आणि फोटो तुमचे आधार कागदपत्र म्हणून जतन होईल.';
+
+  @override
+  String get aadhaarFilled =>
+      'तुमच्या आधारवरून माहिती भरली. कृपया तपासा आणि जतन करा.';
+
+  @override
+  String get dateOfBirth => 'जन्मतारीख';
+
+  @override
+  String get gender => 'लिंग';
+
+  @override
+  String genderName(String g) {
+    String _temp0 = intl.Intl.selectLogic(g, {
+      'M': 'पुरुष',
+      'F': 'स्त्री',
+      'T': 'तृतीयपंथी',
+      'other': '$g',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get policeVerification => 'पोलीस पडताळणी';
+
+  @override
+  String get policeStation => 'पोलीस ठाणे';
+
+  @override
+  String get policeRef => 'अर्ज / संदर्भ क्रमांक';
+
+  @override
+  String policeStatus(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'NOT_STARTED': 'सुरू नाही',
+      'APPLIED': 'अर्ज केला',
+      'VERIFIED': 'पडताळले',
+      'REJECTED': 'नाकारले',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get optionalDocuments => 'इतर कागदपत्रे (ऐच्छिक)';
 }

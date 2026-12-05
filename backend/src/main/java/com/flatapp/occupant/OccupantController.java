@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -47,7 +48,18 @@ class OccupantController {
 			@Pattern(regexp = "^$|AADHAAR|PAN|PASSPORT|DRIVING_LICENCE|VOTER_ID|OTHER") String idProofType,
 			@Pattern(regexp = "^$|[0-9A-Za-z]{4}", message = "Enter only the last 4 characters of the ID") String idProofLast4,
 			@Size(max = 100) String emergencyName,
-			@Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String emergencyPhone) {
+			@Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String emergencyPhone,
+			@Size(max = 500) String permanentAddress,
+			@Size(max = 100) String occupation,
+			@Past LocalDate dateOfBirth,
+			@Pattern(regexp = "^$|M|F|T") String gender,
+			@Size(max = 120) String policeStation,
+			@Size(max = 60) String policeVerificationRef,
+			@Pattern(regexp = "^$|NOT_STARTED|APPLIED|VERIFIED|REJECTED") String policeVerificationStatus,
+			LocalDate policeVerifiedOn) {
+	}
+
+	record AadhaarRequest(@NotBlank @Size(max = 300) String fileKey) {
 	}
 
 	record LeaseRequest(
@@ -65,9 +77,10 @@ class OccupantController {
 	}
 
 	record DocumentRequest(
-			@NotNull @Pattern(regexp = "AGREEMENT|ID_PROOF|POLICE_VERIFICATION|PHOTO|OTHER|AADHAAR|PAN|SIGNATURE") String docType,
+			@NotNull @Pattern(regexp = "AGREEMENT|ID_PROOF|POLICE_VERIFICATION|PHOTO|OTHER|AADHAAR|PAN|SIGNATURE|PASSPORT") String docType,
 			@NotBlank @Size(max = 300) String fileKey,
-			@Size(max = 200) String fileName) {
+			@Size(max = 200) String fileName,
+			@Pattern(regexp = "^$|[0-9A-Za-z]{4}", message = "Enter only the last 4 characters of the number") String idLast4) {
 	}
 
 	record DeductionRequest(@NotBlank @Size(max = 100) String label, @NotNull @DecimalMin("0.01") BigDecimal amount) {
@@ -78,8 +91,21 @@ class OccupantController {
 
 	private final OccupantService service;
 
-	OccupantController(OccupantService service) {
+	private final com.flatapp.file.FileService files;
+
+	OccupantController(OccupantService service, com.flatapp.file.FileService files) {
+		this.files = files;
 		this.service = service;
+	}
+
+	/** ADR-027: read an uploaded Aadhaar image's QR code to fill the form (admin or resident; own org's files only). */
+	@PostMapping("/kyc/aadhaar-qr")
+	AadhaarQr.Details readAadhaar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AadhaarRequest r) {
+		if (r.fileKey().endsWith(".pdf")) {
+			throw new com.flatapp.common.ApiException(org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT, "AADHAAR_QR_NOT_FOUND",
+					"Auto-fill reads photos (JPG or PNG). Upload a photo of the Aadhaar QR side, or type the details.");
+		}
+		return AadhaarQr.read(files.read(Tenant.of(jwt).orgId(), r.fileKey()));
 	}
 
 	@PostMapping("/occupants")
@@ -122,7 +148,7 @@ class OccupantController {
 	@PostMapping("/occupants/{id}/documents")
 	@ResponseStatus(HttpStatus.CREATED)
 	Created addDocument(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody DocumentRequest req) {
-		return new Created(service.addDocument(Tenant.admin(jwt), id, req.docType(), req.fileKey(), req.fileName(), "APPROVED"));
+		return new Created(service.addDocument(Tenant.admin(jwt), id, req.docType(), req.fileKey(), req.fileName(), "APPROVED", req.idLast4()));
 	}
 
 	@DeleteMapping("/documents/{id}")

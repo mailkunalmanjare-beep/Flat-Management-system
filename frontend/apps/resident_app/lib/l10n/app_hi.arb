@@ -130,7 +130,7 @@
   "leaseRequest": "{date} के लिए {type, select, RENEW{नवीनीकरण} VACATE{खाली करने का नोटिस} other{{type}}}: {status, select, PENDING{प्रतीक्षा में} APPROVED{मंज़ूर} REJECTED{अस्वीकार} other{{status}}}",
   "documents": "दस्तावेज़",
   "uploadDocument": "दस्तावेज़ अपलोड करें",
-  "docType": "{t, select, AADHAAR{आधार कार्ड} PAN{पैन कार्ड} SIGNATURE{हस्ताक्षर} AGREEMENT{अनुबंध} ID_PROOF{पहचान पत्र} POLICE_VERIFICATION{पुलिस सत्यापन} PHOTO{फ़ोटो} OTHER{अन्य} other{{t}}}",
+  "docType": "{t, select, PASSPORT{पासपोर्ट} AADHAAR{आधार कार्ड} PAN{पैन कार्ड} SIGNATURE{हस्ताक्षर} AGREEMENT{अनुबंध} ID_PROOF{पहचान पत्र} POLICE_VERIFICATION{पुलिस सत्यापन} PHOTO{फ़ोटो} OTHER{अन्य} other{{t}}}",
   "docStatus": "{s, select, PENDING{जाँच बाकी} APPROVED{मंज़ूर} REJECTED{अस्वीकार} other{{s}}}",
   "noDocuments": "अभी कोई दस्तावेज़ नहीं",
   "deleteAccount": "खाता हटाएँ",
@@ -155,5 +155,30 @@
   "last4": "आख़िरी 4 अक्षर",
   "last4Hint": "नंबर के केवल आख़िरी 4 अक्षर लिखें। पूरा नंबर कभी सेव नहीं होता।",
   "completeProfile": "अपनी प्रोफ़ाइल पूरी करें",
-  "completeProfileBody": "अपनी जानकारी और KYC दस्तावेज़ (आधार, पैन, फ़ोटो, हस्ताक्षर) जोड़ें।"
+  "completeProfileBody": "अपनी जानकारी और KYC दस्तावेज़ (आधार, पैन, फ़ोटो, हस्ताक्षर) जोड़ें।",
+  "autofillAadhaar": "आधार से भरें (QR स्कैन)",
+  "autofillHint": "आधार के QR कोड वाले हिस्से की साफ़ फ़ोटो अपलोड करें। आपका नाम, जन्म तिथि, लिंग और पता अपने-आप भर जाएगा, और फ़ोटो आपके आधार दस्तावेज़ के रूप में सेव होगी।",
+  "aadhaarFilled": "आपके आधार से जानकारी भरी गई। कृपया जाँचें और सहेजें।",
+  "dateOfBirth": "जन्म तिथि",
+  "gender": "लिंग",
+  "genderName": "{g, select, M{पुरुष} F{महिला} T{ट्रांसजेंडर} other{{g}}}",
+  "policeVerification": "पुलिस सत्यापन",
+  "policeStation": "पुलिस थाना",
+  "policeRef": "आवेदन / संदर्भ संख्या",
+  "policeStatus": "{s, select, NOT_STARTED{शुरू नहीं} APPLIED{आवेदन किया} VERIFIED{सत्यापित} REJECTED{अस्वीकृत} other{{s}}}",
+  "optionalDocuments": "अन्य दस्तावेज़ (वैकल्पिक)",
+  "@genderName": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "@policeStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  }
 }

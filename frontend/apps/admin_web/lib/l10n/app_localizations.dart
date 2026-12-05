@@ -1099,7 +1099,7 @@ abstract class AppLocalizations {
   /// No description provided for @enumLabel.
   ///
   /// In en, this message translates to:
-  /// **'{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} other{{value}}}'**
+  /// **'{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} M{Male} F{Female} T{Transgender} NOT_STARTED{Not started} APPLIED{Applied} VERIFIED{Verified} APPROVED{Approved} other{{value}}}'**
   String enumLabel(String value);
 
   /// No description provided for @error.
@@ -2427,6 +2427,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile & KYC'**
   String get viewKyc;
+
+  /// No description provided for @aadhaarFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Details filled from the Aadhaar QR code. Please check them.'**
+  String get aadhaarFilled;
+
+  /// No description provided for @personalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get personalDetails;
+
+  /// No description provided for @gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get gender;
+
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get dateOfBirth;
+
+  /// No description provided for @policeVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Police verification'**
+  String get policeVerification;
+
+  /// No description provided for @policeStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Police station'**
+  String get policeStation;
+
+  /// No description provided for @policeRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Application / reference no.'**
+  String get policeRef;
+
+  /// No description provided for @verifiedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified on'**
+  String get verifiedOn;
+
+  /// No description provided for @aadhaarAutofillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: upload a photo of the Aadhaar side with the QR code — name, date of birth, gender and address fill in automatically.'**
+  String get aadhaarAutofillHint;
+
+  /// No description provided for @uploadAadhaar.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload Aadhaar (auto-fill)'**
+  String get uploadAadhaar;
+
+  /// No description provided for @tenantProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant profile'**
+  String get tenantProfile;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
 }
 
 class _AppLocalizationsDelegate

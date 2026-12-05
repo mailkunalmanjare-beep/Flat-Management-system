@@ -130,7 +130,7 @@
   "leaseRequest": "{date} साठी {type, select, RENEW{नूतनीकरण} VACATE{घर सोडण्याची नोटीस} other{{type}}}: {status, select, PENDING{प्रतीक्षेत} APPROVED{मंजूर} REJECTED{नामंजूर} other{{status}}}",
   "documents": "कागदपत्रे",
   "uploadDocument": "कागदपत्र अपलोड करा",
-  "docType": "{t, select, AADHAAR{आधार कार्ड} PAN{पॅन कार्ड} SIGNATURE{सही} AGREEMENT{करार} ID_PROOF{ओळखपत्र} POLICE_VERIFICATION{पोलीस पडताळणी} PHOTO{फोटो} OTHER{इतर} other{{t}}}",
+  "docType": "{t, select, PASSPORT{पासपोर्ट} AADHAAR{आधार कार्ड} PAN{पॅन कार्ड} SIGNATURE{सही} AGREEMENT{करार} ID_PROOF{ओळखपत्र} POLICE_VERIFICATION{पोलीस पडताळणी} PHOTO{फोटो} OTHER{इतर} other{{t}}}",
   "docStatus": "{s, select, PENDING{तपासणी बाकी} APPROVED{मंजूर} REJECTED{नामंजूर} other{{s}}}",
   "noDocuments": "अजून कागदपत्रे नाहीत",
   "deleteAccount": "खाते हटवा",
@@ -155,5 +155,30 @@
   "last4": "शेवटचे 4 अक्षर",
   "last4Hint": "नंबरचे फक्त शेवटचे 4 अक्षर लिहा. पूर्ण नंबर कधीही जतन होत नाही.",
   "completeProfile": "तुमची प्रोफाइल पूर्ण करा",
-  "completeProfileBody": "तुमची माहिती आणि KYC कागदपत्रे (आधार, पॅन, फोटो, सही) जोडा."
+  "completeProfileBody": "तुमची माहिती आणि KYC कागदपत्रे (आधार, पॅन, फोटो, सही) जोडा.",
+  "autofillAadhaar": "आधारवरून भरा (QR स्कॅन)",
+  "autofillHint": "आधारच्या QR कोड असलेल्या बाजूचा स्पष्ट फोटो अपलोड करा. तुमचे नाव, जन्मतारीख, लिंग आणि पत्ता आपोआप भरला जाईल, आणि फोटो तुमचे आधार कागदपत्र म्हणून जतन होईल.",
+  "aadhaarFilled": "तुमच्या आधारवरून माहिती भरली. कृपया तपासा आणि जतन करा.",
+  "dateOfBirth": "जन्मतारीख",
+  "gender": "लिंग",
+  "genderName": "{g, select, M{पुरुष} F{स्त्री} T{तृतीयपंथी} other{{g}}}",
+  "policeVerification": "पोलीस पडताळणी",
+  "policeStation": "पोलीस ठाणे",
+  "policeRef": "अर्ज / संदर्भ क्रमांक",
+  "policeStatus": "{s, select, NOT_STARTED{सुरू नाही} APPLIED{अर्ज केला} VERIFIED{पडताळले} REJECTED{नाकारले} other{{s}}}",
+  "optionalDocuments": "इतर कागदपत्रे (ऐच्छिक)",
+  "@genderName": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "@policeStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  }
 }

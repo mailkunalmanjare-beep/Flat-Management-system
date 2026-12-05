@@ -33,6 +33,7 @@
 		<sentry.version>8.67.0</sentry.version>
 		<poi.version>5.4.1</poi.version>
 		<openpdf.version>3.0.7</openpdf.version>
+		<zxing.version>3.5.3</zxing.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -84,6 +85,12 @@
 		</dependency>
 
 		<!-- ADR-023: invoice, receipt, settlement and report PDFs -->
+		<!-- ADR-027: reads the QR code on Aadhaar cards to fill the tenant form -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>${zxing.version}</version>
+		</dependency>
 		<dependency>
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf</artifactId>

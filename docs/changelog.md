@@ -8,6 +8,7 @@
 ## [Unreleased]
 
 ### Added
+- Full tenant form (P1-OCC-01, P2-RNT-04, 2026-12-05): admin Add/Edit occupant now has date of birth, gender, occupation, permanent address, police verification (station, reference, status, verified on) and document uploads (Aadhaar, PAN, passport, photo, signature, police verification, agreement); uploading an Aadhaar photo fills the form from its QR code (ADR-027). Tenant profile opens from the Occupants page with a documents folder (open, download, approve, reject, upload). Resident app profile gains the same fields, "Fill from Aadhaar" and passport / police verification uploads. Migration 0014 + pgTAP 0014.
 - Tenant profile & KYC (P2-RNT-04, P2-ADM-03, 2026-12-05): resident app "My profile & KYC" — details (address, occupation, members, emergency contact) + Aadhaar, PAN (last 4 only), photo, signature; home banner until complete. Admin: KYC chip and profile dialog (open / approve / reject) on the Occupants page and flat page. Migration 0013 + pgTAP 0013.
 - Phase 2 resident app (2026-12-05): `frontend/apps/resident_app` (installable Flutter Web, English/Hindi/Marathi) — Google + email sign-in and invite join, flat switcher, family (P2-RES-01..06); home, bills, Razorpay pay with part payment, receipts, deposit (P2-RBL-01..06); complaints with photos, live chat, rating/reopen (P2-RCM-01..03); notices read status, live notification centre, documents, lease requests, delete account (P2-RNT-01..07). Spring `resident` module. Admin website: Resident app page — invites, lease request inbox, document review (P2-ADM-01..03); live complaint chat (P2-ADM-04); notices reach residents as in-app notifications (P2-ADM-05). ADR-026.
 - Database: migration 0011 (resident tables, resident RLS, notification triggers, move-out cuts access) with pgTAP 0011 (19 checks); 0012 anonymises deleted accounts after 30 days.
@@ -67,6 +68,7 @@
 ## [0.0.1] — 2026-12-02 — Planning
 
 ### Added
+- Full tenant form (P1-OCC-01, P2-RNT-04, 2026-12-05): admin Add/Edit occupant now has date of birth, gender, occupation, permanent address, police verification (station, reference, status, verified on) and document uploads (Aadhaar, PAN, passport, photo, signature, police verification, agreement); uploading an Aadhaar photo fills the form from its QR code (ADR-027). Tenant profile opens from the Occupants page with a documents folder (open, download, approve, reject, upload). Resident app profile gains the same fields, "Fill from Aadhaar" and passport / police verification uploads. Migration 0014 + pgTAP 0014.
 - `CLAUDE.md` — instructions for AI agents working in the repo.
 - `plans/task.md` — live task board, starting with milestone M0.
 - `docs/PRD.md` — Phases 1–3, about 130 requirements with IDs, priorities and acceptance criteria.

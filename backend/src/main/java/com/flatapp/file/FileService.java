@@ -86,6 +86,28 @@ public class FileService {
 		return storage + post("/object/sign/" + bucket + "/" + key, "{\"expiresIn\":900}").path("signedURL").asString();
 	}
 
+	/** The stored bytes (server-side use, e.g. reading an Aadhaar QR); a key outside the caller's org is a 404. */
+	public byte[] read(UUID orgId, String key) {
+		if (!belongsTo(orgId, key)) {
+			throw ApiException.notFound("File");
+		}
+		try {
+			var res = http.send(HttpRequest.newBuilder(URI.create(storage + "/object/authenticated/" + bucket + "/" + key))
+				.timeout(Duration.ofSeconds(20)).header("apikey", secretKey).header("Authorization", "Bearer " + secretKey).GET().build(),
+					HttpResponse.BodyHandlers.ofByteArray());
+			if (res.statusCode() / 100 != 2) {
+				throw ApiException.notFound("File");
+			}
+			return res.body();
+		}
+		catch (ApiException e) {
+			throw e;
+		}
+		catch (Exception e) {
+			throw new ApiException(HttpStatus.BAD_GATEWAY, "STORAGE_ERROR", "File storage did not respond. Try again.");
+		}
+	}
+
 	/** True when the key was issued for this org ("{kind}/{org}/…"). */
 	public static boolean belongsTo(UUID orgId, String key) {
 		if (key == null || key.contains("..")) {

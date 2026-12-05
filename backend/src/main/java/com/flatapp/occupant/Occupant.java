@@ -68,6 +68,23 @@ class Occupant {
 	@Column(name = "profile_submitted_at")
 	Instant profileSubmittedAt;
 
+	@Column(name = "date_of_birth")
+	LocalDate dateOfBirth;
+
+	String gender;
+
+	@Column(name = "police_station")
+	String policeStation;
+
+	@Column(name = "police_verification_ref")
+	String policeVerificationRef;
+
+	@Column(name = "police_verification_status", nullable = false)
+	String policeVerificationStatus = "NOT_STARTED";
+
+	@Column(name = "police_verified_on")
+	LocalDate policeVerifiedOn;
+
 	@Column(name = "created_by", updatable = false)
 	UUID createdBy;
 
@@ -97,6 +114,14 @@ class Occupant {
 		idProofLast4 = r.idProofLast4() == null || r.idProofLast4().isBlank() ? null : r.idProofLast4().trim().toUpperCase();
 		emergencyContact = r.emergencyName() == null || r.emergencyName().isBlank() ? null
 				: Map.of("name", r.emergencyName().trim(), "phone", r.emergencyPhone() == null ? "" : r.emergencyPhone());
+		permanentAddress = blank(r.permanentAddress());
+		occupation = blank(r.occupation());
+		dateOfBirth = r.dateOfBirth();
+		gender = blank(r.gender());
+		policeStation = blank(r.policeStation());
+		policeVerificationRef = blank(r.policeVerificationRef());
+		policeVerificationStatus = r.policeVerificationStatus() == null || r.policeVerificationStatus().isBlank() ? "NOT_STARTED" : r.policeVerificationStatus();
+		policeVerifiedOn = r.policeVerifiedOn();
 	}
 
 	/** KYC: the tenant's own details from the resident app (kind, status and lease stay with the admin). */
@@ -109,6 +134,13 @@ class Occupant {
 		membersCount = p.membersCount() == null ? membersCount : p.membersCount();
 		emergencyContact = blank(p.emergencyName()) == null ? null
 				: Map.of("name", p.emergencyName().trim(), "phone", p.emergencyPhone() == null ? "" : p.emergencyPhone());
+		dateOfBirth = p.dateOfBirth();
+		gender = blank(p.gender());
+		policeStation = blank(p.policeStation());
+		policeVerificationRef = blank(p.policeVerificationRef());
+		if (policeVerificationRef != null && "NOT_STARTED".equals(policeVerificationStatus)) {
+			policeVerificationStatus = "APPLIED"; // the tenant has applied; the owner marks it verified
+		}
 		profileSubmittedAt = Instant.now();
 	}
 

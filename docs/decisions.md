@@ -183,6 +183,13 @@
 - **Alternatives:** A secret invite token in the link (one more secret; Supabase already verifies the email/phone); a separate family table (same shape as an invite).
 - **Consequences:** A resident must sign in with the email or phone the owner typed. Phone OTP works as soon as Twilio is enabled in Supabase Auth. A resident of two organizations needs two logins (`users.org_id` is single). `http://localhost:5001/**` and the production resident URL must be in Supabase Auth → URL Configuration → Redirect URLs.
 
+### ADR-027 — Aadhaar auto-fill reads the card's QR code on our server (ZXing)
+- **Date:** 2026-12-05 · **Status:** Accepted · P1-OCC-01, P2-RNT-04
+- **Context:** The owner wants the tenant form to fill itself when an Aadhaar card is uploaded. Options: OCR/AI on the printed text, or the QR code UIDAI prints on every Aadhaar card and e-Aadhaar.
+- **Decision:** Spring reads the QR with `com.google.zxing:core` 3.5.3 (Apache-2.0, no transitive dependencies) at `POST /kyc/aadhaar-qr {fileKey}`: the image is fetched from Storage (own org only), the Secure QR (decimal → gzip → fields split by byte 255) or the old XML QR is parsed, and name, date of birth, gender, address and the **last 4 digits only** are returned. Nothing is stored by this call; the form saves as usual. PDFs are not read (photos only).
+- **Alternatives:** AI/OCR service (sends Aadhaar images to a third party, DPDP Act concern, per-scan cost); browser-side QR decoding (a JS dependency in both apps, and slow on phones).
+- **Consequences:** Works only when the QR is clear in the photo; otherwise the user types the details (clear error `AADHAAR_QR_NOT_FOUND`). The QR's digital signature is not verified, so auto-filled details are a convenience, not proof — the owner still reviews the document.
+
 ---
 
 ## Template

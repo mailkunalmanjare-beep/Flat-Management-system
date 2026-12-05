@@ -883,7 +883,7 @@ abstract class AppLocalizations {
   /// No description provided for @docType.
   ///
   /// In en, this message translates to:
-  /// **'{t, select, AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}'**
+  /// **'{t, select, PASSPORT{Passport} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}'**
   String docType(String t);
 
   /// No description provided for @docStatus.
@@ -1035,6 +1035,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add your details and KYC documents (Aadhaar, PAN, photo, signature).'**
   String get completeProfileBody;
+
+  /// No description provided for @autofillAadhaar.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill from Aadhaar (scan QR)'**
+  String get autofillAadhaar;
+
+  /// No description provided for @autofillHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a clear photo of the Aadhaar side with the QR code. Your name, date of birth, gender and address fill in automatically, and the photo is saved as your Aadhaar document.'**
+  String get autofillHint;
+
+  /// No description provided for @aadhaarFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Details filled from your Aadhaar. Please check and save.'**
+  String get aadhaarFilled;
+
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get dateOfBirth;
+
+  /// No description provided for @gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get gender;
+
+  /// No description provided for @genderName.
+  ///
+  /// In en, this message translates to:
+  /// **'{g, select, M{Male} F{Female} T{Transgender} other{{g}}}'**
+  String genderName(String g);
+
+  /// No description provided for @policeVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Police verification'**
+  String get policeVerification;
+
+  /// No description provided for @policeStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Police station'**
+  String get policeStation;
+
+  /// No description provided for @policeRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Application / reference no.'**
+  String get policeRef;
+
+  /// No description provided for @policeStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{s, select, NOT_STARTED{Not started} APPLIED{Applied} VERIFIED{Verified} REJECTED{Rejected} other{{s}}}'**
+  String policeStatus(String s);
+
+  /// No description provided for @optionalDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Other documents (optional)'**
+  String get optionalDocuments;
 }
 
 class _AppLocalizationsDelegate

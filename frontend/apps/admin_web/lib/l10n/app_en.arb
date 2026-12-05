@@ -254,7 +254,7 @@
   "endDate": "End date",
   "endDateOptional": "End date (optional)",
   "entity": "Record",
-  "enumLabel": "{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} other{{value}}}",
+  "enumLabel": "{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} M{Male} F{Female} T{Transgender} NOT_STARTED{Not started} APPLIED{Applied} VERIFIED{Verified} APPROVED{Approved} other{{value}}}",
   "@enumLabel": {
     "placeholders": {
       "value": {
@@ -658,5 +658,17 @@
   "submittedOn": "Submitted on",
   "notUploaded": "Not uploaded",
   "openFlat": "Open flat",
-  "viewKyc": "Profile & KYC"
+  "viewKyc": "Profile & KYC",
+  "aadhaarFilled": "Details filled from the Aadhaar QR code. Please check them.",
+  "personalDetails": "Personal details",
+  "gender": "Gender",
+  "dateOfBirth": "Date of birth",
+  "policeVerification": "Police verification",
+  "policeStation": "Police station",
+  "policeRef": "Application / reference no.",
+  "verifiedOn": "Verified on",
+  "aadhaarAutofillHint": "Tip: upload a photo of the Aadhaar side with the QR code — name, date of birth, gender and address fill in automatically.",
+  "uploadAadhaar": "Upload Aadhaar (auto-fill)",
+  "tenantProfile": "Tenant profile",
+  "download": "Download"
 }

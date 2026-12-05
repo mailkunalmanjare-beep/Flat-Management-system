@@ -654,6 +654,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'REPORTS': 'Reports',
       'EXPORTS': 'Exports',
       'WHATSAPP_MSGS': 'WhatsApp',
+      'M': 'Male',
+      'F': 'Female',
+      'T': 'Transgender',
+      'NOT_STARTED': 'Not started',
+      'APPLIED': 'Applied',
+      'VERIFIED': 'Verified',
+      'APPROVED': 'Approved',
       'other': '$value',
     });
     return '$_temp0';
@@ -1425,4 +1432,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewKyc => 'Profile & KYC';
+
+  @override
+  String get aadhaarFilled =>
+      'Details filled from the Aadhaar QR code. Please check them.';
+
+  @override
+  String get personalDetails => 'Personal details';
+
+  @override
+  String get gender => 'Gender';
+
+  @override
+  String get dateOfBirth => 'Date of birth';
+
+  @override
+  String get policeVerification => 'Police verification';
+
+  @override
+  String get policeStation => 'Police station';
+
+  @override
+  String get policeRef => 'Application / reference no.';
+
+  @override
+  String get verifiedOn => 'Verified on';
+
+  @override
+  String get aadhaarAutofillHint =>
+      'Tip: upload a photo of the Aadhaar side with the QR code — name, date of birth, gender and address fill in automatically.';
+
+  @override
+  String get uploadAadhaar => 'Upload Aadhaar (auto-fill)';
+
+  @override
+  String get tenantProfile => 'Tenant profile';
+
+  @override
+  String get download => 'Download';
 }

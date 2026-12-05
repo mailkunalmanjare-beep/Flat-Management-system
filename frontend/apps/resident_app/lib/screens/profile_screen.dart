@@ -7,13 +7,17 @@ import 'widgets.dart';
 /// The four KYC documents a tenant uploads; the owner reviews them on the flat page.
 const kycDocs = ['AADHAAR', 'PAN', 'PHOTO', 'SIGNATURE'];
 
+/// Also accepted, not required.
+const optionalDocs = ['PASSPORT', 'POLICE_VERIFICATION'];
+
 /// Loads the tenant's occupant row and their live KYC documents (RLS: own rows only).
 Future<(Rec, Map<String, Rec>)> loadKyc(ResidentSession s) async {
   final occ = await db.from('occupants')
-      .select('name, phone, email, permanent_address, occupation, members_count, emergency_contact, profile_submitted_at')
+      .select('name, phone, email, permanent_address, occupation, members_count, emergency_contact, profile_submitted_at, '
+          'date_of_birth, gender, police_station, police_verification_ref, police_verification_status')
       .eq('id', s.occupantId!).single();
   final docs = await db.from('occupant_documents').select('id, doc_type, file_key, file_name, id_last4, status')
-      .eq('occupant_id', s.occupantId!).isFilter('deleted_at', null).inFilter('doc_type', kycDocs);
+      .eq('occupant_id', s.occupantId!).isFilter('deleted_at', null).inFilter('doc_type', [...kycDocs, ...optionalDocs]);
   return (occ, {for (final d in docs.cast<Rec>()) d['doc_type'] as String: d});
 }
 
@@ -44,6 +48,8 @@ class ProfileScreen extends StatelessWidget {
             _DetailsForm(session: session, occ: occ, onSaved: reload),
             sectionTitle(context, t.kycDocuments),
             for (final type in kycDocs) _DocCard(session: session, type: type, doc: docs[type], onSaved: reload),
+            sectionTitle(context, t.optionalDocuments),
+            for (final type in optionalDocs) _DocCard(session: session, type: type, doc: docs[type], onSaved: reload),
           ]);
         },
       ),
@@ -73,6 +79,32 @@ class _DetailsFormState extends State<_DetailsForm> {
   late final _members = TextEditingController(text: '${widget.occ['members_count'] ?? 1}');
   late final _eName = TextEditingController(text: _e['name'] as String?);
   late final _ePhone = TextEditingController(text: _ten(_e['phone']));
+  late final _station = TextEditingController(text: widget.occ['police_station'] as String?);
+  late final _policeRef = TextEditingController(text: widget.occ['police_verification_ref'] as String?);
+  late DateTime? _dob = DateTime.tryParse(widget.occ['date_of_birth'] as String? ?? '');
+  late String? _gender = widget.occ['gender'] as String?;
+
+  /// ADR-027: upload an Aadhaar photo; the server reads its QR code and the form fills in. The photo is kept as the Aadhaar document.
+  Future<void> _autofill() async {
+    final t = l10n(context);
+    final f = await pickAndUpload(context, widget.session.api, 'documents', imagesOnly: true);
+    if (f == null || !mounted) return;
+    Map<String, dynamic>? a;
+    await runWrite(context, () async => a = await widget.session.api.post('/kyc/aadhaar-qr', {'fileKey': f.key}));
+    if (!mounted) return;
+    await runWrite(context, () => widget.session.api.post('/resident/documents',
+        {'flatId': widget.session.flatId, 'docType': 'AADHAAR', 'fileKey': f.key, 'fileName': f.name, 'idLast4': a?['last4'] ?? ''}));
+    if (a != null && mounted) {
+      setState(() {
+        if (a!['name'] != null) _name.text = a!['name'] as String;
+        if (a!['address'] != null) _address.text = a!['address'] as String;
+        _dob = DateTime.tryParse(a!['dateOfBirth'] as String? ?? '') ?? _dob;
+        _gender = a!['gender'] as String? ?? _gender;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.aadhaarFilled)));
+    }
+    widget.onSaved();
+  }
 
   static String _ten(Object? p) => (p as String? ?? '').replaceFirst('+91', '');
   static String? _plus91(String s) => s.trim().isEmpty ? null : '+91${s.trim()}';
@@ -87,15 +119,58 @@ class _DetailsFormState extends State<_DetailsForm> {
         child: Form(
           key: _form,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            OutlinedButton.icon(icon: const Icon(Icons.qr_code_scanner), label: Text(t.autofillAadhaar), onPressed: _autofill),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
+              child: Text(t.autofillHint, style: Theme.of(context).textTheme.bodySmall),
+            ),
             field(_name, t.name, validator: (v) => v == null || v.trim().isEmpty ? t.required : null),
             field(_phone, t.phone, type: TextInputType.phone, validator: phoneCheck),
             field(_email, t.email, type: TextInputType.emailAddress),
             field(_address, t.permanentAddress, maxLines: 3),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () async {
+                      final d = await showDatePicker(
+                          context: context, initialDate: _dob ?? DateTime(1995), firstDate: DateTime(1900), lastDate: DateTime.now());
+                      if (d != null) setState(() => _dob = d);
+                    },
+                    child: InputDecorator(
+                      decoration: InputDecoration(labelText: t.dateOfBirth, suffixIcon: const Icon(Icons.calendar_today_outlined)),
+                      child: Text(_dob == null ? '' : fmtDate(_dob!.toIso8601String())),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey(_gender),
+                    initialValue: _gender,
+                    decoration: InputDecoration(labelText: t.gender),
+                    items: [for (final g in const ['M', 'F', 'T']) DropdownMenuItem(value: g, child: Text(t.genderName(g)))],
+                    onChanged: (v) => setState(() => _gender = v),
+                  ),
+                ),
+              ]),
+            ),
             field(_occupation, t.occupation),
             field(_members, t.membersCount, type: TextInputType.number,
                 validator: (v) => (int.tryParse(v ?? '') ?? 0) >= 1 ? null : t.required),
             field(_eName, t.emergencyName),
             field(_ePhone, t.emergencyPhone, type: TextInputType.phone, validator: phoneCheck),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+              child: Row(children: [
+                Expanded(child: Text(t.policeVerification, style: Theme.of(context).textTheme.titleSmall)),
+                StatusChip(t.policeStatus(widget.occ['police_verification_status'] as String? ?? 'NOT_STARTED'),
+                    widget.occ['police_verification_status'] == 'VERIFIED' ? ChipTone.success : ChipTone.neutral),
+              ]),
+            ),
+            field(_station, t.policeStation),
+            field(_policeRef, t.policeRef),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: () async {
@@ -110,6 +185,10 @@ class _DetailsFormState extends State<_DetailsForm> {
                       'membersCount': int.parse(_members.text),
                       'emergencyName': _eName.text.trim(),
                       'emergencyPhone': _plus91(_ePhone.text),
+                      'dateOfBirth': _dob == null ? null : _dob!.toIso8601String().substring(0, 10),
+                      'gender': _gender ?? '',
+                      'policeStation': _station.text.trim(),
+                      'policeVerificationRef': _policeRef.text.trim(),
                     }));
                 if (ok) widget.onSaved();
               },
@@ -131,7 +210,7 @@ class _DocCard extends StatelessWidget {
   final Rec? doc;
   final VoidCallback onSaved;
 
-  bool get _hasNumber => type == 'AADHAAR' || type == 'PAN';
+  bool get _hasNumber => type == 'AADHAAR' || type == 'PAN' || type == 'PASSPORT';
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +221,7 @@ class _DocCard extends StatelessWidget {
         leading: Icon(switch (type) {
           'PHOTO' => Icons.face_outlined,
           'SIGNATURE' => Icons.draw_outlined,
+          'POLICE_VERIFICATION' => Icons.local_police_outlined,
           _ => Icons.badge_outlined,
         }),
         title: Text(t.docType(type)),

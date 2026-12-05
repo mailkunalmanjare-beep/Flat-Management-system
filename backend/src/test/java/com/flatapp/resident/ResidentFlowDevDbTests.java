@@ -73,7 +73,7 @@ class ResidentFlowDevDbTests {
 		Tenant me = new Tenant(org, user, "RESIDENT");
 		// KYC: own details + Aadhaar (last 4 only); a second Aadhaar replaces the first
 		residents.updateProfile(me, flatId, new com.flatapp.occupant.OccupantService.ResidentProfile("Priya Shah", "+919812345678",
-				email, "12 MG Road, Nashik", "Engineer", 2, "Ravi", "+919876543210"));
+				email, "12 MG Road, Nashik", "Engineer", 2, "Ravi", "+919876543210", LocalDate.of(1994, 3, 2), "F", "Gangapur Road", "PV-2026-118"));
 		residents.uploadDocument(me, flatId, "AADHAAR", "documents/" + org + "/a1.pdf", "a1.pdf", "1234");
 		residents.uploadDocument(me, flatId, "AADHAAR", "documents/" + org + "/a2.pdf", "a2.pdf", "5678");
 		em.flush();

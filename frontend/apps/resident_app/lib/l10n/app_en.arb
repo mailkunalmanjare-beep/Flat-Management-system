@@ -275,7 +275,7 @@
   },
   "documents": "Documents",
   "uploadDocument": "Upload document",
-  "docType": "{t, select, AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}",
+  "docType": "{t, select, PASSPORT{Passport} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}",
   "@docType": {
     "placeholders": {
       "t": {
@@ -314,5 +314,30 @@
   "last4": "Last 4 characters",
   "last4Hint": "Type only the last 4 characters of the number. We never store the full number.",
   "completeProfile": "Complete your profile",
-  "completeProfileBody": "Add your details and KYC documents (Aadhaar, PAN, photo, signature)."
+  "completeProfileBody": "Add your details and KYC documents (Aadhaar, PAN, photo, signature).",
+  "autofillAadhaar": "Fill from Aadhaar (scan QR)",
+  "autofillHint": "Upload a clear photo of the Aadhaar side with the QR code. Your name, date of birth, gender and address fill in automatically, and the photo is saved as your Aadhaar document.",
+  "aadhaarFilled": "Details filled from your Aadhaar. Please check and save.",
+  "dateOfBirth": "Date of birth",
+  "gender": "Gender",
+  "genderName": "{g, select, M{Male} F{Female} T{Transgender} other{{g}}}",
+  "policeVerification": "Police verification",
+  "policeStation": "Police station",
+  "policeRef": "Application / reference no.",
+  "policeStatus": "{s, select, NOT_STARTED{Not started} APPLIED{Applied} VERIFIED{Verified} REJECTED{Rejected} other{{s}}}",
+  "optionalDocuments": "Other documents (optional)",
+  "@genderName": {
+    "placeholders": {
+      "g": {
+        "type": "String"
+      }
+    }
+  },
+  "@policeStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  }
 }

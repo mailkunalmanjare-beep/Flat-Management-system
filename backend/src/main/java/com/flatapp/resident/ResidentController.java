@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -71,7 +72,7 @@ class ResidentController {
 	static final String OPT_PHONE = "^$|" + PHONE;
 
 	record DocumentRequest(@NotNull UUID flatId,
-			@NotNull @Pattern(regexp = "AADHAAR|PAN|PHOTO|SIGNATURE|ID_PROOF|POLICE_VERIFICATION|OTHER") String docType,
+			@NotNull @Pattern(regexp = "AADHAAR|PAN|PASSPORT|PHOTO|SIGNATURE|ID_PROOF|POLICE_VERIFICATION|OTHER") String docType,
 			@NotBlank @Size(max = 300) String fileKey, @Size(max = 200) String fileName,
 			@Pattern(regexp = "^$|[0-9A-Za-z]{4}", message = "Enter only the last 4 characters of the number") String idLast4) {
 	}
@@ -81,7 +82,9 @@ class ResidentController {
 			@Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
 			@Email @Size(max = 120) String email, @Size(max = 500) String permanentAddress, @Size(max = 100) String occupation,
 			@Min(1) @Max(50) Integer membersCount, @Size(max = 100) String emergencyName,
-			@Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String emergencyPhone) {
+			@Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String emergencyPhone,
+			@Past LocalDate dateOfBirth, @Pattern(regexp = "^$|M|F|T") String gender,
+			@Size(max = 120) String policeStation, @Size(max = 60) String policeVerificationRef) {
 	}
 
 	record Created(UUID id) {
@@ -168,7 +171,8 @@ class ResidentController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void profile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileRequest r) {
 		residents.updateProfile(Tenant.resident(jwt), r.flatId(), new OccupantService.ResidentProfile(r.name(), r.phone(), r.email(),
-				r.permanentAddress(), r.occupation(), r.membersCount(), r.emergencyName(), r.emergencyPhone()));
+				r.permanentAddress(), r.occupation(), r.membersCount(), r.emergencyName(), r.emergencyPhone(), r.dateOfBirth(), r.gender(),
+				r.policeStation(), r.policeVerificationRef()));
 	}
 
 	@GetMapping("/resident/files")

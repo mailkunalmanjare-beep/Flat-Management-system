@@ -152,7 +152,7 @@ public class OccupantService {
 	}
 
 	/** KYC documents are one per type: a new Aadhaar / PAN / photo / signature replaces the previous one. */
-	static final java.util.Set<String> ONE_PER_TYPE = java.util.Set.of("AADHAAR", "PAN", "PHOTO", "SIGNATURE");
+	static final java.util.Set<String> ONE_PER_TYPE = java.util.Set.of("AADHAAR", "PAN", "PHOTO", "SIGNATURE", "PASSPORT");
 
 	@Transactional
 	public UUID addDocument(Tenant t, UUID occupantId, String docType, String fileKey, String fileName, String status, String idLast4) {
@@ -213,7 +213,8 @@ public class OccupantService {
 	}
 
 	public record ResidentProfile(String name, String phone, String email, String permanentAddress, String occupation,
-			Integer membersCount, String emergencyName, String emergencyPhone) {
+			Integer membersCount, String emergencyName, String emergencyPhone, java.time.LocalDate dateOfBirth, String gender,
+			String policeStation, String policeVerificationRef) {
 	}
 
 	/** KYC: the tenant submits their own details from the resident app (the caller checked it is their occupancy). */
