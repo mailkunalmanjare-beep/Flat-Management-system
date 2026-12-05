@@ -77,8 +77,9 @@ class AppSession extends ChangeNotifier {
       status = me!.onboarded ? SessionStatus.ready : SessionStatus.needsOnboarding;
     } on ApiFailure catch (e) {
       error = e;
-      // Keep the user signed in; screens show the error and a retry.
-      status = me?.onboarded == true ? SessionStatus.ready : SessionStatus.needsOnboarding;
+      // Keep the user signed in. Unknown user + API down is not "needs onboarding": stay on the
+      // loading page, which shows the error and a retry (an onboarded owner was sent to set-up before).
+      status = me?.onboarded == true ? SessionStatus.ready : SessionStatus.loading;
     }
     notifyListeners();
   }

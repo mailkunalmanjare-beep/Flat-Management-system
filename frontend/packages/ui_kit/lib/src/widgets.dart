@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'card.dart';
 import 'theme.dart';
 
 enum ChipTone { success, warning, danger, neutral, primary }
@@ -128,4 +129,38 @@ class EmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Spinner while the session loads; if the API could not be reached, the message and Retry
+/// (instead of sending a signed-in user to a set-up page). [error] is read on every change of [listenable].
+class LoadingScreen extends StatelessWidget {
+  const LoadingScreen({super.key, required this.listenable, required this.error, required this.onRetry, required this.onSignOut});
+
+  final Listenable listenable;
+  final String? Function() error;
+  final VoidCallback onRetry;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: ListenableBuilder(
+          listenable: listenable,
+          builder: (context, _) {
+            final message = error();
+            return Center(
+              child: message == null
+                  ? const CircularProgressIndicator()
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        ErrorBanner(message),
+                        const SizedBox(height: 12),
+                        FilledButton(onPressed: onRetry, child: const Text('Retry')),
+                        TextButton(onPressed: onSignOut, child: const Text('Sign out')),
+                      ]),
+                    ),
+            );
+          },
+        ),
+      );
 }

@@ -1,6 +1,6 @@
 import 'package:core/core.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'data/properties.dart';
 import 'screens/auth_screens.dart';
@@ -45,7 +45,7 @@ GoRouter buildRouter(AppSession session) {
     refreshListenable: session,
     redirect: (context, state) => redirectFor(session.status, session.recoveringPassword, state.matchedLocation),
     routes: [
-      GoRoute(path: '/loading', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
+      GoRoute(path: '/loading', builder: (_, _) => LoadingScreen(listenable: session, error: () => session.error?.message, onRetry: session.reload, onSignOut: session.signOut)),
       GoRoute(path: '/login', builder: (_, _) => LoginScreen(session: session)),
       GoRoute(path: '/signup', builder: (_, _) => SignupScreen(session: session)),
       GoRoute(

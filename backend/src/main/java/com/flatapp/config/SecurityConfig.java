@@ -30,7 +30,7 @@ class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http,
 			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins, ObjectProvider<JdbcClient> jdbc) throws Exception {
 		CorsConfiguration cors = new CorsConfiguration();
-		cors.setAllowedOrigins(allowedOrigins);
+		cors.setAllowedOriginPatterns(allowedOrigins); // patterns: dev allows any localhost port
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
 		cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
 		UrlBasedCorsConfigurationSource corsSource = new UrlBasedCorsConfigurationSource();

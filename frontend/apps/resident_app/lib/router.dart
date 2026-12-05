@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'resident_session.dart';
 import 'screens/bills_screen.dart';
@@ -14,7 +14,7 @@ GoRouter buildRouter(ResidentSession s) => GoRouter(
       refreshListenable: s,
       redirect: (context, state) => redirectFor(s.status, state.matchedLocation),
       routes: [
-        GoRoute(path: '/loading', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
+        GoRoute(path: '/loading', builder: (_, _) => LoadingScreen(listenable: s.app, error: () => s.app.error?.message, onRetry: s.app.reload, onSignOut: s.signOut)),
         GoRoute(path: '/login', builder: (_, _) => LoginScreen(session: s)),
         GoRoute(path: '/no-access', builder: (_, _) => NoAccessScreen(session: s)),
         GoRoute(path: '/', builder: (_, _) => HomeScreen(session: s)),
