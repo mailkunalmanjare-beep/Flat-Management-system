@@ -93,53 +93,6 @@ public class ExpenseService {
 		return s == null || s.isBlank() ? null : s.trim();
 	}
 
-	@Entity
-	@Table(name = "expenses")
-	static class Expense {
-
-		@Id
-		UUID id;
-
-		@Column(name = "org_id", nullable = false, updatable = false)
-		UUID orgId;
-
-		@Column(name = "property_id", nullable = false)
-		UUID propertyId;
-
-		@Column(nullable = false)
-		String category;
-
-		@Column(nullable = false, precision = 12, scale = 2)
-		BigDecimal amount;
-
-		@Column(name = "expense_date", nullable = false)
-		LocalDate expenseDate;
-
-		@Column(name = "vendor_name")
-		String vendorName;
-
-		String note;
-
-		@Column(name = "bill_key")
-		String billKey;
-
-		@Column(name = "created_by", updatable = false)
-		UUID createdBy;
-
-		@Column(name = "deleted_at")
-		Instant deletedAt;
-
-		protected Expense() {
-		}
-
-		Expense(UUID orgId, UUID createdBy) {
-			this.id = UUID.randomUUID();
-			this.orgId = orgId;
-			this.createdBy = createdBy;
-		}
-
-	}
-
 	@RestController
 	@RequestMapping("/api/v1/expenses")
 	static class ExpenseController {
@@ -175,9 +128,56 @@ public class ExpenseService {
 
 }
 
-interface ExpenseRepository extends JpaRepository<ExpenseService.Expense, UUID> {
+@Entity
+@Table(name = "expenses")
+class Expense {
+
+	@Id
+	UUID id;
+
+	@Column(name = "org_id", nullable = false, updatable = false)
+	UUID orgId;
+
+	@Column(name = "property_id", nullable = false)
+	UUID propertyId;
+
+	@Column(nullable = false)
+	String category;
+
+	@Column(nullable = false, precision = 12, scale = 2)
+	BigDecimal amount;
+
+	@Column(name = "expense_date", nullable = false)
+	LocalDate expenseDate;
+
+	@Column(name = "vendor_name")
+	String vendorName;
+
+	String note;
+
+	@Column(name = "bill_key")
+	String billKey;
+
+	@Column(name = "created_by", updatable = false)
+	UUID createdBy;
+
+	@Column(name = "deleted_at")
+	Instant deletedAt;
+
+	protected Expense() {
+	}
+
+	Expense(UUID orgId, UUID createdBy) {
+		this.id = UUID.randomUUID();
+		this.orgId = orgId;
+		this.createdBy = createdBy;
+	}
+
+}
+
+interface ExpenseRepository extends JpaRepository<Expense, UUID> {
 
 	@Query("select e from Expense e where e.id = :id and e.orgId = :orgId and e.deletedAt is null")
-	Optional<ExpenseService.Expense> findLive(UUID id, UUID orgId);
+	Optional<Expense> findLive(UUID id, UUID orgId);
 
 }

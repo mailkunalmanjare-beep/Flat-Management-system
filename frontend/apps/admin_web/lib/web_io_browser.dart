@@ -20,7 +20,8 @@ Future<({String name, Uint8List bytes})> pickFile(String accept) {
   return done.future;
 }
 
-void openUrl(String url) => web.window.open(url, '_blank');
+/// [sameTab] for tel: links, so the phone app opens without leaving an empty tab behind.
+void openUrl(String url, {bool sameTab = false}) => web.window.open(url, sameTab ? '_self' : '_blank');
 
 /// Hands a file from the API to the browser: PDFs open in a tab ([open]), others download.
 void saveBytes(String name, Uint8List bytes, String mime, {bool open = false}) {

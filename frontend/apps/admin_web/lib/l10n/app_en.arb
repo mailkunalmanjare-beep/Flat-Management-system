@@ -540,5 +540,35 @@
         "type": "int"
       }
     }
+  },
+  "callTip": "Call",
+  "whatsappTip": "Message on WhatsApp",
+  "overdueMessage": "Hello {name}, {amount} is overdue for flat {flat}. Please pay at the earliest. Thank you.",
+  "@overdueMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "flat": {
+        "type": "String"
+      }
+    }
+  },
+  "leaseEndMessage": "Hello {name}, your lease for flat {flat} ends on {date}. Please let us know if you want to renew.",
+  "@leaseEndMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "flat": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -1,10 +1,15 @@
 package com.flatapp.config;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -23,7 +28,7 @@ class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http,
-			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins) throws Exception {
+			@Value("${app.cors.allowed-origins}") List<String> allowedOrigins, ObjectProvider<JdbcClient> jdbc) throws Exception {
 		CorsConfiguration cors = new CorsConfiguration();
 		cors.setAllowedOrigins(allowedOrigins);
 		cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
@@ -39,7 +44,32 @@ class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/api/v1/flats/import-template", "/api/v1/webhooks/**").permitAll()
 				.anyRequest().authenticated())
-			.oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(appRoleConverter())))
+			.oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(token -> appRoleConverter().convert(withOrgClaims(token, jdbc.getIfAvailable())))))
+			.build();
+	}
+
+	/**
+	 * ADR-025: a token without org claims (hook not enabled, or issued before onboarding) gets
+	 * org_id / app_role from the caller's own active users row, the same lookup the hook does.
+	 */
+	static Jwt withOrgClaims(Jwt jwt, JdbcClient jdbc) {
+		if (jwt.hasClaim("app_role") || jdbc == null) return jwt; // null: web-slice tests, no DB
+		Optional<Map<String, Object>> user = jdbc
+			.sql("select org_id, role from public.users where id = ?::uuid and active and deleted_at is null")
+			.param(jwt.getSubject())
+			.query()
+			.listOfRows()
+			.stream()
+			.findFirst();
+		if (user.isEmpty()) return jwt; // not onboarded yet
+		return Jwt.withTokenValue(jwt.getTokenValue())
+			.headers(h -> h.putAll(jwt.getHeaders()))
+			.claims(c -> {
+				c.putAll(jwt.getClaims());
+				if (user.get().get("org_id") != null) c.put("org_id", user.get().get("org_id").toString());
+				c.put("app_role", user.get().get("role"));
+				c.put("user_id", jwt.getSubject());
+			})
 			.build();
 	}
 

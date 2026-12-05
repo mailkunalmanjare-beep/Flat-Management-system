@@ -1264,4 +1264,20 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get callTip => 'Call';
+
+  @override
+  String get whatsappTip => 'Message on WhatsApp';
+
+  @override
+  String overdueMessage(String name, String amount, String flat) {
+    return 'Hello $name, $amount is overdue for flat $flat. Please pay at the earliest. Thank you.';
+  }
+
+  @override
+  String leaseEndMessage(String name, String flat, String date) {
+    return 'Hello $name, your lease for flat $flat ends on $date. Please let us know if you want to renew.';
+  }
 }

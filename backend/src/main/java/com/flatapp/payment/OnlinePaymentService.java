@@ -203,46 +203,46 @@ public class OnlinePaymentService {
 		}
 	}
 
-	@Entity
-	@Table(name = "payment_links")
-	static class PaymentLink {
+}
 
-		@Id
-		UUID id;
+@Entity
+@Table(name = "payment_links")
+class PaymentLink {
 
-		@Column(name = "org_id", nullable = false, updatable = false)
-		UUID orgId;
+	@Id
+	UUID id;
 
-		@Column(name = "invoice_id", nullable = false, updatable = false)
-		UUID invoiceId;
+	@Column(name = "org_id", nullable = false, updatable = false)
+	UUID orgId;
 
-		@Column(name = "gateway_link_id", nullable = false, updatable = false)
-		String gatewayLinkId;
+	@Column(name = "invoice_id", nullable = false, updatable = false)
+	UUID invoiceId;
 
-		@Column(name = "short_url", nullable = false, updatable = false)
-		String shortUrl;
+	@Column(name = "gateway_link_id", nullable = false, updatable = false)
+	String gatewayLinkId;
 
-		@Column(nullable = false, updatable = false, precision = 12, scale = 2)
-		BigDecimal amount;
+	@Column(name = "short_url", nullable = false, updatable = false)
+	String shortUrl;
 
-		@Column(nullable = false)
-		String status = "CREATED";
+	@Column(nullable = false, updatable = false, precision = 12, scale = 2)
+	BigDecimal amount;
 
-		@Column(name = "created_at", insertable = false, updatable = false)
-		Instant createdAt;
+	@Column(nullable = false)
+	String status = "CREATED";
 
-		protected PaymentLink() {
-		}
+	@Column(name = "created_at", insertable = false, updatable = false)
+	Instant createdAt;
 
-		PaymentLink(UUID orgId, UUID invoiceId, String gatewayLinkId, String shortUrl, BigDecimal amount) {
-			this.id = UUID.randomUUID();
-			this.orgId = orgId;
-			this.invoiceId = invoiceId;
-			this.gatewayLinkId = gatewayLinkId;
-			this.shortUrl = shortUrl;
-			this.amount = amount;
-		}
+	protected PaymentLink() {
+	}
 
+	PaymentLink(UUID orgId, UUID invoiceId, String gatewayLinkId, String shortUrl, BigDecimal amount) {
+		this.id = UUID.randomUUID();
+		this.orgId = orgId;
+		this.invoiceId = invoiceId;
+		this.gatewayLinkId = gatewayLinkId;
+		this.shortUrl = shortUrl;
+		this.amount = amount;
 	}
 
 }
@@ -268,10 +268,10 @@ class ReconcileRazorpayJob implements JobHandler {
 
 }
 
-interface LinkRepository extends JpaRepository<OnlinePaymentService.PaymentLink, UUID> {
+interface LinkRepository extends JpaRepository<PaymentLink, UUID> {
 
 	@Query("select l from PaymentLink l where l.status = 'CREATED' and l.createdAt >= :since")
-	List<OnlinePaymentService.PaymentLink> openSince(Instant since);
+	List<PaymentLink> openSince(Instant since);
 
 	@Transactional
 	@org.springframework.data.jpa.repository.Modifying

@@ -159,147 +159,147 @@ public class ComplaintService {
 		return complaints.findLive(id, orgId).orElseThrow(() -> ApiException.notFound("Complaint"));
 	}
 
-	@Entity
-	@Table(name = "complaints")
-	static class Complaint {
+}
 
-		@Id
-		UUID id;
+@Entity
+@Table(name = "complaints")
+class Complaint {
 
-		@Column(name = "org_id", nullable = false, updatable = false)
-		UUID orgId;
+	@Id
+	UUID id;
 
-		@Column(name = "property_id", nullable = false)
-		UUID propertyId;
+	@Column(name = "org_id", nullable = false, updatable = false)
+	UUID orgId;
 
-		@Column(name = "flat_id")
-		UUID flatId;
+	@Column(name = "property_id", nullable = false)
+	UUID propertyId;
 
-		@Column(name = "raised_by", updatable = false)
-		UUID raisedBy;
+	@Column(name = "flat_id")
+	UUID flatId;
 
-		@Column(nullable = false)
-		String category;
+	@Column(name = "raised_by", updatable = false)
+	UUID raisedBy;
 
-		@Column(nullable = false)
-		String priority;
+	@Column(nullable = false)
+	String category;
 
-		@Column(nullable = false)
-		String title;
+	@Column(nullable = false)
+	String priority;
 
-		String description;
+	@Column(nullable = false)
+	String title;
 
-		@Column(nullable = false)
-		String status = "OPEN";
+	String description;
 
-		@Column(name = "preferred_visit")
-		String preferredVisit;
+	@Column(nullable = false)
+	String status = "OPEN";
 
-		@Column(name = "resolved_at")
-		Instant resolvedAt;
+	@Column(name = "preferred_visit")
+	String preferredVisit;
 
-		@Column(name = "deleted_at")
-		Instant deletedAt;
+	@Column(name = "resolved_at")
+	Instant resolvedAt;
 
-		@Version
-		int version;
+	@Column(name = "deleted_at")
+	Instant deletedAt;
 
-		protected Complaint() {
-		}
+	@Version
+	int version;
 
-		Complaint(UUID orgId, UUID propertyId, UUID flatId, UUID raisedBy) {
-			this.id = UUID.randomUUID();
-			this.orgId = orgId;
-			this.propertyId = propertyId;
-			this.flatId = flatId;
-			this.raisedBy = raisedBy;
-		}
-
+	protected Complaint() {
 	}
 
-	@Entity
-	@Table(name = "complaint_comments")
-	static class Comment {
-
-		@Id
-		UUID id;
-
-		@Column(name = "org_id", nullable = false, updatable = false)
-		UUID orgId;
-
-		@Column(name = "complaint_id", nullable = false, updatable = false)
-		UUID complaintId;
-
-		@Column(name = "author_id", updatable = false)
-		UUID authorId;
-
-		@Column(nullable = false, updatable = false)
-		String body;
-
-		@Column(nullable = false, updatable = false)
-		boolean internal;
-
-		@Column(name = "status_change", updatable = false)
-		String statusChange;
-
-		@JdbcTypeCode(SqlTypes.ARRAY)
-		@Column(name = "file_keys", nullable = false)
-		String[] fileKeys = {};
-
-		protected Comment() {
-		}
-
-		Comment(UUID orgId, UUID complaintId, UUID authorId, String body, boolean internal, String statusChange) {
-			this.id = UUID.randomUUID();
-			this.orgId = orgId;
-			this.complaintId = complaintId;
-			this.authorId = authorId;
-			this.body = body;
-			this.internal = internal;
-			this.statusChange = statusChange;
-		}
-
-	}
-
-	@Entity
-	@Table(name = "complaint_attachments")
-	static class Attachment {
-
-		@Id
-		UUID id;
-
-		@Column(name = "org_id", nullable = false, updatable = false)
-		UUID orgId;
-
-		@Column(name = "complaint_id", nullable = false, updatable = false)
-		UUID complaintId;
-
-		@Column(name = "file_key", nullable = false, updatable = false)
-		String fileKey;
-
-		protected Attachment() {
-		}
-
-		Attachment(UUID orgId, UUID complaintId, String fileKey) {
-			this.id = UUID.randomUUID();
-			this.orgId = orgId;
-			this.complaintId = complaintId;
-			this.fileKey = fileKey;
-		}
-
+	Complaint(UUID orgId, UUID propertyId, UUID flatId, UUID raisedBy) {
+		this.id = UUID.randomUUID();
+		this.orgId = orgId;
+		this.propertyId = propertyId;
+		this.flatId = flatId;
+		this.raisedBy = raisedBy;
 	}
 
 }
 
-interface ComplaintRepository extends JpaRepository<ComplaintService.Complaint, UUID> {
+@Entity
+@Table(name = "complaint_comments")
+class Comment {
+
+	@Id
+	UUID id;
+
+	@Column(name = "org_id", nullable = false, updatable = false)
+	UUID orgId;
+
+	@Column(name = "complaint_id", nullable = false, updatable = false)
+	UUID complaintId;
+
+	@Column(name = "author_id", updatable = false)
+	UUID authorId;
+
+	@Column(nullable = false, updatable = false)
+	String body;
+
+	@Column(nullable = false, updatable = false)
+	boolean internal;
+
+	@Column(name = "status_change", updatable = false)
+	String statusChange;
+
+	@JdbcTypeCode(SqlTypes.ARRAY)
+	@Column(name = "file_keys", nullable = false)
+	String[] fileKeys = {};
+
+	protected Comment() {
+	}
+
+	Comment(UUID orgId, UUID complaintId, UUID authorId, String body, boolean internal, String statusChange) {
+		this.id = UUID.randomUUID();
+		this.orgId = orgId;
+		this.complaintId = complaintId;
+		this.authorId = authorId;
+		this.body = body;
+		this.internal = internal;
+		this.statusChange = statusChange;
+	}
+
+}
+
+@Entity
+@Table(name = "complaint_attachments")
+class Attachment {
+
+	@Id
+	UUID id;
+
+	@Column(name = "org_id", nullable = false, updatable = false)
+	UUID orgId;
+
+	@Column(name = "complaint_id", nullable = false, updatable = false)
+	UUID complaintId;
+
+	@Column(name = "file_key", nullable = false, updatable = false)
+	String fileKey;
+
+	protected Attachment() {
+	}
+
+	Attachment(UUID orgId, UUID complaintId, String fileKey) {
+		this.id = UUID.randomUUID();
+		this.orgId = orgId;
+		this.complaintId = complaintId;
+		this.fileKey = fileKey;
+	}
+
+}
+
+interface ComplaintRepository extends JpaRepository<Complaint, UUID> {
 
 	@Query("select c from Complaint c where c.id = :id and c.orgId = :orgId and c.deletedAt is null")
-	Optional<ComplaintService.Complaint> findLive(UUID id, UUID orgId);
+	Optional<Complaint> findLive(UUID id, UUID orgId);
 
 }
 
-interface CommentRepository extends JpaRepository<ComplaintService.Comment, UUID> {
+interface CommentRepository extends JpaRepository<Comment, UUID> {
 }
 
-interface AttachmentRepository extends JpaRepository<ComplaintService.Attachment, UUID> {
+interface AttachmentRepository extends JpaRepository<Attachment, UUID> {
 }

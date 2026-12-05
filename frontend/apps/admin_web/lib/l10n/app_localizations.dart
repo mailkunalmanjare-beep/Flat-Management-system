@@ -2181,6 +2181,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days, plural, =0{Ends today} =1{1 day left} other{{days} days left}}'**
   String daysLeft(int days);
+
+  /// No description provided for @callTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callTip;
+
+  /// No description provided for @whatsappTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Message on WhatsApp'**
+  String get whatsappTip;
+
+  /// No description provided for @overdueMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}, {amount} is overdue for flat {flat}. Please pay at the earliest. Thank you.'**
+  String overdueMessage(String name, String amount, String flat);
+
+  /// No description provided for @leaseEndMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}, your lease for flat {flat} ends on {date}. Please let us know if you want to renew.'**
+  String leaseEndMessage(String name, String flat, String date);
 }
 
 class _AppLocalizationsDelegate

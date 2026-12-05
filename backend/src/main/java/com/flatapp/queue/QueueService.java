@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -40,13 +41,15 @@ public class QueueService {
 
 	private final JdbcClient jdbc;
 	private final JsonMapper json;
-	private final Map<String, JobHandler> handlers;
+	// lazy: handlers depend on services that send to this queue (bean cycle otherwise)
+	private final ObjectProvider<JobHandler> handlerBeans;
+	private Map<String, JobHandler> handlers;
 	private final boolean enabled;
 
-	QueueService(JdbcClient jdbc, JsonMapper json, List<JobHandler> handlers, @Value("${app.queue.enabled:true}") boolean enabled) {
+	QueueService(JdbcClient jdbc, JsonMapper json, ObjectProvider<JobHandler> handlers, @Value("${app.queue.enabled:true}") boolean enabled) {
 		this.jdbc = jdbc;
 		this.json = json;
-		this.handlers = handlers.stream().collect(Collectors.toMap(JobHandler::type, Function.identity()));
+		this.handlerBeans = handlers;
 		this.enabled = enabled;
 	}
 
@@ -81,6 +84,7 @@ public class QueueService {
 			JsonNode body = json.readTree((String) m[2]);
 			String type = body.path("type").asString("");
 			try {
+				if (handlers == null) handlers = handlerBeans.stream().collect(Collectors.toMap(JobHandler::type, Function.identity()));
 				JobHandler h = handlers.get(type);
 				if (h == null) {
 					throw new IllegalStateException("No handler for type '" + type + "'");

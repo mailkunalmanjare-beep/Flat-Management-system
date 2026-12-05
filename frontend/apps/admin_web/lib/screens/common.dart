@@ -230,6 +230,25 @@ String flatLabel(Rec? f) {
   return block == null ? f['number'] as String : '$block-${f['number']}';
 }
 
+/// Call + WhatsApp buttons for an occupant (dashboard lists). Nothing when there is no phone.
+/// WhatsApp opens a chat with [message] typed in; the owner presses send in WhatsApp.
+Widget contactButtons(BuildContext context, String? phone, String message) {
+  if (phone == null || phone.isEmpty) return const SizedBox.shrink();
+  final t = AppLocalizations.of(context);
+  return Row(mainAxisSize: MainAxisSize.min, children: [
+    IconButton(
+      tooltip: t.callTip,
+      icon: const Icon(Icons.call_outlined, color: AppColors.success),
+      onPressed: () => openUrl('tel:$phone', sameTab: true),
+    ),
+    IconButton(
+      tooltip: t.whatsappTip,
+      icon: const Icon(Icons.chat_outlined, color: AppColors.primary),
+      onPressed: () => openUrl('https://wa.me/${phone.replaceAll('+', '')}?text=${Uri.encodeComponent(message)}'),
+    ),
+  ]);
+}
+
 /// Section title used inside pages.
 Widget sectionTitle(BuildContext context, String text, {List<Widget> actions = const []}) => Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 12),

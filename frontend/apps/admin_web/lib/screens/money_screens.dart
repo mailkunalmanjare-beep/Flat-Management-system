@@ -15,10 +15,13 @@ const _flatJoin = 'flats(number,property_id,blocks(name),properties(name))';
 /// Status filter chips above a list.
 Widget filterChips(BuildContext context, List<String?> values, String? selected, ValueChanged<String?> onSelected) {
   final t = AppLocalizations.of(context);
-  return Wrap(spacing: 8, children: [
-    for (final v in values)
-      ChoiceChip(label: Text(v == null ? t.all : t.enumLabel(v)), selected: selected == v, onSelected: (_) => onSelected(v)),
-  ]);
+  return Wrap(
+    spacing: 8,
+    children: [
+      for (final v in values)
+        ChoiceChip(label: Text(v == null ? t.all : t.enumLabel(v)), selected: selected == v, onSelected: (_) => onSelected(v)),
+    ],
+  );
 }
 
 /// P1-OCC-01/07/08 occupants across all flats; leases ending soon flagged.
@@ -55,36 +58,92 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
       ],
       child: Loaded<List<Rec>>(
         load: _load,
-        builder: (context, rows, reload) => ListView(padding: pagePadding, children: [
-          filterChips(context, const ['ACTIVE', 'MOVED_OUT', null], _status, (v) => setState(() {
+        builder: (context, rows, reload) => ListView(
+          padding: pagePadding,
+          children: [
+            filterChips(
+              context,
+              const ['ACTIVE', 'MOVED_OUT', null],
+              _status,
+              (v) => setState(() {
                 _status = v;
                 _load = () => _query();
-              })),
-          const SizedBox(height: 12),
-          if (rows.isEmpty)
-            EmptyState(icon: Icons.people_outline, message: t.noOccupants)
-          else
-            TableCard(
-              columns: [t.fullName, t.flat, t.mobile, t.occupantKind, t.monthlyRent, t.leaseEnds],
-              numeric: const {4},
-              onTap: (i) => context.go('/flats/${rows[i]['flat_id']}'),
-              rows: [
-                for (final o in rows)
-                  () {
-                    final lease = (o['leases'] as List).cast<Rec>().where((l) => l['status'] == 'ACTIVE').firstOrNull;
-                    final end = lease?['end_date'] == null ? null : DateTime.parse(lease!['end_date'] as String);
-                    return <Widget>[
-                      Text(o['name'] as String),
-                      Text('${((o['flats'] as Map)['properties'] as Map)['name']} · ${flatLabel(o['flats'] as Rec)}'),
-                      Text(o['phone'] as String? ?? '—'),
-                      Text(t.enumLabel(o['kind'] as String)),
-                      Text(lease == null ? '—' : inr(lease['monthly_rent'])),
-                      end != null && end.isBefore(soon) ? StatusChip(fmtDate(end), ChipTone.warning) : Text(fmtDate(end)),
-                    ];
-                  }(),
-              ],
+              }),
             ),
-        ]),
+            const SizedBox(height: 12),
+            if (rows.isEmpty)
+              EmptyState(icon: Icons.people_outline, message: t.noOccupants)
+            else
+              // one section per property, properties A–Z
+              for (final group
+                  in rows
+                      .fold(
+                        <String, List<Rec>>{},
+                        (m, o) => m..putIfAbsent(((o['flats'] as Map)['properties'] as Map)['name'] as String, () => []).add(o),
+                      )
+                      .entries
+                      .toList()
+                    ..sort((x, y) => x.key.toLowerCase().compareTo(y.key.toLowerCase()))) ...[
+                // one property box, its occupants as square cards inside
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceAlt,
+                    border: Border.all(color: AppColors.border),
+                    borderRadius: BorderRadius.circular(AppShape.lg),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const IconTile(Icons.apartment_outlined),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(group.key, style: Theme.of(context).textTheme.titleMedium)),
+                          StatusChip('${group.value.length} ${t.navOccupants}', ChipTone.neutral),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      GridView.extent(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        maxCrossAxisExtent: 280,
+                        mainAxisSpacing: 16,
+                        crossAxisSpacing: 16,
+                        childAspectRatio: 1.25,
+                        children: [
+                          for (final o in group.value)
+                            () {
+                              final lease = (o['leases'] as List).cast<Rec>().where((l) => l['status'] == 'ACTIVE').firstOrNull;
+                              final end = lease?['end_date'] == null ? null : DateTime.parse(lease!['end_date'] as String);
+                              return TileCard(
+                                icon: Icons.person_outline,
+                                title: o['name'] as String,
+                                caption: '${t.flat} ${flatLabel(o['flats'] as Rec)} · ${o['phone'] ?? '—'}',
+                                trailing: lease == null
+                                    ? null
+                                    : Text(inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w600)),
+                                footer: o['status'] == 'MOVED_OUT'
+                                    ? StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
+                                    : end == null
+                                    ? StatusChip(t.enumLabel(o['kind'] as String), ChipTone.neutral)
+                                    : StatusChip(
+                                        '${t.leaseEnds} ${fmtDate(end)}',
+                                        end.isBefore(soon) ? ChipTone.warning : ChipTone.success,
+                                      ),
+                                onTap: () => context.go('/flats/${o['flat_id']}'),
+                              );
+                            }(),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+          ],
+        ),
       ),
     );
   }
@@ -132,14 +191,17 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       ],
       child: Loaded<List<Rec>>(
         load: _load,
-        builder: (context, rows, reload) => ListView(padding: pagePadding, children: [
-          filterChips(context, const [null, 'UNPAID', 'PARTIAL', 'OVERDUE', 'PAID', 'CANCELLED'], _status, (v) {
-            _status = v;
-            _reload();
-          }),
-          const SizedBox(height: 12),
-          invoiceTable(context, api, rows, reload),
-        ]),
+        builder: (context, rows, reload) => ListView(
+          padding: pagePadding,
+          children: [
+            filterChips(context, const [null, 'UNPAID', 'PARTIAL', 'OVERDUE', 'PAID', 'CANCELLED'], _status, (v) {
+              _status = v;
+              _reload();
+            }),
+            const SizedBox(height: 12),
+            invoiceTable(context, api, rows, reload),
+          ],
+        ),
       ),
     );
   }
@@ -183,49 +245,79 @@ class InvoiceScreen extends StatelessWidget {
             const SizedBox(width: 8),
             if (open) secondary(t.sendPaymentLink, Icons.link, () => paymentLinkDialog(context, api, inv)),
             const SizedBox(width: 8),
-            secondary(t.downloadPdf, Icons.picture_as_pdf_outlined,
-                () => openPdf(context, api, '/invoices/$invoiceId/pdf', inv['invoice_no'] as String)),
+            secondary(
+              t.downloadPdf,
+              Icons.picture_as_pdf_outlined,
+              () => openPdf(context, api, '/invoices/$invoiceId/pdf', inv['invoice_no'] as String),
+            ),
             if (inv['status'] == 'UNPAID' || inv['status'] == 'OVERDUE' && num2(inv['amount_paid']) == 0)
-              IconButton(tooltip: t.cancelInvoice, onPressed: () => after(cancelInvoiceDialog(context, api, inv)), icon: const Icon(Icons.block, color: AppColors.danger)),
+              IconButton(
+                tooltip: t.cancelInvoice,
+                onPressed: () => after(cancelInvoiceDialog(context, api, inv)),
+                icon: const Icon(Icons.block, color: AppColors.danger),
+              ),
           ],
-          child: ListView(padding: pagePadding, children: [
-            AppCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(
-                    child: TextButton(
-                      style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: EdgeInsets.zero),
-                      onPressed: () => context.go('/flats/${inv['flat_id']}'),
-                      child: Text('${((inv['flats'] as Map)['properties'] as Map)['name']} · ${flatLabel(inv['flats'] as Rec)}'
-                          '${inv['occupants'] == null ? '' : ' · ${(inv['occupants'] as Map)['name']}'}'),
+          child: ListView(
+            padding: pagePadding,
+            children: [
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: EdgeInsets.zero),
+                            onPressed: () => context.go('/flats/${inv['flat_id']}'),
+                            child: Text(
+                              '${((inv['flats'] as Map)['properties'] as Map)['name']} · ${flatLabel(inv['flats'] as Rec)}'
+                              '${inv['occupants'] == null ? '' : ' · ${(inv['occupants'] as Map)['name']}'}',
+                            ),
+                          ),
+                        ),
+                        chip(context, inv['status'] as String, invoiceTone),
+                      ],
                     ),
-                  ),
-                  chip(context, inv['status'] as String, invoiceTone),
-                ]),
-                const SizedBox(height: 16),
-                Wrap(spacing: 24, runSpacing: 16, children: [
-                  fact(context, t.period, inv['period'] == null ? t.enumLabel(inv['kind'] as String) : fmtPeriod(inv['period'] as String)),
-                  fact(context, t.issueDate, fmtDate(inv['issue_date'])),
-                  fact(context, t.dueDate, fmtDate(inv['due_date'])),
-                  fact(context, t.total, inr(inv['total'], detail: true)),
-                  fact(context, t.paid, inr(inv['amount_paid'], detail: true)),
-                  fact(context, t.balance, inr(balance, detail: true), color: inv['status'] == 'OVERDUE' ? AppColors.danger : null),
-                ]),
-                if (inv['cancel_reason'] != null) ...[const SizedBox(height: 12), Text('${t.reason}: ${inv['cancel_reason']}')],
-              ]),
-            ),
-            sectionTitle(context, t.lines),
-            TableCard(
-              columns: [t.description, t.qty, t.rate, t.amount],
-              numeric: const {1, 2, 3},
-              rows: [
-                for (final i in items)
-                  [Text(i['description'] as String), Text('${i['qty']}'), Text(inr(i['rate'], detail: true)), Text(inr(i['amount'], detail: true))],
-              ],
-            ),
-            sectionTitle(context, t.navPayments),
-            paymentTable(context, api, payments, reload),
-          ]),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 24,
+                      runSpacing: 16,
+                      children: [
+                        fact(
+                          context,
+                          t.period,
+                          inv['period'] == null ? t.enumLabel(inv['kind'] as String) : fmtPeriod(inv['period'] as String),
+                        ),
+                        fact(context, t.issueDate, fmtDate(inv['issue_date'])),
+                        fact(context, t.dueDate, fmtDate(inv['due_date'])),
+                        fact(context, t.total, inr(inv['total'], detail: true)),
+                        fact(context, t.paid, inr(inv['amount_paid'], detail: true)),
+                        fact(context, t.balance, inr(balance, detail: true), color: inv['status'] == 'OVERDUE' ? AppColors.danger : null),
+                      ],
+                    ),
+                    if (inv['cancel_reason'] != null) ...[const SizedBox(height: 12), Text('${t.reason}: ${inv['cancel_reason']}')],
+                  ],
+                ),
+              ),
+              sectionTitle(context, t.lines),
+              TableCard(
+                columns: [t.description, t.qty, t.rate, t.amount],
+                numeric: const {1, 2, 3},
+                rows: [
+                  for (final i in items)
+                    [
+                      Text(i['description'] as String),
+                      Text('${i['qty']}'),
+                      Text(inr(i['rate'], detail: true)),
+                      Text(inr(i['amount'], detail: true)),
+                    ],
+                ],
+              ),
+              sectionTitle(context, t.navPayments),
+              paymentTable(context, api, payments, reload),
+            ],
+          ),
         );
       },
     );
@@ -352,82 +444,106 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         builder: (context, data, reload) {
           final (rows, properties) = data;
           final total = rows.fold<double>(0, (a, e) => a + num2(e['amount']));
-          return ListView(padding: pagePadding, children: [
-            Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              SizedBox(
-                width: 180,
-                child: DropdownButtonFormField<String>(
-                  initialValue: _month,
-                  decoration: InputDecoration(labelText: t.month),
-                  items: [
-                    for (var i = 0; i < 24; i++)
-                      DropdownMenuItem(value: isoMonth(DateTime(now.year, now.month - i)), child: Text(fmtPeriod(isoMonth(DateTime(now.year, now.month - i))))),
-                  ],
-                  onChanged: (v) {
-                    _month = v!;
-                    _reload();
-                  },
-                ),
-              ),
-              SizedBox(
-                width: 200,
-                child: DropdownButtonFormField<String?>(
-                  initialValue: _category,
-                  decoration: InputDecoration(labelText: t.category),
-                  items: [
-                    DropdownMenuItem(value: null, child: Text(t.all)),
-                    for (final c in expenseCategories) DropdownMenuItem(value: c, child: Text(t.enumLabel(c))),
-                  ],
-                  onChanged: (v) {
-                    _category = v;
-                    _reload();
-                  },
-                ),
-              ),
-              fact(context, t.total, inr(total, detail: true)),
-              primary(t.addExpense, Icons.add, properties.isEmpty
-                  ? null
-                  : () async {
-                      if (await _dialog(properties)) _reload();
-                    }),
-            ]),
-            const SizedBox(height: 12),
-            if (rows.isEmpty)
-              EmptyState(icon: Icons.account_balance_wallet_outlined, message: t.noExpenses)
-            else
-              TableCard(
-                columns: [t.date, t.property, t.category, t.vendorOptional, t.amount, ''],
-                numeric: const {4},
-                rows: [
-                  for (final e in rows)
-                    [
-                      Text(fmtDate(e['expense_date'])),
-                      Text((e['properties'] as Map)['name'] as String),
-                      Text(t.enumLabel(e['category'] as String)),
-                      Text(e['vendor_name'] as String? ?? '—'),
-                      Text(inr(e['amount'], detail: true)),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        if (e['bill_key'] != null)
-                          IconButton(tooltip: t.bill, onPressed: () => openStored(context, api, e['bill_key'] as String), icon: const Icon(Icons.attach_file)),
-                        IconButton(
-                            tooltip: t.edit,
-                            onPressed: () async {
-                              if (await _dialog(properties, e: e)) _reload();
-                            },
-                            icon: const Icon(Icons.edit_outlined)),
-                        IconButton(
-                            tooltip: t.remove,
-                            onPressed: () async {
-                              if (await confirm(context, t.removeExpenseConfirm, t.remove) && context.mounted) {
-                                if (await runWrite(context, () => api.delete('/expenses/${e['id']}'))) _reload();
-                              }
-                            },
-                            icon: const Icon(Icons.delete_outline)),
-                      ]),
-                    ],
+          return ListView(
+            padding: pagePadding,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 180,
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _month,
+                      decoration: InputDecoration(labelText: t.month),
+                      items: [
+                        for (var i = 0; i < 24; i++)
+                          DropdownMenuItem(
+                            value: isoMonth(DateTime(now.year, now.month - i)),
+                            child: Text(fmtPeriod(isoMonth(DateTime(now.year, now.month - i)))),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        _month = v!;
+                        _reload();
+                      },
+                    ),
+                  ),
+                  SizedBox(
+                    width: 200,
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _category,
+                      decoration: InputDecoration(labelText: t.category),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(t.all)),
+                        for (final c in expenseCategories) DropdownMenuItem(value: c, child: Text(t.enumLabel(c))),
+                      ],
+                      onChanged: (v) {
+                        _category = v;
+                        _reload();
+                      },
+                    ),
+                  ),
+                  fact(context, t.total, inr(total, detail: true)),
+                  primary(
+                    t.addExpense,
+                    Icons.add,
+                    properties.isEmpty
+                        ? null
+                        : () async {
+                            if (await _dialog(properties)) _reload();
+                          },
+                  ),
                 ],
               ),
-          ]);
+              const SizedBox(height: 12),
+              if (rows.isEmpty)
+                EmptyState(icon: Icons.account_balance_wallet_outlined, message: t.noExpenses)
+              else
+                TableCard(
+                  columns: [t.date, t.property, t.category, t.vendorOptional, t.amount, ''],
+                  numeric: const {4},
+                  rows: [
+                    for (final e in rows)
+                      [
+                        Text(fmtDate(e['expense_date'])),
+                        Text((e['properties'] as Map)['name'] as String),
+                        Text(t.enumLabel(e['category'] as String)),
+                        Text(e['vendor_name'] as String? ?? '—'),
+                        Text(inr(e['amount'], detail: true)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (e['bill_key'] != null)
+                              IconButton(
+                                tooltip: t.bill,
+                                onPressed: () => openStored(context, api, e['bill_key'] as String),
+                                icon: const Icon(Icons.attach_file),
+                              ),
+                            IconButton(
+                              tooltip: t.edit,
+                              onPressed: () async {
+                                if (await _dialog(properties, e: e)) _reload();
+                              },
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            IconButton(
+                              tooltip: t.remove,
+                              onPressed: () async {
+                                if (await confirm(context, t.removeExpenseConfirm, t.remove) && context.mounted) {
+                                  if (await runWrite(context, () => api.delete('/expenses/${e['id']}'))) _reload();
+                                }
+                              },
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      ],
+                  ],
+                ),
+            ],
+          );
         },
       ),
     );

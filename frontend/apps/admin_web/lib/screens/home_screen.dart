@@ -32,7 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // P1-OCC-08: leases ending in the next 60 days (flagged at 60 / 30 / 7)
       db
           .from('leases')
-          .select('id,flat_id,end_date,occupants(name),flats!inner(number,property_id,blocks(name))')
+          .select('id,flat_id,end_date,occupants(name,phone),flats!inner(number,property_id,blocks(name))')
           .eq('status', 'ACTIVE')
           .isFilter('deleted_at', null)
           .gte('end_date', isoDate(today))
@@ -156,7 +156,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         leading: const IconTile(Icons.door_front_door_outlined),
                         title: Text('${d['flat_number']} · ${d['occupant_name'] ?? '—'}'),
                         subtitle: Text(t.daysOverdue(d['days_overdue'] as int)),
-                        trailing: Text(inr(d['amount']), style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          contactButtons(context, d['occupant_phone'] as String?,
+                              t.overdueMessage(d['occupant_name'] as String? ?? '', inr(d['amount']), d['flat_number'] as String)),
+                          const SizedBox(width: 8),
+                          Text(inr(d['amount']), style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
+                        ]),
                         onTap: () => context.go('/flats/${d['flat_id']}'),
                       ),
                   ]),
@@ -183,7 +188,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           leading: const IconTile(Icons.event_outlined),
                           title: Text('${flatLabel(l['flats'] as Rec)} · ${(l['occupants'] as Map?)?['name'] ?? '—'}'),
                           subtitle: Text(fmtDate(l['end_date'])),
-                          trailing: StatusChip(t.daysLeft(days), days <= 7 ? ChipTone.danger : days <= 30 ? ChipTone.warning : ChipTone.neutral),
+                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                            contactButtons(
+                                context,
+                                (l['occupants'] as Map?)?['phone'] as String?,
+                                t.leaseEndMessage((l['occupants'] as Map?)?['name'] as String? ?? '', flatLabel(l['flats'] as Rec),
+                                    fmtDate(l['end_date']))),
+                            const SizedBox(width: 8),
+                            StatusChip(t.daysLeft(days), days <= 7 ? ChipTone.danger : days <= 30 ? ChipTone.warning : ChipTone.neutral),
+                          ]),
                           onTap: () => context.go('/flats/${l['flat_id']}'),
                         );
                       }(),

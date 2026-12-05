@@ -169,6 +169,15 @@
 
 ---
 
+### ADR-025 — Org claims fall back to the users row
+- **Date:** 2026-12-04 · **Status:** Accepted · Extends ADR-016
+- **Context:** The Custom Access Token hook is switched on by hand in the Supabase dashboard. Until it is (and for a token issued before onboarding), the JWT has no org_id/app_role, so a freshly onboarded owner saw an empty dashboard and got 403 NOT_ONBOARDED from the API.
+- **Decision:** A claim in the token always wins. Without one, `auth_org()` / `auth_role()` (migration 0009, security definer) and Spring (`SecurityConfig.withOrgClaims`) read the caller's own active `public.users` row, the same lookup the hook does.
+- **Alternatives:** Require the hook (blocks every new environment until someone clicks it); a DB lookup on every request (wasted work once the hook is on).
+- **Consequences:** Works with or without the hook; with the hook, no extra query. A role change still applies at once only after token refresh when the hook is on. pgTAP 0009 covers it.
+
+---
+
 ## Template
 
 ```markdown

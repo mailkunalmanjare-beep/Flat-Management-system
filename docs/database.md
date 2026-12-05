@@ -468,6 +468,8 @@ create policy resident_read on invoices for select
 | # | File | Phase | What it does | Status |
 |---|---|---|---|---|
 | 0008 | `20261205090000_storage_bucket.sql` | 1 | Supabase Storage bucket `files` (private, 10 MB, PDF/JPG/PNG); replaces R2 (ADR-024) | ⏳ |
+| 0009 | `20261205100000_claims_fallback.sql` | 1 | `auth_org()`/`auth_role()` fall back to the caller's users row when the token has no claims (ADR-025) | ✅ dev |
+| 0010 | `20261205110000_defaulters_phone.sql` | 1 | `v_defaulters` gains `occupant_phone` (dashboard call / WhatsApp) | ✅ dev |
 | 0007 | `20261204140000_cron_queues.sql` | 1 | pg_cron + pgmq; queues jobs/notify + DLQs; Cron (UTC): invoice-generation 19:00, overdue-late-fees 19:15, due-reminders 03:30, razorpay-reconcile 21:30, plan-expiry 18:35, weekly message-log purge | ⏳ |
 | 0006 | `20261204130000_views_functions.sql` | 1 | `v_flat_balance`, `v_defaulters` (security_invoker), `dashboard_summary(month, property)` (plain function instead of `mv_monthly_summary` — refresh-free; switch if > 2 s at 500 flats), `fn_apply_overdue_and_late_fees()`, `audit_trigger()` on money tables | ⏳ |
 | 0005 | `20261204120000_expenses_complaints_notices.sql` | 1 | expenses, complaints, complaint_attachments, **complaint_comments created now** (`internal` flag: admin notes P1 + resident chat P2 in one thread), notices, notice_targets, message_logs (unique reminder per invoice+template+channel), audit_logs | ⏳ |
