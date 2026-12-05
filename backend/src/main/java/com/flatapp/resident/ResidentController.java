@@ -1,0 +1,181 @@
+package com.flatapp.resident;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.flatapp.common.Tenant;
+import com.flatapp.payment.OnlinePaymentService;
+import com.flatapp.payment.PaymentService;
+
+/** Resident app writes (Phase 2). Everything the app only reads comes from the Data API under RLS. */
+@RestController
+@RequestMapping("/api/v1")
+class ResidentController {
+
+	static final String PHONE = "^\\+91[6-9]\\d{9}$";
+
+	record FamilyRequest(@NotNull UUID flatId, @NotBlank @Size(max = 100) String name, @Size(max = 40) String relation,
+			@Size(max = 120) String email, @Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
+	}
+
+	record ComplaintRequest(@NotNull UUID flatId,
+			@NotNull @Pattern(regexp = "PLUMBING|ELECTRICAL|CARPENTRY|CLEANING|SECURITY|LIFT|PAINTING|APPLIANCE|OTHER") String category,
+			@NotBlank @Size(max = 120) String title, @Size(max = 2000) String description, @Size(max = 120) String preferredVisit,
+			@Size(max = 5) List<String> photoKeys) {
+	}
+
+	record CommentRequest(@NotBlank @Size(max = 2000) String body, @Size(max = 5) List<String> fileKeys) {
+	}
+
+	record RateRequest(boolean fixed, @Min(1) @Max(5) Integer rating, @Size(max = 1000) String feedback) {
+	}
+
+	record CheckoutRequest(BigDecimal amount) {
+	}
+
+	record VerifyRequest(@NotBlank String orderId, @NotBlank String paymentId, @NotBlank String signature) {
+	}
+
+	record LeaseChangeRequest(@NotNull UUID flatId, @NotNull @Pattern(regexp = "RENEW|VACATE") String type,
+			@NotNull LocalDate requestedDate, @Size(max = 1000) String note) {
+	}
+
+	record DocumentRequest(@NotNull UUID flatId, @NotNull @Pattern(regexp = "ID_PROOF|POLICE_VERIFICATION|OTHER") String docType,
+			@NotBlank String fileKey, @Size(max = 200) String fileName) {
+	}
+
+	record Created(UUID id) {
+	}
+
+	private final InviteService invites;
+	private final ResidentService residents;
+
+	ResidentController(InviteService invites, ResidentService residents) {
+		this.invites = invites;
+		this.residents = residents;
+	}
+
+	/** P2-RES-02: after sign-in; 404 NO_INVITE = "Ask your owner for an invite". The app then refreshes its token. */
+	@PostMapping("/resident/join")
+	InviteService.Joined join(@AuthenticationPrincipal Jwt jwt) {
+		return invites.join(jwt);
+	}
+
+	@PostMapping("/resident/family")
+	@ResponseStatus(HttpStatus.CREATED)
+	Created addFamily(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FamilyRequest r) {
+		return new Created(invites.addFamily(Tenant.resident(jwt), r.flatId(), r.name(), r.relation(), r.email(), r.phone()));
+	}
+
+	@DeleteMapping("/resident/family/{inviteId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removeFamily(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID inviteId) {
+		invites.removeFamily(Tenant.resident(jwt), inviteId);
+	}
+
+	@PostMapping("/resident/complaints")
+	@ResponseStatus(HttpStatus.CREATED)
+	Created raise(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ComplaintRequest r) {
+		return new Created(residents.raiseComplaint(Tenant.resident(jwt), r.flatId(), r.category(), r.title(), r.description(),
+				r.preferredVisit(), r.photoKeys()));
+	}
+
+	@PostMapping("/resident/complaints/{id}/comments")
+	@ResponseStatus(HttpStatus.CREATED)
+	Created comment(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody CommentRequest r) {
+		return new Created(residents.comment(Tenant.resident(jwt), id, r.body(), r.fileKeys()));
+	}
+
+	@PostMapping("/resident/complaints/{id}/rate")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void rate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody RateRequest r) {
+		residents.rate(Tenant.resident(jwt), id, r.fixed(), r.rating(), r.feedback());
+	}
+
+	@PostMapping("/resident/invoices/{id}/checkout")
+	OnlinePaymentService.CheckoutOrder checkout(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody CheckoutRequest r) {
+		return residents.checkout(Tenant.resident(jwt), id, r.amount());
+	}
+
+	@PostMapping("/resident/invoices/{id}/verify")
+	PaymentService.PaymentInfo verify(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody VerifyRequest r) {
+		return residents.verify(Tenant.resident(jwt), id, r.orderId(), r.paymentId(), r.signature());
+	}
+
+	@GetMapping("/resident/invoices/{id}/pdf")
+	ResponseEntity<byte[]> invoicePdf(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return pdf(residents.invoicePdf(Tenant.resident(jwt), id));
+	}
+
+	@GetMapping("/resident/payments/{id}/receipt")
+	ResponseEntity<byte[]> receipt(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return pdf(residents.receiptPdf(Tenant.resident(jwt), id));
+	}
+
+	@PostMapping("/resident/lease-requests")
+	@ResponseStatus(HttpStatus.CREATED)
+	Created leaseRequest(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody LeaseChangeRequest r) {
+		return new Created(residents.requestLeaseChange(Tenant.resident(jwt), r.flatId(), r.type(), r.requestedDate(), r.note()));
+	}
+
+	@PostMapping("/resident/documents")
+	@ResponseStatus(HttpStatus.CREATED)
+	Created document(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DocumentRequest r) {
+		return new Created(residents.uploadDocument(Tenant.resident(jwt), r.flatId(), r.docType(), r.fileKey(), r.fileName()));
+	}
+
+	@GetMapping("/resident/files")
+	Map<String, String> file(@AuthenticationPrincipal Jwt jwt, @RequestParam String key) {
+		return Map.of("url", residents.fileUrl(Tenant.resident(jwt), key));
+	}
+
+	@PostMapping("/resident/notices/{id}/read")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void noticeRead(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		residents.markNoticeRead(Tenant.resident(jwt), id);
+	}
+
+	@PostMapping("/resident/delete-account")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteAccount(@AuthenticationPrincipal Jwt jwt) {
+		residents.deleteAccount(Tenant.resident(jwt));
+	}
+
+	/** P2-RNT-03: mark one ({@code ?id=}) or all of the caller's notifications read. Any signed-in user. */
+	@PostMapping("/notifications/read")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void notificationsRead(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) UUID id) {
+		residents.markNotificationsRead(UUID.fromString(jwt.getSubject()), id);
+	}
+
+	private static ResponseEntity<byte[]> pdf(byte[] bytes) {
+		return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).body(bytes);
+	}
+
+}

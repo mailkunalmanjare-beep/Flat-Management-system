@@ -1,0 +1,223 @@
+package com.flatapp.resident;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.flatapp.auth.AccountService;
+import com.flatapp.billing.BillingService;
+import com.flatapp.common.ApiException;
+import com.flatapp.common.Tenant;
+import com.flatapp.complaint.ComplaintService;
+import com.flatapp.file.FileService;
+import com.flatapp.occupant.OccupantService;
+import com.flatapp.payment.OnlinePaymentService;
+import com.flatapp.payment.PaymentService;
+
+/**
+ * What a signed-in resident can do (P2-RBL, P2-RCM, P2-RNT) plus the admin decisions on their requests
+ * (P2-ADM-02/03). Reads go through the Data API under RLS; every write here first checks that the flat,
+ * bill or complaint belongs to the caller via {@code user_flats} (a foreign id is a 404, rule 3).
+ */
+@Service
+public class ResidentService {
+
+	private final JdbcClient db;
+	private final BillingService billing;
+	private final PaymentService payments;
+	private final OnlinePaymentService online;
+	private final ComplaintService complaints;
+	private final OccupantService occupants;
+	private final FileService files;
+	private final AccountService accounts;
+
+	ResidentService(JdbcClient db, BillingService billing, PaymentService payments, OnlinePaymentService online,
+			ComplaintService complaints, OccupantService occupants, FileService files, AccountService accounts) {
+		this.db = db;
+		this.billing = billing;
+		this.payments = payments;
+		this.online = online;
+		this.complaints = complaints;
+		this.occupants = occupants;
+		this.files = files;
+		this.accounts = accounts;
+	}
+
+	// --- ownership checks -------------------------------------------------------------------
+
+	/** The caller's occupant row for a flat they are linked to. */
+	UUID occupantOf(Tenant t, UUID flatId) {
+		return db.sql("select occupant_id from user_flats where user_id = ? and flat_id = ? and org_id = ?")
+			.params(t.userId(), flatId, t.orgId()).query(UUID.class).optional().orElseThrow(() -> ApiException.notFound("Flat"));
+	}
+
+	/** Same rule as the invoices/payments RLS policies: the row's occupant is one of the caller's. */
+	private void requireOwn(Tenant t, String table, UUID id) {
+		String sql = "select count(*) from " + ("invoices".equals(table) ? "invoices" : "payments")
+				+ " where id = ? and org_id = ? and occupant_id in (select occupant_id from user_flats where user_id = ?)";
+		if (db.sql(sql).params(id, t.orgId(), t.userId()).query(Integer.class).single() == 0) {
+			throw ApiException.notFound("invoices".equals(table) ? "Bill" : "Payment");
+		}
+	}
+
+	private void requireComplaint(Tenant t, UUID id) {
+		var c = complaints.info(t.orgId(), id);
+		boolean mine = t.userId().equals(c.raisedBy()) || (c.flatId() != null && db.sql(
+				"select count(*) from user_flats where user_id = ? and flat_id = ?").params(t.userId(), c.flatId()).query(Integer.class).single() > 0);
+		if (!mine) {
+			throw ApiException.notFound("Complaint");
+		}
+	}
+
+	// --- bills & payments (P2-RBL) -----------------------------------------------------------
+
+	public OnlinePaymentService.CheckoutOrder checkout(Tenant t, UUID invoiceId, BigDecimal amount) {
+		requireOwn(t, "invoices", invoiceId);
+		return online.createOrder(t.orgId(), invoiceId, amount);
+	}
+
+	public PaymentService.PaymentInfo verify(Tenant t, UUID invoiceId, String orderId, String paymentId, String signature) {
+		requireOwn(t, "invoices", invoiceId);
+		return online.verifyCheckout(t.orgId(), invoiceId, orderId, paymentId, signature);
+	}
+
+	public byte[] invoicePdf(Tenant t, UUID invoiceId) {
+		requireOwn(t, "invoices", invoiceId);
+		return billing.pdf(t.orgId(), invoiceId);
+	}
+
+	public byte[] receiptPdf(Tenant t, UUID paymentId) {
+		requireOwn(t, "payments", paymentId);
+		return payments.receiptPdf(t.orgId(), paymentId);
+	}
+
+	// --- complaints (P2-RCM) -----------------------------------------------------------------
+
+	public UUID raiseComplaint(Tenant t, UUID flatId, String category, String title, String description, String preferredVisit,
+			List<String> photoKeys) {
+		occupantOf(t, flatId);
+		return complaints.createForResident(t, flatId, category, title, description, preferredVisit, photoKeys);
+	}
+
+	public UUID comment(Tenant t, UUID complaintId, String body, List<String> fileKeys) {
+		requireComplaint(t, complaintId);
+		return complaints.comment(t, complaintId, body, false, fileKeys);
+	}
+
+	public void rate(Tenant t, UUID complaintId, boolean fixed, Integer rating, String feedback) {
+		requireComplaint(t, complaintId);
+		if (fixed && rating == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Choose 1 to 5 stars", "rating");
+		}
+		complaints.residentClose(t, complaintId, fixed, rating, feedback);
+	}
+
+	// --- lease (P2-RNT-05, P2-ADM-02) --------------------------------------------------------
+
+	@Transactional
+	public UUID requestLeaseChange(Tenant t, UUID flatId, String type, LocalDate date, String note) {
+		UUID occupantId = occupantOf(t, flatId);
+		var lease = occupants.activeLease(t.orgId(), flatId).filter(l -> l.occupantId().equals(occupantId))
+			.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NO_ACTIVE_LEASE", "There is no active lease for this flat"));
+		if (!date.isAfter(LocalDate.now())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Choose a date in the future", "requestedDate");
+		}
+		try {
+			return db.sql("""
+					insert into lease_requests (org_id, lease_id, flat_id, requested_by, type, requested_date, note)
+					values (?, ?, ?, ?, ?, ?, ?) returning id""")
+				.params(t.orgId(), lease.id(), flatId, t.userId(), type, date, note == null || note.isBlank() ? null : note.trim())
+				.query(UUID.class).single();
+		}
+		catch (DuplicateKeyException e) {
+			throw new ApiException(HttpStatus.CONFLICT, "REQUEST_PENDING", "You already have a request waiting for the owner");
+		}
+	}
+
+	/** P2-ADM-02: approve or reject with a note. The lease itself is then changed on the flat page (renew / move-out). */
+	@Transactional
+	public void decideLeaseRequest(Tenant admin, UUID id, boolean approve, String note) {
+		var rows = db.sql("""
+				update lease_requests set status = ?, decision_note = ?, decided_by = ?, decided_at = now()
+				where id = ? and org_id = ? and status = 'PENDING' returning requested_by, type""")
+			.params(approve ? "APPROVED" : "REJECTED", note == null || note.isBlank() ? null : note.trim(), admin.userId(), id, admin.orgId())
+			.query().listOfRows();
+		if (rows.isEmpty()) {
+			throw ApiException.notFound("Request");
+		}
+		String what = "RENEW".equals(rows.get(0).get("type")) ? "Renewal" : "Notice to vacate";
+		notifyUser(admin.orgId(), (UUID) rows.get(0).get("requested_by"), "LEASE", what + (approve ? " approved" : " rejected"),
+				note, "{}");
+	}
+
+	// --- documents (P2-RNT-04, P2-ADM-03) ----------------------------------------------------
+
+	public UUID uploadDocument(Tenant t, UUID flatId, String docType, String fileKey, String fileName) {
+		return occupants.addDocument(t, occupantOf(t, flatId), docType, fileKey, fileName, "PENDING");
+	}
+
+	@Transactional
+	public void reviewDocument(Tenant admin, UUID id, boolean approve) {
+		occupants.reviewDocument(admin, id, approve);
+		db.sql("select o.user_id from occupant_documents d join occupants o on o.id = d.occupant_id where d.id = ? and d.org_id = ?")
+			.params(id, admin.orgId()).query(UUID.class).optional().ifPresent(user -> notifyUser(admin.orgId(), user, "DOCUMENT",
+					approve ? "Document approved" : "Document rejected — please upload it again", null, "{}"));
+	}
+
+	/** Signed download for a file the resident can see: their documents or photos on their complaints. */
+	public String fileUrl(Tenant t, String key) {
+		int visible = db.sql("""
+				select count(*) from (
+				  select file_key from occupant_documents where org_id = :org and deleted_at is null
+				    and occupant_id in (select occupant_id from user_flats where user_id = :user)
+				  union all
+				  select a.file_key from complaint_attachments a join complaints c on c.id = a.complaint_id
+				   where a.org_id = :org and (c.raised_by = :user or c.flat_id in (select flat_id from user_flats where user_id = :user))
+				  union all
+				  select unnest(m.file_keys) from complaint_comments m join complaints c on c.id = m.complaint_id
+				   where m.org_id = :org and not m.internal
+				     and (c.raised_by = :user or c.flat_id in (select flat_id from user_flats where user_id = :user))
+				) f where f.file_key = :key""")
+			.param("org", t.orgId()).param("user", t.userId()).param("key", key).query(Integer.class).single();
+		if (visible == 0) {
+			throw ApiException.notFound("File");
+		}
+		return files.downloadUrl(t.orgId(), key);
+	}
+
+	// --- notices, notifications, account ------------------------------------------------------
+
+	/** P2-RNT-01. Unknown or foreign notice ids are ignored. */
+	public void markNoticeRead(Tenant t, UUID noticeId) {
+		db.sql("""
+				insert into notice_reads (notice_id, user_id, org_id)
+				select id, ?, org_id from notices where id = ? and org_id = ? on conflict do nothing""")
+			.params(t.userId(), noticeId, t.orgId()).update();
+	}
+
+	/** P2-RNT-03: one notification, or all when {@code id} is null. Works for any signed-in user. */
+	public void markNotificationsRead(UUID userId, UUID id) {
+		db.sql("update notifications set read_at = now() where user_id = ? and read_at is null and (cast(? as uuid) is null or id = ?)")
+			.params(userId, id, id).update();
+	}
+
+	/** P2-RNT-07: access ends now; personal details are anonymised after 30 days (migration 0012). */
+	@Transactional
+	public void deleteAccount(Tenant t) {
+		db.sql("delete from user_flats where user_id = ?").param(t.userId()).update();
+		accounts.deleteAccount(t.userId());
+	}
+
+	void notifyUser(UUID orgId, UUID userId, String type, String title, String body, String dataJson) {
+		db.sql("insert into notifications (org_id, user_id, type, title, body, data) values (?, ?, ?, ?, ?, cast(? as jsonb))")
+			.params(orgId, userId, type, title, body, dataJson).update();
+	}
+
+}

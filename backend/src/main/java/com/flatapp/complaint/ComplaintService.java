@@ -81,6 +81,13 @@ public class ComplaintService {
 		return c.id;
 	}
 
+	/** P2-RCM-01: a resident raises a complaint for their flat (the caller has checked the flat is theirs). */
+	@Transactional
+	public UUID createForResident(Tenant t, UUID flatId, String category, String title, String description,
+			String preferredVisit, List<String> photoKeys) {
+		return create(t, new ComplaintController.ComplaintRequest(flatId, null, category, null, title, description, preferredVisit, photoKeys));
+	}
+
 	/** P1-CMP-02/03: status change with an optional note; resolution date recorded. */
 	@Transactional
 	public void changeStatus(Tenant t, UUID id, String status, String note) {
@@ -132,6 +139,10 @@ public class ComplaintService {
 		}
 		String next = fixed ? "CLOSED" : "REOPENED";
 		c.status = next;
+		if (fixed) {
+			c.rating = rating;
+			c.feedback = feedback == null || feedback.isBlank() ? null : feedback.trim();
+		}
 		if (!fixed) {
 			c.resolvedAt = null;
 		}
@@ -199,6 +210,10 @@ class Complaint {
 
 	@Column(name = "resolved_at")
 	Instant resolvedAt;
+
+	Integer rating;
+
+	String feedback;
 
 	@Column(name = "deleted_at")
 	Instant deletedAt;

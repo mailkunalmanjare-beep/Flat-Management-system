@@ -51,6 +51,35 @@ public class AccountService {
 		return org;
 	}
 
+	/**
+	 * P2-RES-02: first sign-in of an invited resident creates their RESIDENT user in the inviting org.
+	 * A login that already belongs to an owner, a guard or another org is refused.
+	 */
+	@Transactional
+	public void ensureResident(UUID authUserId, UUID orgId, String name, String email, String phone) {
+		var existing = users.findById(authUserId);
+		if (existing.isPresent()) {
+			AppUser u = existing.get();
+			if (!u.isActive() || !"RESIDENT".equals(u.getRole()) || !orgId.equals(u.getOrgId())) {
+				throw new ApiException(HttpStatus.CONFLICT, "OTHER_ACCOUNT",
+						"This login already belongs to another account. Sign in with a different Google account or email.");
+			}
+			return;
+		}
+		try {
+			users.saveAndFlush(AppUser.resident(authUserId, orgId, name, email, phone));
+		}
+		catch (DataIntegrityViolationException e) {
+			throw new ApiException(HttpStatus.CONFLICT, "OTHER_ACCOUNT", "This email or phone is already used by another account");
+		}
+	}
+
+	/** P2-RNT-07. */
+	@Transactional
+	public void deleteAccount(UUID authUserId) {
+		find(authUserId).ifPresent(AppUser::softDelete);
+	}
+
 	@Transactional(readOnly = true)
 	public Optional<AppUser> find(UUID authUserId) {
 		return users.findById(authUserId).filter(AppUser::isActive);

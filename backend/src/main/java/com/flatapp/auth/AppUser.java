@@ -1,5 +1,6 @@
 package com.flatapp.auth;
 
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -37,6 +38,9 @@ public class AppUser {
 	@Column(nullable = false)
 	private boolean active;
 
+	@Column(name = "deleted_at")
+	private Instant deletedAt;
+
 	protected AppUser() {
 	}
 
@@ -51,6 +55,26 @@ public class AppUser {
 		u.authMethod = "EMAIL";
 		u.active = true;
 		return u;
+	}
+
+	/** P2-RES-02: an invited resident on first sign-in (Google / email gives EMAIL, phone OTP gives PHONE). */
+	static AppUser resident(UUID id, UUID orgId, String name, String email, String phone) {
+		AppUser u = new AppUser();
+		u.id = id;
+		u.orgId = orgId;
+		u.role = "RESIDENT";
+		u.name = name;
+		u.email = email;
+		u.phone = phone;
+		u.authMethod = email != null ? "EMAIL" : "PHONE";
+		u.active = true;
+		return u;
+	}
+
+	/** P2-RNT-07: soft delete; a nightly job anonymises the row after 30 days (migration 0012). */
+	void softDelete() {
+		active = false;
+		deletedAt = Instant.now();
 	}
 
 	void updateProfile(String name, String phone) {
