@@ -1,0 +1,521 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Marathi (`mr`).
+class AppLocalizationsMr extends AppLocalizations {
+  AppLocalizationsMr([String locale = 'mr']) : super(locale);
+
+  @override
+  String get appName => 'माझा फ्लॅट';
+
+  @override
+  String get tagline =>
+      'तुमच्या फ्लॅटची बिले, पेमेंट, तक्रारी आणि सूचना — एकाच ठिकाणी.';
+
+  @override
+  String get genericError => 'काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.';
+
+  @override
+  String get retry => 'पुन्हा प्रयत्न करा';
+
+  @override
+  String get required => 'आवश्यक';
+
+  @override
+  String get cancel => 'रद्द करा';
+
+  @override
+  String get save => 'जतन करा';
+
+  @override
+  String get send => 'पाठवा';
+
+  @override
+  String get close => 'बंद करा';
+
+  @override
+  String get submit => 'सबमिट करा';
+
+  @override
+  String get remove => 'काढा';
+
+  @override
+  String get seeAll => 'सर्व पहा';
+
+  @override
+  String get signOut => 'साइन आउट';
+
+  @override
+  String get language => 'भाषा';
+
+  @override
+  String get signInTitle => 'साइन इन करा';
+
+  @override
+  String get signInHint =>
+      'मालकाने ज्या Google खात्यावर किंवा ईमेलवर आमंत्रण दिले तेच वापरा.';
+
+  @override
+  String get continueWithGoogle => 'Google ने पुढे जा';
+
+  @override
+  String get or => 'किंवा';
+
+  @override
+  String get email => 'ईमेल';
+
+  @override
+  String get invalidEmail => 'योग्य ईमेल टाका';
+
+  @override
+  String get sendCode => 'साइन-इन कोड पाठवा';
+
+  @override
+  String codeSentTo(String email) {
+    return 'आम्ही $email वर 6 अंकी कोड पाठवला आहे';
+  }
+
+  @override
+  String get code => '6 अंकी कोड';
+
+  @override
+  String get verify => 'पडताळा आणि साइन इन करा';
+
+  @override
+  String get useAnotherEmail => 'दुसरा ईमेल वापरा';
+
+  @override
+  String get noInviteTitle => 'आमंत्रण सापडले नाही';
+
+  @override
+  String noInviteBody(String who) {
+    return 'तुमच्या मालकाकडे आमंत्रण मागा. ते त्यांच्या वेबसाइटवरून तुम्ही साइन इन करता त्या ईमेल किंवा फोन नंबरवर आमंत्रण पाठवतात ($who).';
+  }
+
+  @override
+  String get notResidentTitle => 'हे ॲप रहिवाशांसाठी आहे';
+
+  @override
+  String get notResidentBody =>
+      'तुम्ही मालक म्हणून साइन इन आहात. मालक ॲडमिन वेबसाइट वापरतात.';
+
+  @override
+  String get tryAgain => 'पुन्हा प्रयत्न करा';
+
+  @override
+  String get navHome => 'होम';
+
+  @override
+  String get navBills => 'बिले';
+
+  @override
+  String get navComplaints => 'तक्रारी';
+
+  @override
+  String get navNotices => 'सूचना';
+
+  @override
+  String get navMore => 'अधिक';
+
+  @override
+  String get notifications => 'सूचना संदेश';
+
+  @override
+  String get yourFlats => 'तुमचे फ्लॅट';
+
+  @override
+  String get primaryTenant => 'मुख्य भाडेकरू';
+
+  @override
+  String get familyMember => 'कुटुंबातील सदस्य';
+
+  @override
+  String hello(String name) {
+    return 'नमस्कार, $name';
+  }
+
+  @override
+  String get totalDue => 'एकूण थकबाकी';
+
+  @override
+  String nextDue(String date) {
+    return 'पुढील देय तारीख: $date';
+  }
+
+  @override
+  String get allPaid => 'कोणतीही थकबाकी नाही. सर्व भरले आहे!';
+
+  @override
+  String get payNow => 'आता भरा';
+
+  @override
+  String get latestNotices => 'नवीन सूचना';
+
+  @override
+  String get openComplaints => 'चालू तक्रारी';
+
+  @override
+  String get noNotices => 'अजून सूचना नाहीत';
+
+  @override
+  String get noOpenComplaints => 'चालू तक्रारी नाहीत';
+
+  @override
+  String get tabUnpaid => 'न भरलेली';
+
+  @override
+  String get tabOverdue => 'मुदत संपलेली';
+
+  @override
+  String get tabPaid => 'भरलेली';
+
+  @override
+  String get noBills => 'इथे बिले नाहीत';
+
+  @override
+  String billNo(String no) {
+    return 'बिल $no';
+  }
+
+  @override
+  String dueOn(String date) {
+    return 'देय $date';
+  }
+
+  @override
+  String issuedOn(String date) {
+    return 'दिले $date';
+  }
+
+  @override
+  String get total => 'एकूण';
+
+  @override
+  String get paid => 'भरले';
+
+  @override
+  String get balance => 'बाकी';
+
+  @override
+  String get lateFee => 'विलंब शुल्क';
+
+  @override
+  String get discount => 'सूट';
+
+  @override
+  String get downloadPdf => 'PDF डाउनलोड करा';
+
+  @override
+  String payAmount(String amount) {
+    return '$amount भरा';
+  }
+
+  @override
+  String get amountToPay => 'भरायची रक्कम (₹)';
+
+  @override
+  String get partialHint =>
+      'तुम्ही आता बिलाचा काही भाग आणि उरलेला नंतर भरू शकता.';
+
+  @override
+  String amountTooHigh(String max) {
+    return '$max पर्यंत रक्कम टाका';
+  }
+
+  @override
+  String get paymentDone => 'पेमेंट मिळाले';
+
+  @override
+  String receiptNo(String no) {
+    return 'पावती $no';
+  }
+
+  @override
+  String get downloadReceipt => 'पावती डाउनलोड करा';
+
+  @override
+  String payOffline(String upi) {
+    return 'ऑनलाइन पेमेंट अजून उपलब्ध नाही. $upi वर UPI ने भरा, मालक त्याची नोंद करतील.';
+  }
+
+  @override
+  String get payOfflineNoUpi =>
+      'ऑनलाइन पेमेंट अजून उपलब्ध नाही. कृपया थेट मालकाला पैसे द्या.';
+
+  @override
+  String get paymentHistory => 'पेमेंट इतिहास';
+
+  @override
+  String get noPayments => 'अजून पेमेंट नाही';
+
+  @override
+  String get deposit => 'सुरक्षा ठेव';
+
+  @override
+  String depositLine(String received, String amount, String refunded) {
+    return '$amount पैकी $received मिळाले · $refunded परत';
+  }
+
+  @override
+  String invoiceStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'UNPAID': 'न भरलेले',
+      'PARTIAL': 'अंशतः भरलेले',
+      'PAID': 'भरलेले',
+      'OVERDUE': 'मुदत संपली',
+      'CANCELLED': 'रद्द',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get noComplaints => 'अजून तक्रारी नाहीत';
+
+  @override
+  String get newComplaint => 'नवीन तक्रार';
+
+  @override
+  String get category => 'प्रकार';
+
+  @override
+  String complaintCategory(String c) {
+    String _temp0 = intl.Intl.selectLogic(c, {
+      'PLUMBING': 'प्लंबिंग',
+      'ELECTRICAL': 'वीज',
+      'CARPENTRY': 'सुतारकाम',
+      'CLEANING': 'स्वच्छता',
+      'SECURITY': 'सुरक्षा',
+      'LIFT': 'लिफ्ट',
+      'PAINTING': 'रंगकाम',
+      'APPLIANCE': 'उपकरण',
+      'OTHER': 'इतर',
+      'other': '$c',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String complaintStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'OPEN': 'उघडी',
+      'IN_PROGRESS': 'काम सुरू',
+      'RESOLVED': 'सोडवली',
+      'CLOSED': 'बंद',
+      'REOPENED': 'पुन्हा उघडली',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get title => 'शीर्षक';
+
+  @override
+  String get describeProblem => 'समस्या सांगा';
+
+  @override
+  String get preferredVisit => 'भेटीची सोयीची वेळ (उदा. शनि 10–12)';
+
+  @override
+  String addPhotos(int count) {
+    return 'फोटो जोडा ($count/5)';
+  }
+
+  @override
+  String get conversation => 'संवाद';
+
+  @override
+  String get writeMessage => 'संदेश लिहा';
+
+  @override
+  String get noMessages => 'अजून संदेश नाहीत. मालक इथे उत्तर देतील.';
+
+  @override
+  String get isItFixed => 'समस्या सुटली का?';
+
+  @override
+  String get yesFixed => 'हो, सुटली';
+
+  @override
+  String get notFixed => 'नाही, पुन्हा उघडा';
+
+  @override
+  String get rateService => 'सेवेला रेटिंग द्या';
+
+  @override
+  String get feedback => 'अभिप्राय (ऐच्छिक)';
+
+  @override
+  String youRated(int rating) {
+    return 'तुम्ही $rating/5 रेटिंग दिले';
+  }
+
+  @override
+  String raisedOn(String date) {
+    return 'नोंद $date';
+  }
+
+  @override
+  String get you => 'तुम्ही';
+
+  @override
+  String get owner => 'मालक';
+
+  @override
+  String get noticesEmpty => 'अजून सूचना नाहीत';
+
+  @override
+  String get newBadge => 'नवीन';
+
+  @override
+  String get noNotifications => 'नवीन काही नाही';
+
+  @override
+  String get markAllRead => 'सर्व वाचले म्हणून खूण करा';
+
+  @override
+  String get myFlats => 'माझे फ्लॅट';
+
+  @override
+  String get family => 'कुटुंबातील सदस्य';
+
+  @override
+  String get addFamily => 'कुटुंबातील सदस्य जोडा';
+
+  @override
+  String get name => 'नाव';
+
+  @override
+  String get relation => 'नाते (उदा. पत्नी)';
+
+  @override
+  String get mobile => 'मोबाइल नंबर (10 अंक)';
+
+  @override
+  String get invalidMobile => '10 अंकी मोबाइल नंबर टाका';
+
+  @override
+  String get emailOrPhone => 'ईमेल किंवा मोबाइल नंबर जोडा';
+
+  @override
+  String get familyInvited =>
+      'आमंत्रण पाठवले. ते त्याच ईमेल किंवा मोबाइल नंबरने साइन इन करू शकतात.';
+
+  @override
+  String get familyEmpty => 'कोणतेही सदस्य जोडलेले नाहीत';
+
+  @override
+  String get familyOnlyPrimary =>
+      'फक्त मुख्य भाडेकरू कुटुंबातील सदस्य जोडू शकतात.';
+
+  @override
+  String get invitePending => 'आमंत्रण बाकी';
+
+  @override
+  String get joined => 'सामील झाले';
+
+  @override
+  String get lease => 'माझा भाडेकरार';
+
+  @override
+  String get leaseStart => 'सुरुवात तारीख';
+
+  @override
+  String get leaseEnd => 'शेवटची तारीख';
+
+  @override
+  String get noEndDate => 'शेवटची तारीख नाही';
+
+  @override
+  String get monthlyRent => 'मासिक भाडे';
+
+  @override
+  String get noLease => 'सक्रिय भाडेकरार नाही';
+
+  @override
+  String get requestRenewal => 'नूतनीकरणाची विनंती';
+
+  @override
+  String get giveNotice => 'घर सोडण्याची नोटीस द्या';
+
+  @override
+  String get newEndDate => 'नवीन शेवटची तारीख';
+
+  @override
+  String get moveOutDate => 'घर सोडण्याची तारीख';
+
+  @override
+  String get pickDate => 'तारीख निवडा';
+
+  @override
+  String get noteOptional => 'टीप (ऐच्छिक)';
+
+  @override
+  String get requestSent => 'विनंती मालकाकडे पाठवली';
+
+  @override
+  String get yourRequests => 'तुमच्या विनंत्या';
+
+  @override
+  String leaseRequest(String type, String date, String status) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'RENEW': 'नूतनीकरण',
+      'VACATE': 'घर सोडण्याची नोटीस',
+      'other': '$type',
+    });
+    String _temp1 = intl.Intl.selectLogic(status, {
+      'PENDING': 'प्रतीक्षेत',
+      'APPROVED': 'मंजूर',
+      'REJECTED': 'नामंजूर',
+      'other': '$status',
+    });
+    return '$date साठी $_temp0: $_temp1';
+  }
+
+  @override
+  String get documents => 'कागदपत्रे';
+
+  @override
+  String get uploadDocument => 'कागदपत्र अपलोड करा';
+
+  @override
+  String docType(String t) {
+    String _temp0 = intl.Intl.selectLogic(t, {
+      'AGREEMENT': 'करार',
+      'ID_PROOF': 'ओळखपत्र',
+      'POLICE_VERIFICATION': 'पोलीस पडताळणी',
+      'PHOTO': 'फोटो',
+      'OTHER': 'इतर',
+      'other': '$t',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String docStatus(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'PENDING': 'तपासणी बाकी',
+      'APPROVED': 'मंजूर',
+      'REJECTED': 'नामंजूर',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get noDocuments => 'अजून कागदपत्रे नाहीत';
+
+  @override
+  String get deleteAccount => 'खाते हटवा';
+
+  @override
+  String get deleteConfirm =>
+      'तुमचा प्रवेश आत्ता बंद होईल आणि 30 दिवसांनी तुमची वैयक्तिक माहिती काढली जाईल. हे परत करता येणार नाही.';
+
+  @override
+  String get delete => 'हटवा';
+}

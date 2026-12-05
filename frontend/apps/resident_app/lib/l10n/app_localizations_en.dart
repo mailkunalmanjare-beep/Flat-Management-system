@@ -1,0 +1,521 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'My Flat';
+
+  @override
+  String get tagline =>
+      'Bills, payments, complaints and notices for your flat — in one place.';
+
+  @override
+  String get genericError => 'Something went wrong. Please try again.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get required => 'Required';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get submit => 'Submit';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInHint =>
+      'Use the Google account or email your owner invited.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get or => 'or';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get invalidEmail => 'Enter a valid email';
+
+  @override
+  String get sendCode => 'Send sign-in code';
+
+  @override
+  String codeSentTo(String email) {
+    return 'We sent a 6-digit code to $email';
+  }
+
+  @override
+  String get code => '6-digit code';
+
+  @override
+  String get verify => 'Verify and sign in';
+
+  @override
+  String get useAnotherEmail => 'Use another email';
+
+  @override
+  String get noInviteTitle => 'No invite found';
+
+  @override
+  String noInviteBody(String who) {
+    return 'Ask your owner for an invite. They invite you from their website with the email or phone number you sign in with ($who).';
+  }
+
+  @override
+  String get notResidentTitle => 'This app is for residents';
+
+  @override
+  String get notResidentBody =>
+      'You are signed in as an owner. Owners use the admin website.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navBills => 'Bills';
+
+  @override
+  String get navComplaints => 'Complaints';
+
+  @override
+  String get navNotices => 'Notices';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get yourFlats => 'Your flats';
+
+  @override
+  String get primaryTenant => 'Main tenant';
+
+  @override
+  String get familyMember => 'Family member';
+
+  @override
+  String hello(String name) {
+    return 'Hello, $name';
+  }
+
+  @override
+  String get totalDue => 'Total due';
+
+  @override
+  String nextDue(String date) {
+    return 'Next due date: $date';
+  }
+
+  @override
+  String get allPaid => 'No dues. You are all paid up!';
+
+  @override
+  String get payNow => 'Pay now';
+
+  @override
+  String get latestNotices => 'Latest notices';
+
+  @override
+  String get openComplaints => 'Open complaints';
+
+  @override
+  String get noNotices => 'No notices yet';
+
+  @override
+  String get noOpenComplaints => 'No open complaints';
+
+  @override
+  String get tabUnpaid => 'Unpaid';
+
+  @override
+  String get tabOverdue => 'Overdue';
+
+  @override
+  String get tabPaid => 'Paid';
+
+  @override
+  String get noBills => 'No bills here';
+
+  @override
+  String billNo(String no) {
+    return 'Bill $no';
+  }
+
+  @override
+  String dueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String issuedOn(String date) {
+    return 'Issued $date';
+  }
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get paid => 'Paid';
+
+  @override
+  String get balance => 'Balance';
+
+  @override
+  String get lateFee => 'Late fee';
+
+  @override
+  String get discount => 'Discount';
+
+  @override
+  String get downloadPdf => 'Download PDF';
+
+  @override
+  String payAmount(String amount) {
+    return 'Pay $amount';
+  }
+
+  @override
+  String get amountToPay => 'Amount to pay (₹)';
+
+  @override
+  String get partialHint =>
+      'You can pay part of the bill now and the rest later.';
+
+  @override
+  String amountTooHigh(String max) {
+    return 'Enter an amount up to $max';
+  }
+
+  @override
+  String get paymentDone => 'Payment received';
+
+  @override
+  String receiptNo(String no) {
+    return 'Receipt $no';
+  }
+
+  @override
+  String get downloadReceipt => 'Download receipt';
+
+  @override
+  String payOffline(String upi) {
+    return 'Online payment is not available yet. Pay by UPI to $upi and your owner will record it.';
+  }
+
+  @override
+  String get payOfflineNoUpi =>
+      'Online payment is not available yet. Please pay your owner directly.';
+
+  @override
+  String get paymentHistory => 'Payment history';
+
+  @override
+  String get noPayments => 'No payments yet';
+
+  @override
+  String get deposit => 'Security deposit';
+
+  @override
+  String depositLine(String received, String amount, String refunded) {
+    return 'Received $received of $amount · Refunded $refunded';
+  }
+
+  @override
+  String invoiceStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'UNPAID': 'Unpaid',
+      'PARTIAL': 'Part paid',
+      'PAID': 'Paid',
+      'OVERDUE': 'Overdue',
+      'CANCELLED': 'Cancelled',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get noComplaints => 'No complaints yet';
+
+  @override
+  String get newComplaint => 'New complaint';
+
+  @override
+  String get category => 'Category';
+
+  @override
+  String complaintCategory(String c) {
+    String _temp0 = intl.Intl.selectLogic(c, {
+      'PLUMBING': 'Plumbing',
+      'ELECTRICAL': 'Electrical',
+      'CARPENTRY': 'Carpentry',
+      'CLEANING': 'Cleaning',
+      'SECURITY': 'Security',
+      'LIFT': 'Lift',
+      'PAINTING': 'Painting',
+      'APPLIANCE': 'Appliance',
+      'OTHER': 'Other',
+      'other': '$c',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String complaintStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'OPEN': 'Open',
+      'IN_PROGRESS': 'In progress',
+      'RESOLVED': 'Resolved',
+      'CLOSED': 'Closed',
+      'REOPENED': 'Reopened',
+      'other': '$status',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get title => 'Title';
+
+  @override
+  String get describeProblem => 'Describe the problem';
+
+  @override
+  String get preferredVisit => 'Preferred visit time (e.g. Sat 10–12)';
+
+  @override
+  String addPhotos(int count) {
+    return 'Add photos ($count/5)';
+  }
+
+  @override
+  String get conversation => 'Conversation';
+
+  @override
+  String get writeMessage => 'Write a message';
+
+  @override
+  String get noMessages => 'No messages yet. Your owner will reply here.';
+
+  @override
+  String get isItFixed => 'Is the problem fixed?';
+
+  @override
+  String get yesFixed => 'Yes, it is fixed';
+
+  @override
+  String get notFixed => 'No, reopen it';
+
+  @override
+  String get rateService => 'Rate the service';
+
+  @override
+  String get feedback => 'Feedback (optional)';
+
+  @override
+  String youRated(int rating) {
+    return 'You rated $rating/5';
+  }
+
+  @override
+  String raisedOn(String date) {
+    return 'Raised $date';
+  }
+
+  @override
+  String get you => 'You';
+
+  @override
+  String get owner => 'Owner';
+
+  @override
+  String get noticesEmpty => 'No notices yet';
+
+  @override
+  String get newBadge => 'New';
+
+  @override
+  String get noNotifications => 'You are all caught up';
+
+  @override
+  String get markAllRead => 'Mark all read';
+
+  @override
+  String get myFlats => 'My flats';
+
+  @override
+  String get family => 'Family members';
+
+  @override
+  String get addFamily => 'Add family member';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get relation => 'Relation (e.g. Spouse)';
+
+  @override
+  String get mobile => 'Mobile number (10 digits)';
+
+  @override
+  String get invalidMobile => 'Enter a 10-digit mobile number';
+
+  @override
+  String get emailOrPhone => 'Add an email or a mobile number';
+
+  @override
+  String get familyInvited =>
+      'Invited. They can sign in with that email or mobile number.';
+
+  @override
+  String get familyEmpty => 'No family members added';
+
+  @override
+  String get familyOnlyPrimary =>
+      'Only the main tenant can add family members.';
+
+  @override
+  String get invitePending => 'Invite pending';
+
+  @override
+  String get joined => 'Joined';
+
+  @override
+  String get lease => 'My lease';
+
+  @override
+  String get leaseStart => 'Start date';
+
+  @override
+  String get leaseEnd => 'End date';
+
+  @override
+  String get noEndDate => 'Open-ended';
+
+  @override
+  String get monthlyRent => 'Monthly rent';
+
+  @override
+  String get noLease => 'No active lease';
+
+  @override
+  String get requestRenewal => 'Request renewal';
+
+  @override
+  String get giveNotice => 'Give notice to vacate';
+
+  @override
+  String get newEndDate => 'New end date';
+
+  @override
+  String get moveOutDate => 'Move-out date';
+
+  @override
+  String get pickDate => 'Pick a date';
+
+  @override
+  String get noteOptional => 'Note (optional)';
+
+  @override
+  String get requestSent => 'Request sent to your owner';
+
+  @override
+  String get yourRequests => 'Your requests';
+
+  @override
+  String leaseRequest(String type, String date, String status) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'RENEW': 'Renewal',
+      'VACATE': 'Notice to vacate',
+      'other': '$type',
+    });
+    String _temp1 = intl.Intl.selectLogic(status, {
+      'PENDING': 'waiting',
+      'APPROVED': 'approved',
+      'REJECTED': 'rejected',
+      'other': '$status',
+    });
+    return '$_temp0 for $date: $_temp1';
+  }
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get uploadDocument => 'Upload document';
+
+  @override
+  String docType(String t) {
+    String _temp0 = intl.Intl.selectLogic(t, {
+      'AGREEMENT': 'Agreement',
+      'ID_PROOF': 'ID proof',
+      'POLICE_VERIFICATION': 'Police verification',
+      'PHOTO': 'Photo',
+      'OTHER': 'Other',
+      'other': '$t',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String docStatus(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'PENDING': 'Waiting for review',
+      'APPROVED': 'Approved',
+      'REJECTED': 'Rejected',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get noDocuments => 'No documents yet';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteConfirm =>
+      'Your access ends now and your personal details are removed after 30 days. This cannot be undone.';
+
+  @override
+  String get delete => 'Delete';
+}

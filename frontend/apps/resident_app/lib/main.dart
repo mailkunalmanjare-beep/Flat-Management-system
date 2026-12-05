@@ -1,0 +1,54 @@
+import 'package:core/core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:ui_kit/ui_kit.dart';
+import 'package:web/web.dart' as web;
+
+import 'l10n/app_localizations.dart';
+import 'resident_session.dart';
+import 'router.dart';
+import 'screens/more_screen.dart' show appLocale;
+
+/// Resident app (Phase 2): installable web app for tenants and their families.
+Future<void> main() async {
+  // Path URLs: Supabase puts auth tokens in the URL fragment, so the app must not use '#/' routes.
+  usePathUrlStrategy();
+  await AppConfig.init();
+  // P2-RNT-06: remember the chosen language in this browser.
+  final saved = web.window.localStorage.getItem('locale');
+  if (saved != null) appLocale.value = Locale(saved);
+  appLocale.addListener(() => web.window.localStorage.setItem('locale', appLocale.value?.languageCode ?? 'en'));
+  runApp(ResidentApp(session: ResidentSession(AppSession(api: ApiClient()))));
+}
+
+class ResidentApp extends StatefulWidget {
+  const ResidentApp({super.key, required this.session});
+
+  final ResidentSession session;
+
+  @override
+  State<ResidentApp> createState() => _ResidentAppState();
+}
+
+class _ResidentAppState extends State<ResidentApp> {
+  late final router = buildRouter(widget.session);
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: appLocale,
+        builder: (context, locale, _) => MaterialApp.router(
+          onGenerateTitle: (c) => AppLocalizations.of(c).appName,
+          theme: buildAppTheme(),
+          routerConfig: router,
+          locale: locale,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
+}

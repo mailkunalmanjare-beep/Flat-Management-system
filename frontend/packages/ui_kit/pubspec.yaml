@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   intl: any
+  web: ^1.1.1 # ADR-021: file pick, open links, downloads (web_io.dart)
 
 dev_dependencies:
   flutter_test:

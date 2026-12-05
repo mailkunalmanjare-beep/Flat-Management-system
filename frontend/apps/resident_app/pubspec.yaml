@@ -1,0 +1,32 @@
+name: resident_app
+description: Resident app for tenants and families (Phase 2, installable web app).
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  intl: any
+  go_router: ^16.2.0
+  web: ^1.1.1 # Razorpay Checkout interop (razorpay_checkout.dart)
+  core:
+    path: ../../packages/core
+  ui_kit:
+    path: ../../packages/ui_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
