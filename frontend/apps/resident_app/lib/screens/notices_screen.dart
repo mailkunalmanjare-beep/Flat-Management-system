@@ -19,6 +19,7 @@ class NoticesScreen extends StatelessWidget {
       title: t.navNotices,
       tab: 3,
       child: Loaded(
+        cacheKey: 'notices',
         load: () async => (await db.from('notices').select('id, title, body, published_at, notice_reads(user_id)')
                 .order('published_at', ascending: false).limit(100))
             .cast<Rec>(),

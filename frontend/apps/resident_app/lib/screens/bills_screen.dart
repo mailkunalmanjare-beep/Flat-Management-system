@@ -60,6 +60,7 @@ class _BillList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded(
+      cacheKey: 'bills:${session.flatId}:$statuses',
       load: () async => (await db
               .from('invoices')
               .select('id, invoice_no, period, kind, total, amount_paid, due_date, status')
@@ -96,6 +97,7 @@ class _PaymentHistory extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded(
+      cacheKey: 'payments:${session.flatId}',
       load: () async {
         final r = await Future.wait([
           db.from('payments').select('id, type, amount, mode, paid_at, receipt_no, invoices(invoice_no)')

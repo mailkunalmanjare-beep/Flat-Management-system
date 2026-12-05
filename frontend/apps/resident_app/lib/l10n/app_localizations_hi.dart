@@ -637,4 +637,48 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get optionalDocuments => 'अन्य दस्तावेज़ (वैकल्पिक)';
+
+  @override
+  String get dashboard => 'डैशबोर्ड';
+
+  @override
+  String get rentPaid => 'चुकाया किराया';
+
+  @override
+  String get totalPaid => 'कुल भुगतान';
+
+  @override
+  String get thisYear => 'इस साल';
+
+  @override
+  String get depositGiven => 'दी गई जमा राशि';
+
+  @override
+  String get noDeposit => 'कोई जमा राशि नहीं';
+
+  @override
+  String ofAmount(String amount) {
+    return '$amount तय में से';
+  }
+
+  @override
+  String get paymentsLast12 => 'भुगतान — पिछले 12 महीने';
+
+  @override
+  String get leaseAndDeposit => 'लीज़ और जमा राशि';
+
+  @override
+  String get depositAgreed => 'तय जमा राशि';
+
+  @override
+  String get depositRefunded => 'लौटाई गई जमा राशि';
+
+  @override
+  String get depositHeld => 'मालिक के पास';
+
+  @override
+  String get noPaymentsYet => 'अभी कोई भुगतान नहीं';
+
+  @override
+  String get highestMonth => 'सबसे ज़्यादा महीना';
 }

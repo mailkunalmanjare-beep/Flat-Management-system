@@ -14,25 +14,48 @@ SupabaseClient get db => Supabase.instance.client;
 typedef Rec = Map<String, dynamic>;
 
 /// Loads once, shows a spinner / error with retry / the content. [reload] re-runs [load].
+/// With [cacheKey] the last result shows instantly when the page is opened again and is refreshed in the
+/// background (the database is a few hundred ms away). Put every filter that changes the data into the key.
 class Loaded<T> extends StatefulWidget {
-  const Loaded({super.key, required this.load, required this.builder});
+  const Loaded({super.key, required this.load, required this.builder, this.cacheKey});
 
   final Future<T> Function() load;
+  final String? cacheKey;
   final Widget Function(BuildContext context, T data, VoidCallback reload) builder;
 
   @override
   State<Loaded<T>> createState() => _LoadedState<T>();
 }
 
-class _LoadedState<T> extends State<Loaded<T>> {
-  late Future<T> _future = widget.load();
+/// Last data per signed-in user + [Loaded.cacheKey], for this browser tab.
+final _pageCache = <String, Object?>{};
 
-  void _reload() => setState(() => _future = widget.load());
+class _LoadedState<T> extends State<Loaded<T>> {
+  late Future<T> _future = _fetch();
+
+  /// [cached] false after a save: wait for the fresh data instead of flashing the old copy.
+  Future<T> _fetch({bool cached = true}) {
+    final key = widget.cacheKey == null ? null : '${db.auth.currentUser?.id}:${widget.cacheKey}';
+    final f = widget.load();
+    if (key == null) return f;
+    f.then((v) => _pageCache[key] = v, onError: (_) {});
+    final hit = _pageCache[key];
+    if (cached && hit is T) {
+      // show the cached copy now; swap in the fresh one when it arrives
+      f.then((v) {
+        if (mounted) setState(() => _future = Future.value(v));
+      }, onError: (_) {});
+      return Future.value(hit);
+    }
+    return f;
+  }
+
+  void _reload() => setState(() => _future = _fetch(cached: false));
 
   @override
   void didUpdateWidget(covariant Loaded<T> old) {
     super.didUpdateWidget(old);
-    if (old.load != widget.load) _future = widget.load();
+    if (old.load != widget.load) _future = _fetch();
   }
 
   @override

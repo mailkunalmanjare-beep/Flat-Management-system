@@ -1101,6 +1101,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other documents (optional)'**
   String get optionalDocuments;
+
+  /// No description provided for @dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get dashboard;
+
+  /// No description provided for @rentPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent paid'**
+  String get rentPaid;
+
+  /// No description provided for @totalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total paid'**
+  String get totalPaid;
+
+  /// No description provided for @thisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get thisYear;
+
+  /// No description provided for @depositGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit given'**
+  String get depositGiven;
+
+  /// No description provided for @noDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'No deposit'**
+  String get noDeposit;
+
+  /// No description provided for @ofAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'of {amount} agreed'**
+  String ofAmount(String amount);
+
+  /// No description provided for @paymentsLast12.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments — last 12 months'**
+  String get paymentsLast12;
+
+  /// No description provided for @leaseAndDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease & deposit'**
+  String get leaseAndDeposit;
+
+  /// No description provided for @depositAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit agreed'**
+  String get depositAgreed;
+
+  /// No description provided for @depositRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit refunded'**
+  String get depositRefunded;
+
+  /// No description provided for @depositHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by owner'**
+  String get depositHeld;
+
+  /// No description provided for @noPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get noPaymentsYet;
+
+  /// No description provided for @highestMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest month'**
+  String get highestMonth;
 }
 
 class _AppLocalizationsDelegate

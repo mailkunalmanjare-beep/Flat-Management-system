@@ -180,5 +180,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dashboard": "डैशबोर्ड",
+  "rentPaid": "चुकाया किराया",
+  "totalPaid": "कुल भुगतान",
+  "thisYear": "इस साल",
+  "depositGiven": "दी गई जमा राशि",
+  "noDeposit": "कोई जमा राशि नहीं",
+  "ofAmount": "{amount} तय में से",
+  "paymentsLast12": "भुगतान — पिछले 12 महीने",
+  "leaseAndDeposit": "लीज़ और जमा राशि",
+  "depositAgreed": "तय जमा राशि",
+  "depositRefunded": "लौटाई गई जमा राशि",
+  "depositHeld": "मालिक के पास",
+  "noPaymentsYet": "अभी कोई भुगतान नहीं",
+  "highestMonth": "सबसे ज़्यादा महीना"
 }

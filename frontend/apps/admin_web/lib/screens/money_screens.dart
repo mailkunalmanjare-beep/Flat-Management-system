@@ -58,6 +58,7 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
         }),
       ],
       child: Loaded<List<Rec>>(
+        cacheKey: 'occupants:$_status',
         load: _load,
         builder: (context, rows, reload) => ListView(
           padding: pagePadding,

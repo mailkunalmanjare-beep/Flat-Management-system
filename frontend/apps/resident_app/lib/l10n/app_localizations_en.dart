@@ -637,4 +637,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get optionalDocuments => 'Other documents (optional)';
+
+  @override
+  String get dashboard => 'Dashboard';
+
+  @override
+  String get rentPaid => 'Rent paid';
+
+  @override
+  String get totalPaid => 'Total paid';
+
+  @override
+  String get thisYear => 'This year';
+
+  @override
+  String get depositGiven => 'Deposit given';
+
+  @override
+  String get noDeposit => 'No deposit';
+
+  @override
+  String ofAmount(String amount) {
+    return 'of $amount agreed';
+  }
+
+  @override
+  String get paymentsLast12 => 'Payments — last 12 months';
+
+  @override
+  String get leaseAndDeposit => 'Lease & deposit';
+
+  @override
+  String get depositAgreed => 'Deposit agreed';
+
+  @override
+  String get depositRefunded => 'Deposit refunded';
+
+  @override
+  String get depositHeld => 'Held by owner';
+
+  @override
+  String get noPaymentsYet => 'No payments yet';
+
+  @override
+  String get highestMonth => 'Highest month';
 }

@@ -104,6 +104,8 @@
 - [x] Tenant profile & KYC — P2-RNT-04, P2-ADM-03 — 2026-12-05: migration 0013 + pgTAP ✓, ResidentFlowDevDbTests ✓, both apps analyze/tests ✓
 - [x] Full tenant form + documents folder + Aadhaar QR auto-fill — P1-OCC-01, P2-RNT-04 — 2026-12-05: migration 0014 + pgTAP ✓, AadhaarQrTests (text + image) ✓, ResidentFlowDevDbTests ✓, both apps analyze/tests ✓. ADR-027.
 - [ ] Aadhaar auto-fill from e-Aadhaar PDFs (today photos only) — add when owners ask; needs a PDF renderer (ADR)
+- [x] Resident dashboard + left navigation + speed (page cache, 60 s org/claims cache) — P2-RBL-01 — 2026-12-05: both apps analyze/tests ✓ (dashboard money test)
+- [ ] Speed: move the Supabase project to Mumbai (ap-south-1) — every query is ~300 ms from India today; owner to create the project
 - [ ] Owner: add `http://localhost:5001/**` to Supabase Auth → URL Configuration → Redirect URLs, then do one live run: invite from the admin site → sign in on the resident app with that Google account → see bills
 - [ ] Phone OTP sign-in (P2-RES-02): enable Twilio in Supabase Auth → Phone; invite SMS (P2-RES-01) goes out with the same keys
 - [ ] FCM web push (P2-RNT-02): Firebase project keys, `device_tokens` table, service worker

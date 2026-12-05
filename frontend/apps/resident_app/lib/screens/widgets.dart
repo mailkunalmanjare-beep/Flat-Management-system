@@ -13,68 +13,108 @@ AppLocalizations l10n(BuildContext context) => AppLocalizations.of(context);
 
 /// Mobile-first page frame: top bar (flat switcher, notifications bell with live badge) and bottom navigation.
 class ResidentShell extends StatelessWidget {
-  const ResidentShell({super.key, required this.session, required this.title, required this.child, this.tab, this.fab});
+  const ResidentShell({super.key, required this.session, required this.title, required this.child, this.tab, this.fab, this.wide = false});
 
   final ResidentSession session;
   final String title;
   final Widget child;
 
-  /// Bottom-nav index; null on detail pages (shows a back arrow instead).
+  /// Side-nav index; null on detail pages (a back arrow on phones).
   final int? tab;
   final Widget? fab;
 
-  static const _paths = ['/', '/bills', '/complaints', '/notices', '/more'];
+  /// Dashboard-style pages use more of a large screen.
+  final bool wide;
+
+  static const _paths = ['/', '/bills', '/complaints', '/notices', '/more/profile', '/more'];
+
+  /// Left navigation: a fixed sidebar from 900 px, a slide-out drawer (☰) below that.
+  Widget _nav(BuildContext context, {required bool inDrawer}) {
+    final t = l10n(context);
+    return NavigationDrawer(
+      selectedIndex: tab,
+      backgroundColor: AppColors.surface,
+      onDestinationSelected: (i) {
+        if (inDrawer) Navigator.pop(context);
+        context.go(_paths[i]);
+      },
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(28, 20, 16, 4),
+          child: Row(children: [
+            const Icon(Icons.apartment, color: AppColors.primary),
+            const SizedBox(width: 10),
+            Text(t.appName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        if (session.flats.isNotEmpty)
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 28),
+            dense: true,
+            title: Text(session.flatLabel(session.flat), style: const TextStyle(color: AppColors.textMuted)),
+            trailing: session.flats.length > 1 ? const Icon(Icons.swap_horiz, size: 18) : null,
+            onTap: session.flats.length > 1 ? () => _switchFlat(context) : null,
+          ),
+        const Divider(indent: 28, endIndent: 28),
+        NavigationDrawerDestination(icon: const Icon(Icons.dashboard_outlined), selectedIcon: const Icon(Icons.dashboard), label: Text(t.dashboard)),
+        NavigationDrawerDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: Text(t.navBills)),
+        NavigationDrawerDestination(icon: const Icon(Icons.build_outlined), selectedIcon: const Icon(Icons.build), label: Text(t.navComplaints)),
+        NavigationDrawerDestination(
+          icon: Badge(isLabelVisible: session.unread > 0, label: Text('${session.unread}'), child: const Icon(Icons.campaign_outlined)),
+          selectedIcon: const Icon(Icons.campaign),
+          label: Text(t.navNotices),
+        ),
+        NavigationDrawerDestination(icon: const Icon(Icons.verified_user_outlined), selectedIcon: const Icon(Icons.verified_user), label: Text(t.myProfile)),
+        NavigationDrawerDestination(icon: const Icon(Icons.more_horiz), label: Text(t.navMore)),
+        const Divider(indent: 28, endIndent: 28),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 28),
+          leading: const Icon(Icons.logout),
+          title: Text(t.signOut),
+          onTap: session.signOut,
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
     return ListenableBuilder(
       listenable: session,
-      builder: (context, _) => Scaffold(
-        appBar: AppBar(
-          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title),
-            if (session.flats.isNotEmpty)
-              InkWell(
-                onTap: session.flats.length > 1 ? () => _switchFlat(context) : null,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(session.flatLabel(session.flat), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMuted)),
-                  if (session.flats.length > 1) const Icon(Icons.expand_more, size: 16, color: AppColors.textMuted),
-                ]),
+      builder: (context, _) => LayoutBuilder(builder: (context, box) {
+        final desktop = box.maxWidth >= 900;
+        final page = Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: !desktop || tab == null,
+            title: Text(title),
+            actions: [
+              IconButton(
+                tooltip: t.notifications,
+                onPressed: () => context.push('/notifications'),
+                icon: Badge(
+                  isLabelVisible: session.unread > 0,
+                  label: Text('${session.unread}'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
               ),
-          ]),
-          actions: [
-            IconButton(
-              tooltip: t.notifications,
-              onPressed: () => context.push('/notifications'),
-              icon: Badge(
-                isLabelVisible: session.unread > 0,
-                label: Text('${session.unread}'),
-                child: const Icon(Icons.notifications_outlined),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        floatingActionButton: fab,
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: child),
-        ),
-        bottomNavigationBar: tab == null
-            ? null
-            : NavigationBar(
-                selectedIndex: tab!,
-                onDestinationSelected: (i) => context.go(_paths[i]),
-                destinations: [
-                  NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: t.navHome),
-                  NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: t.navBills),
-                  NavigationDestination(icon: const Icon(Icons.build_outlined), selectedIcon: const Icon(Icons.build), label: t.navComplaints),
-                  NavigationDestination(icon: const Icon(Icons.campaign_outlined), selectedIcon: const Icon(Icons.campaign), label: t.navNotices),
-                  NavigationDestination(icon: const Icon(Icons.menu), label: t.navMore),
-                ],
-              ),
-      ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          drawer: desktop ? null : _nav(context, inDrawer: true),
+          floatingActionButton: fab,
+          body: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: wide ? 1160 : 760), child: child),
+          ),
+        );
+        if (!desktop) return page;
+        return Row(children: [
+          SizedBox(width: 264, child: _nav(context, inDrawer: false)),
+          const VerticalDivider(width: 1),
+          Expanded(child: page),
+        ]);
+      }),
     );
   }
 
@@ -101,20 +141,44 @@ class ResidentShell extends StatelessWidget {
 }
 
 /// Loads once, shows a spinner / error with retry / the content. Give it a key to reload on a flat switch.
+/// With [cacheKey] the last result shows instantly when the page is opened again and is refreshed in the
+/// background (the database is a few hundred ms away, so tab switches would otherwise wait every time).
 class Loaded<T> extends StatefulWidget {
-  const Loaded({super.key, required this.load, required this.builder});
+  const Loaded({super.key, required this.load, required this.builder, this.cacheKey});
 
   final Future<T> Function() load;
+  final String? cacheKey;
   final Widget Function(BuildContext context, T data, VoidCallback reload) builder;
 
   @override
   State<Loaded<T>> createState() => _LoadedState<T>();
 }
 
-class _LoadedState<T> extends State<Loaded<T>> {
-  late Future<T> _future = widget.load();
+/// Last data per user + [Loaded.cacheKey] for this browser tab.
+final _pageCache = <String, Object?>{};
 
-  void _reload() => setState(() => _future = widget.load());
+class _LoadedState<T> extends State<Loaded<T>> {
+  late Future<T> _future = _fetch();
+
+  /// [cached] false after a save: wait for the fresh data instead of flashing the old copy.
+  Future<T> _fetch({bool cached = true}) {
+    // per signed-in user, so a different login on the same browser never sees someone else's page
+    final key = widget.cacheKey == null ? null : '${db.auth.currentUser?.id}:${widget.cacheKey}';
+    final f = widget.load();
+    if (key == null) return f;
+    f.then((v) => _pageCache[key] = v, onError: (_) {});
+    final hit = _pageCache[key];
+    // show the cached copy now; swap in the fresh one when it arrives
+    if (cached && hit is T) {
+      f.then((v) {
+        if (mounted) setState(() => _future = Future.value(v));
+      }, onError: (_) {});
+      return Future.value(hit);
+    }
+    return f;
+  }
+
+  void _reload() => setState(() => _future = _fetch(cached: false));
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(

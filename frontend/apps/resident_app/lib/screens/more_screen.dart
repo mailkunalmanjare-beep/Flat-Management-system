@@ -21,7 +21,7 @@ class MoreScreen extends StatelessWidget {
     return ResidentShell(
       session: session,
       title: t.navMore,
-      tab: 4,
+      tab: 5,
       child: ListView(padding: listPadding, children: [
         Card(
           child: ListTile(

@@ -37,6 +37,7 @@ class ProfileScreen extends StatelessWidget {
     return ResidentShell(
       session: session,
       title: t.myProfile,
+      tab: 4,
       child: Loaded(
         key: ValueKey(session.flatId),
         load: () => loadKyc(session),

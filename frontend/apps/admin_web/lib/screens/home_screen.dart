@@ -62,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
         session: widget.session,
         title: t.welcome(widget.session.me?.name ?? ''),
         child: Loaded(
+          cacheKey: 'dashboard',
           load: _loader,
           builder: (context, data, reload) {
             final (s, defaulters, properties, ending) = data;

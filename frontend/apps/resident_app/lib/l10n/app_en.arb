@@ -339,5 +339,26 @@
         "type": "String"
       }
     }
+  },
+  "dashboard": "Dashboard",
+  "rentPaid": "Rent paid",
+  "totalPaid": "Total paid",
+  "thisYear": "This year",
+  "depositGiven": "Deposit given",
+  "noDeposit": "No deposit",
+  "ofAmount": "of {amount} agreed",
+  "paymentsLast12": "Payments — last 12 months",
+  "leaseAndDeposit": "Lease & deposit",
+  "depositAgreed": "Deposit agreed",
+  "depositRefunded": "Deposit refunded",
+  "depositHeld": "Held by owner",
+  "noPaymentsYet": "No payments yet",
+  "highestMonth": "Highest month",
+  "@ofAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

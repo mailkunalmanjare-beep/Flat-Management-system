@@ -180,5 +180,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dashboard": "डॅशबोर्ड",
+  "rentPaid": "भरलेले भाडे",
+  "totalPaid": "एकूण भरणा",
+  "thisYear": "या वर्षी",
+  "depositGiven": "दिलेली अनामत",
+  "noDeposit": "अनामत नाही",
+  "ofAmount": "ठरलेल्या {amount} पैकी",
+  "paymentsLast12": "भरणा — मागील 12 महिने",
+  "leaseAndDeposit": "भाडेकरार आणि अनामत",
+  "depositAgreed": "ठरलेली अनामत",
+  "depositRefunded": "परत केलेली अनामत",
+  "depositHeld": "मालकाकडे",
+  "noPaymentsYet": "अजून भरणा नाही",
+  "highestMonth": "सर्वाधिक महिना"
 }

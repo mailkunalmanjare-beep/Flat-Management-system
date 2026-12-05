@@ -637,4 +637,48 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get optionalDocuments => 'इतर कागदपत्रे (ऐच्छिक)';
+
+  @override
+  String get dashboard => 'डॅशबोर्ड';
+
+  @override
+  String get rentPaid => 'भरलेले भाडे';
+
+  @override
+  String get totalPaid => 'एकूण भरणा';
+
+  @override
+  String get thisYear => 'या वर्षी';
+
+  @override
+  String get depositGiven => 'दिलेली अनामत';
+
+  @override
+  String get noDeposit => 'अनामत नाही';
+
+  @override
+  String ofAmount(String amount) {
+    return 'ठरलेल्या $amount पैकी';
+  }
+
+  @override
+  String get paymentsLast12 => 'भरणा — मागील 12 महिने';
+
+  @override
+  String get leaseAndDeposit => 'भाडेकरार आणि अनामत';
+
+  @override
+  String get depositAgreed => 'ठरलेली अनामत';
+
+  @override
+  String get depositRefunded => 'परत केलेली अनामत';
+
+  @override
+  String get depositHeld => 'मालकाकडे';
+
+  @override
+  String get noPaymentsYet => 'अजून भरणा नाही';
+
+  @override
+  String get highestMonth => 'सर्वाधिक महिना';
 }

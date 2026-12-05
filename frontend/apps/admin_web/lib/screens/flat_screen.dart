@@ -80,6 +80,7 @@ class _FlatScreenState extends State<FlatScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Loaded<FlatData>(
+      cacheKey: 'flat:${widget.flatId}',
       load: _load,
       builder: (context, d, reload) {
         final f = d.flat;

@@ -29,6 +29,7 @@ class ComplaintsScreen extends StatelessWidget {
       child: ListenableBuilder(
         listenable: session,
         builder: (context, _) => Loaded(
+          cacheKey: 'complaints:${session.flatId}',
           key: ValueKey(session.flatId),
           load: () async => (await db.from('complaints').select('id, title, category, status, created_at, rating')
                   .eq('flat_id', session.flatId!).order('created_at', ascending: false))
