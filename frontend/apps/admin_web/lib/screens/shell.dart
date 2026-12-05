@@ -31,6 +31,7 @@ class AdminShell extends StatelessWidget {
         NavItem(Icons.account_balance_wallet_outlined, t.navExpenses, '/expenses'),
         NavItem(Icons.build_outlined, t.navComplaints, '/complaints'),
         NavItem(Icons.campaign_outlined, t.navNotices, '/notices'),
+        NavItem(Icons.phone_iphone_outlined, t.navResidents, '/residents'),
         NavItem(Icons.bar_chart_outlined, t.navReports, '/reports'),
         NavItem(Icons.settings_outlined, t.navSettings, '/settings'),
         if (session.me?.role == 'SUPER_ADMIN') NavItem(Icons.admin_panel_settings_outlined, t.navOperator, '/ops'),

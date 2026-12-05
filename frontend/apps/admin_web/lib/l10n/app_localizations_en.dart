@@ -1280,4 +1280,114 @@ class AppLocalizationsEn extends AppLocalizations {
   String leaseEndMessage(String name, String flat, String date) {
     return 'Hello $name, your lease for flat $flat ends on $date. Please let us know if you want to renew.';
   }
+
+  @override
+  String get navResidents => 'Resident app';
+
+  @override
+  String get tabInvites => 'Invites';
+
+  @override
+  String get tabLeaseRequests => 'Lease requests';
+
+  @override
+  String get tabDocReview => 'Documents to review';
+
+  @override
+  String get inviteTenant => 'Invite tenant';
+
+  @override
+  String get phone => 'Mobile (+91…)';
+
+  @override
+  String get inviteHelp =>
+      'The tenant signs in to the resident app with this email (Google or an email code) or this mobile number. The invite is valid for 7 days.';
+
+  @override
+  String get inviteCreated => 'Invite ready. Share the link with the tenant:';
+
+  @override
+  String get shareWhatsapp => 'Share on WhatsApp';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get linkCopied => 'Link copied';
+
+  @override
+  String get resend => 'Resend';
+
+  @override
+  String get revoke => 'Revoke';
+
+  @override
+  String get removeAccess => 'Remove access';
+
+  @override
+  String get approve => 'Approve';
+
+  @override
+  String get reject => 'Reject';
+
+  @override
+  String inviteState(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'SENT': 'Sent',
+      'JOINED': 'Joined',
+      'EXPIRED': 'Expired',
+      'REVOKED': 'Revoked',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String sentCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Sent $n times',
+      one: 'Sent once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noInvites =>
+      'No invites yet. Invite a tenant so they can see bills, pay online and raise complaints from their phone.';
+
+  @override
+  String get noLeaseRequests => 'No lease requests';
+
+  @override
+  String get noDocsToReview => 'Nothing to review';
+
+  @override
+  String get decisionNote => 'Note to the resident (optional)';
+
+  @override
+  String leaseRequestLine(String type, String date) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'RENEW': 'Renew until',
+      'VACATE': 'Move out on',
+      'other': '$type',
+    });
+    return '$_temp0 $date';
+  }
+
+  @override
+  String inviteMessage(String name, String url) {
+    return 'Hello $name, you are invited to the My Flat resident app. Open $url and sign in with this mobile number or email to see your bills, pay and raise complaints.';
+  }
+
+  @override
+  String familyOf(String name) {
+    return 'Family of $name';
+  }
+
+  @override
+  String requestedBy(String name, String date) {
+    return 'Requested by $name · $date';
+  }
 }

@@ -10,6 +10,7 @@ import 'screens/money_screens.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/properties_screen.dart';
 import 'screens/property_screen.dart';
+import 'screens/residents_screen.dart';
 import 'screens/security_screens.dart';
 import 'screens/settings_screens.dart';
 import 'screens/work_screens.dart';
@@ -73,7 +74,17 @@ GoRouter buildRouter(AppSession session) {
       GoRoute(path: '/payments', builder: (_, _) => PaymentsScreen(session: session)),
       GoRoute(path: '/expenses', builder: (_, _) => ExpensesScreen(session: session)),
       GoRoute(path: '/complaints', builder: (_, _) => ComplaintsScreen(session: session)),
-      GoRoute(path: '/complaints/:id', builder: (_, s) => ComplaintScreen(session: session, complaintId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/complaints/:id',
+        // P2-ADM-04: resident chat messages appear live
+        builder: (_, s) => LiveRefresh(
+          table: 'complaint_comments',
+          column: 'complaint_id',
+          value: s.pathParameters['id']!,
+          builder: (key) => ComplaintScreen(key: key, session: session, complaintId: s.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(path: '/residents', builder: (_, _) => ResidentsScreen(session: session)),
       GoRoute(path: '/notices', builder: (_, _) => NoticesScreen(session: session)),
       GoRoute(path: '/reports', builder: (_, s) => ReportsScreen(session: session, initial: s.uri.queryParameters['r'])),
       GoRoute(path: '/settings', builder: (_, _) => SettingsScreen(session: session)),

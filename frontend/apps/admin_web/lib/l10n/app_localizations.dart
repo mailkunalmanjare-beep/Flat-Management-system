@@ -2205,6 +2205,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hello {name}, your lease for flat {flat} ends on {date}. Please let us know if you want to renew.'**
   String leaseEndMessage(String name, String flat, String date);
+
+  /// No description provided for @navResidents.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident app'**
+  String get navResidents;
+
+  /// No description provided for @tabInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites'**
+  String get tabInvites;
+
+  /// No description provided for @tabLeaseRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease requests'**
+  String get tabLeaseRequests;
+
+  /// No description provided for @tabDocReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents to review'**
+  String get tabDocReview;
+
+  /// No description provided for @inviteTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite tenant'**
+  String get inviteTenant;
+
+  /// No description provided for @phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile (+91…)'**
+  String get phone;
+
+  /// No description provided for @inviteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The tenant signs in to the resident app with this email (Google or an email code) or this mobile number. The invite is valid for 7 days.'**
+  String get inviteHelp;
+
+  /// No description provided for @inviteCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite ready. Share the link with the tenant:'**
+  String get inviteCreated;
+
+  /// No description provided for @shareWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on WhatsApp'**
+  String get shareWhatsapp;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @linkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get linkCopied;
+
+  /// No description provided for @resend.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get resend;
+
+  /// No description provided for @revoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get revoke;
+
+  /// No description provided for @removeAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove access'**
+  String get removeAccess;
+
+  /// No description provided for @approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approve;
+
+  /// No description provided for @reject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reject;
+
+  /// No description provided for @inviteState.
+  ///
+  /// In en, this message translates to:
+  /// **'{s, select, SENT{Sent} JOINED{Joined} EXPIRED{Expired} REVOKED{Revoked} other{{s}}}'**
+  String inviteState(String s);
+
+  /// No description provided for @sentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Sent once} other{Sent {n} times}}'**
+  String sentCount(int n);
+
+  /// No description provided for @noInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'No invites yet. Invite a tenant so they can see bills, pay online and raise complaints from their phone.'**
+  String get noInvites;
+
+  /// No description provided for @noLeaseRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'No lease requests'**
+  String get noLeaseRequests;
+
+  /// No description provided for @noDocsToReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to review'**
+  String get noDocsToReview;
+
+  /// No description provided for @decisionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note to the resident (optional)'**
+  String get decisionNote;
+
+  /// No description provided for @leaseRequestLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{type, select, RENEW{Renew until} VACATE{Move out on} other{{type}}} {date}'**
+  String leaseRequestLine(String type, String date);
+
+  /// No description provided for @inviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}, you are invited to the My Flat resident app. Open {url} and sign in with this mobile number or email to see your bills, pay and raise complaints.'**
+  String inviteMessage(String name, String url);
+
+  /// No description provided for @familyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Family of {name}'**
+  String familyOf(String name);
+
+  /// No description provided for @requestedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested by {name} · {date}'**
+  String requestedBy(String name, String date);
 }
 
 class _AppLocalizationsDelegate

@@ -570,5 +570,37 @@
         "type": "String"
       }
     }
-  }
+  },
+  "navResidents": "Resident app",
+  "tabInvites": "Invites",
+  "tabLeaseRequests": "Lease requests",
+  "tabDocReview": "Documents to review",
+  "inviteTenant": "Invite tenant",
+  "phone": "Mobile (+91…)",
+  "inviteHelp": "The tenant signs in to the resident app with this email (Google or an email code) or this mobile number. The invite is valid for 7 days.",
+  "inviteCreated": "Invite ready. Share the link with the tenant:",
+  "shareWhatsapp": "Share on WhatsApp",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "resend": "Resend",
+  "revoke": "Revoke",
+  "removeAccess": "Remove access",
+  "approve": "Approve",
+  "reject": "Reject",
+  "inviteState": "{s, select, SENT{Sent} JOINED{Joined} EXPIRED{Expired} REVOKED{Revoked} other{{s}}}",
+  "@inviteState": {"placeholders":{"s":{"type":"String"}}},
+  "sentCount": "{n, plural, =1{Sent once} other{Sent {n} times}}",
+  "@sentCount": {"placeholders":{"n":{"type":"int"}}},
+  "noInvites": "No invites yet. Invite a tenant so they can see bills, pay online and raise complaints from their phone.",
+  "noLeaseRequests": "No lease requests",
+  "noDocsToReview": "Nothing to review",
+  "decisionNote": "Note to the resident (optional)",
+  "leaseRequestLine": "{type, select, RENEW{Renew until} VACATE{Move out on} other{{type}}} {date}",
+  "@leaseRequestLine": {"placeholders":{"type":{"type":"String"},"date":{"type":"String"}}},
+  "inviteMessage": "Hello {name}, you are invited to the My Flat resident app. Open {url} and sign in with this mobile number or email to see your bills, pay and raise complaints.",
+  "@inviteMessage": {"placeholders":{"name":{"type":"String"},"url":{"type":"String"}}},
+  "familyOf": "Family of {name}",
+  "@familyOf": {"placeholders":{"name":{"type":"String"}}},
+  "requestedBy": "Requested by {name} · {date}",
+  "@requestedBy": {"placeholders":{"name":{"type":"String"},"date":{"type":"String"}}}
 }

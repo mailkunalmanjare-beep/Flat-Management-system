@@ -129,6 +129,10 @@ public class ResidentService {
 		if (!date.isAfter(LocalDate.now())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Choose a date in the future", "requestedDate");
 		}
+		// checked first: a failed insert would abort the whole transaction; the unique index still guards races
+		if (db.sql("select count(*) from lease_requests where lease_id = ? and status = 'PENDING'").param(lease.id()).query(Integer.class).single() > 0) {
+			throw pending();
+		}
 		try {
 			return db.sql("""
 					insert into lease_requests (org_id, lease_id, flat_id, requested_by, type, requested_date, note)
@@ -137,8 +141,12 @@ public class ResidentService {
 				.query(UUID.class).single();
 		}
 		catch (DuplicateKeyException e) {
-			throw new ApiException(HttpStatus.CONFLICT, "REQUEST_PENDING", "You already have a request waiting for the owner");
+			throw pending();
 		}
+	}
+
+	private static ApiException pending() {
+		return new ApiException(HttpStatus.CONFLICT, "REQUEST_PENDING", "You already have a request waiting for the owner");
 	}
 
 	/** P2-ADM-02: approve or reject with a note. The lease itself is then changed on the flat page (renew / move-out). */
