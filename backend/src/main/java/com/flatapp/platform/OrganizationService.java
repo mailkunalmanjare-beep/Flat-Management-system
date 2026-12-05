@@ -87,9 +87,23 @@ public class OrganizationService {
 		return organizations.activeWithFeature(feature);
 	}
 
+	/** Active orgs, remembered for 60 s: this check runs on every API call and the database is ~300 ms away. */
+	private final java.util.Map<UUID, java.time.Instant> activeUntil = new java.util.concurrent.ConcurrentHashMap<>();
+
 	@Transactional(readOnly = true)
 	public boolean isActive(UUID orgId) {
-		return organizations.findById(orgId).map(o -> "ACTIVE".equals(o.getStatus())).orElse(false);
+		var until = activeUntil.get(orgId);
+		if (until != null && until.isAfter(java.time.Instant.now())) {
+			return true;
+		}
+		boolean active = organizations.findById(orgId).map(o -> "ACTIVE".equals(o.getStatus())).orElse(false);
+		if (active) {
+			activeUntil.put(orgId, java.time.Instant.now().plusSeconds(60));
+		}
+		else {
+			activeUntil.remove(orgId);
+		}
+		return active;
 	}
 
 	// --- settings (P1-BILL-02, P1-SET-01) ----------------------------------------------------
@@ -169,6 +183,7 @@ public class OrganizationService {
 	@Transactional
 	public void setStatus(UUID orgId, String status) {
 		organizations.findById(orgId).orElseThrow(() -> ApiException.notFound("Organization")).setStatus(status);
+		activeUntil.remove(orgId); // ponytail: per-instance cache; with several API instances a suspension lands within 60 s
 	}
 
 }

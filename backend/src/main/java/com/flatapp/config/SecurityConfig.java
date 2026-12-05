@@ -48,13 +48,17 @@ class SecurityConfig {
 			.build();
 	}
 
+	/** Found users, remembered for 60 s (the lookup would otherwise cost a ~300 ms round trip on every call). Misses are not cached. */
+	private static final Map<String, Map.Entry<java.time.Instant, Map<String, Object>>> CLAIMS = new java.util.concurrent.ConcurrentHashMap<>();
+
 	/**
 	 * ADR-025: a token without org claims (hook not enabled, or issued before onboarding) gets
 	 * org_id / app_role from the caller's own active users row, the same lookup the hook does.
 	 */
 	static Jwt withOrgClaims(Jwt jwt, JdbcClient jdbc) {
 		if (jwt.hasClaim("app_role") || jdbc == null) return jwt; // null: web-slice tests, no DB
-		Optional<Map<String, Object>> user = jdbc
+		var hit = CLAIMS.get(jwt.getSubject());
+		Optional<Map<String, Object>> user = hit != null && hit.getKey().isAfter(java.time.Instant.now()) ? Optional.of(hit.getValue()) : jdbc
 			.sql("select org_id, role from public.users where id = ?::uuid and active and deleted_at is null")
 			.param(jwt.getSubject())
 			.query()
@@ -62,6 +66,7 @@ class SecurityConfig {
 			.stream()
 			.findFirst();
 		if (user.isEmpty()) return jwt; // not onboarded yet
+		CLAIMS.put(jwt.getSubject(), Map.entry(java.time.Instant.now().plusSeconds(60), user.get()));
 		return Jwt.withTokenValue(jwt.getTokenValue())
 			.headers(h -> h.putAll(jwt.getHeaders()))
 			.claims(c -> {
