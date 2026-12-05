@@ -172,8 +172,8 @@ repo/
 
 | Area | Phase 1 | Phase 2 | Phase 3 |
 |---|---|---|---|
-| Apps | Admin website ⏳ | Resident app ⬜ | Guard app ⬜ |
-| Supabase | Postgres, Auth email/MFA, RLS, Data API, Cron, Queues, Vault ⏳ | + Phone OTP, Realtime ⬜ | + Presence, Broadcast ⬜ |
-| Spring modules | platform, auth, property, occupant, billing, payment, expense, complaint, notice, notification, report, file, queue ✅ (code + unit tests; not yet run against the hosted DB) | resident ⬜ | gate, staff, parking, utility, lease, amenity ⬜ |
+| Apps | Admin website ⏳ | Resident app ⏳ (built, runs on the dev DB) | Guard app ⬜ |
+| Supabase | Postgres, Auth email/MFA, RLS, Data API, Cron, Queues, Vault ⏳ | + Google/email sign-in, Realtime ⏳ (phone OTP once Twilio is set) | + Presence, Broadcast ⬜ |
+| Spring modules | platform, auth, property, occupant, billing, payment, expense, complaint, notice, notification, report, file, queue ✅ (code + unit tests; not yet run against the hosted DB) | resident ⏳ (invites, join, resident actions, lease requests, document review) | gate, staff, parking, utility, lease, amenity ⬜ |
 
 Legend: ✅ done · ⏳ in progress · ⬜ not started. **Update this table when a module ships.**

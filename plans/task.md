@@ -98,9 +98,18 @@
 - [ ] Follow-ups found 2026-12-04: self-serve plan upgrade (P1-SET-03 via Razorpay subscriptions); TOTP enrolment screen (P1-AUTH-06); flats grid dues colours + table view (P1-PROP-06); lists past 300 rows need paging; Testcontainers integration tests for billing/payment flows
 - [ ] Pilot with 5 owners for one full billing cycle
 
-## Backlog — M3 Phase 2, M4 Phase 3
+## M3 Phase 2 — resident app
 
-See PRD §7 (P2-*) and §8 (P3-*). Break into tasks here when M2 is done.
+- [x] Resident app built — P2-RES, P2-RBL, P2-RCM, P2-RNT, P2-ADM — 2026-12-05: migrations 0011–0012 + pgTAP 0011 (19 ✓) on dev; Spring `resident` module + ResidentFlowDevDbTests (invite → join → complaint → lease request → delete) ✓; `apps/resident_app` (EN/HI/MR) + admin Resident app page; analyze clean, tests ✓. ADR-026 (Google/email sign-in instead of phone OTP for now).
+- [ ] Owner: add `http://localhost:5001/**` to Supabase Auth → URL Configuration → Redirect URLs, then do one live run: invite from the admin site → sign in on the resident app with that Google account → see bills
+- [ ] Phone OTP sign-in (P2-RES-02): enable Twilio in Supabase Auth → Phone; invite SMS (P2-RES-01) goes out with the same keys
+- [ ] FCM web push (P2-RNT-02): Firebase project keys, `device_tokens` table, service worker
+- [ ] Razorpay keys for live Checkout (P2-RBL-03)
+- [ ] Hindi + Marathi for the admin website (only the resident app is translated)
+
+## Backlog — M4 Phase 3
+
+See PRD §8 (P3-*).
 
 ---
 

@@ -6,7 +6,7 @@
 > Status: `[ ]` todo · `[~]` partly built · `[x]` built and checked in code (unit/slice tests, `flutter analyze`, web build) · `[!]` blocked (reason in task.md "Blocked").
 > Live checks against the hosted Supabase project are tracked separately in §0 and in each phase's "done when" line.
 >
-> Last updated: 2026-12-04 (Phase 1 code complete)
+> Last updated: 2026-12-05 (Phase 2 resident app built on the dev DB)
 
 ## Summary
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 Foundations | Supabase, auth, skeletons | see §0 |
 | 1 Admin website | Owner runs everything | code complete · 3 small items open · live run pending |
-| 2 Resident app | Residents self-serve | see §2 |
+| 2 Resident app | Residents self-serve | built · live sign-in check + Twilio/FCM/Razorpay keys pending |
 | 3 Guard app | Gate + operations | not started (after Phase 2) |
 
 ---
@@ -92,30 +92,30 @@
 ## 2 · Resident app (M3)
 
 ### Onboarding
-- [ ] Admin invites occupant by SMS; invite status; resend — P2-RES-01, 05, P2-ADM-01
-- [ ] Phone OTP login, invite match → linked to flat — P2-RES-02
-- [ ] Several flats + flat switcher — P2-RES-03
-- [ ] Family members — P2-RES-04
-- [ ] Move-out removes access — P2-RES-06
+- [~] Admin invites occupant (email/phone, WhatsApp share); invite status; resend — P2-RES-01, 05, P2-ADM-01 (SMS goes out once Twilio keys are set)
+- [~] Login → invite match → linked to flat — P2-RES-02 (Google + email code built, ADR-026; phone OTP when Twilio is enabled in Supabase)
+- [x] Several flats + flat switcher — P2-RES-03
+- [x] Family members — P2-RES-04
+- [x] Move-out removes access — P2-RES-06 (trigger, pgTAP 0011)
 
 ### Bills & payments
-- [ ] Home: total due, next due date, Pay, notices, complaints — P2-RBL-01
-- [ ] Bills tabs + detail + PDF — P2-RBL-02
-- [ ] Pay with Razorpay Checkout (web) + partial — P2-RBL-03, 04
-- [ ] Receipt right after payment; history; deposit status — P2-RBL-05, 06
+- [x] Home: total due, next due date, Pay, notices, complaints — P2-RBL-01
+- [x] Bills tabs + detail + PDF — P2-RBL-02
+- [~] Pay with Razorpay Checkout (web) + partial — P2-RBL-03, 04 (built; needs Razorpay keys; shows UPI details until then)
+- [x] Receipt right after payment; history; deposit status — P2-RBL-05, 06
 
 ### Complaints
-- [ ] Raise with photos + preferred time — P2-RCM-01
-- [ ] Status + live chat (both sides) — P2-RCM-02, P2-ADM-04
-- [ ] Rate / reopen — P2-RCM-03
+- [x] Raise with photos + preferred time — P2-RCM-01
+- [x] Status + live chat (both sides) — P2-RCM-02, P2-ADM-04
+- [x] Rate / reopen — P2-RCM-03
 
 ### Notices, notifications, lease
-- [ ] Notices feed with read status — P2-RNT-01
-- [ ] Web push (FCM) + notification centre — P2-RNT-02, 03, P2-ADM-05
-- [ ] Documents: view + upload for review — P2-RNT-04, P2-ADM-03
-- [ ] Lease info + renew / vacate requests — P2-RNT-05, P2-ADM-02
-- [ ] Hindi + Marathi — P2-RNT-06
-- [ ] Delete account — P2-RNT-07
+- [x] Notices feed with read status — P2-RNT-01
+- [~] Web push (FCM) + notification centre — P2-RNT-02, 03, P2-ADM-05 (live in-app centre built; FCM push needs Firebase keys)
+- [x] Documents: view + upload for review — P2-RNT-04, P2-ADM-03
+- [x] Lease info + renew / vacate requests — P2-RNT-05, P2-ADM-02
+- [x] Hindi + Marathi — P2-RNT-06 (resident app)
+- [x] Delete account — P2-RNT-07 (anonymised after 30 days, migration 0012)
 
 **Phase 2 done when:** a resident invited from the admin website logs in, sees only their flats' bills, pays, and the admin sees it — in both apps.
 

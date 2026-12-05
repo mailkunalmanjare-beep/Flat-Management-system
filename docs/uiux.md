@@ -258,8 +258,9 @@ Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 | Admin | Reports | P1-RPT-03..04 | ⏳ built |
 | Admin | Settings + subscription + audit | P1-SET-01..04 | ⏳ built (upgrade via operator) |
 | Admin | Super Admin | P1-OPS-01..04 | ⏳ built |
-| Resident | OTP login / Home / Bills / Pay / Receipts | P2-RES, P2-RBL | ⬜ |
-| Resident | Complaints + chat | P2-RCM | ⬜ |
-| Resident | Notices / Notifications / Documents / Lease | P2-RNT | ⬜ |
+| Resident | Login (Google/email) / Home / Bills / Pay / Receipts | P2-RES, P2-RBL | ⏳ built |
+| Resident | Complaints + chat | P2-RCM | ⏳ built |
+| Resident | Notices / Notifications / Documents / Lease / Family / Language | P2-RNT, P2-RES-04 | ⏳ built |
+| Admin | Resident app page (invites, lease requests, document review) | P2-ADM-01..03 | ⏳ built |
 | Guard | All screens | P3-GRD | ⬜ |
 | Resident | Visitor approval / Passes / Parcels / SOS | P3-RGT | ⬜ |

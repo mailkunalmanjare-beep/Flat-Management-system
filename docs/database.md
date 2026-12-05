@@ -418,16 +418,15 @@ create policy resident_read on invoices for select
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `resident_invites` | occupant_id, phone, expires_at, accepted_at | valid 7 days |
+| `resident_invites` | occupant_id, flat_id, relation (PRIMARY, FAMILY), name, email, phone, expires_at, sent_count, accepted_at, revoked_at | valid 7 days; FAMILY rows are the family members (ADR-026) |
 | `user_flats` | user_id, flat_id, relation (PRIMARY, FAMILY) | PK (user_id, flat_id); RLS source for residents |
-| `family_members` | occupant_id, name, relation, phone, user_id | |
 | `complaint_comments` | complaint_id, author_id, body, file_keys text[] | Realtime |
-| `complaint_ratings` | complaint_id unique, rating 1–5, feedback | |
-| `device_tokens` | user_id, fcm_token unique, platform, last_seen | |
+| ~~`complaint_ratings`~~ | — | columns `complaints.rating`, `complaints.feedback` instead (ADR-026) |
+| `device_tokens` | user_id, fcm_token unique, platform, last_seen | deferred until FCM keys exist |
 | `notifications` | user_id, type, title, body, data jsonb, read_at | Realtime |
 | `notice_reads` | notice_id, user_id, read_at | PK (notice_id, user_id) |
 | `lease_requests` | lease_id, type (RENEW, VACATE), requested_date, status, decided_by | |
-| `payment_orders` | invoice_id, user_id, amount, gateway_order_id unique, status | |
+| ~~`payment_orders`~~ | — | not needed: Razorpay order notes carry org + invoice (ADR-026) |
 
 ## 7. Phase 3 tables
 
@@ -470,6 +469,8 @@ create policy resident_read on invoices for select
 | 0008 | `20261205090000_storage_bucket.sql` | 1 | Supabase Storage bucket `files` (private, 10 MB, PDF/JPG/PNG); replaces R2 (ADR-024) | ⏳ |
 | 0009 | `20261205100000_claims_fallback.sql` | 1 | `auth_org()`/`auth_role()` fall back to the caller's users row when the token has no claims (ADR-025) | ✅ dev |
 | 0010 | `20261205110000_defaulters_phone.sql` | 1 | `v_defaulters` gains `occupant_phone` (dashboard call / WhatsApp) | ✅ dev |
+| 0011 | `20261206090000_resident_app.sql` | 2 | resident_invites, user_flats, notifications, notice_reads, lease_requests; `complaints.rating/feedback`; `my_flats()`, `my_occupants()`, `my_properties()`; resident read RLS on flats, occupancy, leases, deposits, documents, invoices, payments, complaints, comments (not internal), notices; triggers: notifications on bill / payment / notice / complaint reply or status, move-out deletes `user_flats`; Realtime on notifications, complaint_comments, complaints; test `0011_resident_app.test.sql` (19 checks) | ✅ dev |
+| 0012 | `20261206100000_account_anonymise.sql` | 2 | `fn_anonymise_deleted_users()` + Cron 20:30 UTC (P2-RNT-07) | ✅ dev |
 | 0007 | `20261204140000_cron_queues.sql` | 1 | pg_cron + pgmq; queues jobs/notify + DLQs; Cron (UTC): invoice-generation 19:00, overdue-late-fees 19:15, due-reminders 03:30, razorpay-reconcile 21:30, plan-expiry 18:35, weekly message-log purge | ⏳ |
 | 0006 | `20261204130000_views_functions.sql` | 1 | `v_flat_balance`, `v_defaulters` (security_invoker), `dashboard_summary(month, property)` (plain function instead of `mv_monthly_summary` — refresh-free; switch if > 2 s at 500 flats), `fn_apply_overdue_and_late_fees()`, `audit_trigger()` on money tables | ⏳ |
 | 0005 | `20261204120000_expenses_complaints_notices.sql` | 1 | expenses, complaints, complaint_attachments, **complaint_comments created now** (`internal` flag: admin notes P1 + resident chat P2 in one thread), notices, notice_targets, message_logs (unique reminder per invoice+template+channel), audit_logs | ⏳ |

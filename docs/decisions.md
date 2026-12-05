@@ -176,6 +176,13 @@
 - **Alternatives:** Require the hook (blocks every new environment until someone clicks it); a DB lookup on every request (wasted work once the hook is on).
 - **Consequences:** Works with or without the hook; with the hook, no extra query. A role change still applies at once only after token refresh when the hook is on. pgTAP 0009 covers it.
 
+### ADR-026 — Residents sign in with Google or email; invites match the verified email or phone
+- **Date:** 2026-12-05 · **Status:** Accepted · Changes P2-RES-02 (phone OTP)
+- **Context:** P2-RES-02 says phone OTP through Twilio. Twilio is not set up yet, and the owner asked for Supabase OAuth with Google. Supabase phone OTP can be switched on later without code changes.
+- **Decision:** The resident app offers Google and an email sign-in link/code (Supabase Auth). The admin invites an occupant by email and/or phone (`resident_invites`); after any sign-in the app calls `POST /resident/join`, which links the user to every open, unexpired invite matching their verified email (case-insensitive) or phone (same org), creates the RESIDENT user, fills `user_flats` and sets `occupants.user_id`. Family members are invites with `relation = FAMILY` (no `family_members` table); the complaint rating is two columns on `complaints` (no `complaint_ratings`). "Push" is the in-app notification centre, filled by DB triggers, until FCM keys exist (`device_tokens` deferred). Paying uses the existing Razorpay Checkout order/verify (`payment_orders` not needed: the order notes carry org + invoice).
+- **Alternatives:** A secret invite token in the link (one more secret; Supabase already verifies the email/phone); a separate family table (same shape as an invite).
+- **Consequences:** A resident must sign in with the email or phone the owner typed. Phone OTP works as soon as Twilio is enabled in Supabase Auth. A resident of two organizations needs two logins (`users.org_id` is single). `http://localhost:5001/**` and the production resident URL must be in Supabase Auth → URL Configuration → Redirect URLs.
+
 ---
 
 ## Template
