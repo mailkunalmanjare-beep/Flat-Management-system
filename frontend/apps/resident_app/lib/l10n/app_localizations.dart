@@ -883,7 +883,7 @@ abstract class AppLocalizations {
   /// No description provided for @docType.
   ///
   /// In en, this message translates to:
-  /// **'{t, select, AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}'**
+  /// **'{t, select, AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}'**
   String docType(String t);
 
   /// No description provided for @docStatus.
@@ -915,6 +915,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get delete;
+
+  /// No description provided for @myProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile & KYC'**
+  String get myProfile;
+
+  /// No description provided for @kycIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in your details and upload Aadhaar, PAN, a photo and your signature. Your owner will check them.'**
+  String get kycIntro;
+
+  /// No description provided for @yourDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get yourDetails;
+
+  /// No description provided for @kycDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC documents'**
+  String get kycDocuments;
+
+  /// No description provided for @phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number (10 digits)'**
+  String get phone;
+
+  /// No description provided for @phoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number'**
+  String get phoneInvalid;
+
+  /// No description provided for @permanentAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent address'**
+  String get permanentAddress;
+
+  /// No description provided for @occupation.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupation'**
+  String get occupation;
+
+  /// No description provided for @membersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'People living in the flat'**
+  String get membersCount;
+
+  /// No description provided for @emergencyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contact name'**
+  String get emergencyName;
+
+  /// No description provided for @emergencyPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contact mobile'**
+  String get emergencyPhone;
+
+  /// No description provided for @saveDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Save details'**
+  String get saveDetails;
+
+  /// No description provided for @notUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded yet'**
+  String get notUploaded;
+
+  /// No description provided for @upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get upload;
+
+  /// No description provided for @replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replace;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @last4.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 4 characters'**
+  String get last4;
+
+  /// No description provided for @last4Hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type only the last 4 characters of the number. We never store the full number.'**
+  String get last4Hint;
+
+  /// No description provided for @completeProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your profile'**
+  String get completeProfile;
+
+  /// No description provided for @completeProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your details and KYC documents (Aadhaar, PAN, photo, signature).'**
+  String get completeProfileBody;
 }
 
 class _AppLocalizationsDelegate

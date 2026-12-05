@@ -6,6 +6,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import 'billing_dialogs.dart';
 import 'common.dart';
+import 'occupant_kyc.dart';
 import 'flat_screen.dart';
 import 'occupant_dialogs.dart';
 import 'shell.dart';
@@ -39,7 +40,7 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
   late Future<List<Rec>> Function() _load = _query;
 
   Future<List<Rec>> _query() async {
-    var q = db.from('occupants').select('*,$_flatJoin,leases(end_date,status,monthly_rent)').isFilter('deleted_at', null);
+    var q = db.from('occupants').select('*,$_flatJoin,leases(end_date,status,monthly_rent),$kycSelect').isFilter('deleted_at', null);
     if (_status != null) q = q.eq('status', _status!);
     return (await q.order('name')).cast<Rec>();
   }
@@ -124,7 +125,9 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                                 trailing: lease == null
                                     ? null
                                     : Text(inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w600)),
-                                footer: o['status'] == 'MOVED_OUT'
+                                footer: Wrap(spacing: 6, runSpacing: 6, children: [
+                                  kycChip(t, o),
+                                  o['status'] == 'MOVED_OUT'
                                     ? StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
                                     : end == null
                                     ? StatusChip(t.enumLabel(o['kind'] as String), ChipTone.neutral)
@@ -132,7 +135,8 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                                         '${t.leaseEnds} ${fmtDate(end)}',
                                         end.isBefore(soon) ? ChipTone.warning : ChipTone.success,
                                       ),
-                                onTap: () => context.go('/flats/${o['flat_id']}'),
+                                ]),
+                                onTap: () => showKycDialog(context, widget.session.api, o['id'] as String),
                               );
                             }(),
                         ],

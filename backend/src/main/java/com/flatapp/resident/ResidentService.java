@@ -167,8 +167,13 @@ public class ResidentService {
 
 	// --- documents (P2-RNT-04, P2-ADM-03) ----------------------------------------------------
 
-	public UUID uploadDocument(Tenant t, UUID flatId, String docType, String fileKey, String fileName) {
-		return occupants.addDocument(t, occupantOf(t, flatId), docType, fileKey, fileName, "PENDING");
+	public UUID uploadDocument(Tenant t, UUID flatId, String docType, String fileKey, String fileName, String idLast4) {
+		return occupants.addDocument(t, occupantOf(t, flatId), docType, fileKey, fileName, "PENDING", idLast4);
+	}
+
+	/** KYC: the tenant updates their own details for the flat they live in. */
+	public void updateProfile(Tenant t, UUID flatId, OccupantService.ResidentProfile p) {
+		occupants.updateResidentProfile(t.orgId(), occupantOf(t, flatId), p);
 	}
 
 	@Transactional

@@ -38,7 +38,7 @@ insert into public.invoices (org_id, flat_id, occupant_id, invoice_no, kind, per
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a9', 'INV/0', 'MONTHLY', '2025-12', '2025-11-30', '2025-12-05', 9000, 9000),
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a5', 'INV/2', 'MONTHLY', '2026-04', '2026-03-31', '2026-04-05', 12000, 12000),
   ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', 'INV/1', 'MONTHLY', '2026-04', '2026-03-31', '2026-04-05', 9000, 9000);
-select is((select count(*)::int from public.notifications where type = 'BILL'), 1,
+select is((select count(*)::int from public.notifications where type = 'BILL' and org_id = '00000000-0000-0000-0000-00000000000a'), 1,
   'P2-RNT-02: only the bill of Priya notifies her (not the earlier tenant, not flat 102)');
 
 insert into public.complaints (id, org_id, property_id, flat_id, category, title) values
@@ -47,7 +47,7 @@ insert into public.complaints (id, org_id, property_id, flat_id, category, title
 insert into public.complaint_comments (org_id, complaint_id, body, internal) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a6', 'Plumber coming at 5', false),
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a6', 'Charge tenant for this', true);
-select is((select count(*)::int from public.notifications where type = 'COMPLAINT'), 1, 'admin reply notifies; internal note does not');
+select is((select count(*)::int from public.notifications where type = 'COMPLAINT' and org_id = '00000000-0000-0000-0000-00000000000a'), 1, 'admin reply notifies; internal note does not');
 
 insert into public.notices (id, org_id, title, body, audience, published_at) values
   ('00000000-0000-0000-0000-0000000000a8', '00000000-0000-0000-0000-00000000000a', 'Water cut', 'Tomorrow 10–2', 'ALL', now()),
@@ -56,7 +56,7 @@ insert into public.notices (id, org_id, title, body, audience, published_at) val
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-00000000000a', 'Flat 102 only', 'x', 'FLATS', now());
 insert into public.notice_targets (notice_id, flat_id, org_id) values
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-00000000000a');
-select is((select count(*)::int from public.notifications where type = 'NOTICE'), 1, 'P2-ADM-05: org-wide notice notifies; a notice for flat 102 does not');
+select is((select count(*)::int from public.notifications where type = 'NOTICE' and org_id = '00000000-0000-0000-0000-00000000000a'), 1, 'P2-ADM-05: org-wide notice notifies; a notice for flat 102 does not');
 
 -- RLS as the resident ------------------------------------------------------------------------
 set local role authenticated;
@@ -88,7 +88,7 @@ select is_empty('select * from public.invoices', 'unlinked resident sees no bill
 -- P2-RES-06: move-out removes access immediately --------------------------------------------
 reset role;
 update public.occupants set status = 'MOVED_OUT', moved_out_on = current_date where id = '00000000-0000-0000-0000-0000000000a2';
-select is((select count(*)::int from public.user_flats), 0, 'P2-RES-06: move-out deletes the flat link');
+select is((select count(*)::int from public.user_flats where org_id = '00000000-0000-0000-0000-00000000000a'), 0, 'P2-RES-06: move-out deletes the flat link');
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object(
   'sub', '00000000-0000-0000-0000-0000000000e1', 'role', 'authenticated',

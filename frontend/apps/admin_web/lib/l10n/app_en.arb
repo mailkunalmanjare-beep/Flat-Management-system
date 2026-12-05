@@ -254,7 +254,7 @@
   "endDate": "End date",
   "endDateOptional": "End date (optional)",
   "entity": "Record",
-  "enumLabel": "{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar} PAN{PAN} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} other{{value}}}",
+  "enumLabel": "{value, select, UNPAID{Unpaid} PARTIAL{Partly paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} QUEUED{Queued} SENT{Sent} DELIVERED{Delivered} FAILED{Failed} ACTIVE{Active} MOVED_OUT{Moved out} ENDED{Ended} TERMINATED{Terminated} SUSPENDED{Suspended} SETTLED{Settled} PENDING{Pending} REVIEWED{Reviewed} REJECTED{Rejected} REVERSED{Reversed} TENANT{Tenant} FAMILY{Family member} SELF{Owner} AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} PASSPORT{Passport} DRIVING_LICENCE{Driving licence} VOTER_ID{Voter ID} OTHER{Other} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} RENT{Rent} MAINTENANCE{Maintenance} WATER{Water} ELECTRICITY{Electricity} PARKING{Parking} LATE_FEE{Late fee} FIXED{Fixed per month} PER_SQFT{Per sq ft} PER_UNIT{Per unit} PERCENT{Percent of balance} NONE{None} CASH{Cash} UPI{UPI} CHEQUE{Cheque} BANK{Bank transfer} ONLINE{Online} INVOICE{Payment} DEPOSIT{Deposit} REFUND{Refund} REVERSAL{Reversal} REPAIR{Repair} SALARY{Salary} TAX{Tax} CLEANING{Cleaning} SECURITY{Security} PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} LOW{Low} MEDIUM{Medium} HIGH{High} URGENT{Urgent} ALL{Everyone} PROPERTY{One property} FLATS{Chosen flats} SMS{SMS} WHATSAPP{WhatsApp} PUSH{App} MONTHLY{Monthly} ADHOC{Ad hoc} FINAL{Final} INSERT{Created} UPDATE{Changed} DELETE{Deleted} INVOICES{Invoice} PAYMENTS{Payment} LEASES{Lease} DEPOSITS{Deposit} OCCUPANTS{Occupant} FLAT_CHARGES{Charge} RAZORPAY_LINKS{Payment links} REMINDERS{Reminders} REPORTS{Reports} EXPORTS{Exports} WHATSAPP_MSGS{WhatsApp} other{{value}}}",
   "@enumLabel": {
     "placeholders": {
       "value": {
@@ -588,19 +588,75 @@
   "approve": "Approve",
   "reject": "Reject",
   "inviteState": "{s, select, SENT{Sent} JOINED{Joined} EXPIRED{Expired} REVOKED{Revoked} other{{s}}}",
-  "@inviteState": {"placeholders":{"s":{"type":"String"}}},
+  "@inviteState": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "sentCount": "{n, plural, =1{Sent once} other{Sent {n} times}}",
-  "@sentCount": {"placeholders":{"n":{"type":"int"}}},
+  "@sentCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "noInvites": "No invites yet. Invite a tenant so they can see bills, pay online and raise complaints from their phone.",
   "noLeaseRequests": "No lease requests",
   "noDocsToReview": "Nothing to review",
   "decisionNote": "Note to the resident (optional)",
   "leaseRequestLine": "{type, select, RENEW{Renew until} VACATE{Move out on} other{{type}}} {date}",
-  "@leaseRequestLine": {"placeholders":{"type":{"type":"String"},"date":{"type":"String"}}},
+  "@leaseRequestLine": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "inviteMessage": "Hello {name}, you are invited to the My Flat resident app. Open {url} and sign in with this mobile number or email to see your bills, pay and raise complaints.",
-  "@inviteMessage": {"placeholders":{"name":{"type":"String"},"url":{"type":"String"}}},
+  "@inviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
   "familyOf": "Family of {name}",
-  "@familyOf": {"placeholders":{"name":{"type":"String"}}},
+  "@familyOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "requestedBy": "Requested by {name} · {date}",
-  "@requestedBy": {"placeholders":{"name":{"type":"String"},"date":{"type":"String"}}}
+  "@requestedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kycPending": "KYC pending",
+  "kycVerified": "KYC verified",
+  "kycToReview": "KYC to review",
+  "kycTitle": "Tenant profile & KYC",
+  "kycNotSubmitted": "The tenant has not submitted their profile from the resident app yet.",
+  "permanentAddress": "Permanent address",
+  "occupation": "Occupation",
+  "submittedOn": "Submitted on",
+  "notUploaded": "Not uploaded",
+  "openFlat": "Open flat",
+  "viewKyc": "Profile & KYC"
 }

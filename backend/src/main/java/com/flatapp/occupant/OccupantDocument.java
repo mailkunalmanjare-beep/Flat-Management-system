@@ -34,6 +34,9 @@ class OccupantDocument {
 	@Column(nullable = false)
 	String status;
 
+	@Column(name = "id_last4")
+	String idLast4;
+
 	@Column(name = "uploaded_by", updatable = false)
 	UUID uploadedBy;
 

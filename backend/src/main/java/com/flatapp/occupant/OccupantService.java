@@ -148,12 +148,25 @@ public class OccupantService {
 
 	@Transactional
 	public UUID addDocument(Tenant t, UUID occupantId, String docType, String fileKey, String fileName, String status) {
+		return addDocument(t, occupantId, docType, fileKey, fileName, status, null);
+	}
+
+	/** KYC documents are one per type: a new Aadhaar / PAN / photo / signature replaces the previous one. */
+	static final java.util.Set<String> ONE_PER_TYPE = java.util.Set.of("AADHAAR", "PAN", "PHOTO", "SIGNATURE");
+
+	@Transactional
+	public UUID addDocument(Tenant t, UUID occupantId, String docType, String fileKey, String fileName, String status, String idLast4) {
 		occupant(t.orgId(), occupantId);
 		// Keys are issued by the file module as "{kind}/{org}/…": a key from another org is refused.
 		if (!fileKey.startsWith("documents/" + t.orgId() + "/")) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILE_KEY", "Upload the file again", "fileKey");
 		}
-		return documents.save(new OccupantDocument(t.orgId(), occupantId, docType, fileKey, fileName, t.userId(), status)).id;
+		if (ONE_PER_TYPE.contains(docType)) {
+			documents.findByOccupantIdAndOrgIdAndDocTypeAndDeletedAtIsNull(occupantId, t.orgId(), docType).forEach(d -> d.deletedAt = Instant.now());
+		}
+		OccupantDocument d = new OccupantDocument(t.orgId(), occupantId, docType, fileKey, fileName, t.userId(), status);
+		d.idLast4 = idLast4 == null || idLast4.isBlank() ? null : idLast4.trim().toUpperCase();
+		return documents.save(d).id;
 	}
 
 	@Transactional
@@ -197,6 +210,16 @@ public class OccupantService {
 		return occupants.current(orgId, flatId).stream()
 			.map(o -> new OccupantInfo(o.id, o.flatId, o.name, o.phone, o.email, o.userId, o.status))
 			.toList();
+	}
+
+	public record ResidentProfile(String name, String phone, String email, String permanentAddress, String occupation,
+			Integer membersCount, String emergencyName, String emergencyPhone) {
+	}
+
+	/** KYC: the tenant submits their own details from the resident app (the caller checked it is their occupancy). */
+	@Transactional
+	public void updateResidentProfile(UUID orgId, UUID occupantId, ResidentProfile p) {
+		occupant(orgId, occupantId).applyResidentProfile(p);
 	}
 
 	/** P2-RES-02: link a signed-in resident to the occupant they were invited as. */
@@ -322,5 +345,7 @@ interface DocumentRepository extends JpaRepository<OccupantDocument, UUID> {
 
 	@Query("select d from OccupantDocument d where d.id = :id and d.orgId = :orgId and d.deletedAt is null")
 	Optional<OccupantDocument> findLive(UUID id, UUID orgId);
+
+	List<OccupantDocument> findByOccupantIdAndOrgIdAndDocTypeAndDeletedAtIsNull(UUID occupantId, UUID orgId, String docType);
 
 }

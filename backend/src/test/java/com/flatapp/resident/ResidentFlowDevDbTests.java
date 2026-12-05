@@ -71,6 +71,17 @@ class ResidentFlowDevDbTests {
 		assertThat(invites.join(jwt(user, email)).flats()).as("signing in again is fine").isEqualTo(1);
 
 		Tenant me = new Tenant(org, user, "RESIDENT");
+		// KYC: own details + Aadhaar (last 4 only); a second Aadhaar replaces the first
+		residents.updateProfile(me, flatId, new com.flatapp.occupant.OccupantService.ResidentProfile("Priya Shah", "+919812345678",
+				email, "12 MG Road, Nashik", "Engineer", 2, "Ravi", "+919876543210"));
+		residents.uploadDocument(me, flatId, "AADHAAR", "documents/" + org + "/a1.pdf", "a1.pdf", "1234");
+		residents.uploadDocument(me, flatId, "AADHAAR", "documents/" + org + "/a2.pdf", "a2.pdf", "5678");
+		em.flush();
+		assertThat(db.sql("select occupation from occupants where id = ? and profile_submitted_at is not null").param(occupantId)
+			.query(String.class).single()).isEqualTo("Engineer");
+		assertThat(db.sql("select id_last4 from occupant_documents where occupant_id = ? and doc_type = 'AADHAAR' and deleted_at is null")
+			.param(occupantId).query(String.class).list()).containsExactly("5678");
+
 		// P2-RCM-01/02: raise a complaint and chat on it
 		UUID complaint = residents.raiseComplaint(me, flatId, "PLUMBING", "Kitchen tap leaking", "Drips all night", "Sat 10-12", List.of());
 		residents.comment(me, complaint, "Still leaking", List.of());

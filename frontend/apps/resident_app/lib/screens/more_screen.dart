@@ -44,6 +44,8 @@ class MoreScreen extends StatelessWidget {
         const SizedBox(height: 12),
         Card(
           child: Column(children: [
+            ListTile(leading: const Icon(Icons.verified_user_outlined), title: Text(t.myProfile), trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/more/profile')),
             ListTile(leading: const Icon(Icons.description_outlined), title: Text(t.lease), trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/more/lease')),
             ListTile(leading: const Icon(Icons.family_restroom), title: Text(t.family), trailing: const Icon(Icons.chevron_right),

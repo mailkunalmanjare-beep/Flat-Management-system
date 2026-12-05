@@ -485,6 +485,9 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String docType(String t) {
     String _temp0 = intl.Intl.selectLogic(t, {
+      'AADHAAR': 'आधार कार्ड',
+      'PAN': 'पॅन कार्ड',
+      'SIGNATURE': 'सही',
       'AGREEMENT': 'करार',
       'ID_PROOF': 'ओळखपत्र',
       'POLICE_VERIFICATION': 'पोलीस पडताळणी',
@@ -518,4 +521,67 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get delete => 'हटवा';
+
+  @override
+  String get myProfile => 'माझी प्रोफाइल आणि KYC';
+
+  @override
+  String get kycIntro =>
+      'कृपया तुमची माहिती भरा आणि आधार, पॅन, फोटो आणि सही अपलोड करा. तुमचे मालक ती तपासतील.';
+
+  @override
+  String get yourDetails => 'तुमची माहिती';
+
+  @override
+  String get kycDocuments => 'KYC कागदपत्रे';
+
+  @override
+  String get phone => 'मोबाइल नंबर (10 अंक)';
+
+  @override
+  String get phoneInvalid => '10 अंकी मोबाइल नंबर टाका';
+
+  @override
+  String get permanentAddress => 'कायमचा पत्ता';
+
+  @override
+  String get occupation => 'व्यवसाय';
+
+  @override
+  String get membersCount => 'फ्लॅटमध्ये राहणारे लोक';
+
+  @override
+  String get emergencyName => 'आपत्कालीन संपर्काचे नाव';
+
+  @override
+  String get emergencyPhone => 'आपत्कालीन संपर्क मोबाइल';
+
+  @override
+  String get saveDetails => 'माहिती जतन करा';
+
+  @override
+  String get notUploaded => 'अजून अपलोड केले नाही';
+
+  @override
+  String get upload => 'अपलोड';
+
+  @override
+  String get replace => 'बदला';
+
+  @override
+  String get next => 'पुढे';
+
+  @override
+  String get last4 => 'शेवटचे 4 अक्षर';
+
+  @override
+  String get last4Hint =>
+      'नंबरचे फक्त शेवटचे 4 अक्षर लिहा. पूर्ण नंबर कधीही जतन होत नाही.';
+
+  @override
+  String get completeProfile => 'तुमची प्रोफाइल पूर्ण करा';
+
+  @override
+  String get completeProfileBody =>
+      'तुमची माहिती आणि KYC कागदपत्रे (आधार, पॅन, फोटो, सही) जोडा.';
 }

@@ -485,6 +485,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String docType(String t) {
     String _temp0 = intl.Intl.selectLogic(t, {
+      'AADHAAR': 'Aadhaar card',
+      'PAN': 'PAN card',
+      'SIGNATURE': 'Signature',
       'AGREEMENT': 'Agreement',
       'ID_PROOF': 'ID proof',
       'POLICE_VERIFICATION': 'Police verification',
@@ -518,4 +521,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get delete => 'Delete';
+
+  @override
+  String get myProfile => 'My profile & KYC';
+
+  @override
+  String get kycIntro =>
+      'Please fill in your details and upload Aadhaar, PAN, a photo and your signature. Your owner will check them.';
+
+  @override
+  String get yourDetails => 'Your details';
+
+  @override
+  String get kycDocuments => 'KYC documents';
+
+  @override
+  String get phone => 'Mobile number (10 digits)';
+
+  @override
+  String get phoneInvalid => 'Enter a 10-digit mobile number';
+
+  @override
+  String get permanentAddress => 'Permanent address';
+
+  @override
+  String get occupation => 'Occupation';
+
+  @override
+  String get membersCount => 'People living in the flat';
+
+  @override
+  String get emergencyName => 'Emergency contact name';
+
+  @override
+  String get emergencyPhone => 'Emergency contact mobile';
+
+  @override
+  String get saveDetails => 'Save details';
+
+  @override
+  String get notUploaded => 'Not uploaded yet';
+
+  @override
+  String get upload => 'Upload';
+
+  @override
+  String get replace => 'Replace';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get last4 => 'Last 4 characters';
+
+  @override
+  String get last4Hint =>
+      'Type only the last 4 characters of the number. We never store the full number.';
+
+  @override
+  String get completeProfile => 'Complete your profile';
+
+  @override
+  String get completeProfileBody =>
+      'Add your details and KYC documents (Aadhaar, PAN, photo, signature).';
 }

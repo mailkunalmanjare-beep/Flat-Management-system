@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.flatapp.common.Tenant;
+import com.flatapp.occupant.OccupantService;
 import com.flatapp.payment.OnlinePaymentService;
 import com.flatapp.payment.PaymentService;
 
@@ -41,7 +43,7 @@ class ResidentController {
 	static final String PHONE = "^\\+91[6-9]\\d{9}$";
 
 	record FamilyRequest(@NotNull UUID flatId, @NotBlank @Size(max = 100) String name, @Size(max = 40) String relation,
-			@Size(max = 120) String email, @Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
+			@Size(max = 120) String email, @Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
 	}
 
 	record ComplaintRequest(@NotNull UUID flatId,
@@ -66,8 +68,20 @@ class ResidentController {
 			@NotNull LocalDate requestedDate, @Size(max = 1000) String note) {
 	}
 
-	record DocumentRequest(@NotNull UUID flatId, @NotNull @Pattern(regexp = "ID_PROOF|POLICE_VERIFICATION|OTHER") String docType,
-			@NotBlank String fileKey, @Size(max = 200) String fileName) {
+	static final String OPT_PHONE = "^$|" + PHONE;
+
+	record DocumentRequest(@NotNull UUID flatId,
+			@NotNull @Pattern(regexp = "AADHAAR|PAN|PHOTO|SIGNATURE|ID_PROOF|POLICE_VERIFICATION|OTHER") String docType,
+			@NotBlank @Size(max = 300) String fileKey, @Size(max = 200) String fileName,
+			@Pattern(regexp = "^$|[0-9A-Za-z]{4}", message = "Enter only the last 4 characters of the number") String idLast4) {
+	}
+
+	/** KYC: the tenant's own details (P2-RNT-04). */
+	record ProfileRequest(@NotNull UUID flatId, @NotBlank @Size(max = 100) String name,
+			@Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
+			@Email @Size(max = 120) String email, @Size(max = 500) String permanentAddress, @Size(max = 100) String occupation,
+			@Min(1) @Max(50) Integer membersCount, @Size(max = 100) String emergencyName,
+			@Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String emergencyPhone) {
 	}
 
 	record Created(UUID id) {
@@ -147,7 +161,14 @@ class ResidentController {
 	@PostMapping("/resident/documents")
 	@ResponseStatus(HttpStatus.CREATED)
 	Created document(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DocumentRequest r) {
-		return new Created(residents.uploadDocument(Tenant.resident(jwt), r.flatId(), r.docType(), r.fileKey(), r.fileName()));
+		return new Created(residents.uploadDocument(Tenant.resident(jwt), r.flatId(), r.docType(), r.fileKey(), r.fileName(), r.idLast4()));
+	}
+
+	@PostMapping("/resident/profile")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void profile(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProfileRequest r) {
+		residents.updateProfile(Tenant.resident(jwt), r.flatId(), new OccupantService.ResidentProfile(r.name(), r.phone(), r.email(),
+				r.permanentAddress(), r.occupation(), r.membersCount(), r.emergencyName(), r.emergencyPhone()));
 	}
 
 	@GetMapping("/resident/files")

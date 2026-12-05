@@ -585,8 +585,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'TENANT': 'Tenant',
       'FAMILY': 'Family member',
       'SELF': 'Owner',
-      'AADHAAR': 'Aadhaar',
-      'PAN': 'PAN',
+      'AADHAAR': 'Aadhaar card',
+      'PAN': 'PAN card',
+      'SIGNATURE': 'Signature',
       'PASSPORT': 'Passport',
       'DRIVING_LICENCE': 'Driving licence',
       'VOTER_ID': 'Voter ID',
@@ -1390,4 +1391,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String requestedBy(String name, String date) {
     return 'Requested by $name · $date';
   }
+
+  @override
+  String get kycPending => 'KYC pending';
+
+  @override
+  String get kycVerified => 'KYC verified';
+
+  @override
+  String get kycToReview => 'KYC to review';
+
+  @override
+  String get kycTitle => 'Tenant profile & KYC';
+
+  @override
+  String get kycNotSubmitted =>
+      'The tenant has not submitted their profile from the resident app yet.';
+
+  @override
+  String get permanentAddress => 'Permanent address';
+
+  @override
+  String get occupation => 'Occupation';
+
+  @override
+  String get submittedOn => 'Submitted on';
+
+  @override
+  String get notUploaded => 'Not uploaded';
+
+  @override
+  String get openFlat => 'Open flat';
+
+  @override
+  String get viewKyc => 'Profile & KYC';
 }

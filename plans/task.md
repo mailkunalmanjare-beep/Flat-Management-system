@@ -101,6 +101,7 @@
 ## M3 Phase 2 — resident app
 
 - [x] Resident app built — P2-RES, P2-RBL, P2-RCM, P2-RNT, P2-ADM — 2026-12-05: migrations 0011–0012 + pgTAP 0011 (19 ✓) on dev; Spring `resident` module + ResidentFlowDevDbTests (invite → join → complaint → lease request → delete) ✓; `apps/resident_app` (EN/HI/MR) + admin Resident app page; analyze clean, tests ✓. ADR-026 (Google/email sign-in instead of phone OTP for now).
+- [x] Tenant profile & KYC — P2-RNT-04, P2-ADM-03 — 2026-12-05: migration 0013 + pgTAP ✓, ResidentFlowDevDbTests ✓, both apps analyze/tests ✓
 - [ ] Owner: add `http://localhost:5001/**` to Supabase Auth → URL Configuration → Redirect URLs, then do one live run: invite from the admin site → sign in on the resident app with that Google account → see bills
 - [ ] Phone OTP sign-in (P2-RES-02): enable Twilio in Supabase Auth → Phone; invite SMS (P2-RES-01) goes out with the same keys
 - [ ] FCM web push (P2-RNT-02): Firebase project keys, `device_tokens` table, service worker

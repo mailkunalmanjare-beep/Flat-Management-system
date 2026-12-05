@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../resident_session.dart';
+import 'profile_screen.dart';
 import 'widgets.dart';
 
 /// P2-RBL-01: total due, next due date, Pay, latest notices, open complaints — for the selected flat.
@@ -11,8 +12,9 @@ class HomeScreen extends StatelessWidget {
 
   final ResidentSession session;
 
-  Future<(List<Rec>, List<Rec>, List<Rec>)> _load() async {
+  Future<(List<Rec>, List<Rec>, List<Rec>, bool)> _load() async {
     final occupant = session.occupantId!;
+    final kyc = loadKyc(session);
     final results = await Future.wait([
       db.from('invoices').select('id, total, amount_paid, due_date, status').eq('occupant_id', occupant)
           .inFilter('status', ['UNPAID', 'PARTIAL', 'OVERDUE']).order('due_date'),
@@ -20,7 +22,8 @@ class HomeScreen extends StatelessWidget {
       db.from('complaints').select('id, title, category, status, created_at').eq('flat_id', session.flatId!)
           .neq('status', 'CLOSED').order('created_at', ascending: false).limit(5),
     ]);
-    return (results[0].cast<Rec>(), results[1].cast<Rec>(), results[2].cast<Rec>());
+    final (occ, docs) = await kyc;
+    return (results[0].cast<Rec>(), results[1].cast<Rec>(), results[2].cast<Rec>(), kycComplete(occ, docs));
   }
 
   @override
@@ -36,12 +39,25 @@ class HomeScreen extends StatelessWidget {
           key: ValueKey(session.flatId),
           load: _load,
           builder: (context, data, reload) {
-            final (bills, notices, complaints) = data;
+            final (bills, notices, complaints, kycDone) = data;
             final due = bills.fold<num>(0, (s, b) => s + num2(b['total']) - num2(b['amount_paid']));
             final overdue = bills.any((b) => b['status'] == 'OVERDUE');
             return RefreshIndicator(
               onRefresh: () async => reload(),
               child: ListView(padding: listPadding, children: [
+                if (!kycDone) ...[
+                  Card(
+                    color: AppColors.warningSoft,
+                    child: ListTile(
+                      leading: const Icon(Icons.verified_user_outlined, color: AppColors.warning),
+                      title: Text(t.completeProfile, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(t.completeProfileBody),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/more/profile'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 KpiCard(
                   icon: Icons.account_balance_wallet_outlined,
                   label: t.totalDue,

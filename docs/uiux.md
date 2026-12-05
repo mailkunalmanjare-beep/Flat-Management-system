@@ -262,5 +262,7 @@ Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 | Resident | Complaints + chat | P2-RCM | ⏳ built |
 | Resident | Notices / Notifications / Documents / Lease / Family / Language | P2-RNT, P2-RES-04 | ⏳ built |
 | Admin | Resident app page (invites, lease requests, document review) | P2-ADM-01..03 | ⏳ built |
+| Resident | My profile & KYC (details, Aadhaar, PAN, photo, signature) | P2-RNT-04 | ⏳ built |
+| Admin | Occupant KYC chip + profile dialog (Occupants page, flat page) | P2-ADM-03 | ⏳ built |
 | Guard | All screens | P3-GRD | ⬜ |
 | Resident | Visitor approval / Passes / Parcels / SOS | P3-RGT | ⬜ |

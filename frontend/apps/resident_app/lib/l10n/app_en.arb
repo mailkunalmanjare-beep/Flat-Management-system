@@ -14,7 +14,6 @@
   "seeAll": "See all",
   "signOut": "Sign out",
   "language": "Language",
-
   "signInTitle": "Sign in",
   "signInHint": "Use the Google account or email your owner invited.",
   "continueWithGoogle": "Continue with Google",
@@ -23,17 +22,28 @@
   "invalidEmail": "Enter a valid email",
   "sendCode": "Send sign-in code",
   "codeSentTo": "We sent a 6-digit code to {email}",
-  "@codeSentTo": {"placeholders": {"email": {"type": "String"}}},
+  "@codeSentTo": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "code": "6-digit code",
   "verify": "Verify and sign in",
   "useAnotherEmail": "Use another email",
   "noInviteTitle": "No invite found",
   "noInviteBody": "Ask your owner for an invite. They invite you from their website with the email or phone number you sign in with ({who}).",
-  "@noInviteBody": {"placeholders": {"who": {"type": "String"}}},
+  "@noInviteBody": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "notResidentTitle": "This app is for residents",
   "notResidentBody": "You are signed in as an owner. Owners use the admin website.",
   "tryAgain": "Try again",
-
   "navHome": "Home",
   "navBills": "Bills",
   "navComplaints": "Complaints",
@@ -43,29 +53,57 @@
   "yourFlats": "Your flats",
   "primaryTenant": "Main tenant",
   "familyMember": "Family member",
-
   "hello": "Hello, {name}",
-  "@hello": {"placeholders": {"name": {"type": "String"}}},
+  "@hello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "totalDue": "Total due",
   "nextDue": "Next due date: {date}",
-  "@nextDue": {"placeholders": {"date": {"type": "String"}}},
+  "@nextDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "allPaid": "No dues. You are all paid up!",
   "payNow": "Pay now",
   "latestNotices": "Latest notices",
   "openComplaints": "Open complaints",
   "noNotices": "No notices yet",
   "noOpenComplaints": "No open complaints",
-
   "tabUnpaid": "Unpaid",
   "tabOverdue": "Overdue",
   "tabPaid": "Paid",
   "noBills": "No bills here",
   "billNo": "Bill {no}",
-  "@billNo": {"placeholders": {"no": {"type": "String"}}},
+  "@billNo": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
   "dueOn": "Due {date}",
-  "@dueOn": {"placeholders": {"date": {"type": "String"}}},
+  "@dueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "issuedOn": "Issued {date}",
-  "@issuedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@issuedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "total": "Total",
   "paid": "Paid",
   "balance": "Balance",
@@ -73,38 +111,97 @@
   "discount": "Discount",
   "downloadPdf": "Download PDF",
   "payAmount": "Pay {amount}",
-  "@payAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "@payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "amountToPay": "Amount to pay (₹)",
   "partialHint": "You can pay part of the bill now and the rest later.",
   "amountTooHigh": "Enter an amount up to {max}",
-  "@amountTooHigh": {"placeholders": {"max": {"type": "String"}}},
+  "@amountTooHigh": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
   "paymentDone": "Payment received",
   "receiptNo": "Receipt {no}",
-  "@receiptNo": {"placeholders": {"no": {"type": "String"}}},
+  "@receiptNo": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
   "downloadReceipt": "Download receipt",
   "payOffline": "Online payment is not available yet. Pay by UPI to {upi} and your owner will record it.",
-  "@payOffline": {"placeholders": {"upi": {"type": "String"}}},
+  "@payOffline": {
+    "placeholders": {
+      "upi": {
+        "type": "String"
+      }
+    }
+  },
   "payOfflineNoUpi": "Online payment is not available yet. Please pay your owner directly.",
   "paymentHistory": "Payment history",
   "noPayments": "No payments yet",
   "deposit": "Security deposit",
   "depositLine": "Received {received} of {amount} · Refunded {refunded}",
-  "@depositLine": {"placeholders": {"received": {"type": "String"}, "amount": {"type": "String"}, "refunded": {"type": "String"}}},
+  "@depositLine": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "refunded": {
+        "type": "String"
+      }
+    }
+  },
   "invoiceStatus": "{status, select, UNPAID{Unpaid} PARTIAL{Part paid} PAID{Paid} OVERDUE{Overdue} CANCELLED{Cancelled} other{{status}}}",
-  "@invoiceStatus": {"placeholders": {"status": {"type": "String"}}},
-
+  "@invoiceStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "noComplaints": "No complaints yet",
   "newComplaint": "New complaint",
   "category": "Category",
   "complaintCategory": "{c, select, PLUMBING{Plumbing} ELECTRICAL{Electrical} CARPENTRY{Carpentry} CLEANING{Cleaning} SECURITY{Security} LIFT{Lift} PAINTING{Painting} APPLIANCE{Appliance} OTHER{Other} other{{c}}}",
-  "@complaintCategory": {"placeholders": {"c": {"type": "String"}}},
+  "@complaintCategory": {
+    "placeholders": {
+      "c": {
+        "type": "String"
+      }
+    }
+  },
   "complaintStatus": "{status, select, OPEN{Open} IN_PROGRESS{In progress} RESOLVED{Resolved} CLOSED{Closed} REOPENED{Reopened} other{{status}}}",
-  "@complaintStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@complaintStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "title": "Title",
   "describeProblem": "Describe the problem",
   "preferredVisit": "Preferred visit time (e.g. Sat 10–12)",
   "addPhotos": "Add photos ({count}/5)",
-  "@addPhotos": {"placeholders": {"count": {"type": "int"}}},
+  "@addPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "conversation": "Conversation",
   "writeMessage": "Write a message",
   "noMessages": "No messages yet. Your owner will reply here.",
@@ -114,17 +211,27 @@
   "rateService": "Rate the service",
   "feedback": "Feedback (optional)",
   "youRated": "You rated {rating}/5",
-  "@youRated": {"placeholders": {"rating": {"type": "int"}}},
+  "@youRated": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
   "raisedOn": "Raised {date}",
-  "@raisedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@raisedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "you": "You",
   "owner": "Owner",
-
   "noticesEmpty": "No notices yet",
   "newBadge": "New",
   "noNotifications": "You are all caught up",
   "markAllRead": "Mark all read",
-
   "myFlats": "My flats",
   "family": "Family members",
   "addFamily": "Add family member",
@@ -153,15 +260,59 @@
   "requestSent": "Request sent to your owner",
   "yourRequests": "Your requests",
   "leaseRequest": "{type, select, RENEW{Renewal} VACATE{Notice to vacate} other{{type}}} for {date}: {status, select, PENDING{waiting} APPROVED{approved} REJECTED{rejected} other{{status}}}",
-  "@leaseRequest": {"placeholders": {"type": {"type": "String"}, "date": {"type": "String"}, "status": {"type": "String"}}},
+  "@leaseRequest": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "documents": "Documents",
   "uploadDocument": "Upload document",
-  "docType": "{t, select, AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}",
-  "@docType": {"placeholders": {"t": {"type": "String"}}},
+  "docType": "{t, select, AADHAAR{Aadhaar card} PAN{PAN card} SIGNATURE{Signature} AGREEMENT{Agreement} ID_PROOF{ID proof} POLICE_VERIFICATION{Police verification} PHOTO{Photo} OTHER{Other} other{{t}}}",
+  "@docType": {
+    "placeholders": {
+      "t": {
+        "type": "String"
+      }
+    }
+  },
   "docStatus": "{s, select, PENDING{Waiting for review} APPROVED{Approved} REJECTED{Rejected} other{{s}}}",
-  "@docStatus": {"placeholders": {"s": {"type": "String"}}},
+  "@docStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
   "noDocuments": "No documents yet",
   "deleteAccount": "Delete account",
   "deleteConfirm": "Your access ends now and your personal details are removed after 30 days. This cannot be undone.",
-  "delete": "Delete"
+  "delete": "Delete",
+  "myProfile": "My profile & KYC",
+  "kycIntro": "Please fill in your details and upload Aadhaar, PAN, a photo and your signature. Your owner will check them.",
+  "yourDetails": "Your details",
+  "kycDocuments": "KYC documents",
+  "phone": "Mobile number (10 digits)",
+  "phoneInvalid": "Enter a 10-digit mobile number",
+  "permanentAddress": "Permanent address",
+  "occupation": "Occupation",
+  "membersCount": "People living in the flat",
+  "emergencyName": "Emergency contact name",
+  "emergencyPhone": "Emergency contact mobile",
+  "saveDetails": "Save details",
+  "notUploaded": "Not uploaded yet",
+  "upload": "Upload",
+  "replace": "Replace",
+  "next": "Next",
+  "last4": "Last 4 characters",
+  "last4Hint": "Type only the last 4 characters of the number. We never store the full number.",
+  "completeProfile": "Complete your profile",
+  "completeProfileBody": "Add your details and KYC documents (Aadhaar, PAN, photo, signature)."
 }

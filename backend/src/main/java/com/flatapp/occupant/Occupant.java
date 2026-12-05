@@ -60,6 +60,14 @@ class Occupant {
 	@Column(name = "user_id")
 	UUID userId;
 
+	@Column(name = "permanent_address")
+	String permanentAddress;
+
+	String occupation;
+
+	@Column(name = "profile_submitted_at")
+	Instant profileSubmittedAt;
+
 	@Column(name = "created_by", updatable = false)
 	UUID createdBy;
 
@@ -89,6 +97,19 @@ class Occupant {
 		idProofLast4 = r.idProofLast4() == null || r.idProofLast4().isBlank() ? null : r.idProofLast4().trim().toUpperCase();
 		emergencyContact = r.emergencyName() == null || r.emergencyName().isBlank() ? null
 				: Map.of("name", r.emergencyName().trim(), "phone", r.emergencyPhone() == null ? "" : r.emergencyPhone());
+	}
+
+	/** KYC: the tenant's own details from the resident app (kind, status and lease stay with the admin). */
+	void applyResidentProfile(OccupantService.ResidentProfile p) {
+		name = p.name().trim();
+		phone = blank(p.phone());
+		email = blank(p.email());
+		permanentAddress = blank(p.permanentAddress());
+		occupation = blank(p.occupation());
+		membersCount = p.membersCount() == null ? membersCount : p.membersCount();
+		emergencyContact = blank(p.emergencyName()) == null ? null
+				: Map.of("name", p.emergencyName().trim(), "phone", p.emergencyPhone() == null ? "" : p.emergencyPhone());
+		profileSubmittedAt = Instant.now();
 	}
 
 	static String blank(String s) {

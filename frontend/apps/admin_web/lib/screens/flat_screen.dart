@@ -7,6 +7,7 @@ import '../data/properties.dart';
 import '../l10n/app_localizations.dart';
 import 'billing_dialogs.dart';
 import 'common.dart';
+import 'occupant_kyc.dart';
 import 'occupant_dialogs.dart';
 import 'property_screen.dart';
 import 'shell.dart';
@@ -54,7 +55,7 @@ class _FlatScreenState extends State<FlatScreen> {
     final (flat, propertyId, blocks) = await widget.repo.flat(id);
     final extra = await Future.wait<dynamic>([
       db.from('flats').select('reminders_enabled').eq('id', id).single(),
-      db.from('occupants').select().eq('flat_id', id).isFilter('deleted_at', null).order('created_at'),
+      db.from('occupants').select('*,$kycSelect').eq('flat_id', id).isFilter('deleted_at', null).order('created_at'),
       db.from('leases').select('*,occupants(name),deposits(*)').eq('flat_id', id).isFilter('deleted_at', null).order('start_date', ascending: false),
       db.from('flat_charges').select().eq('flat_id', id).isFilter('deleted_at', null).order('active_from'),
       db.from('invoices').select().eq('flat_id', id).order('issue_date', ascending: false).limit(100),
@@ -209,6 +210,11 @@ class _FlatScreenState extends State<FlatScreen> {
                       style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
+              if (o['kind'] != 'FAMILY') ...[kycChip(t, o), const SizedBox(width: 4)],
+              IconButton(tooltip: t.viewKyc, onPressed: () async {
+                await showKycDialog(context, api, o['id'] as String);
+                reload();
+              }, icon: const Icon(Icons.verified_user_outlined)),
               IconButton(tooltip: t.addDocument, onPressed: () => after(documentDialog(context, api, o['id'] as String)), icon: const Icon(Icons.attach_file)),
               IconButton(tooltip: t.edit, onPressed: () => after(occupantDialog(context, api, occupant: o)), icon: const Icon(Icons.edit_outlined)),
             ]),

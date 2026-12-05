@@ -7,6 +7,7 @@ import 'screens/complaints_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/more_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/notices_screen.dart';
 
 GoRouter buildRouter(ResidentSession s) => GoRouter(
@@ -29,5 +30,6 @@ GoRouter buildRouter(ResidentSession s) => GoRouter(
         GoRoute(path: '/more/family', builder: (_, _) => FamilyScreen(session: s)),
         GoRoute(path: '/more/lease', builder: (_, _) => LeaseScreen(session: s)),
         GoRoute(path: '/more/documents', builder: (_, _) => DocumentsScreen(session: s)),
+        GoRoute(path: '/more/profile', builder: (_, _) => ProfileScreen(session: s)),
       ],
     );

@@ -65,7 +65,7 @@ class OccupantController {
 	}
 
 	record DocumentRequest(
-			@NotNull @Pattern(regexp = "AGREEMENT|ID_PROOF|POLICE_VERIFICATION|PHOTO|OTHER") String docType,
+			@NotNull @Pattern(regexp = "AGREEMENT|ID_PROOF|POLICE_VERIFICATION|PHOTO|OTHER|AADHAAR|PAN|SIGNATURE") String docType,
 			@NotBlank @Size(max = 300) String fileKey,
 			@Size(max = 200) String fileName) {
 	}
