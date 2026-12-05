@@ -190,6 +190,13 @@
 - **Alternatives:** AI/OCR service (sends Aadhaar images to a third party, DPDP Act concern, per-scan cost); browser-side QR decoding (a JS dependency in both apps, and slow on phones).
 - **Consequences:** Works only when the QR is clear in the photo; otherwise the user types the details (clear error `AADHAAR_QR_NOT_FOUND`). The QR's digital signature is not verified, so auto-filled details are a convenience, not proof — the owner still reviews the document.
 
+### ADR-028 — Hosting: admin website on Vercel, Spring API on Render (Docker)
+- **Date:** 2026-12-06 · **Status:** Accepted
+- **Context:** The owner wants the admin panel online on Vercel. Vercel serves static sites and serverless functions; it cannot run a long-lived Spring Boot server (Supabase Queues consumers, scheduled work).
+- **Decision:** The Flutter admin build (`build/web`) is uploaded to Vercel with the Vercel CLI; `web/vercel.json` sends app paths to `index.html`. The API runs on Render from `backend/Dockerfile` via the `render.yaml` Blueprint (region Singapore, nearest to India; free plan to start). Secrets are typed into the Render dashboard only. The database connection uses Supabase's **session pooler** (IPv4) because the direct `db.<ref>.supabase.co` host is IPv6-only.
+- **Alternatives:** Railway / Fly.io (no free plan / card needed); a VM (more to run).
+- **Consequences:** The free Render plan sleeps after 15 min idle (first request ~30–50 s); the paid plan stays awake. The Vercel and Render URLs must be added to Supabase Auth redirect URLs and to `CORS_ALLOWED_ORIGINS`.
+
 ---
 
 ## Template
