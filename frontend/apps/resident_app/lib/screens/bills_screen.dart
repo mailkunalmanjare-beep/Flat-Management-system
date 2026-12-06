@@ -40,23 +40,28 @@ class _BillsScreenState extends State<BillsScreen> {
         bool open(Rec b) => b['status'] != 'PAID';
         final dues = all.where(open).toList();
         final due = dues.fold<num>(0, (s, b) => s + num2(b['total']) - num2(b['amount_paid']));
-        final bills = switch (_tab) { 1 => dues, 2 => all.where((b) => !open(b)).toList(), _ => all };
+        final bills = switch (_tab) {
+          1 => dues.where((b) => b['status'] != 'OVERDUE').toList(),
+          2 => dues.where((b) => b['status'] == 'OVERDUE').toList(),
+          3 => all.where((b) => !open(b)).toList(),
+          _ => all,
+        };
         final selected = bills.where((b) => b['id'] == _selected).firstOrNull ?? dues.lastOrNull ?? bills.firstOrNull;
         return ResidentShell(
           session: session,
           title: t.navBills,
           subtitle: dues.isEmpty ? t.allPaidCheck : t.dueAcross(inr(due), dues.length),
           wide: true,
-          actions: [PillTabs(labels: [t.tabAll, t.tabUnpaid, t.tabPaid], selected: _tab, onSelect: (i) => setState(() => _tab = i))],
+          actions: [PillTabs(labels: [t.tabAll, t.tabUnpaid, t.tabOverdue, t.tabPaid], selected: _tab, onSelect: (i) => setState(() => _tab = i))],
           child: LayoutBuilder(builder: (context, box) {
             final side = box.maxWidth >= 1100;
             final table = bills.isEmpty
                 ? EmptyState(icon: Icons.receipt_long_outlined, message: t.noBills)
                 : TableCard(
-                    columns: [t.billColumn, t.monthColumn, t.dueColumn, t.amountLabel, t.balance, t.statusColumn],
+                    columns: [t.billColumn, t.monthColumn, t.dueColumn, t.amountLabel, t.balance, t.statusColumn, ''],
                     numeric: const {3, 4},
-                    flex: const [3, 3, 2, 3, 3, 3],
-                    minWidth: 640,
+                    flex: const [3, 3, 2, 3, 3, 3, 3],
+                    minWidth: 760,
                     onTap: (i) => side ? setState(() => _selected = bills[i]['id'] as String) : context.push('/bills/${bills[i]['id']}'),
                     rows: [
                       for (final b in bills)
@@ -67,6 +72,19 @@ class _BillsScreenState extends State<BillsScreen> {
                           Text(inr(b['total'], detail: true)),
                           Text(inr(num2(b['total']) - num2(b['amount_paid']), detail: true), style: const TextStyle(fontWeight: FontWeight.w600)),
                           Align(alignment: Alignment.centerLeft, child: StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String))),
+                          open(b)
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                                    onPressed: () async {
+                                      final balance = num2(b['total']) - num2(b['amount_paid']);
+                                      if (await payFlow(context, session, invoiceId: b['id'] as String, balance: balance)) reload();
+                                    },
+                                    child: Text(t.payNow),
+                                  ),
+                                )
+                              : const SizedBox(),
                         ],
                     ],
                   );

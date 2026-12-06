@@ -169,27 +169,36 @@ class _Kpis extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     final lease = d.lease, dep = d.deposit;
-    final notOverdue = d.totalDue - d.overdueAmount;
-    final nextUnpaid = d.dues.where((b) => b['status'] != 'OVERDUE').firstOrNull;
-    final dueCaption = d.dues.isEmpty
-        ? (d.nextRentDate == null || lease == null ? t.allPaid : t.nextRent(inr(lease['monthly_rent']), fmtDate(d.nextRentDate)))
-        : [
-            if (d.overdueAmount > 0) t.amountOverdue(inr(d.overdueAmount)),
-            if (notOverdue > 0 && nextUnpaid != null) t.amountBy(inr(notOverdue), fmtDate(graceEnd(nextUnpaid))),
-          ].join(' · ');
+    // P2-RBL-01 hero: overdue (danger) → "₹X overdue since <date>"; due → "due by <date>";
+    // nothing due → "All paid ✓" + last receipt + next rent.
+    final receipt = d.lastReceipt;
+    final dueCaption = d.overdue
+        ? t.overdueSince(inr(d.overdueAmount), fmtDate(d.overdueSince))
+        : d.dues.isNotEmpty
+            ? t.dueBy(fmtDate(d.dues.first['due_date']))
+            : [
+                if (receipt != null) t.lastReceipt(receipt['receipt_no'] as String),
+                if (d.nextRentDate != null && lease != null) t.nextRent(inr(lease['monthly_rent']), fmtDate(d.nextRentDate)),
+              ].join(' · ');
     final paidBills = d.invoices.where((i) => i['status'] == 'PAID').length;
     return KpiGrid(children: [
       KpiCard(
         label: d.dues.isEmpty ? t.allPaidCheck : t.totalDue,
         value: inr(d.totalDue),
-        caption: dueCaption,
-        hero: true,
+        caption: dueCaption.isEmpty ? t.allPaid : dueCaption,
+        hero: !d.overdue,
+        danger: d.overdue,
         onTap: () => context.go('/bills'),
       ),
       KpiCard(
         label: t.monthlyRent,
         value: lease == null ? '—' : inr(lease['monthly_rent']),
-        caption: d.maintenance > 0 ? t.plusMaintenance(inr(d.maintenance)) : null,
+        caption: lease == null
+            ? null
+            : [
+                d.dueDay == null ? null : t.rentLine(inr(lease['monthly_rent']), ordinal(d.dueDay!)),
+                if (d.maintenance > 0) t.plusMaintenance(inr(d.maintenance)),
+              ].nonNulls.join(' · '),
       ),
       KpiCard(
         label: t.securityDeposit,
