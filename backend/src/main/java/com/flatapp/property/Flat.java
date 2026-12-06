@@ -45,6 +45,11 @@ class Flat {
 	@Column(name = "reminders_enabled", nullable = false)
 	boolean remindersEnabled = true;
 
+	/** P1-NOT-04: this flat's own reminder days; null = the organization's. */
+	@org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)
+	@Column(name = "reminder_offsets", columnDefinition = "int[]")
+	Integer[] reminderOffsets;
+
 	@Column(name = "created_by", updatable = false)
 	UUID createdBy;
 

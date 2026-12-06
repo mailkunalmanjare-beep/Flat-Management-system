@@ -366,3 +366,113 @@ class _ImportFlatsDialogState extends State<ImportFlatsDialog> {
     );
   }
 }
+
+/// Flats (sidebar): every flat of every property in one table — flat, property, type, occupant, dues, status —
+/// with All / Occupied / Vacant tabs and a search box. A row opens the flat page.
+class FlatsScreen extends StatefulWidget {
+  const FlatsScreen({super.key, required this.session});
+
+  final AppSession session;
+
+  @override
+  State<FlatsScreen> createState() => _FlatsScreenState();
+}
+
+class _FlatsScreenState extends State<FlatsScreen> {
+  late Future<List<Map<String, dynamic>>> _load = _fetch();
+  int _tab = 0;
+  String _q = '';
+
+  Future<List<Map<String, dynamic>>> _fetch() async {
+    final db = Supabase.instance.client;
+    final r = await Future.wait<List<dynamic>>([
+      db.from('flats').select('id,number,type,status,properties(name),blocks(name)').isFilter('deleted_at', null).order('number'),
+      db.from('occupants').select('flat_id,name').eq('status', 'ACTIVE').isFilter('deleted_at', null),
+      db.from('v_flat_balance').select('flat_id,due,overdue'),
+    ]);
+    final names = <String, List<String>>{};
+    for (final o in r[1]) {
+      (names[o['flat_id'] as String] ??= []).add(o['name'] as String);
+    }
+    final dues = {for (final b in r[2]) b['flat_id']: b};
+    return [
+      for (final f in r[0])
+        {
+          ...(f as Map<String, dynamic>),
+          'occupant': names[f['id']]?.join(', '),
+          'due': num2(dues[f['id']]?['due']),
+          'overdue': num2(dues[f['id']]?['overdue']),
+        },
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return FutureBuilder(
+      future: _load,
+      builder: (context, snap) {
+        Widget body;
+        if (snap.hasError) {
+          body = loadError(context, snap.error!, () => setState(() => _load = _fetch()));
+        } else if (!snap.hasData) {
+          body = const Center(child: CircularProgressIndicator());
+        } else {
+          String label(Map f) => [(f['blocks'] as Map?)?['name'], f['number']].whereType<String>().join('-');
+          final q = _q.toLowerCase();
+          final flats = snap.data!.where((f) {
+            if (_tab == 1 && f['status'] != 'OCCUPIED') return false;
+            if (_tab == 2 && f['status'] == 'OCCUPIED') return false;
+            return q.isEmpty ||
+                '${label(f)} ${(f['properties'] as Map?)?['name']} ${f['occupant'] ?? ''}'.toLowerCase().contains(q);
+          }).toList();
+          body = ListView(padding: panelPadding, children: [
+            Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              PillTabs(labels: [t.all, t.statusOccupied, t.statusVacant], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+              SizedBox(
+                width: 280,
+                child: TextField(
+                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchFlatsHint, isDense: true),
+                  onChanged: (v) => setState(() => _q = v.trim()),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 16),
+            if (flats.isEmpty)
+              EmptyState(icon: Icons.door_front_door_outlined, message: t.noFlatsFound, actionLabel: t.navProperties, onAction: () => context.go('/properties'))
+            else
+              TableCard(
+                columns: [t.flatNumber, t.property, t.flatType, t.occupant, t.dueColumn, t.status],
+                numeric: const {4},
+                flex: const [2, 3, 2, 3, 2, 2],
+                onTap: (i) => context.push('/flats/${flats[i]['id']}').then((_) => setState(() => _load = _fetch())),
+                rows: [
+                  for (final f in flats)
+                    [
+                      Text(label(f), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text((f['properties'] as Map?)?['name'] as String? ?? '—'),
+                      Text(f['type'] as String),
+                      Text(f['occupant'] as String? ?? '—'),
+                      Text(
+                        f['status'] == 'VACANT' ? '—' : ((f['due'] as num) > 0 ? inr(f['due']) : '✓'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: (f['overdue'] as num) > 0 ? AppColors.danger : ((f['due'] as num) > 0 ? AppColors.warning : AppColors.success),
+                        ),
+                      ),
+                      Align(alignment: Alignment.centerLeft, child: StatusChip(flatStatusLabel(t, f['status'] as String), flatTone(f['status'] as String))),
+                    ],
+                ],
+              ),
+          ]);
+        }
+        return AdminShell(
+          session: widget.session,
+          title: t.navFlats,
+          subtitle: snap.hasData ? t.flatsCount(snap.data!.length, snap.data!.where((f) => f['status'] == 'OCCUPIED').length) : null,
+          child: body,
+        );
+      },
+    );
+  }
+}

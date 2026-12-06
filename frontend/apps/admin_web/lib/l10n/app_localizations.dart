@@ -2799,6 +2799,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send the code again'**
   String get resendCode;
+
+  /// No description provided for @reminderDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder days'**
+  String get reminderDays;
+
+  /// No description provided for @sameAsSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as Settings → Billing rules'**
+  String get sameAsSettings;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @onDueDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the due date'**
+  String get onDueDay;
+
+  /// No description provided for @daysBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days before'**
+  String daysBefore(int count);
+
+  /// No description provided for @daysAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days after'**
+  String daysAfter(int count);
+
+  /// No description provided for @reminderDaysHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Days from the due date for this flat only, e.g. -3, 0, 5 (−3 = 3 days before). Leave empty to use the days in Settings.'**
+  String get reminderDaysHelp;
+
+  /// No description provided for @searchFlatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search flat, property or occupant'**
+  String get searchFlatsHint;
+
+  /// No description provided for @noFlatsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No flats match. Add flats from a property.'**
+  String get noFlatsFound;
+
+  /// No description provided for @dueColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get dueColumn;
+
+  /// No description provided for @flatsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} flats · {occupied} occupied'**
+  String flatsCount(int count, int occupied);
 }
 
 class _AppLocalizationsDelegate

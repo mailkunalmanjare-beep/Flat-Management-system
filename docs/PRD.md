@@ -212,7 +212,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-NOT-01 | Create a notice for all flats, one property, or selected flats | Must |
 | P1-NOT-02 | Send notice by SMS and/or WhatsApp | Must |
 | P1-NOT-03 | Automatic due reminders at configurable offsets (default −3, 0, +3, +7 days) | Must |
-| P1-NOT-04 | Reminder on/off per organization and per flat | Should |
+| P1-NOT-04 | Reminder on/off per organization and per flat; each flat can have its own reminder days (else the organization's) | Should |
 | P1-NOT-05 | Message log: channel, recipient, status (QUEUED/SENT/DELIVERED/FAILED), time | Must |
 | P1-NOT-06 | Message quota per plan; sends blocked with a clear message when the quota is used up | Must |
 

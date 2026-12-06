@@ -114,14 +114,16 @@ class PropertyController {
 		service.archiveFlat(Tenant.admin(jwt), id);
 	}
 
-	record RemindersRequest(boolean enabled) {
+	/** [offsets] = this flat's own reminder days (−30…30, at most 8); null or empty = the organization's. */
+	record RemindersRequest(boolean enabled,
+			@jakarta.validation.constraints.Size(max = 8) java.util.List<@jakarta.validation.constraints.NotNull @jakarta.validation.constraints.Min(-30) @jakarta.validation.constraints.Max(30) Integer> offsets) {
 	}
 
 	/** P1-NOT-04. */
 	@PutMapping("/flats/{id}/reminders")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void setReminders(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody RemindersRequest req) {
-		service.setReminders(Tenant.admin(jwt), id, req.enabled());
+	void setReminders(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @jakarta.validation.Valid @RequestBody RemindersRequest req) {
+		service.setReminders(Tenant.admin(jwt), id, req.enabled(), req.offsets());
 	}
 
 	@PostMapping("/properties/{id}/flats/import")

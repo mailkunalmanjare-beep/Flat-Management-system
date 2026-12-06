@@ -123,17 +123,19 @@ public class PropertyService {
 		f.deletedAt = Instant.now();
 	}
 
-	/** P1-NOT-04: due reminders on/off for one flat. */
+	/** P1-NOT-04: due reminders on/off for one flat, and its own reminder days (null = the organization's). */
 	@Transactional
-	public void setReminders(Tenant t, UUID id, boolean enabled) {
-		flat(t, id).remindersEnabled = enabled;
+	public void setReminders(Tenant t, UUID id, boolean enabled, java.util.List<Integer> offsets) {
+		Flat f = flat(t, id);
+		f.remindersEnabled = enabled;
+		f.reminderOffsets = offsets == null || offsets.isEmpty() ? null : offsets.stream().distinct().sorted().toArray(Integer[]::new);
 	}
 
 	// --- for other modules (occupant, billing, payment, notice) ------------------
 
 	/** What other modules may know about a flat. */
 	public record FlatInfo(UUID id, UUID propertyId, String propertyName, String blockName, String number, String type,
-			java.math.BigDecimal areaSqft, String status, boolean remindersEnabled) {
+			java.math.BigDecimal areaSqft, String status, boolean remindersEnabled, java.util.List<Integer> reminderOffsets) {
 
 		/** "A-101 · Sunrise Towers" for PDFs and messages. */
 		public String label() {
@@ -148,7 +150,7 @@ public class PropertyService {
 		String propertyName = properties.findById(f.propertyId).map(p -> p.name).orElse(null);
 		String blockName = f.blockId == null ? null : blocks.findById(f.blockId).map(b -> b.name).orElse(null);
 		return new FlatInfo(f.id, f.propertyId, propertyName, blockName, f.number, f.type, f.areaSqft, f.status,
-				f.remindersEnabled);
+				f.remindersEnabled, f.reminderOffsets == null ? null : java.util.List.of(f.reminderOffsets));
 	}
 
 	/** Live property of the org, else 404. */

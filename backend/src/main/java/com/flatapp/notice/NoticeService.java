@@ -108,9 +108,15 @@ public class NoticeService {
 		notices.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Notice")).deletedAt = Instant.now();
 	}
 
+	/** The flat's own reminder days when it has them, else the organization's (P1-NOT-04). */
+	static List<Integer> reminderDays(List<Integer> org, List<Integer> flat) {
+		return flat == null || flat.isEmpty() ? org : flat;
+	}
+
 	/**
-	 * Daily 09:00 IST: for each reminder offset (−3 = three days before due), unpaid invoices due on that day
-	 * get one SMS (unique per invoice + offset, so a second run sends nothing).
+	 * Daily 09:00 IST: for each day from 30 before to 30 after the due date, unpaid invoices due on that day get one
+	 * SMS when that day is one of the flat's reminder days (its own, else the organization's). Unique per
+	 * invoice + offset, so a second run sends nothing.
 	 */
 	public int sendDueReminders() {
 		int sent = 0;
@@ -120,10 +126,11 @@ public class NoticeService {
 				continue;
 			}
 			String org = organizations.find(orgId).map(o -> o.getName()).orElse("");
-			for (int offset : s.reminderOffsets()) {
+			// ponytail: 61 small indexed queries per org a day; one ranged query if orgs grow into the thousands
+			for (int offset = -30; offset <= 30; offset++) {
 				for (var inv : billing.unpaidDueOn(orgId, Money.today().minusDays(offset))) {
 					var flat = properties.flatInfo(orgId, inv.flatId());
-					if (!flat.remindersEnabled() || inv.occupantId() == null) {
+					if (!flat.remindersEnabled() || inv.occupantId() == null || !reminderDays(s.reminderOffsets(), flat.reminderOffsets()).contains(offset)) {
 						continue;
 					}
 					var o = occupants.occupantInfo(orgId, inv.occupantId());

@@ -54,7 +54,7 @@ class _FlatScreenState extends State<FlatScreen> {
     final id = widget.flatId;
     final (flat, propertyId, blocks) = await widget.repo.flat(id);
     final extra = await Future.wait<dynamic>([
-      db.from('flats').select('reminders_enabled').eq('id', id).single(),
+      db.from('flats').select('reminders_enabled, reminder_offsets').eq('id', id).single(),
       db.from('occupants').select('*,$kycSelect').eq('flat_id', id).isFilter('deleted_at', null).order('created_at'),
       db.from('leases').select('*,occupants(name),deposits(*)').eq('flat_id', id).isFilter('deleted_at', null).order('start_date', ascending: false),
       db.from('flat_charges').select().eq('flat_id', id).isFilter('deleted_at', null).order('active_from'),
@@ -168,17 +168,55 @@ class _FlatScreenState extends State<FlatScreen> {
       ),
       const SizedBox(height: 16),
       AppCard(
-        child: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(t.remindersForFlat),
-          subtitle: Text(t.remindersForFlatHelp),
-          value: d.info['reminders_enabled'] as bool,
-          onChanged: (v) async {
-            if (await runWrite(context, () => api.put('/flats/${widget.flatId}/reminders', {'enabled': v}))) reload();
-          },
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t.remindersForFlat),
+            subtitle: Text(t.remindersForFlatHelp),
+            value: d.info['reminders_enabled'] as bool,
+            onChanged: (v) async {
+              final body = {'enabled': v, 'offsets': d.info['reminder_offsets']};
+              if (await runWrite(context, () => api.put('/flats/${widget.flatId}/reminders', body))) reload();
+            },
+          ),
+          // P1-NOT-04: this flat's own reminder days (empty = the ones in Settings → Billing rules).
+          if (d.info['reminders_enabled'] as bool)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(t.reminderDays),
+              subtitle: Text(d.info['reminder_offsets'] == null
+                  ? t.sameAsSettings
+                  : (d.info['reminder_offsets'] as List).map((o) => _dayLabel(t, o as int)).join(' · ')),
+              trailing: OutlinedButton(onPressed: () => _editReminderDays(context, d, reload), child: Text(t.change)),
+            ),
+        ]),
       ),
     ]);
+  }
+
+  static String _dayLabel(AppLocalizations t, int o) => o == 0 ? t.onDueDay : (o < 0 ? t.daysBefore(-o) : t.daysAfter(o));
+
+  Future<void> _editReminderDays(BuildContext context, FlatData d, VoidCallback reload) async {
+    final t = AppLocalizations.of(context);
+    final days = TextEditingController(text: ((d.info['reminder_offsets'] as List?) ?? const []).join(', '));
+    final ok = await showFormDialog(
+      context,
+      title: t.reminderDays,
+      fields: (_) => [
+        Text(t.reminderDaysHelp, style: const TextStyle(color: AppColors.textMuted)),
+        const SizedBox(height: 12),
+        textField(days, t.reminderOffsets, hint: '-3, 0, 3, 7', validator: (v) {
+          if ((v ?? '').trim().isEmpty) return null; // empty = same as Settings
+          final parts = v!.split(',').map((p) => int.tryParse(p.trim())).toList();
+          return parts.any((p) => p == null || p < -30 || p > 30) || parts.length > 8 ? t.offsetsRule : null;
+        }),
+      ],
+      onSave: () => api.put('/flats/${widget.flatId}/reminders', {
+        'enabled': true,
+        'offsets': days.text.trim().isEmpty ? null : [for (final p in days.text.split(',')) int.parse(p.trim())],
+      }),
+    );
+    if (ok) reload();
   }
 
   Widget _lease(BuildContext context, FlatData d, VoidCallback reload) {

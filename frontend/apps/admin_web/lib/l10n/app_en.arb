@@ -758,5 +758,40 @@
   },
   "smsCode": "6-digit code",
   "useAnotherNumber": "Use another number",
-  "resendCode": "Send the code again"
+  "resendCode": "Send the code again",
+  "reminderDays": "Reminder days",
+  "sameAsSettings": "Same as Settings → Billing rules",
+  "change": "Change",
+  "onDueDay": "On the due date",
+  "daysBefore": "{count} days before",
+  "@daysBefore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAfter": "{count} days after",
+  "@daysAfter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderDaysHelp": "Days from the due date for this flat only, e.g. -3, 0, 5 (−3 = 3 days before). Leave empty to use the days in Settings.",
+  "searchFlatsHint": "Search flat, property or occupant",
+  "noFlatsFound": "No flats match. Add flats from a property.",
+  "dueColumn": "Due",
+  "flatsCount": "{count} flats · {occupied} occupied",
+  "@flatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "occupied": {
+        "type": "int"
+      }
+    }
+  }
 }

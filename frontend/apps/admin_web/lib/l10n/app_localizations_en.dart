@@ -1639,4 +1639,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resendCode => 'Send the code again';
+
+  @override
+  String get reminderDays => 'Reminder days';
+
+  @override
+  String get sameAsSettings => 'Same as Settings → Billing rules';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get onDueDay => 'On the due date';
+
+  @override
+  String daysBefore(int count) {
+    return '$count days before';
+  }
+
+  @override
+  String daysAfter(int count) {
+    return '$count days after';
+  }
+
+  @override
+  String get reminderDaysHelp =>
+      'Days from the due date for this flat only, e.g. -3, 0, 5 (−3 = 3 days before). Leave empty to use the days in Settings.';
+
+  @override
+  String get searchFlatsHint => 'Search flat, property or occupant';
+
+  @override
+  String get noFlatsFound => 'No flats match. Add flats from a property.';
+
+  @override
+  String get dueColumn => 'Due';
+
+  @override
+  String flatsCount(int count, int occupied) {
+    return '$count flats · $occupied occupied';
+  }
 }

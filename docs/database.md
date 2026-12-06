@@ -108,6 +108,7 @@ create table org_settings (
   late_fee_value numeric(12,2) not null default 0,
   reminder_offsets int[] not null default '{-3,0,3,7}',
   reminders_enabled boolean not null default true,
+  reminder_offsets int[],  -- 0016: this flat's own reminder days (−30…30, ≤ 8); null = org_settings.reminder_offsets
   invoice_prefix text not null default 'INV',
   receipt_prefix text not null default 'RCP',
   upi_id text, bank_details jsonb, logo_key text,
@@ -477,6 +478,7 @@ create policy resident_read on invoices for select
 | 0012 | `20261206100000_account_anonymise.sql` | 2 | `fn_anonymise_deleted_users()` + Cron 20:30 UTC (P2-RNT-07) | ✅ dev |
 | 0013 | `20261206110000_tenant_kyc.sql` | 2 | `occupant_documents` types AADHAAR, PAN, SIGNATURE + `id_last4` (last 4 only, never the full number); `occupants.permanent_address`, `occupation`, `profile_submitted_at`; test `0013_tenant_kyc.test.sql` (4 checks) | ✅ dev |
 | 0014 | `20261206120000_occupant_full_profile.sql` | 2 | document type PASSPORT; `occupants.date_of_birth`, `gender` (M/F/T), `police_station`, `police_verification_ref`, `police_verification_status` (NOT_STARTED, APPLIED, VERIFIED, REJECTED), `police_verified_on`; test `0014_occupant_full_profile.test.sql` (4 checks) | ✅ dev |
+| 0016 | `20261206150000_flat_reminder_offsets.sql` | 1 | `flats.reminder_offsets int[]` (null = organization default), P1-NOT-04 | ✅ dev |
 | 0015 | `20261206130000_rent_terms_owner_razorpay.sql` | 1/2 | `leases.due_day/grace_days` (backfilled from org_settings), `invoices.grace_days`, `org_settings.razorpay_key_id`; `payments_gateway_uq` now (gateway_payment_id, invoice_id); `fn_apply_overdue_and_late_fees` uses the bill's grace; server-only `fn_set/get_razorpay_secret` (Vault, ADR-030) | ✅ dev |
 | 0007 | `20261204140000_cron_queues.sql` | 1 | pg_cron + pgmq; queues jobs/notify + DLQs; Cron (UTC): invoice-generation 19:00, overdue-late-fees 19:15, due-reminders 03:30, razorpay-reconcile 21:30, plan-expiry 18:35, weekly message-log purge | ⏳ |
 | 0006 | `20261204130000_views_functions.sql` | 1 | `v_flat_balance`, `v_defaulters` (security_invoker), `dashboard_summary(month, property)` (plain function instead of `mv_monthly_summary` — refresh-free; switch if > 2 s at 500 flats), `fn_apply_overdue_and_late_fees()`, `audit_trigger()` on money tables | ⏳ |
