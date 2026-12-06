@@ -17,7 +17,7 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 
 ## Stack (fixed — changing it needs an ADR)
 
-Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · Twilio · Razorpay · WhatsApp Cloud API · FCM.
+Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM.
 
 ## Non-negotiable rules
 

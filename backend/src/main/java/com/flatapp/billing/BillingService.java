@@ -109,8 +109,9 @@ public class BillingService {
 		List<String> errors = new ArrayList<>();
 		for (UUID orgId : organizations.activeOrgsWithFeature("AUTO_INVOICE")) {
 			var s = organizations.settings(orgId);
-			for (YearMonth p : InvoiceCalculator.periodsToGenerate(today, s.dueDay(), s.leadDays())) {
-				GenerateResult r = generate(orgId, null, p, null);
+			// each lease has its own payment day: try this and next month, generate() skips leases whose day has not come
+			for (YearMonth p : List.of(YearMonth.from(today), YearMonth.from(today).plusMonths(1))) {
+				GenerateResult r = generate(orgId, null, p, null, s.leadDays());
 				created += r.created();
 				existing += r.alreadyBilled();
 				errors.addAll(r.errors());
@@ -124,19 +125,21 @@ public class BillingService {
 		if (propertyId != null) {
 			properties.requireProperty(t.orgId(), propertyId);
 		}
-		return generate(t.orgId(), propertyId, period, t.userId());
+		return generate(t.orgId(), propertyId, period, t.userId(), null);
 	}
 
 	/**
 	 * One transaction per flat: a failing flat is reported and skipped, the others are billed.
 	 * Running twice creates nothing new (exists check + unique index invoices_monthly_uq).
 	 */
-	GenerateResult generate(UUID orgId, UUID propertyId, YearMonth period, UUID createdBy) {
-		var s = organizations.settings(orgId);
+	GenerateResult generate(UUID orgId, UUID propertyId, YearMonth period, UUID createdBy, Integer autoLeadDays) {
 		LocalDate today = Money.today();
 		int created = 0, existing = 0;
 		List<String> errors = new ArrayList<>();
 		for (LeaseInfo lease : occupants.activeLeases(orgId, period.atDay(1), period.atEndOfMonth())) {
+			if (autoLeadDays != null && today.isBefore(InvoiceCalculator.generationDate(period, lease.dueDay(), autoLeadDays))) {
+				continue; // daily job: N days before this lease's payment day
+			}
 			try {
 				Boolean made = newTx.execute(tx -> {
 					var flat = properties.flatInfo(orgId, lease.flatId());
@@ -152,7 +155,7 @@ public class BillingService {
 					if (lines.isEmpty()) {
 						return null;
 					}
-					LocalDate due = InvoiceCalculator.dueDate(period, s.dueDay());
+					LocalDate due = InvoiceCalculator.dueDate(period, lease.dueDay());
 					save(orgId, lease.flatId(), lease, "MONTHLY", period.toString(), today, due.isBefore(today) ? today : due,
 							lines, createdBy);
 					return true;
@@ -279,7 +282,7 @@ public class BillingService {
 					"Payment is more than the balance (" + b + "). Enter " + b + " or less.", "amount");
 		}
 		inv.amountPaid = inv.amountPaid.add(amount);
-		inv.refreshStatus(Money.today(), organizations.settings(orgId).graceDays());
+		inv.refreshStatus(Money.today());
 		return inv.info();
 	}
 
@@ -289,7 +292,7 @@ public class BillingService {
 		Invoice inv = invoices.lock(invoiceId, orgId).orElseThrow(() -> ApiException.notFound("Invoice"));
 		inv.amountPaid = inv.amountPaid.subtract(amount).max(BigDecimal.ZERO);
 		if (!"CANCELLED".equals(inv.status)) {
-			inv.refreshStatus(Money.today(), organizations.settings(orgId).graceDays());
+			inv.refreshStatus(Money.today());
 		}
 		return inv.info();
 	}
@@ -346,6 +349,7 @@ public class BillingService {
 		inv.period = period;
 		inv.issueDate = issue;
 		inv.dueDate = due;
+		inv.graceDays = lease == null ? Math.min(organizations.settings(orgId).graceDays(), 30) : lease.graceDays();
 		inv.subtotal = InvoiceCalculator.total(lines);
 		inv.total = inv.subtotal;
 		invoices.saveAndFlush(inv);

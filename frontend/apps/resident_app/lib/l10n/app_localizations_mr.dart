@@ -681,4 +681,68 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get highestMonth => 'सर्वाधिक महिना';
+
+  @override
+  String get allPaidCheck => 'सर्व भरले ✓';
+
+  @override
+  String overdueSince(String amount, String date) {
+    return '$amount $date पासून थकीत';
+  }
+
+  @override
+  String dueBy(String date) {
+    return '$date पर्यंत भरायचे';
+  }
+
+  @override
+  String nextRent(String amount, String date) {
+    return 'पुढील भाडे $amount, $date रोजी';
+  }
+
+  @override
+  String rentLine(String amount, String day) {
+    return 'भाडे $amount · दर महिन्याच्या $day तारखेला';
+  }
+
+  @override
+  String lastReceipt(String no) {
+    return 'शेवटची पावती $no';
+  }
+
+  @override
+  String minPart(String min) {
+    return 'किमान $min किंवा पूर्ण रक्कम भरा';
+  }
+
+  @override
+  String get payByUpi => 'UPI ने भरा';
+
+  @override
+  String get openUpiApp => 'UPI ॲप उघडा';
+
+  @override
+  String get upiPendingNote =>
+      'कोणत्याही UPI ॲपने या UPI ID वर भरा. मालकाने खात्री केल्यावर बिल भरलेले दिसेल.';
+
+  @override
+  String get receiptLabel => 'पावती क्र.';
+
+  @override
+  String get amountLabel => 'रक्कम';
+
+  @override
+  String get methodLabel => 'पद्धत';
+
+  @override
+  String get referenceLabel => 'संदर्भ';
+
+  @override
+  String get newBalance => 'नवीन शिल्लक';
+
+  @override
+  String get useAnotherNumber => 'दुसरा नंबर वापरा';
+
+  @override
+  String get resendCode => 'कोड पुन्हा पाठवा';
 }

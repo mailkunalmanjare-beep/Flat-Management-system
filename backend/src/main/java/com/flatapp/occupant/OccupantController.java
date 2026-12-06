@@ -69,11 +69,16 @@ class OccupantController {
 			LocalDate endDate,
 			@NotNull @DecimalMin("0") @DecimalMax("10000000") BigDecimal monthlyRent,
 			@DecimalMin("0") @DecimalMax("100000000") BigDecimal depositAmount,
-			@DecimalMin("0") @DecimalMax("100") BigDecimal rentIncreasePct) {
+			@DecimalMin("0") @DecimalMax("100") BigDecimal rentIncreasePct,
+			@Min(1) @Max(28) Integer dueDay,
+			@Min(0) @Max(15) Integer graceDays) {
 	}
 
+	/** Rent, payment day and grace apply from the next bill; bills already made keep their amounts and dates. */
 	record LeaseUpdate(LocalDate endDate, @NotNull @DecimalMin("0") @DecimalMax("10000000") BigDecimal monthlyRent,
-			@DecimalMin("0") @DecimalMax("100") BigDecimal rentIncreasePct) {
+			@DecimalMin("0") @DecimalMax("100") BigDecimal rentIncreasePct,
+			@Min(1) @Max(28) Integer dueDay,
+			@Min(0) @Max(15) Integer graceDays) {
 	}
 
 	record DocumentRequest(

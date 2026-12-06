@@ -30,7 +30,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 │ Cron · schedules                 │       └───┬───────────────┬───┘
 │ Queues (pgmq) · background work  │           ▼               ▼
 │ Vault · per-org secrets          │   ┌──────────────┐ ┌─────────────────┐
-│ Views/functions · totals, numbers│   │ Sb Storage   │ │ Razorpay, Twilio│
+│ Views/functions · totals, numbers│   │ Sb Storage   │ │ Razorpay, SMS gw│
 └──────────────────────────────────┘   │ files        │ │ WhatsApp, FCM   │
                                        └──────▲───────┘ └─────────────────┘
                apps PUT/GET files directly ───┘
@@ -50,7 +50,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 
 | Component | Does | Never does |
 |---|---|---|
-| Supabase Auth | Email sign-up/verify/reset, phone OTP via Twilio Verify, MFA, JWT with `org_id`, `app_role`, `user_id` (Custom Access Token Hook) | Store business roles (read from `public.users`); the standard `role` claim stays `authenticated` |
+| Supabase Auth | Email sign-up/verify/reset, phone OTP (code made by Supabase, delivered by our Send SMS hook → SMS Gateway, ADR-031), MFA, JWT with `org_id`, `app_role`, `user_id` (Custom Access Token Hook) | Store business roles (read from `public.users`); the standard `role` claim stays `authenticated` |
 | Supabase Postgres + RLS | Source of truth; tenant/flat/property isolation | — |
 | Supabase Data API | Read-only lists for apps | Accept app writes |
 | Supabase Realtime | Row changes (notifications, comments, visitor entries, SOS), Presence (guards online), Broadcast (SOS siren) | Accept app writes |
@@ -72,7 +72,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 | Migrations | Supabase CLI (`supabase/migrations`) |
 | Files | Supabase Storage REST API (signed upload/download URLs, JDK HttpClient) — ADR-024 |
 | Auth email | Custom SMTP (Resend or SES) |
-| OTP / SMS | Twilio Verify (via Supabase) / Twilio Messaging |
+| OTP / SMS | Supabase Auth phone OTP + Send SMS hook → `POST /api/v1/webhooks/supabase/send-sms` → SMS Gateway for Android cloud server; all other SMS through the same gateway (ADR-031) |
 | WhatsApp | Meta WhatsApp Cloud API |
 | Payments | Razorpay (links, orders, webhooks, Route, AutoPay) |
 | Push | Firebase Cloud Messaging |
@@ -95,7 +95,7 @@ Request path: Flutter gets JWT from Supabase → `Authorization: Bearer` to Spri
 
 > The business role is the custom claim **`app_role`**, not `role`. Supabase's standard `role` claim must stay `authenticated`, because the Data API and Realtime use it to choose the Postgres role. (ADR-016 — corrects the System Design doc, which says `role`.)
 
-Onboarding: email sign-up → verify → `POST /onboarding` (creates org, OWNER_ADMIN user, settings, Free plan) → `refreshSession()`.
+Onboarding: email sign-up → verify → `POST /onboarding` (creates org, OWNER_ADMIN user, settings with default invoice details unless sent, Free plan) → `refreshSession()`.
 
 ## 7. Backend modules (Spring Modulith)
 
@@ -132,7 +132,7 @@ Queues: `jobs`, `notify`, `documents`, `gate_timeouts`, each with a `*_dlq`. Con
 |---|---|
 | Monthly invoices | Cron → `jobs` → Spring builds lines per active lease → `next_number()` → insert `on conflict (flat_id, period) do nothing` → PDF + notify via queues |
 | Offline payment | `POST /payments` → lock invoice → amount ≤ due → insert + receipt no. → update status → PDF + notify |
-| Online payment | Razorpay link/order → webhook `POST /webhooks/razorpay` (HMAC) → idempotent on `gateway_payment_id` → same logic; nightly reconciliation |
+| Online payment | Owner's own Razorpay keys (Vault, ADR-030) → link/order with the amount read from the DB → webhook `POST /webhooks/razorpay/{orgId}` (HMAC with that org's secret) → idempotent on `gateway_payment_id` (one row per bill paid, oldest first) → same logic; nightly reconciliation. No Razorpay → owner's UPI ID; owner records the payment |
 | Complaint | Status change → `notifications` row (Realtime) + FCM |
 | Visitor (P3) | Guard `POST /gate/entries` → PENDING + push → resident decides → guard sees via Realtime (< 2 s) → 60 s timeout → NO_RESPONSE |
 | Guard offline (P3) | drift outbox with `client_uuid` → `POST /gate/sync` → `on conflict (client_uuid) do nothing` |
@@ -173,7 +173,7 @@ repo/
 | Area | Phase 1 | Phase 2 | Phase 3 |
 |---|---|---|---|
 | Apps | Admin website ⏳ | Resident app ⏳ (built, runs on the dev DB) | Guard app ⬜ |
-| Supabase | Postgres, Auth email/MFA, RLS, Data API, Cron, Queues, Vault ⏳ | + Google/email sign-in, Realtime ⏳ (phone OTP once Twilio is set) | + Presence, Broadcast ⬜ |
+| Supabase | Postgres, Auth email/MFA, RLS, Data API, Cron, Queues, Vault ⏳ | + Google/email sign-in, Realtime ⏳ (phone OTP via Send SMS hook ⏳ — needs the hook + gateway configured) | + Presence, Broadcast ⬜ |
 | Spring modules | platform, auth, property, occupant, billing, payment, expense, complaint, notice, notification, report, file, queue ✅ (code + unit tests; not yet run against the hosted DB) | resident ⏳ (invites, join, resident actions, lease requests, document review) | gate, staff, parking, utility, lease, amenity ⬜ |
 
 Legend: ✅ done · ⏳ in progress · ⬜ not started. **Update this table when a module ships.**

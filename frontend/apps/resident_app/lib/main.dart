@@ -14,7 +14,8 @@ import 'screens/more_screen.dart' show appLocale;
 Future<void> main() async {
   // Path URLs: Supabase puts auth tokens in the URL fragment, so the app must not use '#/' routes.
   usePathUrlStrategy();
-  await AppConfig.init();
+  WidgetsFlutterBinding.ensureInitialized();
+  await Future.wait([AppConfig.init(), loadPoppins()]);
   // P2-RNT-06: remember the chosen language in this browser.
   final saved = web.window.localStorage.getItem('locale');
   if (saved != null) appLocale.value = Locale(saved);

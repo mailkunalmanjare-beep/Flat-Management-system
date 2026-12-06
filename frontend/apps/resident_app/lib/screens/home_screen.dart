@@ -4,57 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../resident_session.dart';
+import 'dash_data.dart';
+import 'pay.dart';
 import 'profile_screen.dart';
 import 'widgets.dart';
-
-/// Everything the dashboard shows, worked out from the resident's own rows (RLS: own occupancy only).
-class DashData {
-  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycDone);
-
-  final List<Rec> dues, invoices, payments, notices, complaints;
-  final Rec? lease;
-  final bool kycDone;
-
-  Rec? get deposit {
-    final d = lease?['deposits'];
-    return d is List ? (d.isEmpty ? null : d.first as Rec) : d as Rec?;
-  }
-
-  num get totalDue => dues.fold<num>(0, (s, b) => s + num2(b['total']) - num2(b['amount_paid']));
-  bool get overdue => dues.any((b) => b['status'] == 'OVERDUE');
-
-  static bool _bill(Rec p) => p['type'] != 'DEPOSIT' && p['type'] != 'REFUND';
-
-  /// Paid towards bills (reversals are negative); deposit payments are counted separately.
-  num get totalPaid => payments.where(_bill).fold<num>(0, (s, p) => s + num2(p['amount']));
-  num get paidThisYear => payments
-      .where((p) => _bill(p) && DateTime.parse(p['paid_at'] as String).toLocal().year == DateTime.now().year)
-      .fold<num>(0, (s, p) => s + num2(p['amount']));
-
-  /// Rent share of what was paid on each bill (a bill mixes rent, maintenance, water…): paid × rent ÷ total.
-  num get rentPaid => invoices.fold<num>(0, (s, i) {
-        final total = num2(i['total']);
-        final rent = (i['invoice_items'] as List).where((x) => x['charge_type'] == 'RENT').fold<num>(0, (a, x) => a + num2(x['amount']));
-        return total <= 0 ? s : s + num2(i['amount_paid']) * rent / total;
-      });
-
-  /// Bill payments per month, oldest first, for the last 12 months.
-  List<(DateTime, num)> get last12 {
-    final now = DateTime.now();
-    return [
-      for (var k = 11; k >= 0; k--)
-        () {
-          final m = DateTime(now.year, now.month - k);
-          final sum = payments.where((p) {
-            if (!_bill(p)) return false;
-            final d = DateTime.parse(p['paid_at'] as String).toLocal();
-            return d.year == m.year && d.month == m.month;
-          }).fold<num>(0, (s, p) => s + num2(p['amount']));
-          return (m, sum);
-        }(),
-    ];
-  }
-}
 
 /// P2-RBL-01 resident dashboard: dues, money spent on rent and bills, deposit given, lease, payments chart,
 /// latest notices and open complaints — for the selected flat.
@@ -68,8 +21,8 @@ class HomeScreen extends StatelessWidget {
     final kyc = loadKyc(session);
     final r = await Future.wait([
       db.from('invoices').select('id, total, amount_paid, due_date, status, invoice_items(charge_type, amount)').eq('occupant_id', occupant).order('due_date'),
-      db.from('payments').select('amount, type, paid_at').eq('occupant_id', occupant),
-      db.from('leases').select('monthly_rent, start_date, end_date, deposits(amount, received, refunded, status)').eq('occupant_id', occupant).eq('status', 'ACTIVE'),
+      db.from('payments').select('id, amount, type, paid_at, receipt_no').eq('occupant_id', occupant),
+      db.from('leases').select('monthly_rent, due_day, start_date, end_date, deposits(amount, received, refunded, status)').eq('occupant_id', occupant).eq('status', 'ACTIVE'),
       db.from('notices').select('id, title, body, published_at, notice_reads(user_id)').order('published_at', ascending: false).limit(3),
       db.from('complaints').select('id, title, category, status, created_at').eq('flat_id', session.flatId!)
           .neq('status', 'CLOSED').order('created_at', ascending: false).limit(5),
@@ -125,11 +78,18 @@ class HomeScreen extends StatelessWidget {
                 crossAxisSpacing: 12,
                 childAspectRatio: 1.6,
                 children: [
+                  // P2-RBL-01 hero: what is due and by when; overdue in the danger style; or "All paid ✓" + next rent.
                   KpiCard(
                     icon: Icons.account_balance_wallet_outlined,
-                    label: t.totalDue,
+                    label: d.dues.isEmpty ? t.allPaidCheck : t.totalDue,
                     value: inr(d.totalDue),
-                    caption: d.dues.isEmpty ? t.allPaid : t.nextDue(fmtDate(d.dues.first['due_date'])),
+                    caption: d.overdue
+                        ? t.overdueSince(inr(d.overdueAmount), fmtDate(d.overdueSince))
+                        : d.dues.isNotEmpty
+                            ? t.dueBy(fmtDate(d.dues.first['due_date']))
+                            : d.nextRentDate == null || d.lease == null
+                                ? t.allPaid
+                                : t.nextRent(inr(d.lease!['monthly_rent']), fmtDate(d.nextRentDate)),
                     hero: !d.overdue,
                     danger: d.overdue,
                     onTap: () => context.go('/bills'),
@@ -138,7 +98,11 @@ class HomeScreen extends StatelessWidget {
                     icon: Icons.home_outlined,
                     label: t.rentPaid,
                     value: inr(d.rentPaid),
-                    caption: d.lease == null ? null : '${t.monthlyRent}: ${inr(d.lease!['monthly_rent'])}',
+                    caption: d.lease == null
+                        ? null
+                        : d.dueDay == null
+                            ? '${t.monthlyRent}: ${inr(d.lease!['monthly_rent'])}'
+                            : t.rentLine(inr(d.lease!['monthly_rent']), ordinal(d.dueDay!)),
                   ),
                   KpiCard(
                     icon: Icons.payments_outlined,
@@ -160,9 +124,27 @@ class HomeScreen extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FilledButton.icon(
-                    onPressed: () => context.go(d.dues.length == 1 ? '/bills/${d.dues.first['id']}' : '/bills'),
+                    style: d.overdue ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
+                    onPressed: () async {
+                      if (await payFlow(context, session, balance: d.totalDue)) reload();
+                    },
                     icon: const Icon(Icons.payments_outlined),
-                    label: Text(t.payNow),
+                    label: Text(t.payAmount(inr(d.totalDue, detail: true))),
+                  ),
+                ),
+              ] else if (d.lastReceipt != null) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.receipt_long_outlined, color: AppColors.success),
+                    title: Text(t.lastReceipt(d.lastReceipt!['receipt_no'] as String)),
+                    subtitle: Text('${inr(d.lastReceipt!['amount'], detail: true)} · ${fmtDate(d.lastReceipt!['paid_at'])}'),
+                    trailing: IconButton(
+                      tooltip: t.downloadReceipt,
+                      icon: const Icon(Icons.download_outlined),
+                      onPressed: () => openPdf(context, session.api, '/resident/payments/${d.lastReceipt!['id']}/receipt',
+                          d.lastReceipt!['receipt_no'] as String),
+                    ),
                   ),
                 ),
               ],

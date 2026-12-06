@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -34,7 +33,7 @@ class AccountController {
 			@NotBlank @Size(max = 100) String name,
 			@Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
 			@NotBlank @Size(max = 120) String organizationName,
-			@NotNull @Valid InvoiceDetails invoice) {
+			@Valid InvoiceDetails invoice) { // optional: omitted → InvoiceDetails.DEFAULTS, edited later in Settings
 	}
 
 	record OnboardingResponse(UUID organizationId) {
@@ -65,7 +64,7 @@ class AccountController {
 	@ResponseStatus(HttpStatus.CREATED)
 	OnboardingResponse onboard(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OnboardingRequest req) {
 		Organization org = accounts.onboard(userId(jwt), jwt.getClaimAsString("email"), req.name(), req.phone(),
-				req.organizationName(), req.invoice());
+				req.organizationName(), req.invoice() == null ? InvoiceDetails.DEFAULTS : req.invoice());
 		return new OnboardingResponse(org.getId());
 	}
 

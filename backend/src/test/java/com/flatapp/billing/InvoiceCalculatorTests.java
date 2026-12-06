@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -60,17 +61,43 @@ class InvoiceCalculatorTests {
 	void generationDateCanFallInPreviousMonth() {
 		// PRD: due 5 Jan, lead 5 → generated 31 Dec
 		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2027, 1), 5, 5)).isEqualTo(LocalDate.of(2026, 12, 31));
-		assertThat(InvoiceCalculator.periodsToGenerate(LocalDate.of(2026, 12, 31), 5, 5))
-			.containsExactly(YearMonth.of(2026, 12), YearMonth.of(2027, 1));
-		assertThat(InvoiceCalculator.periodsToGenerate(LocalDate.of(2026, 12, 30), 5, 5)).containsExactly(YearMonth.of(2026, 12));
 	}
 
 	@Test
-	void monthIsNotGeneratedBeforeItsDay() {
-		// due 10th, lead 5 → generated from the 5th
-		assertThat(InvoiceCalculator.periodsToGenerate(LocalDate.of(2026, 12, 4), 10, 5)).isEmpty();
-		assertThat(InvoiceCalculator.periodsToGenerate(LocalDate.of(2026, 12, 7), 10, 5)).containsExactly(YearMonth.of(2026, 12));
-		assertThat(InvoiceCalculator.periodsToGenerate(LocalDate.of(2026, 12, 20), 10, 5)).containsExactly(YearMonth.of(2026, 12));
+	void generationDateFollowsEachLeasePaymentDay() {
+		// due 10th, lead 5 → generated from the 5th; due 28th, lead 3 → from the 25th
+		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 10, 5)).isEqualTo(LocalDate.of(2026, 12, 5));
+		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 28, 3)).isEqualTo(LocalDate.of(2026, 12, 25));
+	}
+
+	/** Status is computed from a fixed "today": OVERDUE starts the day after due date + grace. */
+	@Test
+	void unpaidTurnsOverdueExactlyAfterDueDatePlusGrace() {
+		Invoice inv = bill("15400.00", "0.00");
+		inv.refreshStatus(LocalDate.of(2026, 12, 8)); // due 5th + 3 grace = 8th: still UNPAID
+		assertThat(inv.status).isEqualTo("UNPAID");
+		inv.refreshStatus(LocalDate.of(2026, 12, 9));
+		assertThat(inv.status).isEqualTo("OVERDUE");
+	}
+
+	@Test
+	void partPaymentLeavesPartialWithTheRightBalance() {
+		Invoice inv = bill("15400.00", "5000.50");
+		inv.refreshStatus(LocalDate.of(2026, 12, 6));
+		assertThat(inv.status).isEqualTo("PARTIAL");
+		assertThat(inv.info().balance()).isEqualByComparingTo("10399.50");
+		inv.amountPaid = new BigDecimal("15400.00");
+		inv.refreshStatus(LocalDate.of(2027, 1, 30));
+		assertThat(inv.status).as("balance 0 is PAID even after the due date").isEqualTo("PAID");
+	}
+
+	private static Invoice bill(String total, String paid) {
+		Invoice inv = new Invoice(UUID.randomUUID(), UUID.randomUUID(), "MONTHLY", "INV/1", null);
+		inv.dueDate = LocalDate.of(2026, 12, 5);
+		inv.graceDays = 3;
+		inv.total = new BigDecimal(total);
+		inv.amountPaid = new BigDecimal(paid);
+		return inv;
 	}
 
 	@Test

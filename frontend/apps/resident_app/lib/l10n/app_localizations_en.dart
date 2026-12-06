@@ -681,4 +681,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get highestMonth => 'Highest month';
+
+  @override
+  String get allPaidCheck => 'All paid ✓';
+
+  @override
+  String overdueSince(String amount, String date) {
+    return '$amount overdue since $date';
+  }
+
+  @override
+  String dueBy(String date) {
+    return 'Due by $date';
+  }
+
+  @override
+  String nextRent(String amount, String date) {
+    return 'Next rent $amount on $date';
+  }
+
+  @override
+  String rentLine(String amount, String day) {
+    return 'Rent $amount · due on the $day';
+  }
+
+  @override
+  String lastReceipt(String no) {
+    return 'Last receipt $no';
+  }
+
+  @override
+  String minPart(String min) {
+    return 'Pay at least $min, or the full amount';
+  }
+
+  @override
+  String get payByUpi => 'Pay by UPI';
+
+  @override
+  String get openUpiApp => 'Open UPI app';
+
+  @override
+  String get upiPendingNote =>
+      'Pay this UPI ID from any UPI app. Your bill shows as paid once the owner confirms the payment.';
+
+  @override
+  String get receiptLabel => 'Receipt no.';
+
+  @override
+  String get amountLabel => 'Amount';
+
+  @override
+  String get methodLabel => 'Method';
+
+  @override
+  String get referenceLabel => 'Reference';
+
+  @override
+  String get newBalance => 'New balance';
+
+  @override
+  String get useAnotherNumber => 'Use another number';
+
+  @override
+  String get resendCode => 'Send the code again';
 }

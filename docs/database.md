@@ -111,7 +111,8 @@ create table org_settings (
   invoice_prefix text not null default 'INV',
   receipt_prefix text not null default 'RCP',
   upi_id text, bank_details jsonb, logo_key text,
-  razorpay_secret_id uuid,                     -- vault.secrets id, never the secret itself
+  razorpay_secret_id uuid,                     -- vault.secrets id, never the secret itself (key secret + webhook secret JSON, ADR-030)
+  razorpay_key_id text,                        -- owner's rzp_live_/rzp_test_ key id (0015)
   updated_at timestamptz not null default now()
 );
 create table number_sequences (
@@ -196,6 +197,8 @@ create table leases (
   monthly_rent numeric(12,2) not null check (monthly_rent >= 0),
   deposit_amount numeric(12,2) not null default 0,
   rent_increase_pct numeric(5,2) not null default 0,
+  due_day int not null check (due_day between 1 and 28),    -- payment day (0015); default from org_settings
+  grace_days int not null check (grace_days between 0 and 15),
   status text not null default 'ACTIVE' check (status in ('ACTIVE','ENDED','TERMINATED')),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   created_by uuid, deleted_at timestamptz, version int not null default 0,
@@ -247,6 +250,7 @@ create table invoices (
   issue_date date not null, due_date date not null,
   subtotal numeric(12,2) not null default 0,
   late_fee numeric(12,2) not null default 0,
+  grace_days int not null default 3,                       -- copied from the lease (0015); OVERDUE after due_date + grace_days
   discount numeric(12,2) not null default 0,
   total numeric(12,2) not null default 0,
   amount_paid numeric(12,2) not null default 0 check (amount_paid >= 0),
@@ -289,7 +293,7 @@ create table payments (
   reverses_payment_id uuid references payments(id),
   created_at timestamptz not null default now(), created_by uuid
 );
-create unique index payments_gateway_uq on payments (gateway_payment_id) where gateway_payment_id is not null;
+create unique index payments_gateway_uq on payments (gateway_payment_id, invoice_id) where gateway_payment_id is not null; -- 0015: one online payment may pay several bills
 create index payments_org_date_idx on payments (org_id, paid_at);
 
 create table payment_links (
@@ -473,6 +477,7 @@ create policy resident_read on invoices for select
 | 0012 | `20261206100000_account_anonymise.sql` | 2 | `fn_anonymise_deleted_users()` + Cron 20:30 UTC (P2-RNT-07) | ✅ dev |
 | 0013 | `20261206110000_tenant_kyc.sql` | 2 | `occupant_documents` types AADHAAR, PAN, SIGNATURE + `id_last4` (last 4 only, never the full number); `occupants.permanent_address`, `occupation`, `profile_submitted_at`; test `0013_tenant_kyc.test.sql` (4 checks) | ✅ dev |
 | 0014 | `20261206120000_occupant_full_profile.sql` | 2 | document type PASSPORT; `occupants.date_of_birth`, `gender` (M/F/T), `police_station`, `police_verification_ref`, `police_verification_status` (NOT_STARTED, APPLIED, VERIFIED, REJECTED), `police_verified_on`; test `0014_occupant_full_profile.test.sql` (4 checks) | ✅ dev |
+| 0015 | `20261206130000_rent_terms_owner_razorpay.sql` | 1/2 | `leases.due_day/grace_days` (backfilled from org_settings), `invoices.grace_days`, `org_settings.razorpay_key_id`; `payments_gateway_uq` now (gateway_payment_id, invoice_id); `fn_apply_overdue_and_late_fees` uses the bill's grace; server-only `fn_set/get_razorpay_secret` (Vault, ADR-030) | ✅ dev |
 | 0007 | `20261204140000_cron_queues.sql` | 1 | pg_cron + pgmq; queues jobs/notify + DLQs; Cron (UTC): invoice-generation 19:00, overdue-late-fees 19:15, due-reminders 03:30, razorpay-reconcile 21:30, plan-expiry 18:35, weekly message-log purge | ⏳ |
 | 0006 | `20261204130000_views_functions.sql` | 1 | `v_flat_balance`, `v_defaulters` (security_invoker), `dashboard_summary(month, property)` (plain function instead of `mv_monthly_summary` — refresh-free; switch if > 2 s at 500 flats), `fn_apply_overdue_and_late_fees()`, `audit_trigger()` on money tables | ⏳ |
 | 0005 | `20261204120000_expenses_complaints_notices.sql` | 1 | expenses, complaints, complaint_attachments, **complaint_comments created now** (`internal` flag: admin notes P1 + resident chat P2 in one thread), notices, notice_targets, message_logs (unique reminder per invoice+template+channel), audit_logs | ⏳ |

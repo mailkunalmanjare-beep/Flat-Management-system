@@ -1,4 +1,4 @@
-/// Soft Blue v1 (docs/uiux.md §1–§5).
+/// Comet design system (frontend/Flat Management — ui admin, ADR-029).
 library;
 
 export 'src/theme.dart';
@@ -8,3 +8,5 @@ export 'src/widgets.dart';
 export 'src/app_shell.dart';
 export 'src/format.dart';
 export 'src/kpi.dart';
+export 'src/line_icon.dart';
+export 'src/phone_otp.dart';

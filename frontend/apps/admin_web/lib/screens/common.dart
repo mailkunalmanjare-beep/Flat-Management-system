@@ -69,8 +69,8 @@ class _LoadedState<T> extends State<Loaded<T>> {
       );
 }
 
-/// Page body padding used by every list page.
-const pagePadding = EdgeInsets.fromLTRB(8, 8, 24, 24);
+/// Page body padding used by every list page (the panel's 28 px inset).
+const pagePadding = panelPadding;
 
 /// A dialog with a form: validates, runs [onSave] (API errors shown inline, dialog stays open), pops true on success.
 Future<bool> showFormDialog(
@@ -130,9 +130,10 @@ Future<bool> showFormDialog(
 
 /// Text field with a label above-style decoration and an optional validator.
 Widget textField(TextEditingController c, String label,
-        {String? Function(String?)? validator, TextInputType? keyboard, int maxLines = 1, String? hint, String? prefix}) =>
+        {String? Function(String?)? validator, TextInputType? keyboard, int maxLines = 1, String? hint, String? prefix, bool obscure = false}) =>
     TextFormField(
       controller: c,
+      obscureText: obscure,
       keyboardType: keyboard,
       maxLines: maxLines,
       decoration: InputDecoration(labelText: label, hintText: hint, prefixText: prefix),

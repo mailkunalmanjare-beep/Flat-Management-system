@@ -187,15 +187,61 @@ Future<bool> occupantDialog(BuildContext context, ApiClient api, {String? flatId
   );
 }
 
-/// P1-OCC-02/03 new lease (flat → OCCUPIED, deposit due created) or edit (end date, rent, increase).
-Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String flatId, List<Rec> occupants = const [], Rec? lease}) {
+/// P1-OCC-02/03 new lease (flat → OCCUPIED, deposit due created) or edit. "Rent & payment": rent, payment day and grace
+/// (on the lease; defaults from Settings → Billing rules), and fixed monthly maintenance / water (flat charges, P1-BILL-01).
+/// Changes apply from the next bill; the audit log keeps who changed what.
+Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String flatId, List<Rec> occupants = const [], Rec? lease}) async {
   final t = AppLocalizations.of(context);
+  final r = await Future.wait<dynamic>([
+    db.from('org_settings').select('due_day, grace_days').maybeSingle(),
+    db.from('flat_charges').select('id, charge_type, calc, rate, label, active_from, active_to').eq('flat_id', flatId)
+        .isFilter('deleted_at', null).isFilter('active_to', null).eq('calc', 'FIXED').inFilter('charge_type', ['MAINTENANCE', 'WATER']),
+  ]);
+  if (!context.mounted) return false;
+  final s = r[0] as Rec?;
+  final charges = {for (final c in (r[1] as List).cast<Rec>()) c['charge_type'] as String: c};
   final rent = TextEditingController(text: lease?['monthly_rent']?.toString());
   final deposit = TextEditingController(text: lease?['deposit_amount']?.toString() ?? '0');
   final increase = TextEditingController(text: lease?['rent_increase_pct']?.toString() ?? '0');
+  final dueDay = TextEditingController(text: '${lease?['due_day'] ?? s?['due_day'] ?? 5}');
+  final grace = TextEditingController(text: '${lease?['grace_days'] ?? ((s?['grace_days'] as int? ?? 3).clamp(0, 15))}');
+  final maintenance = TextEditingController(text: charges['MAINTENANCE']?['rate']?.toString() ?? '');
+  final water = TextEditingController(text: charges['WATER']?['rate']?.toString() ?? '');
   String? occupant = occupants.length == 1 ? occupants.first['id'] as String : null;
   DateTime? start = lease == null ? DateTime.now() : DateTime.parse(lease['start_date'] as String);
   DateTime? end = lease?['end_date'] == null ? null : DateTime.parse(lease!['end_date'] as String);
+  String? intIn(String? v, int lo, int hi) {
+    final n = int.tryParse(v?.trim() ?? '');
+    return n == null || n < lo || n > hi ? t.invalidNumber : null;
+  }
+
+  String? optionalMoney(String? v) => (v ?? '').trim().isEmpty ? null : moneyText(context, v, allowZero: true);
+
+  /// Fixed monthly charge from the next month: added, changed, or (blank) ended.
+  Future<void> saveCharge(String type, TextEditingController c) async {
+    final old = charges[type];
+    final text = c.text.trim();
+    if (old == null && text.isEmpty) return;
+    if (old != null && text.isNotEmpty && num2(old['rate']) == num2(text)) return;
+    final now = DateTime.now();
+    final from = lease == null ? DateTime(start!.year, start!.month) : DateTime(now.year, now.month + 1);
+    if (old != null) {
+      // close the old amount at the end of this month (or remove it if it never applied)
+      final last = DateTime(from.year, from.month, 0);
+      DateTime.parse(old['active_from'] as String).isAfter(last)
+          ? await api.delete('/charges/${old['id']}')
+          : await api.put('/charges/${old['id']}', {
+              'flatId': flatId, 'chargeType': type, 'calc': 'FIXED', 'rate': old['rate'].toString(),
+              'label': old['label'] ?? '', 'activeFrom': old['active_from'], 'activeTo': isoDate(last),
+            });
+    }
+    if (text.isNotEmpty) {
+      await api.post('/charges', {
+        'flatId': flatId, 'chargeType': type, 'calc': 'FIXED', 'rate': amountOf(c), 'label': '', 'activeFrom': isoDate(from), 'activeTo': null,
+      });
+    }
+  }
+
   return showFormDialog(
     context,
     title: lease == null ? t.newLease : t.editLease,
@@ -210,30 +256,46 @@ Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String f
         ),
       if (lease == null) dateField(context, t.startDate, start, (d) => set(() => start = d)),
       dateField(context, t.endDateOptional, end, (d) => set(() => end = d), required: false, first: start),
-      textField(rent, t.monthlyRent, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) => moneyText(context, v, allowZero: true)),
       if (lease == null)
         textField(deposit, t.depositAmount, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) => moneyText(context, v, allowZero: true)),
+      Text(t.rentAndPayment, style: Theme.of(context).textTheme.titleSmall),
+      textField(rent, t.monthlyRent, prefix: '₹ ', keyboard: TextInputType.number,
+          validator: (v) => moneyText(context, v)),
+      Row(children: [
+        Expanded(child: textField(dueDay, t.paymentDay, keyboard: TextInputType.number, validator: (v) => intIn(v, 1, 28))),
+        const SizedBox(width: 12),
+        Expanded(child: textField(grace, t.graceDaysLease, keyboard: TextInputType.number, validator: (v) => intIn(v, 0, 15))),
+      ]),
+      Row(children: [
+        Expanded(child: textField(maintenance, t.maintenancePerMonth, prefix: '₹ ', keyboard: TextInputType.number, validator: optionalMoney)),
+        const SizedBox(width: 12),
+        Expanded(child: textField(water, t.waterPerMonth, prefix: '₹ ', keyboard: TextInputType.number, validator: optionalMoney)),
+      ]),
       textField(increase, t.rentIncrease, keyboard: TextInputType.number,
           validator: (v) => ((double.tryParse(v ?? '') ?? -1) >= 0 && double.parse(v!) <= 100) ? null : t.invalidNumber),
+      if (lease != null) Text(t.rentChangeNote, style: const TextStyle(color: AppColors.textMuted)),
     ],
     onSave: () async {
+      final terms = {
+        'monthlyRent': amountOf(rent),
+        'rentIncreasePct': increase.text.trim(),
+        'dueDay': int.parse(dueDay.text.trim()),
+        'graceDays': int.parse(grace.text.trim()),
+      };
       if (lease == null) {
         await api.post('/leases', {
           'flatId': flatId,
           'occupantId': occupant,
           'startDate': isoDate(start!),
           'endDate': end == null ? null : isoDate(end!),
-          'monthlyRent': amountOf(rent),
           'depositAmount': amountOf(deposit),
-          'rentIncreasePct': increase.text.trim(),
+          ...terms,
         });
       } else {
-        await api.put('/leases/${lease['id']}', {
-          'endDate': end == null ? null : isoDate(end!),
-          'monthlyRent': amountOf(rent),
-          'rentIncreasePct': increase.text.trim(),
-        });
+        await api.put('/leases/${lease['id']}', {'endDate': end == null ? null : isoDate(end!), ...terms});
       }
+      await saveCharge('MAINTENANCE', maintenance);
+      await saveCharge('WATER', water);
     },
   );
 }

@@ -111,7 +111,7 @@ Pill shape, soft background + strong text colour + small dot. Colour is never th
 
 | Component | Look (Soft Blue v1) | Behaviour |
 |---|---|---|
-| `AppShell` | Page bg `background`. Left sidebar = white card (radius 24) with logo, icon + label nav items; active item = `primarySoft` pill with blue icon/text. Top bar: page title left; property switcher (pill), search, notification bell in a **solid blue rounded square** (like the bell in the reference), avatar right | Sidebar collapses to icons < 1280 px; drawer < 1024 px |
+| `AppShell` | Page bg `background`. Left sidebar = white card (radius 24) with logo, icon + label nav items; active item = `primarySoft` pill with blue icon/text. Top bar: page title left; property switcher (pill), search, notification bell in a **solid blue rounded square** (like the bell in the reference), avatar right | Fills the whole window: no device frame or max width, 16 px gutters on `frame` colour. ≥ 1024 px: 260 px sidebar; < 1024 px: sidebar becomes a drawer opened by a menu button left of the top bar. > 1920 px: main column capped at 1600 px, left-aligned. Sidebar and page body scroll separately; top bar stays pinned |
 | `KpiCard` | White card, icon tile top-left, caption label, `display` number, change % caption. **Hero variant:** blue gradient, white text, `shadow.raised` | Tap → filtered list. Max one hero KPI per row |
 | `TileCard` | Square-ish card with icon tile, title, caption and an optional toggle or arrow (like the device tiles). **Selected variant** = solid blue | Used for properties, flats grid, quick actions |
 | `ListRowCard` | Icon tile + title + caption + trailing round arrow button (`primarySoft`, blue arrow) | Settings lists, notices, reports list |
@@ -176,6 +176,8 @@ Six large `TileCard`s (2 × 3): `New visitor · Verify pass · Daily help · Par
 ```
 Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 
+Layout as built: Property / Month filters (labels always floating, 10 px top room) · KPI cards in `KpiGrid` · "Collected by month" chart (280 px high) 2/3 + "Top overdue flats" 1/3, stacked below 1024 px · leases ending soon.
+
 ### Properties
 - Grid of `TileCard`s: property photo or icon tile, name, city caption, "40 flats · 34 occupied", RoundArrowButton. Selected property = blue tile.
 
@@ -215,7 +217,7 @@ Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 | Colour | Status always has a label; selected blue tiles also show a check or bold title for colour-blind users |
 | Screen readers | Every icon button has a semantic label; charts have a text summary ("Highest: Feb, ₹3,50,000") |
 | Keyboard (web) | Full tab order, visible blue focus ring (2 px), Enter submits, Esc closes dialogs |
-| Breakpoints (web) | ≥ 1280 full sidebar · 1024–1279 icon sidebar · 768–1023 drawer · < 768 single column, read-mostly, "best on a larger screen" note |
+| Breakpoints (web) | Shell: ≥ 1024 sidebar (260 px) · < 1024 drawer from top-bar menu button · > 1920 main column max 1600 px, left-aligned. KPI grid (`KpiGrid`, by window width): ≥ 1400 → 4 per row · 1024–1399 → 3 · 600–1023 → 2 · < 600 → 1; equal width and height per row. Dashboard row 2: chart 2/3 + top overdue 1/3 at ≥ 1024, stacked below. Checked at 1280×720, 1440×900, 1920×1080, 768×1024 (`ui_kit/test/app_shell_layout_test.dart`) |
 | Motion | Card hover lift 2 px + shadow; 150–200 ms ease-out; respects reduce-motion |
 | Phones (resident/guard web apps) | Chrome on Android 8.0+ and Safari on iOS 16.4+; tested on a low-end 2 GB Android phone (shadows reduced if frame rate drops) |
 
@@ -243,12 +245,12 @@ Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 | App | Screen | PRD IDs | Stage |
 |---|---|---|---|
 | Admin | Sign up / Verify email / Login / Reset | P1-AUTH-01..03 | ⏳ |
-| Admin | Onboarding | P1-AUTH-04 | ⏳ (first-property step pending) |
-| Admin | Dashboard | P1-RPT-01..02 | ⏳ built, needs live data check |
+| Admin | Onboarding | P1-AUTH-04 | ⏳ org name, your name, mobile only; invoice details moved to Settings → Billing rules (2026-12-06); first-property step pending |
+| Admin | Dashboard | P1-RPT-01..02 | ⏳ built, full-window responsive layout (2026-12-06), needs live data check |
 | Admin | Properties + form | P1-PROP-01..03 | ⏳ |
 | Admin | Flats grid + form + import | P1-PROP-04..07 | ⏳ (no dues colours or table view yet) |
 | Admin | Flat detail | P1-PROP-08 | ⏳ built (6 tabs) |
-| Admin | Occupants + lease + move-out | P1-OCC-01..08 | ⏳ built |
+| Admin | Occupants + lease + move-out | P1-OCC-01..08 | ⏳ built; lease form "Rent & payment" (rent, payment day, grace, maintenance/water) and "Rent ₹X due on the Nth" on flat detail + Occupants (2026-12-06) |
 | Admin | Charges + billing settings | P1-BILL-01..02 | ⏳ built |
 | Admin | Invoices list + detail | P1-BILL-03..11 | ⏳ built |
 | Admin | Record payment + payments list | P1-PAY-01..08 | ⏳ built |
@@ -258,7 +260,8 @@ Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 | Admin | Reports | P1-RPT-03..04 | ⏳ built |
 | Admin | Settings + subscription + audit | P1-SET-01..04 | ⏳ built (upgrade via operator) |
 | Admin | Super Admin | P1-OPS-01..04 | ⏳ built |
-| Resident | Login (Google/email) / Dashboard (dues, rent paid, deposit, 12-month chart) / Bills / Pay / Receipts — left navigation | P2-RES, P2-RBL | ⏳ built |
+| Resident | Login (Google / email code / mobile + SMS code, ADR-031) / Dashboard (dues, rent paid, deposit, 12-month chart) / Bills / Pay / Receipts — left navigation | P2-RES, P2-RBL | ⏳ built; Home hero: due by / overdue since (danger) / All paid ✓ + last receipt + next rent, "Rent ₹X · due on the Nth", Pay now for all dues; Pay now on each unpaid bill; receipt dialog; UPI fallback (2026-12-06) |
+| Admin | Settings → Billing rules → Online payments (Razorpay) card: status, webhook URL, Connect / Change keys | ADR-030 | ⏳ built (2026-12-06) |
 | Resident | Complaints + chat | P2-RCM | ⏳ built |
 | Resident | Notices / Notifications / Documents / Lease / Family / Language | P2-RNT, P2-RES-04 | ⏳ built |
 | Admin | Resident app page (invites, lease requests, document review) | P2-ADM-01..03 | ⏳ built |

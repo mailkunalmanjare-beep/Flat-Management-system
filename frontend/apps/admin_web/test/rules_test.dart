@@ -20,10 +20,7 @@ void main() {
       expect(Rules.indianMobile('98765'), isNull);
     });
 
-    test('due day 1–28, prefixes, UPI', () {
-      expect(Rules.dueDay('28'), isTrue);
-      expect(Rules.dueDay('29'), isFalse);
-      expect(Rules.dueDay('0'), isFalse);
+    test('prefixes, UPI', () {
       expect(Rules.prefix('INV-26'), isTrue);
       expect(Rules.prefix('inv'), isFalse);
       expect(Rules.upi(''), isTrue);

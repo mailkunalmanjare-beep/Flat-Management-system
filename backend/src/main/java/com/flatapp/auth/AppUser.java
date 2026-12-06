@@ -52,7 +52,7 @@ public class AppUser {
 		u.name = name;
 		u.email = email;
 		u.phone = phone;
-		u.authMethod = "EMAIL";
+		u.authMethod = email != null ? "EMAIL" : "PHONE"; // phone sign-in (ADR-031) has no email
 		u.active = true;
 		return u;
 	}

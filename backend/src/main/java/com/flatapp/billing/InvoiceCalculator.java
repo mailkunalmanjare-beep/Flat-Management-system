@@ -42,21 +42,6 @@ final class InvoiceCalculator {
 	}
 
 	/**
-	 * Months to generate on a daily run: this month and next month, each once its generation date has come.
-	 * Generation is idempotent per flat + month, so re-running is free: a missed run catches up, and a lease
-	 * added mid-month gets its pro-rated invoice the next night.
-	 */
-	static List<YearMonth> periodsToGenerate(LocalDate today, int dueDay, int leadDays) {
-		List<YearMonth> out = new ArrayList<>();
-		for (YearMonth p : List.of(YearMonth.from(today), YearMonth.from(today).plusMonths(1))) {
-			if (!today.isBefore(generationDate(p, dueDay, leadDays))) {
-				out.add(p);
-			}
-		}
-		return out;
-	}
-
-	/**
 	 * Lines of one month for one lease. Empty when the lease is not active in that month.
 	 *
 	 * @param leaseEnd last day billed (lease end date or move-out date), or null for open-ended

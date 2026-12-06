@@ -15,7 +15,6 @@ import java.util.Map;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -26,31 +25,22 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Razorpay REST calls with the JDK HTTP client (no SDK): payment links, orders, fetch; webhook signature.
- * ponytail: one platform Razorpay account from env; per-owner keys from Supabase Vault (ADR-011) / Route when owners onboard to Razorpay.
+ * Every call uses the organization's own keys (ADR-030), so the money lands in the owner's Razorpay account.
  */
 @Component
 class Razorpay {
+
+	/** One owner's Razorpay account: key id/secret from the dashboard, and the secret of the webhook they created. */
+	record Keys(String keyId, String keySecret, String webhookSecret) {
+	}
 
 	private static final String API = "https://api.razorpay.com/v1";
 
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 	private final JsonMapper json;
-	private final String keyId, keySecret, webhookSecret;
 
-	Razorpay(JsonMapper json, @Value("${app.razorpay.key-id}") String keyId, @Value("${app.razorpay.key-secret}") String keySecret,
-			@Value("${app.razorpay.webhook-secret}") String webhookSecret) {
+	Razorpay(JsonMapper json) {
 		this.json = json;
-		this.keyId = keyId;
-		this.keySecret = keySecret;
-		this.webhookSecret = webhookSecret;
-	}
-
-	boolean configured() {
-		return !keyId.isBlank() && !keySecret.isBlank();
-	}
-
-	String keyId() {
-		return keyId;
 	}
 
 	/** Amount in paise, as Razorpay wants it. */
@@ -58,7 +48,7 @@ class Razorpay {
 		return rupees.movePointRight(2).longValueExact();
 	}
 
-	JsonNode createLink(BigDecimal amount, String description, String referenceId, String phone, Map<String, String> notes) {
+	JsonNode createLink(Keys k, BigDecimal amount, String description, String referenceId, String phone, Map<String, String> notes) {
 		var body = json.createObjectNode()
 			.put("amount", paise(amount))
 			.put("currency", "INR")
@@ -71,33 +61,45 @@ class Razorpay {
 		body.putObject("notify").put("sms", false).put("email", false); // we send the link ourselves (message log + quota)
 		var n = body.putObject("notes");
 		notes.forEach(n::put);
-		return call("POST", "/payment_links", body.toString());
+		return call(k, "POST", "/payment_links", body.toString());
 	}
 
-	JsonNode fetchLink(String linkId) {
-		return call("GET", "/payment_links/" + linkId, null);
+	JsonNode fetchLink(Keys k, String linkId) {
+		return call(k, "GET", "/payment_links/" + linkId, null);
 	}
 
 	/** P2-RBL-03: order for web Checkout. */
-	JsonNode createOrder(BigDecimal amount, String receipt, Map<String, String> notes) {
+	JsonNode createOrder(Keys k, BigDecimal amount, String receipt, Map<String, String> notes) {
 		var body = json.createObjectNode().put("amount", paise(amount)).put("currency", "INR").put("receipt", receipt);
 		var n = body.putObject("notes");
 		notes.forEach(n::put);
-		return call("POST", "/orders", body.toString());
+		return call(k, "POST", "/orders", body.toString());
 	}
 
-	JsonNode fetchPayment(String paymentId) {
-		return call("GET", "/payments/" + paymentId, null);
+	JsonNode fetchPayment(Keys k, String paymentId) {
+		return call(k, "GET", "/payments/" + paymentId, null);
+	}
+
+	/** True when Razorpay accepts the key id + secret (checked when the owner saves them). */
+	boolean keysWork(Keys k) {
+		try {
+			call(k, "GET", "/orders?count=1", null);
+			return true;
+		}
+		catch (ApiException e) {
+			return false;
+		}
 	}
 
 	/** Webhook check: HMAC-SHA256 of the raw body with the webhook secret, constant-time compare. */
-	boolean validWebhook(String body, String signature) {
-		return !webhookSecret.isBlank() && signature != null && equalsHex(hmac(webhookSecret, body), signature);
+	static boolean validWebhook(Keys k, String body, String signature) {
+		return k.webhookSecret() != null && !k.webhookSecret().isBlank() && signature != null
+				&& equalsHex(hmac(k.webhookSecret(), body), signature);
 	}
 
 	/** Checkout success handler check: HMAC-SHA256(order_id|payment_id) with the key secret. */
-	boolean validCheckout(String orderId, String paymentId, String signature) {
-		return signature != null && equalsHex(hmac(keySecret, orderId + "|" + paymentId), signature);
+	static boolean validCheckout(Keys k, String orderId, String paymentId, String signature) {
+		return signature != null && equalsHex(hmac(k.keySecret(), orderId + "|" + paymentId), signature);
 	}
 
 	static String hmac(String secret, String data) {
@@ -115,15 +117,11 @@ class Razorpay {
 		return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
 	}
 
-	private JsonNode call(String method, String path, String body) {
-		if (!configured()) {
-			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENTS_NOT_CONFIGURED",
-					"Online payments are not set up yet. Ask the operator to add the Razorpay keys.");
-		}
+	private JsonNode call(Keys k, String method, String path, String body) {
 		try {
 			var b = HttpRequest.newBuilder(URI.create(API + path))
 				.timeout(Duration.ofSeconds(20))
-				.header("Authorization", "Basic " + Base64.getEncoder().encodeToString((keyId + ":" + keySecret).getBytes(StandardCharsets.UTF_8)))
+				.header("Authorization", "Basic " + Base64.getEncoder().encodeToString((k.keyId() + ":" + k.keySecret()).getBytes(StandardCharsets.UTF_8)))
 				.header("Content-Type", "application/json");
 			b = body == null ? b.GET() : b.method(method, HttpRequest.BodyPublishers.ofString(body));
 			var res = http.send(b.build(), HttpResponse.BodyHandlers.ofString());

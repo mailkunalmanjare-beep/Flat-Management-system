@@ -20,6 +20,13 @@ Future<({String name, Uint8List bytes})> pickFile(String accept) {
   return done.future;
 }
 
+/// GETs [url] with the browser's fetch (dart:io HttpClient does not exist on web).
+Future<ByteData> fetchBytes(String url) async {
+  final res = await web.window.fetch(url.toJS).toDart;
+  if (!res.ok) throw StateError('GET $url → ${res.status}');
+  return (await res.arrayBuffer().toDart).toDart.asByteData();
+}
+
 /// [sameTab] for tel: links, so the phone app opens without leaving an empty tab behind.
 void openUrl(String url, {bool sameTab = false}) => web.window.open(url, sameTab ? '_self' : '_blank');
 

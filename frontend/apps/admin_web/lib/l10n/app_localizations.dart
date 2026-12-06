@@ -97,7 +97,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'FlatApp'**
+  /// **'FlatDesk'**
   String get appName;
 
   /// No description provided for @tagline.
@@ -247,7 +247,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingIntro.
   ///
   /// In en, this message translates to:
-  /// **'A few details to get your first invoices right. You can change them later in Settings.'**
+  /// **'Tell us about you and your business. Due date, invoice numbers and UPI ID start with sensible defaults; change them any time in Settings → Billing rules.'**
   String get onboardingIntro;
 
   /// No description provided for @organizationName.
@@ -273,12 +273,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rent due on day'**
   String get dueDay;
-
-  /// No description provided for @dueDayHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Day of the month, 1–28'**
-  String get dueDayHelp;
 
   /// No description provided for @invoicePrefix.
   ///
@@ -567,12 +561,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a 10-digit Indian mobile number'**
   String get invalidMobile;
-
-  /// No description provided for @invalidDueDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a day from 1 to 28'**
-  String get invalidDueDay;
 
   /// No description provided for @invalidPrefix.
   ///
@@ -2499,6 +2487,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download'**
   String get download;
+
+  /// No description provided for @authHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent, dues and repairs in one place.'**
+  String get authHeadline;
+
+  /// No description provided for @authBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic monthly invoices, reminders by SMS and WhatsApp, and a clear ledger for every flat.'**
+  String get authBody;
+
+  /// No description provided for @termsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to the Terms and the Privacy notice (DPDP Act).'**
+  String get termsLine;
+
+  /// No description provided for @welcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get welcomeBack;
+
+  /// No description provided for @chooseHowYouUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you use {name}.'**
+  String chooseHowYouUse(String name);
+
+  /// No description provided for @roleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner / admin'**
+  String get roleOwner;
+
+  /// No description provided for @roleOwnerCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage flats and rent'**
+  String get roleOwnerCaption;
+
+  /// No description provided for @roleResident.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident'**
+  String get roleResident;
+
+  /// No description provided for @roleResidentCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay rent, raise requests'**
+  String get roleResidentCaption;
+
+  /// No description provided for @residentGoogleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the Google account with the email your owner registered for your flat.'**
+  String get residentGoogleHint;
+
+  /// No description provided for @residentNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'No account needed. Your owner adds you when your lease starts.'**
+  String get residentNoAccount;
+
+  /// No description provided for @orWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or with email'**
+  String get orWithEmail;
+
+  /// No description provided for @loginAsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in as admin'**
+  String get loginAsAdmin;
+
+  /// No description provided for @newOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'New owner?'**
+  String get newOwner;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get createAccount;
+
+  /// No description provided for @proTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'14-day Pro trial'**
+  String get proTrial;
+
+  /// No description provided for @roleSuperAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Super admin'**
+  String get roleSuperAdmin;
+
+  /// No description provided for @roleOwnerAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner admin'**
+  String get roleOwnerAdmin;
+
+  /// No description provided for @roleStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get roleStaff;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search flat, tenant or invoice'**
+  String get searchHint;
+
+  /// No description provided for @searchNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches \"{query}\"'**
+  String searchNoMatch(String query);
+
+  /// No description provided for @navFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Flats'**
+  String get navFlats;
+
+  /// No description provided for @navHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get navHelp;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @helpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with Properties: add a property and its flats. Then add occupants and their leases from a flat. Invoices are generated automatically each month; record payments from an invoice or a flat. Residents can pay and raise complaints from the resident app once you invite them.'**
+  String get helpBody;
+
+  /// No description provided for @promoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident app'**
+  String get promoTitle;
+
+  /// No description provided for @promoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let tenants pay rent and raise complaints from their phone.'**
+  String get promoBody;
+
+  /// No description provided for @promoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite residents'**
+  String get promoAction;
+
+  /// No description provided for @rentAndPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent & payment'**
+  String get rentAndPayment;
+
+  /// No description provided for @paymentDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment day of month (1–28)'**
+  String get paymentDay;
+
+  /// No description provided for @graceDaysLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace days (0–15)'**
+  String get graceDaysLease;
+
+  /// No description provided for @maintenancePerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance per month (optional)'**
+  String get maintenancePerMonth;
+
+  /// No description provided for @waterPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Water per month (optional)'**
+  String get waterPerMonth;
+
+  /// No description provided for @rentChangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply from the next bill. Bills already made keep their amounts.'**
+  String get rentChangeNote;
+
+  /// No description provided for @rentDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent {amount} due on the {day}'**
+  String rentDueOn(String amount, String day);
+
+  /// No description provided for @razorpayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payments (Razorpay)'**
+  String get razorpayTitle;
+
+  /// No description provided for @razorpayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent paid online goes straight into your own Razorpay account. In the Razorpay dashboard create API keys and a webhook (events payment.captured, order.paid, payment_link.paid) pointing at the URL below, then paste the keys here.'**
+  String get razorpayHelp;
+
+  /// No description provided for @razorpayConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: {keyId}'**
+  String razorpayConnected(String keyId);
+
+  /// No description provided for @razorpayNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Residents see your UPI ID and pay you directly; record those payments yourself.'**
+  String get razorpayNotConnected;
+
+  /// No description provided for @razorpayWebhookUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook URL'**
+  String get razorpayWebhookUrl;
+
+  /// No description provided for @razorpayKeyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Key ID (rzp_live_… or rzp_test_…)'**
+  String get razorpayKeyId;
+
+  /// No description provided for @razorpayKeySecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Key secret'**
+  String get razorpayKeySecret;
+
+  /// No description provided for @razorpayWebhookSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook secret'**
+  String get razorpayWebhookSecret;
+
+  /// No description provided for @razorpayConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Razorpay'**
+  String get razorpayConnect;
+
+  /// No description provided for @razorpayChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change keys'**
+  String get razorpayChange;
+
+  /// No description provided for @signInWithMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with mobile number'**
+  String get signInWithMobile;
+
+  /// No description provided for @signInWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with email'**
+  String get signInWithEmail;
+
+  /// No description provided for @sendSmsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code by SMS'**
+  String get sendSmsCode;
+
+  /// No description provided for @smsCodeSentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a 6-digit code to {phone}'**
+  String smsCodeSentTo(String phone);
+
+  /// No description provided for @smsCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get smsCode;
+
+  /// No description provided for @useAnotherNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another number'**
+  String get useAnotherNumber;
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code again'**
+  String get resendCode;
 }
 
 class _AppLocalizationsDelegate

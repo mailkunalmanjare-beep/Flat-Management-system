@@ -194,5 +194,22 @@
   "depositRefunded": "लौटाई गई जमा राशि",
   "depositHeld": "मालिक के पास",
   "noPaymentsYet": "अभी कोई भुगतान नहीं",
-  "highestMonth": "सबसे ज़्यादा महीना"
+  "highestMonth": "सबसे ज़्यादा महीना",
+  "allPaidCheck": "सब भुगतान हो गया ✓",
+  "overdueSince": "{amount} {date} से बकाया",
+  "dueBy": "{date} तक देय",
+  "nextRent": "अगला किराया {amount}, {date} को",
+  "rentLine": "किराया {amount} · हर महीने {day} तारीख",
+  "lastReceipt": "आख़िरी रसीद {no}",
+  "minPart": "कम से कम {min} या पूरी राशि भरें",
+  "payByUpi": "UPI से भुगतान करें",
+  "openUpiApp": "UPI ऐप खोलें",
+  "upiPendingNote": "किसी भी UPI ऐप से इस UPI ID पर भुगतान करें। मालिक के पुष्टि करने के बाद बिल भुगतान दिखेगा।",
+  "receiptLabel": "रसीद सं.",
+  "amountLabel": "राशि",
+  "methodLabel": "तरीका",
+  "referenceLabel": "संदर्भ",
+  "newBalance": "नया बकाया",
+  "useAnotherNumber": "दूसरा नंबर इस्तेमाल करें",
+  "resendCode": "कोड फिर से भेजें"
 }

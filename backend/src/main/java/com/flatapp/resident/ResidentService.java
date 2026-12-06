@@ -83,9 +83,37 @@ public class ResidentService {
 		return online.createOrder(t.orgId(), invoiceId, amount);
 	}
 
-	public PaymentService.PaymentInfo verify(Tenant t, UUID invoiceId, String orderId, String paymentId, String signature) {
+	/** What the receipt screen shows after paying: receipt numbers, amount, method, reference, the balance left. */
+	public record Receipt(java.util.List<PaymentService.PaymentInfo> payments, BigDecimal amount, String method, String reference,
+			BigDecimal newBalance) {
+	}
+
+	public Receipt verify(Tenant t, UUID invoiceId, String orderId, String paymentId, String signature) {
 		requireOwn(t, "invoices", invoiceId);
-		return online.verifyCheckout(t.orgId(), invoiceId, orderId, paymentId, signature);
+		var paid = online.verifyCheckout(t.orgId(), orderId, paymentId, signature,
+				notes -> invoiceId.toString().equals(notes.path("invoice_id").asString()));
+		return receipt(t, paid, paymentId);
+	}
+
+	/** P2-RBL-01 Home "Pay now": the whole balance of the caller's flat (or a part), spread oldest bill first. */
+	public OnlinePaymentService.CheckoutOrder checkoutDues(Tenant t, UUID flatId, BigDecimal amount) {
+		return online.createDuesOrder(t.orgId(), flatId, occupantOf(t, flatId), amount);
+	}
+
+	public Receipt verifyDues(Tenant t, UUID flatId, String orderId, String paymentId, String signature) {
+		UUID occupantId = occupantOf(t, flatId);
+		var paid = online.verifyCheckout(t.orgId(), orderId, paymentId, signature,
+				notes -> occupantId.toString().equals(notes.path("occupant_id").asString()) && flatId.toString().equals(notes.path("flat_id").asString()));
+		return receipt(t, paid, paymentId);
+	}
+
+	private Receipt receipt(Tenant t, java.util.List<PaymentService.PaymentInfo> paid, String reference) {
+		BigDecimal balance = db.sql("""
+				select coalesce(sum(total - amount_paid), 0) from invoices where org_id = ? and status in ('UNPAID','PARTIAL','OVERDUE')
+				   and occupant_id in (select occupant_id from user_flats where user_id = ?)""")
+			.params(t.orgId(), t.userId()).query(BigDecimal.class).single();
+		return new Receipt(paid, paid.stream().map(PaymentService.PaymentInfo::amount).reduce(BigDecimal.ZERO, BigDecimal::add),
+				"Online (Razorpay)", reference, balance);
 	}
 
 	public byte[] invoicePdf(Tenant t, UUID invoiceId) {

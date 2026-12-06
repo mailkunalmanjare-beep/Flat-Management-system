@@ -17,41 +17,71 @@ class StatusChip extends StatelessWidget {
         ChipTone.warning => (AppColors.warning, AppColors.warningSoft),
         ChipTone.danger => (AppColors.danger, AppColors.dangerSoft),
         ChipTone.neutral => (AppColors.neutral, AppColors.neutralSoft),
-        ChipTone.primary => (AppColors.primary, AppColors.primarySoft),
+        ChipTone.primary => (AppColors.primaryDark, AppColors.primarySoft),
       };
 
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = colors(tone);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 6, height: 6, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w500)),
+        Text(label, maxLines: 1, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w500)),
       ]),
     );
   }
 }
 
-/// Pale-blue rounded square holding a line icon (uiux.md §2 "Icon tile").
+/// Tile — 40 px pale-blue rounded square holding a line icon. [tone] recolours it (complaint categories).
 class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key, this.selected = false});
+  const IconTile(this.icon, {super.key, this.selected = false, this.size = 40, this.tone});
 
   final IconData icon;
   final bool selected;
+  final double size;
+  final ChipTone? tone;
 
   @override
   Widget build(BuildContext context) {
+    final (fg, bg) = tone == null ? (AppColors.link, AppColors.primarySoft) : StatusChip.colors(tone!);
     return Container(
-      width: 44,
-      height: 44,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
-        color: selected ? Colors.white.withValues(alpha: 0.2) : AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(AppShape.md),
+        color: selected ? Colors.white.withValues(alpha: 0.18) : bg,
+        borderRadius: BorderRadius.circular(size >= 44 ? AppShape.md : (size <= 32 ? 10 : AppShape.sm)),
       ),
-      child: Icon(icon, size: 22, color: selected ? Colors.white : AppColors.primary),
+      child: Icon(icon, size: size * 0.5, color: selected ? Colors.white : fg),
+    );
+  }
+}
+
+/// Round initials avatar; colour by [tone].
+class Initials extends StatelessWidget {
+  const Initials(this.name, {super.key, this.size = 36, this.tone = ChipTone.primary});
+
+  final String name;
+  final double size;
+  final ChipTone tone;
+
+  static String of(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (fg, bg) = StatusChip.colors(tone);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      child: Text(of(name), style: TextStyle(color: fg, fontSize: size >= 40 ? 13 : 12, fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -80,13 +110,13 @@ class TileCard extends StatelessWidget {
     final theme = Theme.of(context).textTheme;
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppShape.lg),
+      borderRadius: BorderRadius.circular(AppShape.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppShape.lg),
+        borderRadius: BorderRadius.circular(AppShape.card),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppShape.lg), boxShadow: AppShape.cardShadow),
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppShape.card), border: Border.all(color: AppColors.border)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

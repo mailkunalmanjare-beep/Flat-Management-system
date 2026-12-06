@@ -5,12 +5,14 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../l10n/app_localizations.dart';
 import '../validators.dart';
+import '../web_io.dart';
 
-/// Shared shell for the four public screens.
+/// Shared frame for the public screens (Login.dc.html): blue brand panel + white form panel.
 class _AuthPage extends StatelessWidget {
-  const _AuthPage({required this.title, required this.children});
+  const _AuthPage({required this.title, this.subtitle, required this.children});
 
   final String title;
+  final String? subtitle;
   final List<Widget> children;
 
   @override
@@ -18,16 +20,12 @@ class _AuthPage extends StatelessWidget {
     final t = AppLocalizations.of(context);
     return AuthLayout(
       productName: t.appName,
-      tagline: t.tagline,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 24),
-          ...children,
-        ],
-      ),
+      tagline: t.authHeadline,
+      body: t.authBody,
+      title: title,
+      subtitle: subtitle,
+      footer: Text(t.termsLine),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
 }
@@ -46,6 +44,17 @@ Future<bool> _guard(State s, void Function(String?) setError, Future<void> Funct
   return false;
 }
 
+/// White pill with the Google logo and a light #E3E2E7 outline (`.btn2` variant).
+Widget _googleButton(String label, VoidCallback? onPressed, {double height = 46}) => OutlinedButton.icon(
+  style: OutlinedButton.styleFrom(
+    minimumSize: Size(0, height),
+    side: const BorderSide(color: AppColors.inputBorder, width: 1.5),
+  ),
+  icon: const GoogleLogo(),
+  label: Text(label),
+  onPressed: onPressed,
+);
+
 /// P1-AUTH-08: "Continue with Google" on login and signup. Supabase redirects to Google and back to this
 /// site; new Google users then land on onboarding (name pre-filled, phone asked there).
 class _GoogleButton extends StatefulWidget {
@@ -63,24 +72,83 @@ class _GoogleButtonState extends State<_GoogleButton> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 8)],
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-        icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: AppColors.primary)),
-        label: Text(t.continueWithGoogle),
-        onPressed: () => _guard(this, (e) => setState(() => _error = e),
-            () => widget.session.auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}/')),
-      ),
-      const SizedBox(height: 16),
-      Row(children: [
-        const Expanded(child: Divider()),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(t.orDivider)),
-        const Expanded(child: Divider()),
-      ]),
-      const SizedBox(height: 16),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 8)],
+        _googleButton(
+          t.continueWithGoogle,
+          () => _guard(
+            this,
+            (e) => setState(() => _error = e),
+            () => widget.session.auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}/'),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            const Expanded(child: Divider(color: AppColors.border)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(t.orWithEmail, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            ),
+            const Expanded(child: Divider(color: AppColors.border)),
+          ],
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
   }
+}
+
+/// "Log in as" radio cards: Owner / admin or Resident.
+class _RoleCard extends StatelessWidget {
+  const _RoleCard({required this.on, required this.icon, required this.label, required this.caption, required this.onTap});
+
+  final bool on;
+  final String icon;
+  final String label;
+  final String caption;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    inMutuallyExclusiveGroup: true,
+    checked: on,
+    button: true,
+    child: Material(
+      color: on ? AppColors.primarySoft : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: on ? AppColors.primary : AppColors.inputBorder, width: 1.5),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: on ? AppColors.primary : AppColors.chip, borderRadius: BorderRadius.circular(11)),
+                child: LineIcon(icon, size: 18, color: on ? Colors.white : AppColors.textSecondary, stroke: 1.8),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.text),
+              ),
+              Text(caption, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// P1-AUTH-03.
@@ -98,6 +166,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  bool _resident = false;
+  bool _byPhone = false;
   String? _error;
 
   Future<void> _submit() async {
@@ -113,40 +183,130 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return _AuthPage(title: t.loginTitle, children: [
-      _GoogleButton(session: widget.session),
-      Form(
-        key: _form,
-        child: AutofillGroup(
-          child: Column(children: [
-            TextFormField(
-              controller: _email,
-              decoration: InputDecoration(labelText: t.email),
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              validator: (v) => Rules.email(v ?? '') ? null : t.invalidEmail,
+    final small = const TextStyle(fontSize: 12, color: AppColors.textMuted);
+    return _AuthPage(
+      title: t.welcomeBack,
+      subtitle: t.chooseHowYouUse(t.appName),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _RoleCard(
+                on: !_resident,
+                icon: DIcons.properties,
+                label: t.roleOwner,
+                caption: t.roleOwnerCaption,
+                onTap: () => setState(() => _resident = false),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _RoleCard(
+                on: _resident,
+                icon: DIcons.person,
+                label: t.roleResident,
+                caption: t.roleResidentCaption,
+                onTap: () => setState(() => _resident = true),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (_resident) ...[
+          _googleButton(t.continueWithGoogle, () => openUrl(AppConfig.residentAppUrl, sameTab: true), height: 52),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppShape.md)),
+            child: Text(t.residentGoogleHint, style: const TextStyle(fontSize: 13, color: AppColors.textLabel)),
+          ),
+          const SizedBox(height: 16),
+          Text(t.residentNoAccount, textAlign: TextAlign.center, style: small),
+        ] else ...[
+          _GoogleButton(session: widget.session),
+          // ADR-031: mobile number + SMS code (Supabase Auth makes and checks it; our API's Send SMS hook delivers it)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => setState(() {
+                _byPhone = !_byPhone;
+                _error = null;
+              }),
+              icon: Icon(_byPhone ? Icons.mail_outline : Icons.smartphone, size: 18),
+              label: Text(_byPhone ? t.signInWithEmail : t.signInWithMobile),
+            ),
+          ),
+          if (_byPhone)
+            PhoneOtpForm(
+              texts: PhoneOtpTexts(
+                mobile: t.mobile,
+                invalidMobile: t.invalidMobile,
+                sendCode: t.sendSmsCode,
+                codeSentTo: t.smsCodeSentTo,
+                code: t.smsCode,
+                verify: t.verify,
+                useAnotherNumber: t.useAnotherNumber,
+                resend: t.resendCode,
+              ),
+              send: (phone) => widget.session.auth.signInWithOtp(phone: phone),
+              verify: (phone, code) => widget.session.auth.verifyOTP(phone: phone, token: code, type: OtpType.sms),
+              errorText: (e) => e is AuthException ? e.message : t.genericError,
+            )
+          else ...[
+            Form(
+              key: _form,
+              child: AutofillGroup(
+                child: Column(
+                  children: [
+                    LabeledField(
+                      label: t.email,
+                      child: TextFormField(
+                        controller: _email,
+                        decoration: const InputDecoration(hintText: 'you@example.com'),
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        validator: (v) => Rules.email(v ?? '') ? null : t.invalidEmail,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    LabeledField(
+                      label: t.password,
+                      trailing: InkWell(
+                        onTap: () => context.go('/forgot-password'),
+                        child: Text(t.forgotPassword, style: const TextStyle(fontSize: 12, color: AppColors.link)),
+                      ),
+                      child: TextFormField(
+                        controller: _password,
+                        decoration: InputDecoration(hintText: t.passwordRule),
+                        obscureText: true,
+                        autofillHints: const [AutofillHints.password],
+                        validator: (v) => (v ?? '').isEmpty ? t.required : null,
+                        onFieldSubmitted: (_) => _submit(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _password,
-              decoration: InputDecoration(labelText: t.password),
-              obscureText: true,
-              autofillHints: const [AutofillHints.password],
-              validator: (v) => (v ?? '').isEmpty ? t.required : null,
-              onFieldSubmitted: (_) => _submit(),
-            ),
-          ]),
-        ),
-      ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: TextButton(onPressed: () => context.go('/forgot-password'), child: Text(t.forgotPassword)),
-      ),
-      if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
-      FilledButton(onPressed: _busy ? null : _submit, child: Text(t.loginButton)),
-      const SizedBox(height: 8),
-      TextButton(onPressed: () => context.go('/signup'), child: Text(t.noAccount)),
-    ]);
+            if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
+            FilledButton(onPressed: _busy ? null : _submit, child: Text(t.loginAsAdmin)),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              Text('${t.newOwner} ', style: small),
+              InkWell(
+                onTap: () => context.go('/signup'),
+                child: Text(t.createAccount, style: const TextStyle(fontSize: 12, color: AppColors.link)),
+              ),
+              Text(' · ${t.proTrial}', style: small),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 }
 
@@ -190,52 +350,57 @@ class _SignupScreenState extends State<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return _AuthPage(title: t.signupTitle, children: [
-      _GoogleButton(session: widget.session),
-      Form(
-        key: _form,
-        child: AutofillGroup(
-          child: Column(children: [
-            TextFormField(
-              controller: _name,
-              decoration: InputDecoration(labelText: t.fullName),
-              autofillHints: const [AutofillHints.name],
-              validator: (v) => (v ?? '').trim().isEmpty ? t.required : null,
+    return _AuthPage(
+      title: t.signupTitle,
+      children: [
+        _GoogleButton(session: widget.session),
+        Form(
+          key: _form,
+          child: AutofillGroup(
+            child: Column(
+              children: [
+                TextFormField(
+                  controller: _name,
+                  decoration: InputDecoration(labelText: t.fullName),
+                  autofillHints: const [AutofillHints.name],
+                  validator: (v) => (v ?? '').trim().isEmpty ? t.required : null,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _email,
+                  decoration: InputDecoration(labelText: t.email),
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  validator: (v) => Rules.email(v ?? '') ? null : t.invalidEmail,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _phone,
+                  decoration: InputDecoration(labelText: t.mobile, hintText: t.mobileHint, prefixText: '+91 '),
+                  keyboardType: TextInputType.phone,
+                  autofillHints: const [AutofillHints.telephoneNumberNational],
+                  validator: (v) => Rules.indianMobile(v ?? '') != null ? null : t.invalidMobile,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _password,
+                  decoration: InputDecoration(labelText: t.password, helperText: t.passwordRule),
+                  obscureText: true,
+                  autofillHints: const [AutofillHints.newPassword],
+                  validator: (v) => Rules.password(v ?? '') ? null : t.passwordRule,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _email,
-              decoration: InputDecoration(labelText: t.email),
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              validator: (v) => Rules.email(v ?? '') ? null : t.invalidEmail,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _phone,
-              decoration: InputDecoration(labelText: t.mobile, hintText: t.mobileHint, prefixText: '+91 '),
-              keyboardType: TextInputType.phone,
-              autofillHints: const [AutofillHints.telephoneNumberNational],
-              validator: (v) => Rules.indianMobile(v ?? '') != null ? null : t.invalidMobile,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _password,
-              decoration: InputDecoration(labelText: t.password, helperText: t.passwordRule),
-              obscureText: true,
-              autofillHints: const [AutofillHints.newPassword],
-              validator: (v) => Rules.password(v ?? '') ? null : t.passwordRule,
-              onFieldSubmitted: (_) => _submit(),
-            ),
-          ]),
+          ),
         ),
-      ),
-      const SizedBox(height: 24),
-      if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
-      FilledButton(onPressed: _busy ? null : _submit, child: Text(t.signupButton)),
-      const SizedBox(height: 8),
-      TextButton(onPressed: () => context.go('/login'), child: Text(t.haveAccount)),
-    ]);
+        const SizedBox(height: 24),
+        if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
+        FilledButton(onPressed: _busy ? null : _submit, child: Text(t.signupButton)),
+        const SizedBox(height: 8),
+        TextButton(onPressed: () => context.go('/login'), child: Text(t.haveAccount)),
+      ],
+    );
   }
 }
 
@@ -248,11 +413,14 @@ class CheckEmailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return _AuthPage(title: t.checkEmailTitle, children: [
-      Text(t.checkEmailBody(email)),
-      const SizedBox(height: 24),
-      FilledButton(onPressed: () => context.go('/login'), child: Text(t.backToLogin)),
-    ]);
+    return _AuthPage(
+      title: t.checkEmailTitle,
+      children: [
+        Text(t.checkEmailBody(email)),
+        const SizedBox(height: 24),
+        FilledButton(onPressed: () => context.go('/login'), child: Text(t.backToLogin)),
+      ],
+    );
   }
 }
 
@@ -290,29 +458,32 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return _AuthPage(title: t.resetTitle, children: [
-      if (_sent)
-        Text(t.resetSent)
-      else ...[
-        Text(t.resetBody),
-        const SizedBox(height: 16),
-        Form(
-          key: _form,
-          child: TextFormField(
-            controller: _email,
-            decoration: InputDecoration(labelText: t.email),
-            keyboardType: TextInputType.emailAddress,
-            validator: (v) => Rules.email(v ?? '') ? null : t.invalidEmail,
-            onFieldSubmitted: (_) => _submit(),
+    return _AuthPage(
+      title: t.resetTitle,
+      children: [
+        if (_sent)
+          Text(t.resetSent)
+        else ...[
+          Text(t.resetBody),
+          const SizedBox(height: 16),
+          Form(
+            key: _form,
+            child: TextFormField(
+              controller: _email,
+              decoration: InputDecoration(labelText: t.email),
+              keyboardType: TextInputType.emailAddress,
+              validator: (v) => Rules.email(v ?? '') ? null : t.invalidEmail,
+              onFieldSubmitted: (_) => _submit(),
+            ),
           ),
-        ),
-        const SizedBox(height: 24),
-        if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
-        FilledButton(onPressed: _busy ? null : _submit, child: Text(t.sendLink)),
+          const SizedBox(height: 24),
+          if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
+          FilledButton(onPressed: _busy ? null : _submit, child: Text(t.sendLink)),
+        ],
+        const SizedBox(height: 8),
+        TextButton(onPressed: () => context.go('/login'), child: Text(t.backToLogin)),
       ],
-      const SizedBox(height: 8),
-      TextButton(onPressed: () => context.go('/login'), child: Text(t.backToLogin)),
-    ]);
+    );
   }
 }
 
@@ -342,21 +513,24 @@ class _NewPasswordScreenState extends State<NewPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return _AuthPage(title: t.newPasswordTitle, children: [
-      Form(
-        key: _form,
-        child: TextFormField(
-          controller: _password,
-          decoration: InputDecoration(labelText: t.newPassword, helperText: t.passwordRule),
-          obscureText: true,
-          autofillHints: const [AutofillHints.newPassword],
-          validator: (v) => Rules.password(v ?? '') ? null : t.passwordRule,
-          onFieldSubmitted: (_) => _submit(),
+    return _AuthPage(
+      title: t.newPasswordTitle,
+      children: [
+        Form(
+          key: _form,
+          child: TextFormField(
+            controller: _password,
+            decoration: InputDecoration(labelText: t.newPassword, helperText: t.passwordRule),
+            obscureText: true,
+            autofillHints: const [AutofillHints.newPassword],
+            validator: (v) => Rules.password(v ?? '') ? null : t.passwordRule,
+            onFieldSubmitted: (_) => _submit(),
+          ),
         ),
-      ),
-      const SizedBox(height: 24),
-      if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
-      FilledButton(onPressed: _busy ? null : _submit, child: Text(t.savePassword)),
-    ]);
+        const SizedBox(height: 24),
+        if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
+        FilledButton(onPressed: _busy ? null : _submit, child: Text(t.savePassword)),
+      ],
+    );
   }
 }

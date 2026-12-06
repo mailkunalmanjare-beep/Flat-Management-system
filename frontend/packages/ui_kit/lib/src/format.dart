@@ -23,3 +23,9 @@ String fmtPeriod(String? period) => period == null ? '—' : _month.format(DateT
 String isoDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 String isoMonth(DateTime d) => DateFormat('yyyy-MM').format(d);
+
+/// 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd" (payment day of month).
+String ordinal(int n) {
+  final s = (n % 100 >= 11 && n % 100 <= 13) ? 'th' : const ['th', 'st', 'nd', 'rd', 'th', 'th', 'th', 'th', 'th', 'th'][n % 10];
+  return '$n$s';
+}

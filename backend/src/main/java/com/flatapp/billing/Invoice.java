@@ -28,6 +28,10 @@ class Invoice {
 	@Column(name = "occupant_id")
 	UUID occupantId;
 
+	/** Grace this bill was made with (from its lease); OVERDUE from due_date + grace_days + 1. */
+	@Column(name = "grace_days", nullable = false)
+	int graceDays = 3;
+
 	@Column(name = "lease_id")
 	UUID leaseId;
 
@@ -92,7 +96,8 @@ class Invoice {
 	}
 
 	/** Status after a payment or reversal; OVERDUE stays until fully paid (P1-BILL-07). */
-	void refreshStatus(LocalDate today, int graceDays) {
+	/** Computed, never typed: PAID (balance 0) · OVERDUE (after due date + grace, balance left) · PARTIAL · UNPAID. */
+	void refreshStatus(LocalDate today) {
 		if (amountPaid.compareTo(total) >= 0) {
 			status = "PAID";
 		}

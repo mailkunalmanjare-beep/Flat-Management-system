@@ -6,7 +6,7 @@
 | **Date** | 2026-12-02 |
 | **Status** | Ready for Phase 1 development |
 | **Companion docs** | [architecture.md](architecture.md) · [database.md](database.md) · [uiux.md](uiux.md) · [decisions.md](decisions.md) · original System Design: [source/system-design.md](source/system-design.md) |
-| **Stack** | Flutter Web for all apps (ADR-019) · Spring Boot · Supabase (Postgres, Auth, RLS, Data API, Realtime, Cron, Queues, Vault, Storage) · Twilio · Razorpay · WhatsApp Cloud API · FCM |
+| **Stack** | Flutter Web for all apps (ADR-019) · Spring Boot · Supabase (Postgres, Auth, RLS, Data API, Realtime, Cron, Queues, Vault, Storage) · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM |
 
 ---
 
@@ -88,7 +88,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-AUTH-01 | Owner signs up with name, email, password, phone | Must |
 | P1-AUTH-02 | Email verification required before first login | Must |
 | P1-AUTH-03 | Login with email + password; "Forgot password" by email link | Must |
-| P1-AUTH-04 | First login runs onboarding: organization name, first property, invoice details | Must |
+| P1-AUTH-04 | First login runs onboarding: organization name, owner name and mobile, first property. Invoice details (due day, invoice/receipt prefixes, UPI ID) are not asked: they start at defaults (5th, `INV`, `RCP`, no UPI) and are edited in Settings → Billing rules (changed 2026-12-06) | Must |
 | P1-AUTH-05 | Profile edit: name, phone, photo; change password | Must |
 | P1-AUTH-06 | Optional two-factor (TOTP) for Owner Admin; mandatory for Super Admin | Should |
 | P1-AUTH-08 | "Continue with Google" on login and signup (Supabase Google provider); new Google users go through the same onboarding, where the phone number is asked | Should |
@@ -124,7 +124,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | ID | Requirement | Priority |
 |---|---|---|
 | P1-OCC-01 | Add an occupant to a flat: name, phone, email, kind (TENANT / FAMILY / SELF), members count, ID proof type + last 4 digits, emergency contact | Must |
-| P1-OCC-02 | Create a lease: start date, end date, monthly rent, deposit amount, yearly increase % | Must |
+| P1-OCC-02 | Create a lease: start date, end date, monthly rent (> 0), deposit amount, yearly increase %, payment day of month (1–28) and grace days (0–15) — both default from Settings → Billing rules; optional fixed monthly maintenance / water (flat charges, P1-BILL-01). Changing rent, day or grace applies from the next bill and is in the audit log. Flat detail and Occupants show "Rent ₹X due on the Nth" | Must |
 | P1-OCC-03 | Only one ACTIVE lease per flat | Must |
 | P1-OCC-04 | Upload documents per occupant: rent agreement, ID proof, police verification, photo (PDF/JPG/PNG) | Must |
 | P1-OCC-05 | Deposit tracking: amount due, received, refunded, deductions | Must |
@@ -144,11 +144,11 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 |---|---|---|
 | P1-BILL-01 | Per-flat charges besides rent: maintenance, water, electricity, parking, other — FIXED, PER_SQFT or PER_UNIT, with active-from / active-to dates | Must |
 | P1-BILL-02 | Organization billing settings: due day (1–28), generation lead days, grace days, late fee (fixed ₹ or % of unpaid), invoice/receipt prefixes, UPI ID, bank details, logo | Must |
-| P1-BILL-03 | Automatic monthly invoice for every flat with an active lease (rent + active charges) | Must |
+| P1-BILL-03 | Automatic monthly invoice for every flat with an active lease (rent + active charges), generated lead days before the lease’s payment day, due on that day; one per flat + month (re-runs create nothing) | Must |
 | P1-BILL-04 | First month pro-rated by days from lease start | Must |
 | P1-BILL-05 | Ad hoc invoice for one-off charges (repairs, penalties) | Must |
 | P1-BILL-06 | Invoice numbering per organization per financial year, no gaps from failures (e.g. `INV/2026-27/0001`) | Must |
-| P1-BILL-07 | Invoice statuses: UNPAID, PARTIAL, PAID, OVERDUE, CANCELLED | Must |
+| P1-BILL-07 | Invoice statuses, computed never typed: PAID (balance 0), OVERDUE (from the day after due date + the bill’s grace days, balance left), PARTIAL (some paid), UNPAID; CANCELLED by the admin | Must |
 | P1-BILL-08 | Late fee added once when due date + grace days passes | Must |
 | P1-BILL-09 | Invoice PDF (logo, flat, occupant, line items, total, paid, balance, UPI/bank details, payment link if any) | Must |
 | P1-BILL-10 | Cancel an invoice with a mandatory reason (kept in audit log) | Must |
@@ -261,7 +261,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | ID | Requirement | Priority |
 |---|---|---|
 | P2-RES-01 | Admin invites an occupant by SMS (link to the resident web app) | Must |
-| P2-RES-02 | Resident logs in with phone OTP (Twilio); phone matched to the invite links them to the flat | Must |
+| P2-RES-02 | Resident logs in with phone OTP (Supabase Auth; SMS through the SMS Gateway, ADR-031), Google or email; phone/email matched to the invite links them to the flat. Owners can also sign in with phone OTP | Must |
 | P2-RES-03 | One resident can be linked to more than one flat; a flat switcher appears | Must |
 | P2-RES-04 | Primary resident adds family members (name, relation, phone); family members can log in with OTP | Should |
 | P2-RES-05 | Admin sees invite status: sent, accepted, expired (invite valid 7 days, resendable) | Must |
@@ -275,10 +275,10 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P2-RBL-01 | Home: total due, next due date, Pay button, latest notices, open complaints | Must |
+| P2-RBL-01 | Home: hero card "₹total due · due by <date>" with Pay now (whole balance, oldest bill first); overdue → "₹X overdue since <date>" in the danger style; nothing due → "All paid ✓", last receipt and "Next rent ₹X on <date>"; "Rent ₹X · due on the Nth"; latest notices, open complaints | Must |
 | P2-RBL-02 | Bills list (Unpaid / Paid / Overdue tabs), bill detail, PDF download | Must |
-| P2-RBL-03 | Pay in app with Razorpay (UPI, card, net banking) | Must |
-| P2-RBL-04 | Partial payment if the organization allows it | Should |
+| P2-RBL-03 | Pay in app with Razorpay (UPI, card, net banking) into the owner’s own Razorpay account (ADR-030); each bill in Bills has Pay now; without the owner’s Razorpay, the owner’s UPI ID with a UPI-app link (owner records the payment) | Must |
+| P2-RBL-04 | Partial payment if the organization allows it (at least ₹500, unless it clears the balance); the server reads the amount due from the database | Should |
 | P2-RBL-05 | Receipt shown and downloadable right after payment | Must |
 | P2-RBL-06 | Payment history; deposit status | Must |
 
@@ -417,7 +417,7 @@ Price per flat per month, billed yearly (2 months free) or monthly.
 | Supabase | Database, Auth (email, phone OTP, MFA), RLS, Data API, Realtime, Cron, Queues, Vault | 1 |
 | Supabase Storage | Documents, photos, bills (ADR-024) | 1 |
 | Razorpay | Payment links, in-app checkout, webhooks, Route payouts, AutoPay | 1 / 2 / 3 |
-| Twilio | OTP (via Supabase Auth), SMS reminders and invites | 1 / 2 |
+| SMS Gateway for Android (cloud) | Sign-in codes (Supabase Send SMS hook), SMS reminders, payment links and invites (ADR-031) | 1 / 2 |
 | WhatsApp Cloud API | Bills, reminders, notices | 1 |
 | Firebase | Cloud Messaging (push), Hosting (all three web apps) | 1 / 2 |
 | Resend or Amazon SES | Auth emails | 1 |

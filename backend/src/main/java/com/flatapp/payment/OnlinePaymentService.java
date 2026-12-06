@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -48,7 +49,11 @@ public class OnlinePaymentService {
 	public record CheckoutOrder(String keyId, String orderId, long amountPaise, String invoiceNo, String description) {
 	}
 
+	/** Part payments below this are refused (unless it clears the whole balance). */
+	static final BigDecimal MIN_PART = new BigDecimal("500.00");
+
 	private final Razorpay razorpay;
+	private final RazorpayAccounts accounts;
 	private final LinkRepository links;
 	private final PaymentService payments;
 	private final BillingService billing;
@@ -58,10 +63,11 @@ public class OnlinePaymentService {
 	private final NotificationService notifications;
 	private final JsonMapper json;
 
-	OnlinePaymentService(Razorpay razorpay, LinkRepository links, PaymentService payments, BillingService billing,
+	OnlinePaymentService(Razorpay razorpay, RazorpayAccounts accounts, LinkRepository links, PaymentService payments, BillingService billing,
 			OccupantService occupants, PropertyService properties, OrganizationService organizations,
 			NotificationService notifications, JsonMapper json) {
 		this.razorpay = razorpay;
+		this.accounts = accounts;
 		this.links = links;
 		this.payments = payments;
 		this.billing = billing;
@@ -82,7 +88,7 @@ public class OnlinePaymentService {
 		}
 		var flat = properties.flatInfo(t.orgId(), inv.flatId());
 		var occupant = inv.occupantId() == null ? null : occupants.occupantInfo(t.orgId(), inv.occupantId());
-		JsonNode link = razorpay.createLink(inv.balance(), "Invoice " + inv.invoiceNo() + " · Flat " + flat.number(),
+		JsonNode link = razorpay.createLink(accounts.require(t.orgId()), inv.balance(), "Invoice " + inv.invoiceNo() + " · Flat " + flat.number(),
 				inv.invoiceNo(), occupant == null ? null : occupant.phone(),
 				Map.of("org_id", t.orgId().toString(), "invoice_id", inv.id().toString()));
 		PaymentLink pl = new PaymentLink(t.orgId(), inv.id(), link.path("id").asString(), link.path("short_url").asString(), inv.balance());
@@ -100,9 +106,14 @@ public class OnlinePaymentService {
 		return new LinkInfo(pl.shortUrl, pl.status);
 	}
 
-	/** P1-PAY-05: Razorpay webhook. Signature checked on the raw body; unknown events are ignored. */
-	public void webhook(String body, String signature) {
-		if (!razorpay.validWebhook(body, signature)) {
+	/**
+	 * P1-PAY-05: Razorpay webhook of one organization (its own account, ADR-030). Signature checked on the raw body with
+	 * that org's webhook secret; unknown events are ignored. Only this verified webhook (or a verified Checkout result)
+	 * ever marks a bill paid.
+	 */
+	public void webhook(UUID orgId, String body, String signature) {
+		var keys = accounts.find(orgId);
+		if (keys.isEmpty() || !Razorpay.validWebhook(keys.get(), body, signature)) {
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "BAD_SIGNATURE", "Invalid signature");
 		}
 		JsonNode e = json.readTree(body);
@@ -113,7 +124,8 @@ public class OnlinePaymentService {
 			case "payment.captured", "order.paid" -> payment.path("notes");
 			default -> null;
 		};
-		if (notes == null || notes.path("invoice_id").isMissingNode() || !"captured".equals(payment.path("status").asString(""))) {
+		if (notes == null || !orgId.toString().equals(notes.path("org_id").asString())
+				|| !"captured".equals(payment.path("status").asString(""))) {
 			return;
 		}
 		record(notes, payment);
@@ -127,12 +139,16 @@ public class OnlinePaymentService {
 		int fixed = 0;
 		for (PaymentLink pl : links.openSince(Instant.now().minusSeconds(30L * 24 * 3600))) {
 			try {
-				JsonNode link = razorpay.fetchLink(pl.gatewayLinkId);
+				var keys = accounts.find(pl.orgId);
+				if (keys.isEmpty()) {
+					continue;
+				}
+				JsonNode link = razorpay.fetchLink(keys.get(), pl.gatewayLinkId);
 				String status = link.path("status").asString("");
 				if ("paid".equals(status)) {
 					for (JsonNode p : link.path("payments")) {
 						if ("captured".equals(p.path("status").asString(""))) {
-							var full = razorpay.fetchPayment(p.path("payment_id").asString());
+							var full = razorpay.fetchPayment(keys.get(), p.path("payment_id").asString());
 							var notes = json.createObjectNode()
 								.put("org_id", pl.orgId.toString())
 								.put("invoice_id", pl.invoiceId.toString());
@@ -153,53 +169,110 @@ public class OnlinePaymentService {
 		return fixed;
 	}
 
-	/** P2-RBL-03/04: Checkout order for a resident's bill (full balance, or part if the org allows it). */
+	/** P2-RBL-03/04: Checkout order for one bill (full balance, or part if the org allows it). Amount checked against the DB. */
 	public CheckoutOrder createOrder(UUID orgId, UUID invoiceId, BigDecimal amount) {
 		var inv = billing.invoice(orgId, invoiceId);
 		if (!List.of("UNPAID", "PARTIAL", "OVERDUE").contains(inv.status())) {
 			throw new ApiException(HttpStatus.CONFLICT, "INVOICE_NOT_PAYABLE", "This bill has nothing to pay");
 		}
-		BigDecimal pay = amount == null ? inv.balance() : Money.round(amount);
-		if (pay.compareTo(inv.balance()) > 0 || pay.signum() <= 0) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "AMOUNT_EXCEEDS_DUE", "Enter an amount up to " + Money.inr(inv.balance()), "amount");
+		BigDecimal pay = amountToPay(orgId, inv.balance(), amount);
+		var keys = accounts.require(orgId);
+		JsonNode order = razorpay.createOrder(keys, pay, inv.invoiceNo(), Map.of("org_id", orgId.toString(), "invoice_id", inv.id().toString()));
+		return new CheckoutOrder(keys.keyId(), order.path("id").asString(), Razorpay.paise(pay), inv.invoiceNo(), "Bill " + inv.invoiceNo());
+	}
+
+	/**
+	 * P2-RBL-01 "Pay now" on Home: one order for the resident's whole balance (or a part), paid into the owner's account.
+	 * The verified payment is spread over the resident's open bills, oldest due date first.
+	 */
+	public CheckoutOrder createDuesOrder(UUID orgId, UUID flatId, UUID occupantId, BigDecimal amount) {
+		BigDecimal due = openBills(orgId, flatId, occupantId).stream().map(BillingService.InvoiceInfo::balance)
+			.reduce(BigDecimal.ZERO, BigDecimal::add);
+		if (due.signum() <= 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "INVOICE_NOT_PAYABLE", "Nothing is due");
 		}
-		if (pay.compareTo(inv.balance()) < 0 && !organizations.settings(orgId).allowPartialPayments()) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "PARTIAL_NOT_ALLOWED", "Pay the full amount of " + Money.inr(inv.balance()), "amount");
+		BigDecimal pay = amountToPay(orgId, due, amount);
+		var keys = accounts.require(orgId);
+		JsonNode order = razorpay.createOrder(keys, pay, "DUES-" + flatId.toString().substring(0, 8),
+				Map.of("org_id", orgId.toString(), "flat_id", flatId.toString(), "occupant_id", occupantId.toString()));
+		return new CheckoutOrder(keys.keyId(), order.path("id").asString(), Razorpay.paise(pay), null, "Rent and bills");
+	}
+
+	/** Full balance when no amount is given; a part needs the org's permission and at least ₹500. */
+	BigDecimal amountToPay(UUID orgId, BigDecimal balance, BigDecimal amount) {
+		BigDecimal pay = amount == null ? balance : Money.round(amount);
+		if (pay.compareTo(balance) > 0 || pay.signum() <= 0) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "AMOUNT_EXCEEDS_DUE", "Enter an amount up to " + Money.inr(balance), "amount");
 		}
-		JsonNode order = razorpay.createOrder(pay, inv.invoiceNo(), Map.of("org_id", orgId.toString(), "invoice_id", inv.id().toString()));
-		return new CheckoutOrder(razorpay.keyId(), order.path("id").asString(), Razorpay.paise(pay), inv.invoiceNo(),
-				"Bill " + inv.invoiceNo());
+		if (pay.compareTo(balance) < 0) {
+			if (!organizations.settings(orgId).allowPartialPayments()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "PARTIAL_NOT_ALLOWED", "Pay the full amount of " + Money.inr(balance), "amount");
+			}
+			if (pay.compareTo(MIN_PART) < 0) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "AMOUNT_TOO_SMALL",
+						"Pay at least " + Money.inr(MIN_PART) + ", or the full " + Money.inr(balance), "amount");
+			}
+		}
+		return pay;
+	}
+
+	private List<BillingService.InvoiceInfo> openBills(UUID orgId, UUID flatId, UUID occupantId) {
+		return billing.openInvoices(orgId, flatId).stream().filter(i -> occupantId.equals(i.occupantId())).toList();
 	}
 
 	/**
 	 * P2-RBL AC "PAID within 5 seconds": the app sends Checkout's result; the signature proves it came from Razorpay.
-	 * The webhook may arrive first or later; both end in the same single payment.
+	 * The webhook may arrive first or later; both end in the same payments (idempotent on the Razorpay payment id).
+	 * {@code notesMatch} ties the payment to what the caller may pay (their bill, or their own dues).
 	 */
-	public PaymentService.PaymentInfo verifyCheckout(UUID orgId, UUID invoiceId, String orderId, String paymentId, String signature) {
-		if (!razorpay.validCheckout(orderId, paymentId, signature)) {
+	public List<PaymentService.PaymentInfo> verifyCheckout(UUID orgId, String orderId, String paymentId, String signature,
+			Predicate<JsonNode> notesMatch) {
+		var keys = accounts.require(orgId);
+		if (!Razorpay.validCheckout(keys, orderId, paymentId, signature)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_SIGNATURE", "Payment could not be verified");
 		}
-		JsonNode p = razorpay.fetchPayment(paymentId);
-		if (!orderId.equals(p.path("order_id").asString()) || !invoiceId.toString().equals(p.path("notes").path("invoice_id").asString())) {
+		JsonNode p = razorpay.fetchPayment(keys, paymentId);
+		if (!orderId.equals(p.path("order_id").asString()) || !orgId.toString().equals(p.path("notes").path("org_id").asString())
+				|| !notesMatch.test(p.path("notes"))) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "BAD_SIGNATURE", "Payment does not match this bill");
 		}
 		if (!"captured".equals(p.path("status").asString(""))) {
 			throw new ApiException(HttpStatus.CONFLICT, "PAYMENT_PENDING", "Payment is still processing. It will show here shortly.");
 		}
-		return payments.recordOnline(orgId, invoiceId, BigDecimal.valueOf(p.path("amount").asLong()).movePointLeft(2), paymentId)
-			.orElseThrow();
+		return apply(p.path("notes"), p);
+	}
+
+	/** One bill (notes.invoice_id) or the resident's dues, oldest first (notes.flat_id + occupant_id). */
+	private List<PaymentService.PaymentInfo> apply(JsonNode notes, JsonNode payment) {
+		UUID orgId = UUID.fromString(notes.path("org_id").asString());
+		BigDecimal amount = BigDecimal.valueOf(payment.path("amount").asLong()).movePointLeft(2);
+		String id = payment.path("id").asString();
+		if (notes.hasNonNull("invoice_id")) {
+			return payments.recordOnline(orgId, UUID.fromString(notes.path("invoice_id").asString()), amount, id).stream().toList();
+		}
+		return payments.recordOnlineDues(orgId, UUID.fromString(notes.path("flat_id").asString()),
+				UUID.fromString(notes.path("occupant_id").asString()), amount, id);
+	}
+
+	/** Settings → Payments: connect the owner's Razorpay account. */
+	public RazorpayAccounts.Status razorpayStatus(UUID orgId) {
+		return accounts.status(orgId);
+	}
+
+	public RazorpayAccounts.Status connectRazorpay(UUID orgId, String keyId, String keySecret, String webhookSecret) {
+		return accounts.save(orgId, keyId, keySecret, webhookSecret);
 	}
 
 	private void record(JsonNode notes, JsonNode payment) {
-		UUID orgId = UUID.fromString(notes.path("org_id").asString());
-		UUID invoiceId = UUID.fromString(notes.path("invoice_id").asString());
-		BigDecimal amount = BigDecimal.valueOf(payment.path("amount").asLong()).movePointLeft(2);
+		if (!notes.hasNonNull("invoice_id") && !notes.hasNonNull("occupant_id")) {
+			return; // e.g. another product's payment on the same account
+		}
 		try {
-			payments.recordOnline(orgId, invoiceId, amount, payment.path("id").asString());
+			apply(notes, payment);
 		}
 		catch (ApiException e) {
 			// e.g. invoice already paid offline: money arrived twice; keep it visible for the owner to refund
-			log.error("Online payment {} for invoice {} not applied: {}", payment.path("id").asString(), invoiceId, e.getMessage());
+			log.error("Online payment {} not applied: {}", payment.path("id").asString(), e.getMessage());
 		}
 	}
 

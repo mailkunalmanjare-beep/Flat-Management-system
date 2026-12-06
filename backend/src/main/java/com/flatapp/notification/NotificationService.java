@@ -124,9 +124,19 @@ public class NotificationService {
 			l.status = "SENT";
 			l.error = null;
 		}
-		catch (Senders.NotConfigured e) {
+		catch (Senders.NotConfigured | SmsGateway.NotConfigured e) {
 			l.status = "FAILED";
 			l.error = e.getMessage();
+		}
+		catch (SmsGateway.SendFailed e) {
+			l.error = e.getMessage();
+			if (!e.retryable() || l.attempts >= 5) {
+				l.status = "FAILED"; // e.g. wrong gateway credentials: retrying cannot help
+				log.warn("Message {} failed: {}", l.id, e.getMessage());
+			}
+			else {
+				return l.error;
+			}
 		}
 		catch (Exception e) {
 			l.error = String.valueOf(e.getMessage());

@@ -194,5 +194,22 @@
   "depositRefunded": "परत केलेली अनामत",
   "depositHeld": "मालकाकडे",
   "noPaymentsYet": "अजून भरणा नाही",
-  "highestMonth": "सर्वाधिक महिना"
+  "highestMonth": "सर्वाधिक महिना",
+  "allPaidCheck": "सर्व भरले ✓",
+  "overdueSince": "{amount} {date} पासून थकीत",
+  "dueBy": "{date} पर्यंत भरायचे",
+  "nextRent": "पुढील भाडे {amount}, {date} रोजी",
+  "rentLine": "भाडे {amount} · दर महिन्याच्या {day} तारखेला",
+  "lastReceipt": "शेवटची पावती {no}",
+  "minPart": "किमान {min} किंवा पूर्ण रक्कम भरा",
+  "payByUpi": "UPI ने भरा",
+  "openUpiApp": "UPI ॲप उघडा",
+  "upiPendingNote": "कोणत्याही UPI ॲपने या UPI ID वर भरा. मालकाने खात्री केल्यावर बिल भरलेले दिसेल.",
+  "receiptLabel": "पावती क्र.",
+  "amountLabel": "रक्कम",
+  "methodLabel": "पद्धत",
+  "referenceLabel": "संदर्भ",
+  "newBalance": "नवीन शिल्लक",
+  "useAnotherNumber": "दुसरा नंबर वापरा",
+  "resendCode": "कोड पुन्हा पाठवा"
 }

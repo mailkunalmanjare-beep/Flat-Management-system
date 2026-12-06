@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.flatapp.common.ApiException;
 import com.flatapp.common.Money;
 import com.flatapp.common.Tenant;
+import com.flatapp.platform.OrganizationService;
 import com.flatapp.property.PropertyService;
 
 /**
@@ -30,7 +31,7 @@ import com.flatapp.property.PropertyService;
 public class OccupantService {
 
 	public record LeaseInfo(UUID id, UUID flatId, UUID occupantId, LocalDate startDate, LocalDate endDate, LocalDate endedOn,
-			BigDecimal monthlyRent, BigDecimal depositAmount, String status) {
+			BigDecimal monthlyRent, BigDecimal depositAmount, String status, int dueDay, int graceDays) {
 	}
 
 	public record OccupantInfo(UUID id, UUID flatId, String name, String phone, String email, UUID userId, String status) {
@@ -52,9 +53,11 @@ public class OccupantService {
 	private final DepositRepository deposits;
 	private final DocumentRepository documents;
 	private final PropertyService properties;
+	private final OrganizationService organizations;
 
 	OccupantService(OccupantRepository occupants, LeaseRepository leases, DepositRepository deposits,
-			DocumentRepository documents, PropertyService properties) {
+			DocumentRepository documents, PropertyService properties, OrganizationService organizations) {
+		this.organizations = organizations;
 		this.occupants = occupants;
 		this.leases = leases;
 		this.deposits = deposits;
@@ -108,6 +111,9 @@ public class OccupantService {
 		l.monthlyRent = Money.round(req.monthlyRent());
 		l.depositAmount = Money.round(req.depositAmount() == null ? BigDecimal.ZERO : req.depositAmount());
 		l.rentIncreasePct = req.rentIncreasePct() == null ? BigDecimal.ZERO : req.rentIncreasePct();
+		var s = organizations.settings(t.orgId());
+		l.dueDay = req.dueDay() == null ? s.dueDay() : req.dueDay();
+		l.graceDays = req.graceDays() == null ? Math.min(s.graceDays(), 15) : req.graceDays();
 		try {
 			leases.saveAndFlush(l);
 		}
@@ -133,6 +139,12 @@ public class OccupantService {
 		l.endDate = req.endDate();
 		l.monthlyRent = Money.round(req.monthlyRent());
 		l.rentIncreasePct = req.rentIncreasePct() == null ? BigDecimal.ZERO : req.rentIncreasePct();
+		if (req.dueDay() != null) {
+			l.dueDay = req.dueDay();
+		}
+		if (req.graceDays() != null) {
+			l.graceDays = req.graceDays();
+		}
 	}
 
 	@Transactional

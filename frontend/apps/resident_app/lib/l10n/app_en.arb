@@ -360,5 +360,73 @@
         "type": "String"
       }
     }
-  }
+  },
+  "allPaidCheck": "All paid ✓",
+  "overdueSince": "{amount} overdue since {date}",
+  "@overdueSince": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dueBy": "Due by {date}",
+  "@dueBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "nextRent": "Next rent {amount} on {date}",
+  "@nextRent": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "rentLine": "Rent {amount} · due on the {day}",
+  "@rentLine": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "lastReceipt": "Last receipt {no}",
+  "@lastReceipt": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "minPart": "Pay at least {min}, or the full amount",
+  "@minPart": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "payByUpi": "Pay by UPI",
+  "openUpiApp": "Open UPI app",
+  "upiPendingNote": "Pay this UPI ID from any UPI app. Your bill shows as paid once the owner confirms the payment.",
+  "receiptLabel": "Receipt no.",
+  "amountLabel": "Amount",
+  "methodLabel": "Method",
+  "referenceLabel": "Reference",
+  "newBalance": "New balance",
+  "useAnotherNumber": "Use another number",
+  "resendCode": "Send the code again"
 }

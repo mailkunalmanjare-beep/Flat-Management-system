@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'FlatApp';
+  String get appName => 'FlatDesk';
 
   @override
   String get tagline => 'Rent, dues and repairs in one place';
@@ -89,7 +89,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingIntro =>
-      'A few details to get your first invoices right. You can change them later in Settings.';
+      'Tell us about you and your business. Due date, invoice numbers and UPI ID start with sensible defaults; change them any time in Settings → Billing rules.';
 
   @override
   String get organizationName => 'Business or owner name';
@@ -102,9 +102,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dueDay => 'Rent due on day';
-
-  @override
-  String get dueDayHelp => 'Day of the month, 1–28';
 
   @override
   String get invoicePrefix => 'Invoice number prefix';
@@ -257,9 +254,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invalidMobile => 'Enter a 10-digit Indian mobile number';
-
-  @override
-  String get invalidDueDay => 'Enter a day from 1 to 28';
 
   @override
   String get invalidPrefix => 'Use capital letters, digits or -';
@@ -1470,4 +1464,179 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get download => 'Download';
+
+  @override
+  String get authHeadline => 'Rent, dues and repairs in one place.';
+
+  @override
+  String get authBody =>
+      'Automatic monthly invoices, reminders by SMS and WhatsApp, and a clear ledger for every flat.';
+
+  @override
+  String get termsLine =>
+      'By continuing you agree to the Terms and the Privacy notice (DPDP Act).';
+
+  @override
+  String get welcomeBack => 'Welcome back';
+
+  @override
+  String chooseHowYouUse(String name) {
+    return 'Choose how you use $name.';
+  }
+
+  @override
+  String get roleOwner => 'Owner / admin';
+
+  @override
+  String get roleOwnerCaption => 'Manage flats and rent';
+
+  @override
+  String get roleResident => 'Resident';
+
+  @override
+  String get roleResidentCaption => 'Pay rent, raise requests';
+
+  @override
+  String get residentGoogleHint =>
+      'Use the Google account with the email your owner registered for your flat.';
+
+  @override
+  String get residentNoAccount =>
+      'No account needed. Your owner adds you when your lease starts.';
+
+  @override
+  String get orWithEmail => 'or with email';
+
+  @override
+  String get loginAsAdmin => 'Log in as admin';
+
+  @override
+  String get newOwner => 'New owner?';
+
+  @override
+  String get createAccount => 'Create an account';
+
+  @override
+  String get proTrial => '14-day Pro trial';
+
+  @override
+  String get roleSuperAdmin => 'Super admin';
+
+  @override
+  String get roleOwnerAdmin => 'Owner admin';
+
+  @override
+  String get roleStaff => 'Staff';
+
+  @override
+  String get searchHint => 'Search flat, tenant or invoice';
+
+  @override
+  String searchNoMatch(String query) {
+    return 'Nothing matches \"$query\"';
+  }
+
+  @override
+  String get navFlats => 'Flats';
+
+  @override
+  String get navHelp => 'Help';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get helpBody =>
+      'Start with Properties: add a property and its flats. Then add occupants and their leases from a flat. Invoices are generated automatically each month; record payments from an invoice or a flat. Residents can pay and raise complaints from the resident app once you invite them.';
+
+  @override
+  String get promoTitle => 'Resident app';
+
+  @override
+  String get promoBody =>
+      'Let tenants pay rent and raise complaints from their phone.';
+
+  @override
+  String get promoAction => 'Invite residents';
+
+  @override
+  String get rentAndPayment => 'Rent & payment';
+
+  @override
+  String get paymentDay => 'Payment day of month (1–28)';
+
+  @override
+  String get graceDaysLease => 'Grace days (0–15)';
+
+  @override
+  String get maintenancePerMonth => 'Maintenance per month (optional)';
+
+  @override
+  String get waterPerMonth => 'Water per month (optional)';
+
+  @override
+  String get rentChangeNote =>
+      'Changes apply from the next bill. Bills already made keep their amounts.';
+
+  @override
+  String rentDueOn(String amount, String day) {
+    return 'Rent $amount due on the $day';
+  }
+
+  @override
+  String get razorpayTitle => 'Online payments (Razorpay)';
+
+  @override
+  String get razorpayHelp =>
+      'Rent paid online goes straight into your own Razorpay account. In the Razorpay dashboard create API keys and a webhook (events payment.captured, order.paid, payment_link.paid) pointing at the URL below, then paste the keys here.';
+
+  @override
+  String razorpayConnected(String keyId) {
+    return 'Connected: $keyId';
+  }
+
+  @override
+  String get razorpayNotConnected =>
+      'Not connected. Residents see your UPI ID and pay you directly; record those payments yourself.';
+
+  @override
+  String get razorpayWebhookUrl => 'Webhook URL';
+
+  @override
+  String get razorpayKeyId => 'Key ID (rzp_live_… or rzp_test_…)';
+
+  @override
+  String get razorpayKeySecret => 'Key secret';
+
+  @override
+  String get razorpayWebhookSecret => 'Webhook secret';
+
+  @override
+  String get razorpayConnect => 'Connect Razorpay';
+
+  @override
+  String get razorpayChange => 'Change keys';
+
+  @override
+  String get signInWithMobile => 'Sign in with mobile number';
+
+  @override
+  String get signInWithEmail => 'Sign in with email';
+
+  @override
+  String get sendSmsCode => 'Send code by SMS';
+
+  @override
+  String smsCodeSentTo(String phone) {
+    return 'We sent a 6-digit code to $phone';
+  }
+
+  @override
+  String get smsCode => '6-digit code';
+
+  @override
+  String get useAnotherNumber => 'Use another number';
+
+  @override
+  String get resendCode => 'Send the code again';
 }

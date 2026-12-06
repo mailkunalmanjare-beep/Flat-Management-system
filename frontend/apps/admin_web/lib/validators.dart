@@ -15,11 +15,6 @@ abstract final class Rules {
 
   static bool upi(String v) => v.trim().isEmpty || _upi.hasMatch(v.trim());
 
-  static bool dueDay(String v) {
-    final n = int.tryParse(v.trim());
-    return n != null && n >= 1 && n <= 28;
-  }
-
   /// "98765 43210", "+91 98765-43210", "09876543210" → "+919876543210"; null if not an Indian mobile.
   static String? indianMobile(String v) {
     var digits = v.replaceAll(RegExp(r'\D'), '');

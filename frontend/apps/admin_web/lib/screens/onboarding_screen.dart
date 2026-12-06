@@ -5,8 +5,8 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import '../validators.dart';
 
-/// P1-AUTH-04: organization + invoice details. The first-property step is added with the
-/// property module (migration 0002) — see plans/task.md.
+/// P1-AUTH-04: organization name, owner name and mobile. Invoice settings (due day, prefixes, UPI) are not asked
+/// here: the organization starts with defaults and the owner edits them in Settings → Billing.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.session});
 
@@ -23,10 +23,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late final _phone = TextEditingController(
       text: (_meta['phone'] as String? ?? '').replaceFirst('+91', ''));
   final _org = TextEditingController();
-  final _dueDay = TextEditingController(text: '5');
-  final _invoicePrefix = TextEditingController(text: 'INV');
-  final _receiptPrefix = TextEditingController(text: 'RCP');
-  final _upi = TextEditingController();
   bool _busy = false;
   ApiFailure? _error;
 
@@ -41,12 +37,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         'name': _name.text.trim(),
         'phone': Rules.indianMobile(_phone.text),
         'organizationName': _org.text.trim(),
-        'invoice': {
-          'dueDay': int.parse(_dueDay.text.trim()),
-          'invoicePrefix': _invoicePrefix.text.trim(),
-          'receiptPrefix': _receiptPrefix.text.trim(),
-          'upiId': _upi.text.trim(),
-        },
       });
       await widget.session.refreshAfterOnboarding();
     } on ApiFailure catch (e) {
@@ -61,14 +51,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _field(TextEditingController c, String label,
-      {String? hint, String? help, String? prefix, bool Function(String)? ok, String? bad, TextInputType? type}) {
+      {String? hint, String? prefix, bool Function(String)? ok, String? bad, TextInputType? type}) {
     final t = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         controller: c,
         keyboardType: type,
-        decoration: InputDecoration(labelText: label, hintText: hint, helperText: help, prefixText: prefix),
+        decoration: InputDecoration(labelText: label, hintText: hint, prefixText: prefix),
         validator: (v) {
           final value = v ?? '';
           if (ok == null) return value.trim().isEmpty ? t.required : null;
@@ -107,16 +97,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ok: (v) => Rules.indianMobile(v) != null,
                         bad: t.invalidMobile),
                     const SizedBox(height: 8),
-                    Text(t.invoiceDetails, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 16),
-                    _field(_dueDay, t.dueDay,
-                        help: t.dueDayHelp, type: TextInputType.number, ok: Rules.dueDay, bad: t.invalidDueDay),
-                    Row(children: [
-                      Expanded(child: _field(_invoicePrefix, t.invoicePrefix, ok: Rules.prefix, bad: t.invalidPrefix)),
-                      const SizedBox(width: 16),
-                      Expanded(child: _field(_receiptPrefix, t.receiptPrefix, ok: Rules.prefix, bad: t.invalidPrefix)),
-                    ]),
-                    _field(_upi, t.upiId, hint: t.upiHint, ok: Rules.upi, bad: t.invalidUpi),
                     if (_error != null) ...[
                       ErrorBanner(_error!.message, traceId: _error!.traceId),
                       const SizedBox(height: 16),

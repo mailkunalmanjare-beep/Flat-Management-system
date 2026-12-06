@@ -20,7 +20,7 @@
 | 013 | Supabase Cron + Queues instead of JobRunr | Accepted | 2026-12-02 |
 | 012 | Apps read simple lists directly from Supabase Data API | Accepted | 2026-12-02 |
 | 011 | Supabase Vault for per-organization secrets | Accepted | 2026-12-02 |
-| 010 | Twilio for OTP and SMS | Accepted | 2026-12-01 |
+| 010 | Twilio for OTP and SMS | Superseded by ADR-031 | 2026-12-01 |
 | 009 | Email + password for admins, phone OTP for residents/guards | Accepted | 2026-12-01 |
 | 008 | Flutter for admin website and Android apps | Accepted; apps part superseded by ADR-019 | 2026-12-01 |
 | 007 | Supabase for database, auth and realtime | Accepted | 2026-12-01 |
@@ -73,7 +73,7 @@
 ### ADR-009 — Sign-in methods
 - **Decision:** Admins/sub-admins: email + password (custom SMTP, because Supabase's built-in mailer is rate-limited). Residents/guards: phone OTP. Super Admin: + TOTP.
 
-### ADR-010 — Twilio for OTP and SMS
+### ADR-010 — Twilio for OTP and SMS (superseded by ADR-031)
 - **Decision:** Twilio Verify as Supabase's phone provider; Twilio Messaging for reminders and invites. Replaces MSG91.
 - **Consequences:** India DLT registration required for SMS templates; higher per-SMS cost than local providers — move reminders to WhatsApp as volume grows.
 
@@ -196,6 +196,20 @@
 - **Decision:** The Flutter admin build (`build/web`) is uploaded to Vercel with the Vercel CLI; `web/vercel.json` sends app paths to `index.html`. The API runs on Render from `backend/Dockerfile` via the `render.yaml` Blueprint (region Singapore, nearest to India; free plan to start). Secrets are typed into the Render dashboard only. The database connection uses Supabase's **session pooler** (IPv4) because the direct `db.<ref>.supabase.co` host is IPv6-only.
 - **Alternatives:** Railway / Fly.io (no free plan / card needed); a VM (more to run).
 - **Consequences:** The free Render plan sleeps after 15 min idle (first request ~30–50 s); the paid plan stays awake. The Vercel and Render URLs must be added to Supabase Auth redirect URLs and to `CORS_ALLOWED_ORIGINS`.
+
+### ADR-030 — Rent is paid into the owner's own Razorpay account
+- **Date:** 2026-12-06 · **Status:** Accepted (applies ADR-011; replaces the single platform Razorpay account from env)
+- **Context:** Rent must reach the owner's (organization's) account, never the platform's. Options: (a) Razorpay Route: the platform account plus a linked account per owner and a transfer per payment; (b) each owner connects their own Razorpay keys. ADR-011 already chose (b): owners' keys in Supabase Vault.
+- **Decision:** (b). Settings → Billing rules → "Online payments (Razorpay)": the owner pastes their key id, key secret and webhook secret. `PUT /settings/razorpay` (owner only) checks the keys against Razorpay, stores the key id in `org_settings.razorpay_key_id` and the two secrets as one Vault secret (JSON) whose id is `org_settings.razorpay_secret_id`, through server-only SQL functions `fn_set_razorpay_secret` / `fn_get_razorpay_secret`. Secrets are never returned. Every Razorpay call (links, orders, fetch, reconciliation) uses that org's keys. The webhook URL is per organization (`POST /api/v1/webhooks/razorpay/{orgId}`) and is verified with that org's webhook secret; a payment whose notes name another org is ignored. The env vars `RAZORPAY_KEY_ID/SECRET/WEBHOOK_SECRET` are no longer read. Owners without Razorpay: the resident app shows the owner's UPI ID with a `upi://pay` link; the bill stays unpaid until the owner records the payment (Record payment).
+- **Alternatives:** Route (needs a platform Razorpay account with Route enabled and KYC of every owner as a linked account; platform holds money in transit; revisit for the PRD's "Route payouts" when the platform takes a fee); keys in an encrypted table column (Vault already exists for this).
+- **Consequences:** Each owner completes Razorpay KYC and creates a webhook themselves (the Settings card shows the URL). Platform subscriptions (P1-SET-03) will need their own platform keys when built. No "pending UPI payment" row yet: add a resident "I paid" claim if owners ask for it.
+
+### ADR-031 — SMS Gateway for Android for all SMS; Supabase "Send SMS" hook for phone sign-in
+- **Date:** 2026-12-06 · **Status:** Accepted · supersedes ADR-010 (Twilio)
+- **Context:** The owner wants SMS sent through the SMS Gateway for Android cloud server (an Android phone sends the texts) instead of Twilio, and residents and owners to sign in with a mobile number. Sign-in sessions come from Supabase Auth, which our API cannot create itself.
+- **Decision:** (1) `notification.SmsGateway` is the only SMS sender: `POST ${SMS_GATEWAY_URL}` with HTTP Basic (`SMS_GATEWAY_USERNAME/PASSWORD`) and `{"phoneNumbers":["+E164"],"textMessage":{"text":…}}`, JDK HttpClient (no new dependency), timeout `SMS_GATEWAY_TIMEOUT_MS` (10000). Config is server-side only, has no defaults (missing → `NotConfigured`, never a fallback URL), the URL must be https (http only for loopback tests). A 2xx means *accepted* (state "Pending"), logged as SENT in `message_logs`, never "delivered". Wrong credentials fail at once; 5xx/429/timeouts retry through the queue. Logs carry only the gateway message id and masked phone; never the text, code, password or Authorization header. (2) Phone sign-in: Supabase Auth generates the 6-digit code, stores only its hash, enforces expiry, attempts, one-time use and its per-IP / per-user rate limits, and creates the session on `verifyOtp`. Its **Send SMS hook** calls `POST /api/v1/webhooks/supabase/send-sms`, verified with Standard Webhooks HMAC-SHA256 (`SUPABASE_SMS_HOOK_SECRET`, timestamp within 5 min); we add a per-phone guard (`OTP_RESEND_COOLDOWN_SECONDS` 60, `OTP_MAX_REQUESTS_PER_HOUR` 5) and send "Your FlatDesk verification code is NNNNNN." Errors return Supabase's `{"error":{"http_code","message"}}` with a generic message. Apps call only `supabase.auth.signInWithOtp(phone)` / `verifyOTP(type: sms)`.
+- **Alternatives:** Our own OTP table + HMAC (OTP_HMAC_SECRET) in Spring — would verify the number but cannot start a Supabase session; keep it for a future "confirm phone on profile" if needed. Twilio (cost, DLT setup, not configured).
+- **Consequences:** The hook needs a public HTTPS API URL (Render), so phone sign-in cannot be tried against a laptop-only API without a tunnel. Supabase dashboard: enable the Phone provider, add the Send SMS hook (URL + generated secret), set OTP length 6, expiry (e.g. 300 s) and SMS rate limits. India: the sending SIM's operator rules on bulk/promotional SMS apply; the gateway phone must stay online. In-memory per-phone limit assumes one API instance.
 
 ---
 

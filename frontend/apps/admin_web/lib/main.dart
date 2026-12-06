@@ -10,7 +10,8 @@ import 'router.dart';
 Future<void> main() async {
   // Path URLs: Supabase puts auth tokens in the URL fragment, so the app must not use '#/' routes.
   usePathUrlStrategy();
-  await AppConfig.init();
+  WidgetsFlutterBinding.ensureInitialized();
+  await Future.wait([AppConfig.init(), loadPoppins()]);
   final session = AppSession(api: ApiClient());
   runApp(AdminApp(session: session));
 }

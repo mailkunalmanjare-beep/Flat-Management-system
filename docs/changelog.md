@@ -8,6 +8,10 @@
 ## [Unreleased]
 
 ### Added
+- SMS through the SMS Gateway for Android and phone sign-in (P2-RES-02, ADR-031, 2026-12-06): `SmsGateway` (Basic auth, E.164, https only, timeouts, no secrets or codes in logs) replaces Twilio for every SMS; Supabase "Send SMS" hook endpoint `POST /api/v1/webhooks/supabase/send-sms` (Standard Webhooks signature, 5-min replay window, 30 s / 5-per-hour per phone); "Mobile" sign-in on the resident login and "Sign in with mobile number" on the admin login (Supabase makes and checks the code). Tests: gateway success / wrong credentials / 5xx / timeout / missing config, hook signature / replay / missing secret / bad phone / rate limits / gateway failure, Indian mobile → E.164.
+- Rent terms and paying the owner (P1-OCC-02, P1-BILL-03/07, P2-RBL-01/03/04/05, ADR-030, 2026-12-06): lease form "Rent & payment" (rent, payment day, grace days, fixed maintenance / water; changes apply from the next bill); "Rent ₹X due on the Nth" on flat detail and Occupants; bill job uses each lease's payment day and copies its grace to the bill; owner connects their own Razorpay in Settings (secrets in Vault, per-org webhook `/webhooks/razorpay/{orgId}`); resident Home hero card (due by / overdue since / All paid ✓ + last receipt + next rent) with Pay now for the whole balance, spread oldest bill first (`POST /resident/flats/{id}/checkout|verify`); Pay now on every unpaid bill; part payments at least ₹500; receipt screen (receipt no., amount, method, reference, new balance, PDF); UPI fallback with a `upi://pay` link. Tests: bill job twice → one invoice (dev DB), UNPAID→OVERDUE after due + grace, PARTIAL balance, oldest-first split, ₹500 minimum, bad webhook signature rejected; pgTAP 0011 already covers resident A not reading B's bills.
+- `supabase/demo/demo_resident.sql`: dev-only resident demo for one tenant (invite, family invites, complaint chat, notifications, notice read, lease-renewal request); run before and after the resident signs in.
+- `supabase/demo/demo_30_tenants.sql`: dev-only demo data for one organization (Rutej Park: 36 flats, 30 tenants, Sep–Dec 2026 bills and payments, expenses, complaints, notices). Never run on prod.
 - Resident dashboard (P2-RBL-01, 2026-12-05): total due, rent paid (rent share of each paid bill), total paid and this year, deposit given / agreed / refunded / held, lease facts and a 12-month payments chart; left-side navigation (sidebar on large screens, ☰ drawer on phones). Speed: API remembers org status and org claims for 60 s; both apps show the last copy of a page instantly and refresh it in the background.
 - Full tenant form (P1-OCC-01, P2-RNT-04, 2026-12-05): admin Add/Edit occupant now has date of birth, gender, occupation, permanent address, police verification (station, reference, status, verified on) and document uploads (Aadhaar, PAN, passport, photo, signature, police verification, agreement); uploading an Aadhaar photo fills the form from its QR code (ADR-027). Tenant profile opens from the Occupants page with a documents folder (open, download, approve, reject, upload). Resident app profile gains the same fields, "Fill from Aadhaar" and passport / police verification uploads. Migration 0014 + pgTAP 0014.
 - Tenant profile & KYC (P2-RNT-04, P2-ADM-03, 2026-12-05): resident app "My profile & KYC" — details (address, occupation, members, emergency contact) + Aadhaar, PAN (last 4 only), photo, signature; home banner until complete. Admin: KYC chip and profile dialog (open / approve / reject) on the Occupants page and flat page. Migration 0013 + pgTAP 0013.
@@ -25,9 +29,11 @@
 - `docs/decisions.md`: ADR-023 (OpenPDF 3.0.7, idempotency column, plain HTTP clients for gateways).
 
 ### Changed
+- Twilio removed (ADR-031 supersedes ADR-010): `TWILIO_*` env vars replaced by `SMS_GATEWAY_URL/USERNAME/PASSWORD`, `SUPABASE_SMS_HOOK_SECRET`; `supabase/config.jsonc` enables the phone provider with the `send_sms` hook.
 - Files moved from Cloudflare R2 to Supabase Storage (ADR-024): `FileService` signs Storage URLs with the secret key; AWS SDK removed; `R2_*` env vars replaced by `STORAGE_BUCKET`.
 
 ### Database
+- 0015 `20261206130000_rent_terms_owner_razorpay.sql`: lease payment day + grace, bill grace, owner Razorpay key id + Vault functions, gateway unique index per bill.
 - 0008 `20261205090000_storage_bucket.sql`: private bucket `files`.
 - 0003 `20261204100000_occupants_leases.sql`, 0004 `20261204110000_billing_payments.sql`, 0005 `20261204120000_expenses_complaints_notices.sql`, 0006 `20261204130000_views_functions.sql`, 0007 `20261204140000_cron_queues.sql`; pgTAP `0003_phase1_tables.test.sql`.
 
@@ -63,6 +69,13 @@
 - Migration 0001 `20261203140000_platform_auth.sql` written (not applied): platform/auth tables, `next_number`, token hook (`app_role`, ADR-016), read-only RLS; pgTAP test for org isolation and no app writes.
 - Migration 0002a `20261204090000_properties.sql` written (not applied): properties, blocks, flats + admin read RLS; pgTAP test.
 - Migration 0001b `20261203140100_plans.sql`: plans FREE/BASIC/PRO/PREMIUM and feature flags (PRD §9).
+
+### Changed
+- P1-AUTH-04: onboarding no longer asks for invoice details (due day, prefixes, UPI); `POST /onboarding` takes `invoice` as optional and defaults to 5th / `INV` / `RCP` / no UPI. Owners change them in Settings → Billing rules. Test: `onboardWithoutInvoiceDetailsUsesDefaults`.
+- P1-RPT-01: admin shell fills the whole window (no device frame; sidebar ≥ 1024 px, drawer below; 1600 px cap above 1920 px); dashboard KPIs in a responsive `KpiGrid` (4/3/2/1 per row), chart 2/3 + top overdue 1/3, chart 280 px, filter labels no longer clipped. Layout test at 4 window sizes.
+
+### Fixed
+- `ui_kit` `loadPoppins()`: fetch the font with the browser's fetch instead of `NetworkAssetBundle` (dart:io), which threw on web and left admin and resident apps blank at startup.
 
 ---
 

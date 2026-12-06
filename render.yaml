@@ -29,3 +29,12 @@ services:
         value: http://localhost:5001
       - key: DB_POOL_SIZE
         value: "5"
+      # ADR-031: SMS Gateway for Android + Supabase Send SMS hook (type the values in the Render dashboard)
+      - key: SMS_GATEWAY_URL
+        sync: false
+      - key: SMS_GATEWAY_USERNAME
+        sync: false
+      - key: SMS_GATEWAY_PASSWORD
+        sync: false
+      - key: SUPABASE_SMS_HOOK_SECRET
+        sync: false

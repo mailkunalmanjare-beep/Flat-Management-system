@@ -5,8 +5,8 @@ import 'package:ui_kit/ui_kit.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
-/// P2-RES-02 sign-in (ADR-026): Google, or an email sign-in link / 6-digit code (Supabase Auth).
-/// Phone OTP joins here once Twilio is set up in Supabase (same invite matching on the phone number).
+/// P2-RES-02 sign-in (ADR-026, ADR-031): Google, an email sign-in link / 6-digit code, or a mobile number + SMS code
+/// (Supabase Auth makes and checks the code; our API's Send SMS hook delivers it). Invites match the verified email or phone.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.session});
 
@@ -21,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _code = TextEditingController();
   final _form = GlobalKey<FormState>();
   bool _sent = false;
+  bool _byPhone = false;
   bool _busy = false;
   String? _error;
 
@@ -66,7 +67,35 @@ class _LoginScreenState extends State<LoginScreen> {
               const Expanded(child: Divider()),
             ]),
             const SizedBox(height: 16),
-            if (!_sent) ...[
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.mail_outline), label: Text(t.email)),
+                ButtonSegment(value: true, icon: const Icon(Icons.smartphone), label: Text(t.mobile)),
+              ],
+              selected: {_byPhone},
+              onSelectionChanged: (v) => setState(() {
+                _byPhone = v.first;
+                _error = null;
+              }),
+            ),
+            const SizedBox(height: 16),
+            if (_byPhone)
+              PhoneOtpForm(
+                texts: PhoneOtpTexts(
+                  mobile: t.mobile,
+                  invalidMobile: t.invalidMobile,
+                  sendCode: t.sendCode,
+                  codeSentTo: t.codeSentTo,
+                  code: t.code,
+                  verify: t.verify,
+                  useAnotherNumber: t.useAnotherNumber,
+                  resend: t.resendCode,
+                ),
+                send: (phone) => _auth.signInWithOtp(phone: phone),
+                verify: (phone, code) => _auth.verifyOTP(phone: phone, token: code, type: OtpType.sms),
+                errorText: (e) => errorText(context, e),
+              )
+            else if (!_sent) ...[
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,

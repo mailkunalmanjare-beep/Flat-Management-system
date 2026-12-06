@@ -40,7 +40,7 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
   late Future<List<Rec>> Function() _load = _query;
 
   Future<List<Rec>> _query() async {
-    var q = db.from('occupants').select('*,$_flatJoin,leases(end_date,status,monthly_rent),$kycSelect').isFilter('deleted_at', null);
+    var q = db.from('occupants').select('*,$_flatJoin,leases(end_date,status,monthly_rent,due_day),$kycSelect').isFilter('deleted_at', null);
     if (_status != null) q = q.eq('status', _status!);
     return (await q.order('name')).cast<Rec>();
   }
@@ -125,7 +125,8 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                                 caption: '${t.flat} ${flatLabel(o['flats'] as Rec)} · ${o['phone'] ?? '—'}',
                                 trailing: lease == null
                                     ? null
-                                    : Text(inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w600)),
+                                    : Text(t.rentDueOn(inr(lease['monthly_rent']), ordinal(lease['due_day'] as int)),
+                                        style: const TextStyle(fontWeight: FontWeight.w600)),
                                 footer: Wrap(spacing: 6, runSpacing: 6, children: [
                                   kycChip(t, o),
                                   o['status'] == 'MOVED_OUT'

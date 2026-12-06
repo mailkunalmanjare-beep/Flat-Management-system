@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "FlatApp",
+  "appName": "FlatDesk",
   "tagline": "Rent, dues and repairs in one place",
   "loginTitle": "Log in",
   "signupTitle": "Create your account",
@@ -32,12 +32,11 @@
   "newPassword": "New password",
   "savePassword": "Save password",
   "onboardingTitle": "Set up your account",
-  "onboardingIntro": "A few details to get your first invoices right. You can change them later in Settings.",
+  "onboardingIntro": "Tell us about you and your business. Due date, invoice numbers and UPI ID start with sensible defaults; change them any time in Settings → Billing rules.",
   "organizationName": "Business or owner name",
   "organizationHint": "Sunrise Rentals",
   "invoiceDetails": "Invoice details",
   "dueDay": "Rent due on day",
-  "dueDayHelp": "Day of the month, 1–28",
   "invoicePrefix": "Invoice number prefix",
   "receiptPrefix": "Receipt number prefix",
   "upiId": "UPI ID (optional)",
@@ -110,7 +109,6 @@
   "invalidEmail": "Enter a valid email",
   "passwordRule": "At least 8 characters with a letter and a number",
   "invalidMobile": "Enter a 10-digit Indian mobile number",
-  "invalidDueDay": "Enter a day from 1 to 28",
   "invalidPrefix": "Use capital letters, digits or -",
   "invalidUpi": "Enter a UPI ID like name@bank",
   "importFlats": "Import from Excel",
@@ -670,5 +668,95 @@
   "aadhaarAutofillHint": "Tip: upload a photo of the Aadhaar side with the QR code — name, date of birth, gender and address fill in automatically.",
   "uploadAadhaar": "Upload Aadhaar (auto-fill)",
   "tenantProfile": "Tenant profile",
-  "download": "Download"
+  "download": "Download",
+  "authHeadline": "Rent, dues and repairs in one place.",
+  "authBody": "Automatic monthly invoices, reminders by SMS and WhatsApp, and a clear ledger for every flat.",
+  "termsLine": "By continuing you agree to the Terms and the Privacy notice (DPDP Act).",
+  "welcomeBack": "Welcome back",
+  "chooseHowYouUse": "Choose how you use {name}.",
+  "@chooseHowYouUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roleOwner": "Owner / admin",
+  "roleOwnerCaption": "Manage flats and rent",
+  "roleResident": "Resident",
+  "roleResidentCaption": "Pay rent, raise requests",
+  "residentGoogleHint": "Use the Google account with the email your owner registered for your flat.",
+  "residentNoAccount": "No account needed. Your owner adds you when your lease starts.",
+  "orWithEmail": "or with email",
+  "loginAsAdmin": "Log in as admin",
+  "newOwner": "New owner?",
+  "createAccount": "Create an account",
+  "proTrial": "14-day Pro trial",
+  "roleSuperAdmin": "Super admin",
+  "roleOwnerAdmin": "Owner admin",
+  "roleStaff": "Staff",
+  "searchHint": "Search flat, tenant or invoice",
+  "searchNoMatch": "Nothing matches \"{query}\"",
+  "@searchNoMatch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "navFlats": "Flats",
+  "navHelp": "Help",
+  "ok": "OK",
+  "helpBody": "Start with Properties: add a property and its flats. Then add occupants and their leases from a flat. Invoices are generated automatically each month; record payments from an invoice or a flat. Residents can pay and raise complaints from the resident app once you invite them.",
+  "promoTitle": "Resident app",
+  "promoBody": "Let tenants pay rent and raise complaints from their phone.",
+  "promoAction": "Invite residents",
+  "rentAndPayment": "Rent & payment",
+  "paymentDay": "Payment day of month (1–28)",
+  "graceDaysLease": "Grace days (0–15)",
+  "maintenancePerMonth": "Maintenance per month (optional)",
+  "waterPerMonth": "Water per month (optional)",
+  "rentChangeNote": "Changes apply from the next bill. Bills already made keep their amounts.",
+  "rentDueOn": "Rent {amount} due on the {day}",
+  "@rentDueOn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "razorpayTitle": "Online payments (Razorpay)",
+  "razorpayHelp": "Rent paid online goes straight into your own Razorpay account. In the Razorpay dashboard create API keys and a webhook (events payment.captured, order.paid, payment_link.paid) pointing at the URL below, then paste the keys here.",
+  "razorpayConnected": "Connected: {keyId}",
+  "@razorpayConnected": {
+    "placeholders": {
+      "keyId": {
+        "type": "String"
+      }
+    }
+  },
+  "razorpayNotConnected": "Not connected. Residents see your UPI ID and pay you directly; record those payments yourself.",
+  "razorpayWebhookUrl": "Webhook URL",
+  "razorpayKeyId": "Key ID (rzp_live_… or rzp_test_…)",
+  "razorpayKeySecret": "Key secret",
+  "razorpayWebhookSecret": "Webhook secret",
+  "razorpayConnect": "Connect Razorpay",
+  "razorpayChange": "Change keys",
+  "signInWithMobile": "Sign in with mobile number",
+  "signInWithEmail": "Sign in with email",
+  "sendSmsCode": "Send code by SMS",
+  "smsCodeSentTo": "We sent a 6-digit code to {phone}",
+  "@smsCodeSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "smsCode": "6-digit code",
+  "useAnotherNumber": "Use another number",
+  "resendCode": "Send the code again"
 }

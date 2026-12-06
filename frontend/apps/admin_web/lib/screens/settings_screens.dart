@@ -307,7 +307,82 @@ class _RulesTabState extends State<_RulesTab> {
             }
           }),
         ),
+        const SizedBox(height: 16),
+        _RazorpayCard(api: widget.api),
       ]),
+    );
+  }
+}
+
+/// ADR-030: the owner connects their own Razorpay account, so online rent lands with them. Secrets go to the server
+/// (Supabase Vault) and are never read back.
+class _RazorpayCard extends StatefulWidget {
+  const _RazorpayCard({required this.api});
+
+  final ApiClient api;
+
+  @override
+  State<_RazorpayCard> createState() => _RazorpayCardState();
+}
+
+class _RazorpayCardState extends State<_RazorpayCard> {
+  late Future<Rec> _status = widget.api.get('/settings/razorpay');
+
+  Future<void> _connect(Rec current) async {
+    final t = AppLocalizations.of(context);
+    final keyId = TextEditingController(text: current['keyId'] as String?);
+    final secret = TextEditingController();
+    final hook = TextEditingController();
+    String? required(String? v) => (v ?? "").trim().isEmpty ? t.razorpayKeySecret : null;
+    final ok = await showFormDialog(
+      context,
+      title: t.razorpayConnect,
+      fields: (set) => [
+        textField(keyId, t.razorpayKeyId,
+            validator: (v) => RegExp(r'^rzp_(test|live)_[A-Za-z0-9]+$').hasMatch((v ?? '').trim()) ? null : t.razorpayKeyId),
+        textField(secret, t.razorpayKeySecret, validator: required, obscure: true),
+        textField(hook, t.razorpayWebhookSecret, validator: required, obscure: true),
+      ],
+      onSave: () => widget.api.put('/settings/razorpay',
+          {'keyId': keyId.text.trim(), 'keySecret': secret.text.trim(), 'webhookSecret': hook.text.trim()}),
+    );
+    if (ok) setState(() => _status = widget.api.get('/settings/razorpay'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return AppCard(
+      child: FutureBuilder<Rec>(
+        future: _status,
+        builder: (context, snap) {
+          final st = snap.data;
+          final connected = st?['connected'] == true;
+          final hookUrl = st == null ? '' : Uri.parse(AppConfig.apiBaseUrl).replace(path: st['webhookPath'] as String).toString();
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t.razorpayTitle, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(t.razorpayHelp, style: const TextStyle(color: AppColors.textMuted)),
+            const SizedBox(height: 12),
+            if (st == null)
+              const LinearProgressIndicator()
+            else ...[
+              Row(children: [
+                Icon(connected ? Icons.check_circle : Icons.info_outline, color: connected ? AppColors.success : AppColors.warning, size: 20),
+                const SizedBox(width: 8),
+                Expanded(child: Text(connected ? t.razorpayConnected(st['keyId'] as String) : t.razorpayNotConnected)),
+              ]),
+              const SizedBox(height: 8),
+              SelectableText('${t.razorpayWebhookUrl}: $hookUrl'),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: secondary(connected ? t.razorpayChange : t.razorpayConnect, Icons.link, () => _connect(st)),
+              ),
+            ],
+          ]);
+        },
+      ),
     );
   }
 }

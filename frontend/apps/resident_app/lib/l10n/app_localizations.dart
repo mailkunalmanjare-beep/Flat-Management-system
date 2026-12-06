@@ -1185,6 +1185,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Highest month'**
   String get highestMonth;
+
+  /// No description provided for @allPaidCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'All paid ✓'**
+  String get allPaidCheck;
+
+  /// No description provided for @overdueSince.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue since {date}'**
+  String overdueSince(String amount, String date);
+
+  /// No description provided for @dueBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Due by {date}'**
+  String dueBy(String date);
+
+  /// No description provided for @nextRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Next rent {amount} on {date}'**
+  String nextRent(String amount, String date);
+
+  /// No description provided for @rentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent {amount} · due on the {day}'**
+  String rentLine(String amount, String day);
+
+  /// No description provided for @lastReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last receipt {no}'**
+  String lastReceipt(String no);
+
+  /// No description provided for @minPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay at least {min}, or the full amount'**
+  String minPart(String min);
+
+  /// No description provided for @payByUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by UPI'**
+  String get payByUpi;
+
+  /// No description provided for @openUpiApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open UPI app'**
+  String get openUpiApp;
+
+  /// No description provided for @upiPendingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay this UPI ID from any UPI app. Your bill shows as paid once the owner confirms the payment.'**
+  String get upiPendingNote;
+
+  /// No description provided for @receiptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt no.'**
+  String get receiptLabel;
+
+  /// No description provided for @amountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amountLabel;
+
+  /// No description provided for @methodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get methodLabel;
+
+  /// No description provided for @referenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get referenceLabel;
+
+  /// No description provided for @newBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'New balance'**
+  String get newBalance;
+
+  /// No description provided for @useAnotherNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another number'**
+  String get useAnotherNumber;
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code again'**
+  String get resendCode;
 }
 
 class _AppLocalizationsDelegate

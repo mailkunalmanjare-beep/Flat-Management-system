@@ -7,6 +7,9 @@ abstract final class AppConfig {
   static const supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
   static const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:8080/api/v1');
 
+  /// Where residents sign in (the admin login's "Resident" choice links there).
+  static const residentAppUrl = String.fromEnvironment('RESIDENT_APP_URL', defaultValue: 'http://localhost:5001');
+
   static Future<void> init() async {
     if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
       throw StateError('SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY must be set with --dart-define');

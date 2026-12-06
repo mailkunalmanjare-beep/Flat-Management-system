@@ -63,6 +63,20 @@ class AccountControllerTests {
 	}
 
 	@Test
+	void onboardWithoutInvoiceDetailsUsesDefaults() throws Exception {
+		Organization org = Mockito.mock(Organization.class);
+		given(org.getId()).willReturn(ORG);
+		given(accounts.onboard(eq(USER), eq("asha@test.local"), eq("Asha Patil"), eq("+919876543210"),
+				eq("Sunrise Rentals"), eq(InvoiceDetails.DEFAULTS))).willReturn(org);
+
+		mvc.perform(post("/api/v1/onboarding").with(owner()).contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"name":"Asha Patil","phone":"+919876543210","organizationName":"Sunrise Rentals"}"""))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.organizationId").value(ORG.toString()));
+	}
+
+	@Test
 	void onboardRejectsBadPhone() throws Exception {
 		mvc.perform(post("/api/v1/onboarding").with(owner()).contentType(MediaType.APPLICATION_JSON)
 				.content(VALID.replace("+919876543210", "12345")))

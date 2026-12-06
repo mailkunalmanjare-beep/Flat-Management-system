@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:resident_app/screens/home_screen.dart';
+import 'package:resident_app/screens/dash_data.dart';
 
 void main() {
   test('rent paid is the rent share of each paid bill; deposits are not bill payments', () {
@@ -28,5 +28,33 @@ void main() {
     expect(d.paidThisYear, 20000);
     expect(d.last12.last.$2, 20000);
     expect(d.deposit!['received'], '50000');
+  });
+
+  test('hero card: overdue amount and date, last receipt, next rent on the lease payment day', () {
+    final d = DashData(
+      [
+        {'status': 'OVERDUE', 'total': '14400', 'amount_paid': '7200', 'due_date': '2026-11-05'},
+        {'status': 'UNPAID', 'total': '14400', 'amount_paid': '0', 'due_date': '2026-12-05'},
+      ],
+      [
+        {'due_date': '2026-11-05', 'total': '14400', 'amount_paid': '7200', 'invoice_items': []},
+        {'due_date': '2026-12-05', 'total': '14400', 'amount_paid': '0', 'invoice_items': []},
+      ],
+      [
+        {'id': 'a', 'type': 'INVOICE', 'amount': '14400', 'paid_at': '2026-10-04T10:00:00Z', 'receipt_no': 'RCP/1'},
+        {'id': 'b', 'type': 'INVOICE', 'amount': '7200', 'paid_at': '2026-11-06T10:00:00Z', 'receipt_no': 'RCP/2'},
+        {'id': 'c', 'type': 'DEPOSIT', 'amount': '28800', 'paid_at': '2026-12-01T10:00:00Z', 'receipt_no': 'RCP/3'},
+      ],
+      {'monthly_rent': '14400', 'due_day': 5, 'deposits': []},
+      [],
+      [],
+      true,
+    );
+    expect(d.totalDue, 21600);
+    expect(d.overdueAmount, 7200);
+    expect(d.overdueSince, '2026-11-05');
+    expect(d.lastReceipt!['receipt_no'], 'RCP/2', reason: 'deposit receipts are not bill receipts');
+    expect(d.nextRentDate!.day, 5);
+    expect(d.nextRentDate!.isAfter(DateTime(2026, 12, 5)), isTrue, reason: 'after the latest bill');
   });
 }

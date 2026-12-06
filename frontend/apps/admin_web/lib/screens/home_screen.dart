@@ -47,9 +47,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<(Rec, List<Rec>, List<Rec>, List<Rec>)> Function() _loader = _load;
 
   void _set(VoidCallback f) => setState(() {
-        f();
-        _loader = () => _load(); // new closure → Loaded reloads
-      });
+    f();
+    _loader = () => _load(); // new closure → Loaded reloads
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -72,147 +72,211 @@ class _HomeScreenState extends State<HomeScreen> {
             final expenses = num2(s['expenses']);
             final complaints = (s['openComplaints'] as Map?)?.values.fold<int>(0, (a, b) => a + (b as num).toInt()) ?? 0;
             final byMonth = (s['byMonth'] as List).cast<Rec>();
-            Widget kpi(Widget w) => SizedBox(width: 250, child: w);
-            return ListView(padding: pagePadding, children: [
-              Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                SizedBox(
-                  width: 240,
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: _property,
-                    decoration: InputDecoration(labelText: t.property),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(t.allProperties)),
-                      for (final p in properties) DropdownMenuItem(value: p['id'] as String, child: Text(p['name'] as String)),
-                    ],
-                    onChanged: (v) => _set(() => _property = v),
-                  ),
-                ),
-                SizedBox(
-                  width: 180,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _month,
-                    decoration: InputDecoration(labelText: t.month),
-                    items: [for (final m in months) DropdownMenuItem(value: isoMonth(m), child: Text(fmtPeriod(isoMonth(m))))],
-                    onChanged: (v) => _set(() => _month = v!),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 16),
-              Wrap(spacing: 16, runSpacing: 16, children: [
-                kpi(KpiCard(
-                    hero: true,
-                    icon: Icons.savings_outlined,
-                    label: t.kpiCollected,
-                    value: inr(collected),
-                    caption: t.kpiBilled(inr(s['billed'])),
-                    onTap: () => context.go('/payments'))),
-                kpi(KpiCard(icon: Icons.hourglass_bottom, label: t.kpiPending, value: inr(s['pending']), onTap: () => context.go('/invoices'))),
-                kpi(KpiCard(
-                    icon: Icons.warning_amber_outlined,
-                    label: t.kpiOverdue,
-                    value: inr(s['overdue']),
-                    danger: num2(s['overdue']) > 0,
-                    caption: t.kpiOverdueFlats(s['overdueFlats'] as int),
-                    onTap: () => context.go('/reports?r=dues'))),
-                kpi(KpiCard(
-                    icon: Icons.apartment_outlined,
-                    label: t.kpiOccupancy,
-                    value: flats == 0 ? '—' : '${(occupied * 100 / flats).round()}%',
-                    caption: t.kpiOccupancyCaption(occupied, flats, (s['properties'] as num).toInt()),
-                    onTap: () => context.go('/properties'))),
-                kpi(KpiCard(icon: Icons.account_balance_wallet_outlined, label: t.kpiExpenses, value: inr(expenses), onTap: () => context.go('/expenses'))),
-                kpi(KpiCard(
-                    icon: Icons.trending_up,
-                    label: t.kpiNet,
-                    value: inr(collected - expenses),
-                    danger: collected - expenses < 0)),
-                kpi(KpiCard(icon: Icons.build_outlined, label: t.kpiComplaints, value: '$complaints', onTap: () => context.go('/complaints'))),
-                kpi(KpiCard(
-                    icon: Icons.event_outlined,
-                    label: t.kpiLeasesEnding,
-                    value: '${s['leasesEnding30']}',
-                    onTap: () => context.go('/occupants'))),
-              ]),
-              const SizedBox(height: 16),
-              LayoutBuilder(builder: (context, c) {
-                final chart = AppCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.collectionByMonth, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 16),
-                    MonthBars(
-                      labels: [for (final m in byMonth) fmtPeriod(m['month'] as String).substring(0, 3)],
-                      values: [for (final m in byMonth) num2(m['collected'])],
-                      format: inr,
-                    ),
-                  ]),
-                );
-                final top = AppCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.topOverdue, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    if (defaulters.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t.noOverdue)),
-                    for (final d in defaulters)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const IconTile(Icons.door_front_door_outlined),
-                        title: Text('${d['flat_number']} · ${d['occupant_name'] ?? '—'}'),
-                        subtitle: Text(t.daysOverdue(d['days_overdue'] as int)),
-                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                          contactButtons(context, d['occupant_phone'] as String?,
-                              t.overdueMessage(d['occupant_name'] as String? ?? '', inr(d['amount']), d['flat_number'] as String)),
-                          const SizedBox(width: 8),
-                          Text(inr(d['amount']), style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
-                        ]),
-                        onTap: () => context.go('/flats/${d['flat_id']}'),
+            return ListView(
+              padding: pagePadding.copyWith(top: 10),
+              children: [
+                // top padding: the floating "Property" / "Month" labels sit above the field outline
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 16,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 240,
+                      child: DropdownButtonFormField<String?>(
+                        initialValue: _property,
+                        decoration: InputDecoration(labelText: t.property),
+                        items: [
+                          DropdownMenuItem(value: null, child: Text(t.allProperties)),
+                          for (final p in properties) DropdownMenuItem(value: p['id'] as String, child: Text(p['name'] as String)),
+                        ],
+                        onChanged: (v) => _set(() => _property = v),
                       ),
-                  ]),
-                );
-                return c.maxWidth > 1000
-                    ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(flex: 3, child: chart),
-                        const SizedBox(width: 16),
-                        Expanded(flex: 2, child: top),
-                      ])
-                    : Column(children: [chart, const SizedBox(height: 16), top]);
-              }),
-              if (ending.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                AppCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(t.leasesEndingSoon, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    for (final l in ending)
-                      () {
-                        final days = DateTime.parse(l['end_date'] as String).difference(DateTime(now.year, now.month, now.day)).inDays;
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const IconTile(Icons.event_outlined),
-                          title: Text('${flatLabel(l['flats'] as Rec)} · ${(l['occupants'] as Map?)?['name'] ?? '—'}'),
-                          subtitle: Text(fmtDate(l['end_date'])),
-                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            contactButtons(
-                                context,
-                                (l['occupants'] as Map?)?['phone'] as String?,
-                                t.leaseEndMessage((l['occupants'] as Map?)?['name'] as String? ?? '', flatLabel(l['flats'] as Rec),
-                                    fmtDate(l['end_date']))),
-                            const SizedBox(width: 8),
-                            StatusChip(t.daysLeft(days), days <= 7 ? ChipTone.danger : days <= 30 ? ChipTone.warning : ChipTone.neutral),
-                          ]),
-                          onTap: () => context.go('/flats/${l['flat_id']}'),
-                        );
-                      }(),
-                  ]),
+                    ),
+                    SizedBox(
+                      width: 180,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: _month,
+                        decoration: InputDecoration(labelText: t.month),
+                        items: [for (final m in months) DropdownMenuItem(value: isoMonth(m), child: Text(fmtPeriod(isoMonth(m))))],
+                        onChanged: (v) => _set(() => _month = v!),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-              if (flats == 0) ...[
                 const SizedBox(height: 16),
-                EmptyState(
+                KpiGrid(
+                  children: [
+                    KpiCard(
+                      hero: true,
+                      icon: Icons.savings_outlined,
+                      label: t.kpiCollected,
+                      value: inr(collected),
+                      caption: t.kpiBilled(inr(s['billed'])),
+                      onTap: () => context.go('/payments'),
+                    ),
+                    KpiCard(
+                      icon: Icons.hourglass_bottom,
+                      label: t.kpiPending,
+                      value: inr(s['pending']),
+                      onTap: () => context.go('/invoices'),
+                    ),
+                    KpiCard(
+                      icon: Icons.warning_amber_outlined,
+                      label: t.kpiOverdue,
+                      value: inr(s['overdue']),
+                      danger: num2(s['overdue']) > 0,
+                      caption: t.kpiOverdueFlats(s['overdueFlats'] as int),
+                      onTap: () => context.go('/reports?r=dues'),
+                    ),
+                    KpiCard(
+                      icon: Icons.apartment_outlined,
+                      label: t.kpiOccupancy,
+                      value: flats == 0 ? '—' : '${(occupied * 100 / flats).round()}%',
+                      caption: t.kpiOccupancyCaption(occupied, flats, (s['properties'] as num).toInt()),
+                      onTap: () => context.go('/properties'),
+                    ),
+                    KpiCard(
+                      icon: Icons.account_balance_wallet_outlined,
+                      label: t.kpiExpenses,
+                      value: inr(expenses),
+                      onTap: () => context.go('/expenses'),
+                    ),
+                    KpiCard(icon: Icons.trending_up, label: t.kpiNet, value: inr(collected - expenses), danger: collected - expenses < 0),
+                    KpiCard(
+                      icon: Icons.build_outlined,
+                      label: t.kpiComplaints,
+                      value: '$complaints',
+                      onTap: () => context.go('/complaints'),
+                    ),
+                    KpiCard(
+                      icon: Icons.event_outlined,
+                      label: t.kpiLeasesEnding,
+                      value: '${s['leasesEnding30']}',
+                      onTap: () => context.go('/occupants'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Builder(
+                  builder: (context) {
+                    final chart = AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(t.collectionByMonth, style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 16),
+                          MonthBars(
+                            height: 280,
+                            labels: [for (final m in byMonth) fmtPeriod(m['month'] as String).substring(0, 3)],
+                            values: [for (final m in byMonth) num2(m['collected'])],
+                            format: inr,
+                          ),
+                        ],
+                      ),
+                    );
+                    final top = AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(t.topOverdue, style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 8),
+                          if (defaulters.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(t.noOverdue)),
+                          for (final d in defaulters)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const IconTile(Icons.door_front_door_outlined),
+                              title: Text('${d['flat_number']} · ${d['occupant_name'] ?? '—'}'),
+                              subtitle: Text(t.daysOverdue(d['days_overdue'] as int)),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  contactButtons(
+                                    context,
+                                    d['occupant_phone'] as String?,
+                                    t.overdueMessage(d['occupant_name'] as String? ?? '', inr(d['amount']), d['flat_number'] as String),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    inr(d['amount']),
+                                    style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                              onTap: () => context.go('/flats/${d['flat_id']}'),
+                            ),
+                        ],
+                      ),
+                    );
+                    return MediaQuery.sizeOf(context).width >= 1024
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 2, child: chart),
+                              const SizedBox(width: 16),
+                              Expanded(child: top),
+                            ],
+                          )
+                        : Column(children: [chart, const SizedBox(height: 16), top]);
+                  },
+                ),
+                if (ending.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(t.leasesEndingSoon, style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        for (final l in ending)
+                          () {
+                            final days = DateTime.parse(l['end_date'] as String).difference(DateTime(now.year, now.month, now.day)).inDays;
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const IconTile(Icons.event_outlined),
+                              title: Text('${flatLabel(l['flats'] as Rec)} · ${(l['occupants'] as Map?)?['name'] ?? '—'}'),
+                              subtitle: Text(fmtDate(l['end_date'])),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  contactButtons(
+                                    context,
+                                    (l['occupants'] as Map?)?['phone'] as String?,
+                                    t.leaseEndMessage(
+                                      (l['occupants'] as Map?)?['name'] as String? ?? '',
+                                      flatLabel(l['flats'] as Rec),
+                                      fmtDate(l['end_date']),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  StatusChip(
+                                    t.daysLeft(days),
+                                    days <= 7
+                                        ? ChipTone.danger
+                                        : days <= 30
+                                        ? ChipTone.warning
+                                        : ChipTone.neutral,
+                                  ),
+                                ],
+                              ),
+                              onTap: () => context.go('/flats/${l['flat_id']}'),
+                            );
+                          }(),
+                      ],
+                    ),
+                  ),
+                ],
+                if (flats == 0) ...[
+                  const SizedBox(height: 16),
+                  EmptyState(
                     icon: Icons.apartment_outlined,
                     message: t.homeNext,
                     actionLabel: t.navProperties,
-                    onAction: () => context.go('/properties')),
+                    onAction: () => context.go('/properties'),
+                  ),
+                ],
               ],
-            ]);
+            );
           },
         ),
       ),

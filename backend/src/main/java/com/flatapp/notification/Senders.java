@@ -1,13 +1,10 @@
 package com.flatapp.notification;
 
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -15,7 +12,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * SMS through Twilio Messaging (ADR-010) and WhatsApp through the Meta Cloud API, with the JDK HTTP client
+ * SMS through the SMS Gateway for Android cloud server (ADR-031) and WhatsApp through the Meta Cloud API, with the JDK HTTP client
  * (no SDK dependency). Returns the provider's message id; throws on failure so the queue retries.
  */
 @Component
@@ -32,16 +29,14 @@ class Senders {
 
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 	private final JsonMapper json;
-	private final String twilioSid, twilioToken, twilioService, waToken, waPhoneId, waTemplate;
+	private final SmsGateway sms;
+	private final String waToken, waPhoneId, waTemplate;
 
-	Senders(JsonMapper json, @Value("${app.twilio.account-sid}") String twilioSid, @Value("${app.twilio.auth-token}") String twilioToken,
-			@Value("${app.twilio.messaging-service-sid}") String twilioService, @Value("${app.whatsapp.token}") String waToken,
+	Senders(JsonMapper json, SmsGateway sms, @Value("${app.whatsapp.token}") String waToken,
 			@Value("${app.whatsapp.phone-id}") String waPhoneId,
 			@Value("${app.whatsapp.template:flatapp_message}") String waTemplate) {
 		this.json = json;
-		this.twilioSid = twilioSid;
-		this.twilioToken = twilioToken;
-		this.twilioService = twilioService;
+		this.sms = sms;
 		this.waToken = waToken;
 		this.waPhoneId = waPhoneId;
 		this.waTemplate = waTemplate;
@@ -49,7 +44,7 @@ class Senders {
 
 	boolean configured(String channel) {
 		return switch (channel) {
-			case "SMS" -> !twilioSid.isBlank() && !twilioToken.isBlank() && !twilioService.isBlank();
+			case "SMS" -> sms.configured();
 			case "WHATSAPP" -> !waToken.isBlank() && !waPhoneId.isBlank();
 			default -> false;
 		};
@@ -59,18 +54,7 @@ class Senders {
 		if (!configured(channel)) {
 			throw new NotConfigured(channel);
 		}
-		return "SMS".equals(channel) ? sms(to, body) : whatsapp(to, body);
-	}
-
-	private String sms(String to, String body) throws Exception {
-		String form = "To=" + enc(to) + "&MessagingServiceSid=" + enc(twilioService) + "&Body=" + enc(body);
-		var req = HttpRequest.newBuilder(URI.create("https://api.twilio.com/2010-04-01/Accounts/" + twilioSid + "/Messages.json"))
-			.timeout(Duration.ofSeconds(20))
-			.header("Authorization", "Basic " + Base64.getEncoder().encodeToString((twilioSid + ":" + twilioToken).getBytes(StandardCharsets.UTF_8)))
-			.header("Content-Type", "application/x-www-form-urlencoded")
-			.POST(HttpRequest.BodyPublishers.ofString(form))
-			.build();
-		return check(http.send(req, HttpResponse.BodyHandlers.ofString()), "sid");
+		return "SMS".equals(channel) ? sms.send(to, body).id() : whatsapp(to, body);
 	}
 
 	/**
@@ -93,17 +77,6 @@ class Senders {
 			throw new IllegalStateException("WhatsApp " + res.statusCode() + ": " + res.body());
 		}
 		return json.readTree(res.body()).path("messages").path(0).path("id").asString(null);
-	}
-
-	private String check(HttpResponse<String> res, String idField) {
-		if (res.statusCode() / 100 != 2) {
-			throw new IllegalStateException("HTTP " + res.statusCode() + ": " + res.body());
-		}
-		return json.readTree(res.body()).path(idField).asString(null);
-	}
-
-	private static String enc(String s) {
-		return URLEncoder.encode(s, StandardCharsets.UTF_8);
 	}
 
 }

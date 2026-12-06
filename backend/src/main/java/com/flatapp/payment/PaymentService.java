@@ -9,6 +9,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,6 +36,8 @@ import com.flatapp.property.PropertyService;
  */
 @Service
 public class PaymentService {
+
+	private static final Logger log = LoggerFactory.getLogger(PaymentService.class);
 
 	public record PaymentInfo(UUID id, String type, BigDecimal amount, String mode, String receiptNo, UUID invoiceId, UUID flatId) {
 	}
@@ -255,33 +259,75 @@ public class PaymentService {
 	// --- online payments (Razorpay, P1-PAY-05 / P2-RBL-03) ----------------------------------------
 
 	/**
-	 * Records a captured Razorpay payment once: gateway_payment_id is unique, so a webhook retry,
-	 * the app's verify call and the nightly reconciliation all end in one payment.
+	 * Records a captured Razorpay payment for one bill once: a webhook retry, the app's verify call and the nightly
+	 * reconciliation all find the rows already made for this Razorpay payment id and return them.
 	 */
 	public Optional<PaymentInfo> recordOnline(UUID orgId, UUID invoiceId, BigDecimal amount, String gatewayPaymentId) {
+		return once(gatewayPaymentId, () -> List.of(saveOnline(orgId, invoiceId, Money.round(amount), gatewayPaymentId))).stream().findFirst();
+	}
+
+	/**
+	 * P2-RBL-01 pay all dues: the amount goes to the occupant's open bills of the flat, oldest due date first, one payment
+	 * row (and receipt) per bill. Money left over (bills paid offline meanwhile) is logged for the owner to refund.
+	 */
+	public List<PaymentInfo> recordOnlineDues(UUID orgId, UUID flatId, UUID occupantId, BigDecimal amount, String gatewayPaymentId) {
+		return once(gatewayPaymentId, () -> {
+			BigDecimal left = Money.round(amount);
+			List<PaymentInfo> out = new ArrayList<>();
+			for (var inv : allocate(billing.openInvoices(orgId, flatId).stream().filter(i -> occupantId.equals(i.occupantId())).toList(), left)) {
+				out.add(saveOnline(orgId, inv.id(), inv.take(), gatewayPaymentId));
+				left = left.subtract(inv.take());
+			}
+			if (left.signum() > 0) {
+				log.error("Online payment {}: {} more than the open bills of flat {}; refund it", gatewayPaymentId, Money.inr(left), flatId);
+			}
+			return out;
+		});
+	}
+
+	record Allocation(UUID id, BigDecimal take) {
+	}
+
+	/** Oldest first: each bill takes min(balance, what is left). Bills come ordered by due date. */
+	static List<Allocation> allocate(List<BillingService.InvoiceInfo> openOldestFirst, BigDecimal amount) {
+		List<Allocation> out = new ArrayList<>();
+		BigDecimal left = amount;
+		for (var inv : openOldestFirst) {
+			BigDecimal take = inv.balance().min(left);
+			if (take.signum() <= 0) {
+				break;
+			}
+			out.add(new Allocation(inv.id(), take));
+			left = left.subtract(take);
+		}
+		return out;
+	}
+
+	private List<PaymentInfo> once(String gatewayPaymentId, Supplier<List<PaymentInfo>> create) {
 		try {
-			return Optional.of(tx.execute(s -> {
-				Optional<Payment> existing = payments.findByGatewayPaymentId(gatewayPaymentId);
-				if (existing.isPresent()) {
-					return existing.get().info();
-				}
-				var inv = billing.applyPayment(orgId, invoiceId, Money.round(amount));
-				Payment p = new Payment(orgId, "INVOICE", Money.round(amount), "ONLINE", null);
-				p.invoiceId = inv.id();
-				p.flatId = inv.flatId();
-				p.occupantId = inv.occupantId();
-				p.source = "RAZORPAY";
-				p.gatewayPaymentId = gatewayPaymentId;
-				p.reference = gatewayPaymentId;
-				p.receiptNo = organizations.nextNumber(orgId, "RECEIPT", Money.today());
-				payments.saveAndFlush(p);
-				events.publishEvent(new PaymentRecorded(orgId, p.id, inv.id(), inv.flatId(), p.amount, p.receiptNo));
-				return p.info();
-			}));
+			return tx.execute(s -> {
+				var existing = payments.findByGatewayPaymentId(gatewayPaymentId);
+				return existing.isEmpty() ? create.get() : existing.stream().map(Payment::info).toList();
+			});
 		}
 		catch (DataIntegrityViolationException e) {
-			return payments.findByGatewayPaymentId(gatewayPaymentId).map(Payment::info);
+			return payments.findByGatewayPaymentId(gatewayPaymentId).stream().map(Payment::info).toList(); // a retry raced us
 		}
+	}
+
+	private PaymentInfo saveOnline(UUID orgId, UUID invoiceId, BigDecimal amount, String gatewayPaymentId) {
+		var inv = billing.applyPayment(orgId, invoiceId, amount);
+		Payment p = new Payment(orgId, "INVOICE", amount, "ONLINE", null);
+		p.invoiceId = inv.id();
+		p.flatId = inv.flatId();
+		p.occupantId = inv.occupantId();
+		p.source = "RAZORPAY";
+		p.gatewayPaymentId = gatewayPaymentId;
+		p.reference = gatewayPaymentId;
+		p.receiptNo = organizations.nextNumber(orgId, "RECEIPT", Money.today());
+		payments.saveAndFlush(p);
+		events.publishEvent(new PaymentRecorded(orgId, p.id, inv.id(), inv.flatId(), p.amount, p.receiptNo));
+		return p.info();
 	}
 
 	// --- helpers ---------------------------------------------------------------------------------
@@ -327,7 +373,7 @@ interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
 	Optional<Payment> findByOrgIdAndIdempotencyKey(UUID orgId, String idempotencyKey);
 
-	Optional<Payment> findByGatewayPaymentId(String gatewayPaymentId);
+	List<Payment> findByGatewayPaymentId(String gatewayPaymentId);
 
 	boolean existsByReversesPaymentId(UUID id);
 

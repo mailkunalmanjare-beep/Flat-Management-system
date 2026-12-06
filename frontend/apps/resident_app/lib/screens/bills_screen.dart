@@ -1,10 +1,9 @@
-import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-import '../razorpay_checkout.dart';
 import '../resident_session.dart';
+import 'pay.dart';
 import 'widgets.dart';
 
 /// P2-RBL-02/06: bills by tab, payment history and deposit status for the selected flat.
@@ -76,9 +75,21 @@ class _BillList extends StatelessWidget {
                   child: ListTile(
                     title: Text(b['period'] == null ? b['invoice_no'] as String : fmtPeriod(b['period'] as String)),
                     subtitle: Text('${b['invoice_no']} · ${t.dueOn(fmtDate(b['due_date']))}'),
-                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(inr(num2(b['total']) - num2(b['amount_paid'])), style: Theme.of(context).textTheme.titleMedium),
-                      StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Text(inr(num2(b['total']) - num2(b['amount_paid'])), style: Theme.of(context).textTheme.titleMedium),
+                        StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
+                      ]),
+                      if (b['status'] != 'PAID' && b['status'] != 'CANCELLED') ...[
+                        const SizedBox(width: 12),
+                        FilledButton(
+                          onPressed: () async {
+                            final balance = num2(b['total']) - num2(b['amount_paid']);
+                            if (await payFlow(context, session, invoiceId: b['id'] as String, balance: balance)) reload();
+                          },
+                          child: Text(t.payNow),
+                        ),
+                      ],
                     ]),
                     onTap: () => context.push('/bills/${b['id']}'),
                   ),
@@ -167,7 +178,7 @@ class BillScreen extends StatelessWidget {
       child: Loaded(
         load: _load,
         builder: (context, data, reload) {
-          final (inv, settings) = data;
+          final (inv, _) = data;
           final balance = num2(inv['total']) - num2(inv['amount_paid']);
           final payable = balance > 0 && inv['status'] != 'CANCELLED';
           Widget line(String label, Object? v, {bool bold = false}) => Padding(
@@ -202,7 +213,9 @@ class BillScreen extends StatelessWidget {
               FilledButton.icon(
                 icon: const Icon(Icons.payments_outlined),
                 label: Text(t.payAmount(inr(balance, detail: true))),
-                onPressed: () => _pay(context, inv, balance, settings, reload),
+                onPressed: () async {
+                  if (await payFlow(context, session, invoiceId: invoiceId, balance: balance)) reload();
+                },
               ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -229,72 +242,5 @@ class BillScreen extends StatelessWidget {
         },
       ),
     );
-  }
-
-  Future<void> _pay(BuildContext context, Rec inv, num balance, Rec? settings, VoidCallback reload) async {
-    final t = l10n(context);
-    num amount = balance;
-    // P2-RBL-04: part payment when the organization allows it.
-    if (settings?['allow_partial_payments'] == true) {
-      final c = TextEditingController(text: balance.toStringAsFixed(2));
-      num? chosen;
-      await formDialog(
-        context,
-        title: t.payNow,
-        saveLabel: t.payNow,
-        children: [
-          Text(t.partialHint),
-          const SizedBox(height: 12),
-          field(c, t.amountToPay, type: const TextInputType.numberWithOptions(decimal: true), validator: (v) {
-            final n = num.tryParse(v?.trim() ?? '');
-            return n == null || n <= 0 || n > balance ? t.amountTooHigh(inr(balance, detail: true)) : null;
-          }),
-        ],
-        onSave: () async {
-          chosen = num.parse(c.text.trim());
-          return true;
-        },
-      );
-      if (chosen == null) return;
-      amount = chosen!;
-    }
-    if (!context.mounted) return;
-    try {
-      final order = await session.api.post('/resident/invoices/$invoiceId/checkout', {'amount': amount});
-      final result = await openRazorpayCheckout(
-        keyId: order['keyId'] as String,
-        orderId: order['orderId'] as String,
-        amountPaise: (order['amountPaise'] as num).toInt(),
-        name: t.appName,
-        description: order['description'] as String,
-        email: session.me?.email,
-        phone: session.me?.phone,
-      );
-      if (result == null) return;
-      // Verify right away so the bill shows PAID within seconds; the webhook covers a closed app (P2-RBL AC).
-      final paid = await session.api.post('/resident/invoices/$invoiceId/verify',
-          {'orderId': result.orderId, 'paymentId': result.paymentId, 'signature': result.signature});
-      reload();
-      if (!context.mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: AppColors.success, size: 48),
-          title: Text(t.paymentDone),
-          content: Text('${inr(paid['amount'], detail: true)} · ${t.receiptNo(paid['receiptNo'] as String? ?? '')}'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: Text(t.close)),
-            FilledButton(
-              onPressed: () => openPdf(c, session.api, '/resident/payments/${paid['id']}/receipt', paid['receiptNo'] as String? ?? 'receipt'),
-              child: Text(t.downloadReceipt),
-            ),
-          ],
-        ),
-      );
-    } on ApiFailure catch (e) {
-      if (!context.mounted) return;
-      final upi = settings?['upi_id'] as String?;
-      toast(context, e.code == 'PAYMENTS_NOT_CONFIGURED' ? (upi == null ? t.payOfflineNoUpi : t.payOffline(upi)) : e.message);
-    }
   }
 }

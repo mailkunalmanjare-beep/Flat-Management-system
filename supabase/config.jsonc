@@ -303,13 +303,13 @@
     "sms": {
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": false,
+      "enabled": true, // ADR-031: phone sign-in; the code is delivered by the send_sms hook below, not a provider
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users
       "template": "Your code is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
-      "max_frequency": "5s",
+      "max_frequency": "60s",
 
       // Use pre-defined map of phone number to OTP for testing.
       // Keys are the phone number with country code and without the + prefix.
@@ -340,6 +340,12 @@
       "custom_access_token": {
         "enabled": true,
         "uri": "pg-functions://postgres/public/custom_access_token_hook"
+      },
+      // ADR-031: Supabase makes the SMS code; our API delivers it through the SMS Gateway for Android.
+      "send_sms": {
+        "enabled": true,
+        "uri": "env(SUPABASE_SMS_HOOK_URI)",          // e.g. https://<api>/api/v1/webhooks/supabase/send-sms
+        "secrets": "env(SUPABASE_SMS_HOOK_SECRET)"    // "v1,whsec_…", the same value the API reads
       }
     },
 

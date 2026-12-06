@@ -40,6 +40,13 @@ class Lease {
 	@Column(name = "deposit_amount", nullable = false, precision = 12, scale = 2)
 	BigDecimal depositAmount;
 
+	/** Payment day of month (1–28) and grace days; filled from Settings → Billing rules when not given. */
+	@Column(name = "due_day", nullable = false)
+	int dueDay;
+
+	@Column(name = "grace_days", nullable = false)
+	int graceDays;
+
 	@Column(name = "rent_increase_pct", nullable = false, precision = 5, scale = 2)
 	BigDecimal rentIncreasePct;
 
@@ -71,7 +78,7 @@ class Lease {
 
 	OccupantService.LeaseInfo info() {
 		return new OccupantService.LeaseInfo(id, flatId, occupantId, startDate, endDate, endedOn, monthlyRent, depositAmount,
-				status);
+				status, dueDay, graceDays);
 	}
 
 }
