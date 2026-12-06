@@ -994,4 +994,10 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get movingOutBody =>
       'किमान 1 महिन्याची सूचना द्या. अंतिम बिलानंतर थकबाकी वजा करून ठेव परत मिळते.';
+
+  @override
+  String get pendingReceipt => 'पावती बाकी';
+
+  @override
+  String get reversal => 'रद्द केले';
 }

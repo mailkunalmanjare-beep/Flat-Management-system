@@ -793,5 +793,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "occupantShortHelp": "Only the basics here. The tenant fills in address, ID, emergency contact, police verification and documents through KYC in the resident app; you see them on their profile.",
+  "tenDigitMobile": "Enter a 10-digit mobile number",
+  "sendResidentInvite": "Invite to the resident app",
+  "sendResidentInviteHelp": "They sign in with this mobile or email and complete their KYC."
 }

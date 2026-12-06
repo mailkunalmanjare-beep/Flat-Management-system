@@ -1679,4 +1679,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String flatsCount(int count, int occupied) {
     return '$count flats · $occupied occupied';
   }
+
+  @override
+  String get occupantShortHelp =>
+      'Only the basics here. The tenant fills in address, ID, emergency contact, police verification and documents through KYC in the resident app; you see them on their profile.';
+
+  @override
+  String get tenDigitMobile => 'Enter a 10-digit mobile number';
+
+  @override
+  String get sendResidentInvite => 'Invite to the resident app';
+
+  @override
+  String get sendResidentInviteHelp =>
+      'They sign in with this mobile or email and complete their KYC.';
 }

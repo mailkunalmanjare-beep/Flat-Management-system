@@ -2865,6 +2865,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} flats · {occupied} occupied'**
   String flatsCount(int count, int occupied);
+
+  /// No description provided for @occupantShortHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the basics here. The tenant fills in address, ID, emergency contact, police verification and documents through KYC in the resident app; you see them on their profile.'**
+  String get occupantShortHelp;
+
+  /// No description provided for @tenDigitMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit mobile number'**
+  String get tenDigitMobile;
+
+  /// No description provided for @sendResidentInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to the resident app'**
+  String get sendResidentInvite;
+
+  /// No description provided for @sendResidentInviteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'They sign in with this mobile or email and complete their KYC.'**
+  String get sendResidentInviteHelp;
 }
 
 class _AppLocalizationsDelegate

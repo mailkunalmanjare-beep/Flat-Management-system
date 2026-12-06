@@ -104,24 +104,55 @@ class Occupant {
 		this.createdBy = createdBy;
 	}
 
+	/**
+	 * Admin add / edit. Name, phone, email and kind always; every other field only when the request carries it
+	 * (null = keep), so the short "Add occupant" form never wipes what the tenant filled in through KYC.
+	 */
 	void apply(OccupantController.OccupantRequest r) {
 		name = r.name().trim();
 		phone = blank(r.phone());
 		email = blank(r.email());
 		kind = r.kind();
-		membersCount = r.membersCount() == null ? 1 : r.membersCount();
-		idProofType = blank(r.idProofType());
-		idProofLast4 = r.idProofLast4() == null || r.idProofLast4().isBlank() ? null : r.idProofLast4().trim().toUpperCase();
-		emergencyContact = r.emergencyName() == null || r.emergencyName().isBlank() ? null
-				: Map.of("name", r.emergencyName().trim(), "phone", r.emergencyPhone() == null ? "" : r.emergencyPhone());
-		permanentAddress = blank(r.permanentAddress());
-		occupation = blank(r.occupation());
-		dateOfBirth = r.dateOfBirth();
-		gender = blank(r.gender());
-		policeStation = blank(r.policeStation());
-		policeVerificationRef = blank(r.policeVerificationRef());
-		policeVerificationStatus = r.policeVerificationStatus() == null || r.policeVerificationStatus().isBlank() ? "NOT_STARTED" : r.policeVerificationStatus();
-		policeVerifiedOn = r.policeVerifiedOn();
+		if (r.membersCount() != null) {
+			membersCount = r.membersCount();
+		}
+		else if (membersCount < 1) {
+			membersCount = 1;
+		}
+		if (r.idProofType() != null) {
+			idProofType = blank(r.idProofType());
+		}
+		if (r.idProofLast4() != null) {
+			idProofLast4 = r.idProofLast4().isBlank() ? null : r.idProofLast4().trim().toUpperCase();
+		}
+		if (r.emergencyName() != null) {
+			emergencyContact = r.emergencyName().isBlank() ? null
+					: Map.of("name", r.emergencyName().trim(), "phone", r.emergencyPhone() == null ? "" : r.emergencyPhone());
+		}
+		if (r.permanentAddress() != null) {
+			permanentAddress = blank(r.permanentAddress());
+		}
+		if (r.occupation() != null) {
+			occupation = blank(r.occupation());
+		}
+		if (r.dateOfBirth() != null) {
+			dateOfBirth = r.dateOfBirth();
+		}
+		if (r.gender() != null) {
+			gender = blank(r.gender());
+		}
+		if (r.policeStation() != null) {
+			policeStation = blank(r.policeStation());
+		}
+		if (r.policeVerificationRef() != null) {
+			policeVerificationRef = blank(r.policeVerificationRef());
+		}
+		if (r.policeVerificationStatus() != null && !r.policeVerificationStatus().isBlank()) {
+			policeVerificationStatus = r.policeVerificationStatus();
+		}
+		if (r.policeVerifiedOn() != null) {
+			policeVerifiedOn = r.policeVerifiedOn();
+		}
 	}
 
 	/** KYC: the tenant's own details from the resident app (kind, status and lease stay with the admin). */

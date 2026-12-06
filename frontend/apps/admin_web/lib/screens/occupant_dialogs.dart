@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../l10n/app_localizations.dart';
-import '../validators.dart';
 import 'common.dart';
-import 'shell.dart';
 
 /// Every live flat with its property and block, for pickers.
 Future<List<Rec>> allFlats() async => (await db
@@ -30,158 +28,60 @@ Widget flatPicker(BuildContext context, List<Rec> flats, String? value, ValueCha
 
 String _phoneIn(String? e164) => e164 == null ? '' : e164.replaceFirst('+91', '');
 
-String? _phoneOut(String v) => v.trim().isEmpty ? null : Rules.indianMobile(v);
 
 /// Documents the occupant form can attach; Aadhaar, PAN and passport also take the last 4 characters.
 const formDocs = ['AADHAAR', 'PAN', 'PASSPORT', 'PHOTO', 'SIGNATURE', 'POLICE_VERIFICATION', 'AGREEMENT'];
 const numberedDocs = {'AADHAAR', 'PAN', 'PASSPORT'};
 
-/// P1-OCC-01 add / edit occupant: personal details, address, emergency contact, police verification and documents.
-/// Uploading an Aadhaar photo reads its QR code and fills name, date of birth, gender, address (ADR-027).
+/// P1-OCC-01 add / edit occupant, short form: flat, full name, 10-digit mobile, email. Everything else (address,
+/// ID, emergency contact, police verification, documents) the tenant fills in through KYC in the resident app;
+/// adding sends them a resident-app invite unless unticked.
 Future<bool> occupantDialog(BuildContext context, ApiClient api, {String? flatId, Rec? occupant}) async {
   final t = AppLocalizations.of(context);
   final flats = flatId == null && occupant == null ? await allFlats() : const <Rec>[];
   if (!context.mounted) return false;
-  final emergency = (occupant?['emergency_contact'] as Map?) ?? const {};
   final name = TextEditingController(text: occupant?['name'] as String?);
   final phone = TextEditingController(text: _phoneIn(occupant?['phone'] as String?));
   final email = TextEditingController(text: occupant?['email'] as String?);
-  final members = TextEditingController(text: '${occupant?['members_count'] ?? 1}');
-  final address = TextEditingController(text: occupant?['permanent_address'] as String?);
-  final occupation = TextEditingController(text: occupant?['occupation'] as String?);
-  final eName = TextEditingController(text: emergency['name'] as String?);
-  final ePhone = TextEditingController(text: _phoneIn(emergency['phone'] as String?));
-  final station = TextEditingController(text: occupant?['police_station'] as String?);
-  final policeRef = TextEditingController(text: occupant?['police_verification_ref'] as String?);
-  final last4 = {for (final d in numberedDocs) d: TextEditingController()};
-  final files = <String, ({String key, String name})>{};
   String? flat = flatId ?? occupant?['flat_id'] as String?;
-  String? kind = occupant?['kind'] as String? ?? 'TENANT';
-  String? gender = occupant?['gender'] as String?;
-  String? policeStatus = occupant?['police_verification_status'] as String? ?? 'NOT_STARTED';
-  DateTime? dob = DateTime.tryParse(occupant?['date_of_birth'] as String? ?? '');
-  DateTime? verifiedOn = DateTime.tryParse(occupant?['police_verified_on'] as String? ?? '');
-  String? optionalMobile(String? v) => (v ?? '').trim().isEmpty || Rules.indianMobile(v!) != null ? null : t.invalidMobile;
-  String? last4Check(String? v) => (v ?? '').isEmpty || RegExp(r'^[0-9A-Za-z]{4}$').hasMatch(v!) ? null : t.idLast4Rule;
-  Widget heading(String s) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(s, style: Theme.of(context).textTheme.titleSmall));
-
+  var invite = occupant == null;
   return showFormDialog(
     context,
     title: occupant == null ? t.addOccupant : t.editOccupant,
-    width: 640,
-    fields: (set) {
-      Future<void> upload(String type) async {
-        final f = await pickAndUpload(context, api, 'documents', imagesOnly: type == 'PHOTO' || type == 'SIGNATURE');
-        if (f == null) return;
-        set(() => files[type] = f);
-        if (type != 'AADHAAR' || f.key.endsWith('.pdf') || !context.mounted) return;
-        // ADR-027: fill the form from the Aadhaar QR code
-        Rec? a;
-        await runWrite(context, () async => a = await api.post('/kyc/aadhaar-qr', {'fileKey': f.key}));
-        if (a == null || !context.mounted) return;
-        set(() {
-          if (a!['name'] != null) name.text = a!['name'] as String;
-          if (a!['address'] != null) address.text = a!['address'] as String;
-          if (a!['last4'] != null) last4['AADHAAR']!.text = a!['last4'] as String;
-          dob = DateTime.tryParse(a!['dateOfBirth'] as String? ?? '') ?? dob;
-          gender = a!['gender'] as String? ?? gender;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.aadhaarFilled)));
-      }
-
-      return [
-        heading(t.personalDetails),
-        if (flats.isNotEmpty) flatPicker(context, flats, flat, (v) => set(() => flat = v)),
-        textField(name, t.fullName, validator: (v) => requiredText(context, v)),
-        Row(children: [
-          Expanded(child: enumField(context, t.occupantKind, kind, const ['TENANT', 'FAMILY', 'SELF'], (v) => set(() => kind = v))),
-          const SizedBox(width: 12),
-          Expanded(
-              child: KeyedSubtree(
-                  key: ValueKey(gender),
-                  child: enumField(context, t.gender, gender, const ['M', 'F', 'T'], (v) => set(() => gender = v), required: false))),
-        ]),
-        Row(children: [
-          Expanded(child: dateField(context, t.dateOfBirth, dob, (d) => set(() => dob = d), first: DateTime(1900), last: DateTime.now(), required: false)),
-          const SizedBox(width: 12),
-          Expanded(child: textField(occupation, t.occupation)),
-        ]),
-        Row(children: [
-          Expanded(child: textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, validator: optionalMobile)),
-          const SizedBox(width: 12),
-          Expanded(child: textField(email, t.email, keyboard: TextInputType.emailAddress)),
-        ]),
-        textField(address, t.permanentAddress, maxLines: 3),
-        textField(members, t.membersCount, keyboard: TextInputType.number,
-            validator: (v) => (int.tryParse(v ?? '') ?? 0) >= 1 ? null : t.invalidNumber),
-        heading(t.emergencyContact),
-        Row(children: [
-          Expanded(child: textField(eName, t.fullName)),
-          const SizedBox(width: 12),
-          Expanded(child: textField(ePhone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, validator: optionalMobile)),
-        ]),
-        heading(t.policeVerification),
-        Row(children: [
-          Expanded(child: textField(station, t.policeStation)),
-          const SizedBox(width: 12),
-          Expanded(child: textField(policeRef, t.policeRef)),
-        ]),
-        Row(children: [
-          Expanded(
-              child: enumField(context, t.status, policeStatus, const ['NOT_STARTED', 'APPLIED', 'VERIFIED', 'REJECTED'],
-                  (v) => set(() => policeStatus = v))),
-          const SizedBox(width: 12),
-          Expanded(child: dateField(context, t.verifiedOn, verifiedOn, (d) => set(() => verifiedOn = d), last: DateTime.now(), required: false)),
-        ]),
-        heading(t.documents),
-        Text(t.aadhaarAutofillHint, style: Theme.of(context).textTheme.bodySmall),
-        for (final type in formDocs)
-          Row(children: [
-            Expanded(flex: 3, child: Text(t.enumLabel(type))),
-            if (numberedDocs.contains(type))
-              SizedBox(width: 130, child: textField(last4[type]!, t.idLast4, validator: last4Check))
-            else
-              const SizedBox(width: 130),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 4,
-              child: OutlinedButton.icon(
-                onPressed: () => upload(type),
-                icon: Icon(files[type] == null ? Icons.upload_file : Icons.check_circle, color: files[type] == null ? null : AppColors.success),
-                label: Text(files[type]?.name ?? (type == 'AADHAAR' ? t.uploadAadhaar : t.uploadFile), overflow: TextOverflow.ellipsis),
-              ),
-            ),
-          ]),
-      ];
-    },
+    width: 520,
+    fields: (set) => [
+      Text(t.occupantShortHelp, style: const TextStyle(color: AppColors.textMuted)),
+      const SizedBox(height: 12),
+      if (flats.isNotEmpty) flatPicker(context, flats, flat, (v) => set(() => flat = v)),
+      textField(name, t.fullName, validator: (v) => requiredText(context, v)),
+      textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
+        final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
+        return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
+      }),
+      textField(email, t.email, keyboard: TextInputType.emailAddress, validator: (v) {
+        final e = (v ?? '').trim();
+        return e.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e) ? null : t.invalidEmail;
+      }),
+      if (occupant == null)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: invite,
+          onChanged: (v) => set(() => invite = v ?? false),
+          title: Text(t.sendResidentInvite),
+          subtitle: Text(t.sendResidentInviteHelp),
+        ),
+    ],
     onSave: () async {
-      final aadhaar = last4['AADHAAR']!.text.trim().toUpperCase();
-      final keepProof = occupant?['id_proof_type'] != null;
       final body = {
         'flatId': flat,
         'name': name.text.trim(),
-        'phone': _phoneOut(phone.text),
+        'phone': '+91${phone.text.replaceAll(RegExp(r'\s'), '')}',
         'email': email.text.trim().isEmpty ? null : email.text.trim(),
-        'kind': kind,
-        'membersCount': int.parse(members.text),
-        'idProofType': keepProof ? occupant!['id_proof_type'] : (aadhaar.isEmpty ? '' : 'AADHAAR'),
-        'idProofLast4': keepProof ? occupant!['id_proof_last4'] ?? '' : aadhaar,
-        'emergencyName': eName.text.trim(),
-        'emergencyPhone': _phoneOut(ePhone.text) ?? '',
-        'permanentAddress': address.text.trim(),
-        'occupation': occupation.text.trim(),
-        'dateOfBirth': dob == null ? null : isoDate(dob!),
-        'gender': gender ?? '',
-        'policeStation': station.text.trim(),
-        'policeVerificationRef': policeRef.text.trim(),
-        'policeVerificationStatus': policeStatus,
-        'policeVerifiedOn': verifiedOn == null ? null : isoDate(verifiedOn!),
+        'kind': occupant?['kind'] ?? 'TENANT',
       };
       final r = occupant == null ? await api.post('/occupants', body) : await api.put('/occupants/${occupant['id']}', body);
-      final id = occupant?['id'] as String? ?? r['id'] as String;
-      for (final e in files.entries) {
-        await api.post('/occupants/$id/documents',
-            {'docType': e.key, 'fileKey': e.value.key, 'fileName': e.value.name, 'idLast4': last4[e.key]?.text.trim().toUpperCase() ?? ''});
+      if (invite && occupant == null) {
+        await api.post('/occupants/${r['id']}/invite', {'email': body['email'], 'phone': body['phone']});
       }
     },
   );

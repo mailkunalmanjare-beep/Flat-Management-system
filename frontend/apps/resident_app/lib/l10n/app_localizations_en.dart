@@ -1006,4 +1006,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get movingOutBody =>
       'Give at least 1 month\'s notice. Your deposit is refunded after the final bill, less any dues.';
+
+  @override
+  String get pendingReceipt => 'Receipt pending';
+
+  @override
+  String get reversal => 'Reversed';
 }

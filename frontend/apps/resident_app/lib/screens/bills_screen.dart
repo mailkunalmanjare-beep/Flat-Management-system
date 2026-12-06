@@ -269,7 +269,7 @@ class PaymentsScreen extends StatelessWidget {
         final (payments, lease, invoices) = data;
         final year = DateTime.now().year;
         bool bill(Rec p) => p['type'] != 'DEPOSIT' && p['type'] != 'REFUND';
-        final receipts = payments.where((p) => p['receipt_no'] != null).toList();
+        final receipts = payments; // every payment and deposit; the PDF only when a receipt was issued
         final thisYear = payments.where((p) => bill(p) && DateTime.parse(p['paid_at'] as String).toLocal().year == year);
         final paidYear = thisYear.fold<num>(0, (s, p) => s + num2(p['amount']));
         final billed = invoices.where((i) => (i['period'] as String? ?? '').startsWith('$year')).fold<num>(0, (s, i) => s + num2(i['total']));
@@ -287,14 +287,20 @@ class PaymentsScreen extends StatelessWidget {
                 rows: [
                   for (final p in receipts)
                     [
-                      Text(p['receipt_no'] as String, style: const TextStyle(color: AppColors.link, fontWeight: FontWeight.w500)),
+                      Text(p['receipt_no'] as String? ?? t.pendingReceipt,
+                          style: TextStyle(color: p['receipt_no'] == null ? AppColors.textMuted : AppColors.link, fontWeight: FontWeight.w500)),
                       Text(fmtDate(p['paid_at'])),
                       Text(switch (p['type']) {
                         'DEPOSIT' => t.deposit,
+                        'REFUND' => t.depositRefunded,
+                        'REVERSAL' => t.reversal,
                         _ => (p['invoices'] as Rec?)?['period'] == null ? '—' : fmtPeriod((p['invoices'] as Rec)['period'] as String),
                       }),
                       Text(p['mode'] as String? ?? '—'),
                       Text(inr(p['amount'], detail: true), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      if (p['receipt_no'] == null)
+                        const SizedBox()
+                      else
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton.icon(
@@ -355,7 +361,7 @@ class PaymentsScreen extends StatelessWidget {
         return ResidentShell(
           session: session,
           title: t.paymentsTitle,
-          subtitle: t.paidThisYearReceipts(inr(paidYear), thisYear.where((p) => p['receipt_no'] != null).length),
+          subtitle: t.paidThisYearReceipts(inr(paidYear), thisYear.length),
           wide: true,
           child: LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 1100

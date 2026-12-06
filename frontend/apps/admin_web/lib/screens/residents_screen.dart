@@ -6,6 +6,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import '../web_io.dart';
 import 'common.dart';
+import 'occupant_dialogs.dart';
 import 'shell.dart';
 
 /// Phase 2 admin additions: resident invites (P2-ADM-01, P2-RES-01/05), lease request inbox (P2-ADM-02),
@@ -132,15 +133,14 @@ class _Invites extends StatelessWidget {
   static void _whatsapp(BuildContext context, String phone, String name, String url) => openUrl(
       'https://wa.me/${phone.replaceAll('+', '')}?text=${Uri.encodeComponent(AppLocalizations.of(context).inviteMessage(name, url))}');
 
-  /// P2-RES-01: pick a current tenant; email/phone default to the tenant's own.
+  /// P2-RES-01: invite by typing the tenant's name, 10-digit mobile and email for a flat. An active occupant of that
+  /// flat with the same mobile or name is reused; otherwise the occupant is added (details come later through KYC).
   Future<bool> _invite(BuildContext context) async {
     final t = AppLocalizations.of(context);
-    final occupants = (await db.from('occupants').select('id, name, email, phone, flats(number, blocks(name), properties(name))')
-            .eq('status', 'ACTIVE').isFilter('deleted_at', null).order('name'))
-        .cast<Rec>();
+    final flats = await allFlats();
     if (!context.mounted) return false;
-    Rec? picked;
-    final email = TextEditingController(), phone = TextEditingController();
+    String? flat;
+    final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
     Map<String, dynamic>? created;
     final ok = await showFormDialog(
       context,
@@ -150,35 +150,34 @@ class _Invites extends StatelessWidget {
       fields: (set) => [
         Text(t.inviteHelp, style: const TextStyle(color: AppColors.textMuted)),
         const SizedBox(height: 12),
-        DropdownButtonFormField<Rec>(
-          initialValue: picked,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: t.occupant),
-          items: [for (final o in occupants) DropdownMenuItem(value: o, child: Text('${o['name']} · ${_flat(o['flats'] as Rec?)}'))],
-          onChanged: (o) => set(() {
-            picked = o;
-            email.text = (o?['email'] as String?) ?? '';
-            phone.text = (o?['phone'] as String?) ?? '';
-          }),
-          validator: (v) => v == null ? t.required : null,
-        ),
-        textField(email, t.email),
-        textField(phone, t.phone, validator: (v) {
-          final p = (v ?? '').trim();
-          if (p.isEmpty) return email.text.trim().isEmpty ? t.required : null;
-          return RegExp(r'^\+91[6-9]\d{9}$').hasMatch(p) ? null : t.phone;
+        flatPicker(context, flats, flat, (v) => set(() => flat = v)),
+        textField(name, t.fullName, validator: (v) => requiredText(context, v)),
+        textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
+          final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
+          return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
+        }),
+        textField(email, t.email, keyboard: TextInputType.emailAddress, validator: (v) {
+          final e = (v ?? '').trim();
+          return e.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e) ? null : t.invalidEmail;
         }),
       ],
       onSave: () async {
-        created = await session.api.post('/occupants/${picked!['id']}/invite', {
-          'email': email.text.trim().isEmpty ? null : email.text.trim(),
-          'phone': phone.text.trim().isEmpty ? null : phone.text.trim(),
-        });
+        final mobile = '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
+        final mail = email.text.trim().isEmpty ? null : email.text.trim();
+        final existing = (await db.from('occupants').select('id, name, phone').eq('flat_id', flat!).eq('status', 'ACTIVE')
+                .isFilter('deleted_at', null))
+            .cast<Rec>()
+            .where((o) => o['phone'] == mobile || (o['name'] as String).trim().toLowerCase() == name.text.trim().toLowerCase())
+            .firstOrNull;
+        final id = existing?['id'] as String? ??
+            (await session.api.post('/occupants', {'flatId': flat, 'name': name.text.trim(), 'phone': mobile, 'email': mail, 'kind': 'TENANT'}))['id']
+                as String;
+        created = await session.api.post('/occupants/$id/invite', {'email': mail, 'phone': mobile});
       },
     );
     if (!ok || !context.mounted || created == null) return ok;
     _appUrl = created!['appUrl'] as String? ?? _appUrl;
-    final name = picked!['name'] as String;
+    final invitedName = name.text.trim();
     await showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
@@ -190,7 +189,7 @@ class _Invites extends StatelessWidget {
             icon: const Icon(Icons.copy),
             label: Text(t.copyLink),
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: t.inviteMessage(name, _appUrl)));
+              Clipboard.setData(ClipboardData(text: t.inviteMessage(invitedName, _appUrl)));
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.linkCopied)));
             },
           ),
@@ -198,7 +197,7 @@ class _Invites extends StatelessWidget {
             FilledButton.icon(
               icon: const Icon(Icons.chat_outlined),
               label: Text(t.shareWhatsapp),
-              onPressed: () => _whatsapp(context, phone.text.trim(), name, _appUrl),
+              onPressed: () => _whatsapp(context, '+91${phone.text.replaceAll(RegExp(r'\s'), '')}', invitedName, _appUrl),
             ),
         ],
       ),

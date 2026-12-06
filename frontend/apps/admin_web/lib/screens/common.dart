@@ -38,11 +38,11 @@ class _LoadedState<T> extends State<Loaded<T>> {
     final key = widget.cacheKey == null ? null : '${db.auth.currentUser?.id}:${widget.cacheKey}';
     final f = widget.load();
     if (key == null) return f;
-    f.then((v) => _pageCache[key] = v, onError: (_) {});
+    f.then<void>((v) => _pageCache[key] = v, onError: (_) {});
     final hit = _pageCache[key];
     if (cached && hit is T) {
       // show the cached copy now; swap in the fresh one when it arrives
-      f.then((v) {
+      f.then<void>((v) {
         if (mounted) setState(() => _future = Future.value(v));
       }, onError: (_) {});
       return Future.value(hit);

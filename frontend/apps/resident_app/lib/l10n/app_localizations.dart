@@ -1665,6 +1665,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Give at least 1 month\'s notice. Your deposit is refunded after the final bill, less any dues.'**
   String get movingOutBody;
+
+  /// No description provided for @pendingReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt pending'**
+  String get pendingReceipt;
+
+  /// No description provided for @reversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get reversal;
 }
 
 class _AppLocalizationsDelegate

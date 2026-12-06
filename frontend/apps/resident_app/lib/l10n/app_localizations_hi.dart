@@ -994,4 +994,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get movingOutBody =>
       'कम से कम 1 महीने का नोटिस दें। अंतिम बिल के बाद बकाया घटाकर जमा राशि लौटाई जाती है।';
+
+  @override
+  String get pendingReceipt => 'रसीद बाकी';
+
+  @override
+  String get reversal => 'वापस लिया';
 }

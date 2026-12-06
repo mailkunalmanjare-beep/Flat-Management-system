@@ -7,6 +7,11 @@
 
 ## [Unreleased]
 
+- P1-OCC-01: "Add occupant" is now short (flat, full name, 10-digit mobile, email) and sends a resident-app invite; the tenant fills the rest through KYC. Editing no longer wipes KYC details the tenant filled in.
+- P2-ADM-01: "Invite tenant" takes a typed name, 10-digit mobile and email for a flat (reuses the occupant if one matches, else adds them).
+- Fix: flat page was blank for any flat with a deposit (deposit came back as one record, the page expected a list).
+- P2-RES: resident Payments page lists every payment, deposit and refund (receipt PDF when issued).
+
 ### Added
 - Admin Flats page (`/flats`, 2026-12-06): all flats of all properties in one table (flat, property, type, occupant, dues, status) with All / Occupied / Vacant and search — the sidebar link used to show "no routes for /flats".
 - Reminder days per flat (P1-NOT-04, 2026-12-06): Flat page → "Reminder days" → Change (e.g. `-1, 0, 5`); empty = Settings → Billing rules. Migration 0016 `flats.reminder_offsets`; the daily reminder job uses each flat's own days; `PUT /flats/{id}/reminders` takes `offsets`. Test: ReminderDaysTests.

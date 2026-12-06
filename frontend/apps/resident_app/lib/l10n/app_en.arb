@@ -649,5 +649,7 @@
   "terms": "Terms",
   "peopleOnLease": "People on this lease",
   "movingOut": "Moving out?",
-  "movingOutBody": "Give at least 1 month's notice. Your deposit is refunded after the final bill, less any dues."
+  "movingOutBody": "Give at least 1 month's notice. Your deposit is refunded after the final bill, less any dues.",
+  "pendingReceipt": "Receipt pending",
+  "reversal": "Reversed"
 }

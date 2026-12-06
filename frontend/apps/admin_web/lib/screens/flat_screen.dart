@@ -222,7 +222,9 @@ class _FlatScreenState extends State<FlatScreen> {
   Widget _lease(BuildContext context, FlatData d, VoidCallback reload) {
     final t = AppLocalizations.of(context);
     final lease = d.activeLease;
-    final deposit = (lease?['deposits'] as List?)?.firstOrNull as Rec?;
+    // deposits.lease_id is unique, so the API embeds one object (not a list)
+    final dep = lease?['deposits'];
+    final deposit = dep is List ? dep.firstOrNull as Rec? : dep as Rec?;
     Future<void> after(Future<bool> a) async {
       if (await a) reload();
     }
