@@ -107,6 +107,29 @@ public class ResidentService {
 		return receipt(t, paid, paymentId);
 	}
 
+	/** Deposit "Pay now": only the deposit of the caller's own lease (else 404). */
+	public OnlinePaymentService.CheckoutOrder checkoutDeposit(Tenant t, UUID leaseId) {
+		requireOwnLease(t, leaseId);
+		return online.createDepositOrder(t.orgId(), leaseId);
+	}
+
+	public Receipt verifyDeposit(Tenant t, UUID leaseId, String orderId, String paymentId, String signature) {
+		requireOwnLease(t, leaseId);
+		String depositId = occupants.depositOfLease(t.orgId(), leaseId).id().toString();
+		var paid = online.verifyCheckout(t.orgId(), orderId, paymentId, signature,
+				notes -> depositId.equals(notes.path("deposit_id").asString()) && leaseId.toString().equals(notes.path("lease_id").asString()));
+		return receipt(t, paid, paymentId);
+	}
+
+	private void requireOwnLease(Tenant t, UUID leaseId) {
+		if (db.sql("""
+				select count(*) from leases where id = ? and org_id = ? and deleted_at is null
+				   and occupant_id in (select occupant_id from user_flats where user_id = ?)""")
+			.params(leaseId, t.orgId(), t.userId()).query(Integer.class).single() == 0) {
+			throw ApiException.notFound("Lease");
+		}
+	}
+
 	private Receipt receipt(Tenant t, java.util.List<PaymentService.PaymentInfo> paid, String reference) {
 		BigDecimal balance = db.sql("""
 				select coalesce(sum(total - amount_paid), 0) from invoices where org_id = ? and status in ('UNPAID','PARTIAL','OVERDUE')

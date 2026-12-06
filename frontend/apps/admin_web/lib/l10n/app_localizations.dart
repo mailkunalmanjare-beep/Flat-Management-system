@@ -2889,6 +2889,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'They sign in with this mobile or email and complete their KYC.'**
   String get sendResidentInviteHelp;
+
+  /// No description provided for @leaseStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease start'**
+  String get leaseStartDate;
+
+  /// No description provided for @rentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the monthly rent (more than ₹0)'**
+  String get rentRequired;
+
+  /// No description provided for @noVacantFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'No vacant flat. Add a flat or move the current occupant out first.'**
+  String get noVacantFlats;
+
+  /// No description provided for @rentPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent {rent} due on the {day} · first bill {amount} on {date}'**
+  String rentPreview(String rent, String day, String amount, String date);
+
+  /// No description provided for @amountPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount per month'**
+  String get amountPerMonth;
+
+  /// No description provided for @fromMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'From month'**
+  String get fromMonth;
+
+  /// No description provided for @oneTimeCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time'**
+  String get oneTimeCharge;
+
+  /// No description provided for @monthlyCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get monthlyCharge;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @billNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill now'**
+  String get billNow;
+
+  /// No description provided for @billThisMonthNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill this month now?'**
+  String get billThisMonthNow;
+
+  /// No description provided for @billThisMonthNowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} is already billed. Make a separate bill of {amount} for this charge now? (Issued bills are never changed.)'**
+  String billThisMonthNowHelp(String month, String amount);
+
+  /// No description provided for @trkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly payment record'**
+  String get trkTitle;
+
+  /// No description provided for @trkMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get trkMonth;
+
+  /// No description provided for @trkBilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get trkBilled;
+
+  /// No description provided for @trkPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get trkPaid;
+
+  /// No description provided for @trkBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get trkBalance;
+
+  /// No description provided for @trkDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get trkDue;
+
+  /// No description provided for @trkPaidOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get trkPaidOn;
+
+  /// No description provided for @trkStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get trkStatus;
+
+  /// No description provided for @trkReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get trkReceipt;
+
+  /// No description provided for @trkLate.
+  ///
+  /// In en, this message translates to:
+  /// **'late'**
+  String get trkLate;
+
+  /// No description provided for @trkStPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get trkStPaid;
+
+  /// No description provided for @trkStPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part paid'**
+  String get trkStPart;
+
+  /// No description provided for @trkStNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get trkStNotPaid;
+
+  /// No description provided for @trkStOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get trkStOverdue;
+
+  /// No description provided for @trkStUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get trkStUpcoming;
+
+  /// No description provided for @trkStNoBill.
+  ///
+  /// In en, this message translates to:
+  /// **'No bill'**
+  String get trkStNoBill;
+
+  /// No description provided for @thisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonth;
+
+  /// No description provided for @depositStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit'**
+  String get depositStatus;
+
+  /// No description provided for @depositState.
+  ///
+  /// In en, this message translates to:
+  /// **'{received} of {amount} received'**
+  String depositState(String received, String amount);
 }
 
 class _AppLocalizationsDelegate

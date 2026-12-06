@@ -119,6 +119,15 @@ class OccupantController {
 		return new Created(service.createOccupant(Tenant.admin(jwt), req));
 	}
 
+	@PostMapping("/occupants/onboard")
+	@ResponseStatus(HttpStatus.CREATED)
+	OccupantService.Onboarded onboard(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OccupantService.OnboardRequest req) {
+		if (req.endDate() != null && !req.endDate().isAfter(req.startDate())) {
+			throw new com.flatapp.common.ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "End date must be after the start date", "endDate");
+		}
+		return service.onboard(Tenant.admin(jwt), req);
+	}
+
 	@PutMapping("/occupants/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void updateOccupant(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody OccupantRequest req) {

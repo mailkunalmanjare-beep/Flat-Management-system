@@ -651,5 +651,35 @@
   "movingOut": "Moving out?",
   "movingOutBody": "Give at least 1 month's notice. Your deposit is refunded after the final bill, less any dues.",
   "pendingReceipt": "Receipt pending",
-  "reversal": "Reversed"
+  "reversal": "Reversed",
+  "onlineNotSetUp": "Online payment isn't set up. Contact your owner.",
+  "pendingLabel": "Pending",
+  "pendingCaption": "Due, not yet overdue",
+  "overdueCaption": "Past due date + grace",
+  "toPay": "To pay",
+  "monthlyRecord": "Monthly payment record",
+  "dueDateColumn": "Due date",
+  "paidOnColumn": "Paid on",
+  "receiptColumn": "Receipt",
+  "lateTag": "late",
+  "stPartPaid": "Part paid",
+  "stNotPaid": "Not paid",
+  "stUpcoming": "Upcoming",
+  "stNoBill": "No bill",
+  "depositToPayCaption": "{amount} still to pay",
+  "@depositToPayCaption": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payAll": "Pay all {amount}",
+  "@payAll": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

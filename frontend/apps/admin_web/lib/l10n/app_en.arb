@@ -797,5 +797,72 @@
   "occupantShortHelp": "Only the basics here. The tenant fills in address, ID, emergency contact, police verification and documents through KYC in the resident app; you see them on their profile.",
   "tenDigitMobile": "Enter a 10-digit mobile number",
   "sendResidentInvite": "Invite to the resident app",
-  "sendResidentInviteHelp": "They sign in with this mobile or email and complete their KYC."
+  "sendResidentInviteHelp": "They sign in with this mobile or email and complete their KYC.",
+  "leaseStartDate": "Lease start",
+  "rentRequired": "Enter the monthly rent (more than ₹0)",
+  "noVacantFlats": "No vacant flat. Add a flat or move the current occupant out first.",
+  "rentPreview": "Rent {rent} due on the {day} · first bill {amount} on {date}",
+  "@rentPreview": {
+    "placeholders": {
+      "rent": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "amountPerMonth": "Amount per month",
+  "fromMonth": "From month",
+  "oneTimeCharge": "One-time",
+  "monthlyCharge": "Every month",
+  "notNow": "Not now",
+  "billNow": "Bill now",
+  "billThisMonthNow": "Bill this month now?",
+  "billThisMonthNowHelp": "{month} is already billed. Make a separate bill of {amount} for this charge now? (Issued bills are never changed.)",
+  "@billThisMonthNowHelp": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "trkTitle": "Monthly payment record",
+  "trkMonth": "Month",
+  "trkBilled": "Billed",
+  "trkPaid": "Paid",
+  "trkBalance": "Balance",
+  "trkDue": "Due date",
+  "trkPaidOn": "Paid on",
+  "trkStatus": "Status",
+  "trkReceipt": "Receipt",
+  "trkLate": "late",
+  "trkStPaid": "Paid",
+  "trkStPart": "Part paid",
+  "trkStNotPaid": "Not paid",
+  "trkStOverdue": "Overdue",
+  "trkStUpcoming": "Upcoming",
+  "trkStNoBill": "No bill",
+  "thisMonth": "This month",
+  "depositStatus": "Deposit",
+  "depositState": "{received} of {amount} received",
+  "@depositState": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

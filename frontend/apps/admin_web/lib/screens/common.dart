@@ -309,3 +309,33 @@ Widget primary(String label, IconData icon, VoidCallback? onPressed) => FilledBu
       icon: Icon(icon, size: 18),
       label: Text(label),
     );
+
+/// Month tracker columns and status words (P2-RBL tracker, owner side).
+TrackerLabels trackerLabels(AppLocalizations t) => TrackerLabels(
+      month: t.trkMonth,
+      billed: t.trkBilled,
+      paid: t.trkPaid,
+      balance: t.trkBalance,
+      dueDate: t.trkDue,
+      paidOn: t.trkPaidOn,
+      status: t.trkStatus,
+      receipt: t.trkReceipt,
+      late: t.trkLate,
+      state: (s) => monthStateLabel(t, s),
+    );
+
+String monthStateLabel(AppLocalizations t, MonthState s) => switch (s) {
+      MonthState.paid => t.trkStPaid,
+      MonthState.partPaid => t.trkStPart,
+      MonthState.notPaid => t.trkStNotPaid,
+      MonthState.overdue => t.trkStOverdue,
+      MonthState.upcoming => t.trkStUpcoming,
+      MonthState.noBill => t.trkStNoBill,
+    };
+
+/// "₹X of ₹Y received" or the deposit status word.
+String depositLabel(AppLocalizations t, Rec? dep) {
+  if (dep == null) return '—';
+  if (dep['status'] != 'PENDING' && num2(dep['received']) >= num2(dep['amount'])) return t.enumLabel(dep['status'] as String);
+  return t.depositState(inr(dep['received']), inr(dep['amount']));
+}

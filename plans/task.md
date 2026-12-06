@@ -113,6 +113,10 @@
 - [ ] Phone OTP sign-in (P2-RES-02): enable Twilio in Supabase Auth → Phone; invite SMS (P2-RES-01) goes out with the same keys
 - [ ] FCM web push (P2-RNT-02): Firebase project keys, `device_tokens` table, service worker
 - [ ] Razorpay keys for live Checkout (P2-RBL-03)
+- [x] Rent onboarding, first bill, deposit online, Add charge, resident "To pay" + monthly record, owner monthly view — P1-OCC-01/02, P1-BILL-01/03/05, P2-RBL-01/03 — 2026-12-07: backend unit tests ✓ (InvoiceStatusTests, firstBillPeriods, RazorpayTests, Modularity), ui_kit tracker tests ✓, admin tests ✓ (12), both apps analyze ✓. Not run: OnboardingLocalDbTests + pgTAP 0015 (need a local DB: Docker missing), migration 0017 not applied, browser flow with Razorpay test keys
+- [ ] Apply migration 0017 + run pgTAP 0015 and OnboardingLocalDbTests on a non-production database (needs Docker / `supabase start`, or a staging project)
+- [ ] End-to-end in Razorpay test mode on staging: add occupant → resident sees bill → pays → Paid both sides → owner adds charge → resident pays (needs staging + rzp_test keys)
+- [ ] Bills page: hide per-bill Pay now when the owner has no Razorpay (today it shows the message on tap; the dashboard already hides it)
 - [ ] Hindi + Marathi for the admin website (only the resident app is translated)
 
 ## Backlog — M4 Phase 3

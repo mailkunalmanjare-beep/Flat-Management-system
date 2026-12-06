@@ -211,6 +211,13 @@
 - **Alternatives:** Our own OTP table + HMAC (OTP_HMAC_SECRET) in Spring — would verify the number but cannot start a Supabase session; keep it for a future "confirm phone on profile" if needed. Twilio (cost, DLT setup, not configured).
 - **Consequences:** The hook needs a public HTTPS API URL (Render), so phone sign-in cannot be tried against a laptop-only API without a tunnel. Supabase dashboard: enable the Phone provider, add the Send SMS hook (URL + generated secret), set OTP length 6, expiry (e.g. 300 s) and SMS rate limits. India: the sending SIM's operator rules on bulk/promotional SMS apply; the gateway phone must stay online. In-memory per-phone limit assumes one API instance.
 
+### ADR-032 — First bill made after the lease commits, by the nightly job's own per-lease code
+- **Date:** 2026-12-07 · **Status:** Accepted
+- **Context:** "Add occupant" now creates occupant + lease + deposit in one transaction, and the tenant should see the current month's bill at once, not after the nightly job. The billing module depends on the occupant module, so occupant code cannot call billing (module cycle), and billing's per-flat work runs in its own transaction (REQUIRES_NEW), which cannot see an uncommitted lease.
+- **Decision:** `OccupantService.createLease` publishes `LeaseCreated`; `BillingService.onLeaseCreated` (`@TransactionalEventListener(AFTER_COMMIT)`) bills the months whose generation date has come (`InvoiceCalculator.firstBillPeriods`: this and next month, none if the lease starts after today) through `billLease`, the same method the nightly job and "Generate now" use. `existsMonthly` + `invoices_monthly_uq` keep it to one bill per month. A failure is logged and the nightly job retries.
+- **Alternatives:** Bill inside the onboarding transaction (needs billing → occupant inversion or a third orchestrating module); wait for the nightly job (tenant sees nothing for up to a day, and orgs without the AUTO_INVOICE feature never).
+- **Consequences:** The first bill is made for every new lease (dialog or "Add occupant"), even on plans without automatic invoices. If the API dies between commit and billing, the bill comes with the next nightly run.
+
 ---
 
 ## Template

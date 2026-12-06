@@ -7,6 +7,14 @@
 
 ## [Unreleased]
 
+- P1-OCC-01/02: "Add occupant" now takes the rent terms (vacant flat, lease start/end, rent > ₹0, deposit, payment day 1–28, grace 0–15, defaults from Settings) with a live "Rent ₹X due on the Nth · first bill ₹Y on <date>" preview. `POST /occupants/onboard` saves occupant + lease + deposit in one transaction (all or nothing). An occupied flat's "Add occupant" adds a family member as before.
+- P1-BILL-03: first bill right after a lease is created (billing listens to `LeaseCreated` after commit), using the same per-lease code as the nightly job, so a month is never billed twice; a lease starting in the future gets no bill yet (ADR-032).
+- P1-BILL-01/05: one "Add charge" dialog on the flat page: one-time (ADHOC bill now) or monthly (flat charge from a chosen month; "Bill this month now?" when that month is already billed). Issued bills are never edited.
+- P2-RBL: deposit "Pay now" (`/resident/leases/{id}/deposit/checkout|verify`, webhook notes `deposit_id`); recorded as a DEPOSIT payment that raises deposits.received, never rent. Migration 0017: `payments_gateway_deposit_uq` so a repeated webhook cannot record a deposit twice; deposit payments notify the resident.
+- P2-RBL-01: resident dashboard: total due + Pay now (or "Online payment isn't set up" when the owner has no Razorpay), "To pay" list (each bill with its lines, one-time charges by description, the unpaid deposit, own Pay now, Pay all), totals Paid this year / Pending / Overdue / Deposit (Pending and Overdue never overlap), and a monthly record per year (Month · Billed · Paid · Balance · Due date · Paid on · Status · Receipt; Paid late shows "late"). Dashboard and Bills reload live on new bill / payment notifications.
+- Owner view: this month's status and deposit on Occupants cards and the flat page; the same monthly record on the flat page.
+- Fix: "Paid this year" counted reversals as money paid; move-out paid dues from the deposit could include an earlier tenant's bills of the same flat.
+
 - P1-OCC-01: "Add occupant" is now short (flat, full name, 10-digit mobile, email) and sends a resident-app invite; the tenant fills the rest through KYC. Editing no longer wipes KYC details the tenant filled in.
 - P2-ADM-01: "Invite tenant" takes a typed name, 10-digit mobile and email for a flat (reuses the occupant if one matches, else adds them).
 - Fix: flat page was blank for any flat with a deposit (deposit came back as one record, the page expected a list).

@@ -276,5 +276,21 @@
   "movingOut": "घर सोडताय?",
   "movingOutBody": "किमान 1 महिन्याची सूचना द्या. अंतिम बिलानंतर थकबाकी वजा करून ठेव परत मिळते.",
   "pendingReceipt": "पावती बाकी",
-  "reversal": "रद्द केले"
+  "reversal": "रद्द केले",
+  "onlineNotSetUp": "ऑनलाइन पेमेंट सेट केलेले नाही. तुमच्या मालकाशी संपर्क करा.",
+  "pendingLabel": "बाकी",
+  "pendingCaption": "देय, अजून थकीत नाही",
+  "overdueCaption": "देय तारीख + सवलतीनंतर",
+  "toPay": "भरायचे आहे",
+  "monthlyRecord": "मासिक पेमेंट नोंद",
+  "dueDateColumn": "देय तारीख",
+  "paidOnColumn": "भरल्याची तारीख",
+  "receiptColumn": "पावती",
+  "lateTag": "उशिरा",
+  "stPartPaid": "अंशतः भरले",
+  "stNotPaid": "भरले नाही",
+  "stUpcoming": "आगामी",
+  "stNoBill": "बिल नाही",
+  "depositToPayCaption": "{amount} अजून भरायचे",
+  "payAll": "सर्व भरा {amount}"
 }

@@ -1000,4 +1000,57 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get reversal => 'वापस लिया';
+
+  @override
+  String get onlineNotSetUp =>
+      'ऑनलाइन भुगतान सेट नहीं है। अपने मालिक से संपर्क करें।';
+
+  @override
+  String get pendingLabel => 'बाकी';
+
+  @override
+  String get pendingCaption => 'देय, अभी ओवरड्यू नहीं';
+
+  @override
+  String get overdueCaption => 'देय तिथि + छूट के बाद';
+
+  @override
+  String get toPay => 'भुगतान करना है';
+
+  @override
+  String get monthlyRecord => 'मासिक भुगतान रिकॉर्ड';
+
+  @override
+  String get dueDateColumn => 'देय तिथि';
+
+  @override
+  String get paidOnColumn => 'भुगतान तिथि';
+
+  @override
+  String get receiptColumn => 'रसीद';
+
+  @override
+  String get lateTag => 'देर से';
+
+  @override
+  String get stPartPaid => 'आंशिक भुगतान';
+
+  @override
+  String get stNotPaid => 'भुगतान नहीं';
+
+  @override
+  String get stUpcoming => 'आगामी';
+
+  @override
+  String get stNoBill => 'कोई बिल नहीं';
+
+  @override
+  String depositToPayCaption(String amount) {
+    return '$amount अभी देना है';
+  }
+
+  @override
+  String payAll(String amount) {
+    return 'सब चुकाएँ $amount';
+  }
 }

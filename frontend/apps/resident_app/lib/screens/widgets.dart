@@ -311,3 +311,11 @@ Widget field(TextEditingController c, String label, {String? Function(String?)? 
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(controller: c, decoration: InputDecoration(labelText: label), validator: validator, maxLines: maxLines, keyboardType: type),
     );
+
+/// A bill's name: its month, or (one-time charge without a month) its first line's description.
+String billTitle(Rec b) {
+  final p = b['period'] as String?;
+  if (p != null && p.isNotEmpty) return fmtPeriod(p);
+  final items = (b['invoice_items'] as List?) ?? const [];
+  return items.isEmpty ? (b['invoice_no'] as String? ?? '') : (items.first as Rec)['description'] as String;
+}

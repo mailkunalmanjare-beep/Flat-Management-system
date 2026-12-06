@@ -156,7 +156,8 @@ public class PaymentService {
 		}
 		BigDecimal available = held.subtract(deductions);
 		BigDecimal paidFromDeposit = BigDecimal.ZERO;
-		for (var inv : billing.openInvoices(t.orgId(), lease.flatId())) {
+		// only this tenant's bills: an earlier tenant's dues of the same flat are never paid from this deposit
+		for (var inv : billing.openInvoices(t.orgId(), lease.flatId()).stream().filter(i -> lease.occupantId().equals(i.occupantId())).toList()) {
 			BigDecimal take = inv.balance().min(available.subtract(paidFromDeposit));
 			if (take.signum() <= 0) {
 				break;
@@ -185,6 +186,7 @@ public class PaymentService {
 		}
 		occupants.settleDeposit(t.orgId(), dep.id());
 		BigDecimal duesLeft = billing.openInvoices(t.orgId(), lease.flatId()).stream()
+			.filter(i -> lease.occupantId().equals(i.occupantId()))
 			.map(BillingService.InvoiceInfo::balance)
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
 		return new Settlement(leaseId, held, dep.deductions(), paidFromDeposit, refund, duesLeft,
@@ -283,6 +285,31 @@ public class PaymentService {
 			}
 			return out;
 		});
+	}
+
+	/**
+	 * Deposit paid online (P2-RBL deposit "Pay now"): a DEPOSIT payment that raises deposits.received. Never rent, never
+	 * "Paid this year". Recorded once per Razorpay payment id (index payments_gateway_deposit_uq backs the check).
+	 */
+	public Optional<PaymentInfo> recordOnlineDeposit(UUID orgId, UUID depositId, UUID leaseId, BigDecimal amount, String gatewayPaymentId) {
+		return once(gatewayPaymentId, () -> {
+			var lease = occupants.lease(orgId, leaseId);
+			var dep = occupants.depositOfLease(orgId, leaseId);
+			if (!dep.id().equals(depositId)) {
+				throw ApiException.notFound("Deposit");
+			}
+			occupants.depositReceived(orgId, depositId, Money.round(amount));
+			Payment p = new Payment(orgId, "DEPOSIT", Money.round(amount), "ONLINE", null);
+			p.depositId = depositId;
+			p.flatId = lease.flatId();
+			p.occupantId = lease.occupantId();
+			p.source = "RAZORPAY";
+			p.gatewayPaymentId = gatewayPaymentId;
+			p.reference = gatewayPaymentId;
+			p.receiptNo = organizations.nextNumber(orgId, "RECEIPT", Money.today());
+			payments.saveAndFlush(p);
+			return List.of(p.info());
+		}).stream().findFirst();
 	}
 
 	record Allocation(UUID id, BigDecimal take) {

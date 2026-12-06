@@ -40,7 +40,14 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
   late Future<List<Rec>> Function() _load = _query;
 
   Future<List<Rec>> _query() async {
-    var q = db.from('occupants').select('*,$_flatJoin,leases(end_date,status,monthly_rent,due_day),$kycSelect').isFilter('deleted_at', null);
+    final now = DateTime.now();
+    var q = db
+        .from('occupants')
+        .select('*,$_flatJoin,leases(end_date,status,monthly_rent,due_day,deposits(status,amount,received)),$kycSelect,'
+            'invoices(id,kind,period,total,amount_paid,status,due_date,grace_days)')
+        .isFilter('deleted_at', null)
+        // only bills that can belong to this month (period this month, or a one-time bill due from last month on)
+        .gte('invoices.due_date', isoDate(DateTime(now.year, now.month - 1)));
     if (_status != null) q = q.eq('status', _status!);
     return (await q.order('name')).cast<Rec>();
   }
@@ -113,7 +120,7 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                         maxCrossAxisExtent: 280,
                         mainAxisSpacing: 16,
                         crossAxisSpacing: 16,
-                        childAspectRatio: 1.25,
+                        childAspectRatio: 1.0,
                         children: [
                           for (final o in group.value)
                             () {
@@ -129,6 +136,18 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                                         style: const TextStyle(fontWeight: FontWeight.w600)),
                                 footer: Wrap(spacing: 6, runSpacing: 6, children: [
                                   kycChip(t, o),
+                                  if (lease != null) ...() {
+                                    final now = DateTime.now();
+                                    final st = monthTracker(now.year, (o['invoices'] as List).cast<Rec>(), const [], now)[now.month - 1].state;
+                                    final dep = lease['deposits'];
+                                    final deposit = dep is List ? dep.firstOrNull as Rec? : dep as Rec?;
+                                    return [
+                                      StatusChip('${t.thisMonth}: ${monthStateLabel(t, st)}', monthTone(st)),
+                                      if (deposit != null && num2(deposit['amount']) > 0)
+                                        StatusChip('${t.depositStatus}: ${depositLabel(t, deposit)}',
+                                            num2(deposit['received']) >= num2(deposit['amount']) ? ChipTone.success : ChipTone.warning),
+                                    ];
+                                  }(),
                                   o['status'] == 'MOVED_OUT'
                                     ? StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
                                     : end == null

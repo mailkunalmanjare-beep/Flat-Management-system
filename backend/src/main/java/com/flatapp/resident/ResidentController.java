@@ -150,6 +150,16 @@ class ResidentController {
 		return residents.verifyDues(Tenant.resident(jwt), flatId, r.orderId(), r.paymentId(), r.signature());
 	}
 
+	@PostMapping("/resident/leases/{leaseId}/deposit/checkout")
+	OnlinePaymentService.CheckoutOrder checkoutDeposit(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID leaseId) {
+		return residents.checkoutDeposit(Tenant.resident(jwt), leaseId);
+	}
+
+	@PostMapping("/resident/leases/{leaseId}/deposit/verify")
+	ResidentService.Receipt verifyDeposit(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID leaseId, @Valid @RequestBody VerifyRequest r) {
+		return residents.verifyDeposit(Tenant.resident(jwt), leaseId, r.orderId(), r.paymentId(), r.signature());
+	}
+
 	@PostMapping("/resident/invoices/{id}/verify")
 	ResidentService.Receipt verify(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody VerifyRequest r) {
 		return residents.verify(Tenant.resident(jwt), id, r.orderId(), r.paymentId(), r.signature());

@@ -13,14 +13,25 @@ const minPart = 500;
 /// P2-RBL-03..05 "Pay now": one bill ([invoiceId]) or all the resident's dues of the flat, oldest bill first.
 /// The server sets and checks the amount; only Razorpay's verified result (or its webhook) marks anything paid.
 /// Without the owner's Razorpay, the owner's UPI ID is shown instead (the owner records that payment).
+/// [depositLeaseId]: pay the unpaid security deposit of that lease instead (full amount, recorded as a DEPOSIT payment).
 /// Returns true when money was recorded.
-Future<bool> payFlow(BuildContext context, ResidentSession session, {String? invoiceId, required num balance}) async {
+Future<bool> payFlow(BuildContext context, ResidentSession session, {String? invoiceId, String? depositLeaseId, required num balance}) async {
   final t = l10n(context);
-  final settings = await db.from('org_settings').select('upi_id, allow_partial_payments').maybeSingle();
+  final settings = await db.from('org_settings').select('upi_id, allow_partial_payments, razorpay_key_id').maybeSingle();
   if (!context.mounted) return false;
+  if (settings?['razorpay_key_id'] == null) {
+    // no Razorpay on the owner's side: the owner's UPI ID if there is one, else "Online payment isn't set up"
+    final upi = settings?['upi_id'] as String?;
+    if (upi != null) {
+      await _payByUpi(context, upi, balance);
+    } else {
+      toast(context, t.onlineNotSetUp);
+    }
+    return false;
+  }
   num amount = balance;
   // P2-RBL-04: part payment when the organization allows it (at least ₹500).
-  if (settings?['allow_partial_payments'] == true && balance > minPart) {
+  if (depositLeaseId == null && settings?['allow_partial_payments'] == true && balance > minPart) {
     final c = TextEditingController(text: balance.toStringAsFixed(2));
     num? chosen;
     await formDialog(
@@ -45,9 +56,13 @@ Future<bool> payFlow(BuildContext context, ResidentSession session, {String? inv
     amount = chosen!;
   }
   if (!context.mounted) return false;
-  final path = invoiceId == null ? '/resident/flats/${session.flatId}' : '/resident/invoices/$invoiceId';
+  final path = depositLeaseId != null
+      ? '/resident/leases/$depositLeaseId/deposit'
+      : invoiceId == null
+          ? '/resident/flats/${session.flatId}'
+          : '/resident/invoices/$invoiceId';
   try {
-    final order = await session.api.post('$path/checkout', {'amount': amount});
+    final order = await session.api.post('$path/checkout', depositLeaseId != null ? const <String, dynamic>{} : {'amount': amount});
     final result = await openRazorpayCheckout(
       keyId: order['keyId'] as String,
       orderId: order['orderId'] as String,

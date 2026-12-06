@@ -1693,4 +1693,104 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sendResidentInviteHelp =>
       'They sign in with this mobile or email and complete their KYC.';
+
+  @override
+  String get leaseStartDate => 'Lease start';
+
+  @override
+  String get rentRequired => 'Enter the monthly rent (more than ₹0)';
+
+  @override
+  String get noVacantFlats =>
+      'No vacant flat. Add a flat or move the current occupant out first.';
+
+  @override
+  String rentPreview(String rent, String day, String amount, String date) {
+    return 'Rent $rent due on the $day · first bill $amount on $date';
+  }
+
+  @override
+  String get amountPerMonth => 'Amount per month';
+
+  @override
+  String get fromMonth => 'From month';
+
+  @override
+  String get oneTimeCharge => 'One-time';
+
+  @override
+  String get monthlyCharge => 'Every month';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get billNow => 'Bill now';
+
+  @override
+  String get billThisMonthNow => 'Bill this month now?';
+
+  @override
+  String billThisMonthNowHelp(String month, String amount) {
+    return '$month is already billed. Make a separate bill of $amount for this charge now? (Issued bills are never changed.)';
+  }
+
+  @override
+  String get trkTitle => 'Monthly payment record';
+
+  @override
+  String get trkMonth => 'Month';
+
+  @override
+  String get trkBilled => 'Billed';
+
+  @override
+  String get trkPaid => 'Paid';
+
+  @override
+  String get trkBalance => 'Balance';
+
+  @override
+  String get trkDue => 'Due date';
+
+  @override
+  String get trkPaidOn => 'Paid on';
+
+  @override
+  String get trkStatus => 'Status';
+
+  @override
+  String get trkReceipt => 'Receipt';
+
+  @override
+  String get trkLate => 'late';
+
+  @override
+  String get trkStPaid => 'Paid';
+
+  @override
+  String get trkStPart => 'Part paid';
+
+  @override
+  String get trkStNotPaid => 'Not paid';
+
+  @override
+  String get trkStOverdue => 'Overdue';
+
+  @override
+  String get trkStUpcoming => 'Upcoming';
+
+  @override
+  String get trkStNoBill => 'No bill';
+
+  @override
+  String get thisMonth => 'This month';
+
+  @override
+  String get depositStatus => 'Deposit';
+
+  @override
+  String depositState(String received, String amount) {
+    return '$received of $amount received';
+  }
 }

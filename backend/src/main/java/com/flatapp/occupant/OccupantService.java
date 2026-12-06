@@ -8,7 +8,17 @@ import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -40,6 +50,27 @@ public class OccupantService {
 	public record Deduction(String label, BigDecimal amount) {
 	}
 
+	/** Published when a lease is saved; billing makes the first bill after commit (P1-BILL-03). */
+	public record LeaseCreated(UUID orgId, UUID leaseId, UUID createdBy) {
+	}
+
+	public record Onboarded(UUID occupantId, UUID leaseId) {
+	}
+
+	/** P1-OCC-01/02 one-step add: who + rent terms. Rent must be more than 0; deposit may be 0. */
+	public record OnboardRequest(
+			@NotNull UUID flatId,
+			@NotBlank @Size(max = 100) String name,
+			@NotBlank @Pattern(regexp = OccupantController.PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
+			@Email @Size(max = 120) String email,
+			@NotNull LocalDate startDate,
+			LocalDate endDate,
+			@NotNull @DecimalMin(value = "0.01", message = "Enter the monthly rent") @DecimalMax("10000000") BigDecimal monthlyRent,
+			@DecimalMin("0") @DecimalMax("100000000") BigDecimal depositAmount,
+			@NotNull @Min(1) @Max(28) Integer dueDay,
+			@NotNull @Min(0) @Max(15) Integer graceDays) {
+	}
+
 	public record DepositInfo(UUID id, UUID leaseId, BigDecimal amount, BigDecimal received, BigDecimal refunded,
 			List<Deduction> deductions, String status) {
 
@@ -54,10 +85,12 @@ public class OccupantService {
 	private final DocumentRepository documents;
 	private final PropertyService properties;
 	private final OrganizationService organizations;
+	private final ApplicationEventPublisher events;
 
 	OccupantService(OccupantRepository occupants, LeaseRepository leases, DepositRepository deposits,
-			DocumentRepository documents, PropertyService properties, OrganizationService organizations) {
+			DocumentRepository documents, PropertyService properties, OrganizationService organizations, ApplicationEventPublisher events) {
 		this.organizations = organizations;
+		this.events = events;
 		this.occupants = occupants;
 		this.leases = leases;
 		this.deposits = deposits;
@@ -66,6 +99,19 @@ public class OccupantService {
 	}
 
 	// --- occupants (P1-OCC-01) -------------------------------------------------------
+
+	/**
+	 * P1-OCC-01/02 "Add occupant" with rent terms: occupant + lease + deposit in one transaction. If any part fails
+	 * (e.g. the flat already has a lease) nothing is saved. The tenant fills the rest of their details through KYC.
+	 */
+	@Transactional
+	public Onboarded onboard(Tenant t, OnboardRequest r) {
+		UUID occupantId = createOccupant(t, new OccupantController.OccupantRequest(r.flatId(), r.name(), r.phone(), r.email(), "TENANT",
+				null, null, null, null, null, null, null, null, null, null, null, null, null));
+		UUID leaseId = createLease(t, new OccupantController.LeaseRequest(r.flatId(), occupantId, r.startDate(), r.endDate(),
+				r.monthlyRent(), r.depositAmount(), null, r.dueDay(), r.graceDays()));
+		return new Onboarded(occupantId, leaseId);
+	}
 
 	@Transactional
 	public UUID createOccupant(Tenant t, OccupantController.OccupantRequest req) {
@@ -123,6 +169,7 @@ public class OccupantService {
 		}
 		deposits.save(new Deposit(t.orgId(), l.id, l.depositAmount));
 		properties.setOccupied(t.orgId(), req.flatId(), true);
+		events.publishEvent(new LeaseCreated(t.orgId(), l.id, t.userId()));
 		return l.id;
 	}
 

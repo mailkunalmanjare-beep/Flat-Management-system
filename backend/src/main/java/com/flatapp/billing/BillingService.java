@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.flatapp.common.ApiException;
@@ -141,25 +143,7 @@ public class BillingService {
 				continue; // daily job: N days before this lease's payment day
 			}
 			try {
-				Boolean made = newTx.execute(tx -> {
-					var flat = properties.flatInfo(orgId, lease.flatId());
-					if (propertyId != null && !propertyId.equals(flat.propertyId())) {
-						return null;
-					}
-					if (invoices.existsMonthly(lease.flatId(), period.toString())) {
-						return false;
-					}
-					var rules = charges.live(orgId, lease.flatId()).stream().map(Charge::rule).toList();
-					var lines = InvoiceCalculator.monthlyLines(period, lease.startDate(), lease.endDate(), lease.monthlyRent(),
-							flat.areaSqft(), rules);
-					if (lines.isEmpty()) {
-						return null;
-					}
-					LocalDate due = InvoiceCalculator.dueDate(period, lease.dueDay());
-					save(orgId, lease.flatId(), lease, "MONTHLY", period.toString(), today, due.isBefore(today) ? today : due,
-							lines, createdBy);
-					return true;
-				});
+				Boolean made = newTx.execute(tx -> billLease(orgId, propertyId, lease, period, today, createdBy));
 				if (Boolean.TRUE.equals(made)) {
 					created++;
 				}
@@ -176,6 +160,58 @@ public class BillingService {
 			}
 		}
 		return new GenerateResult(created, existing, errors);
+	}
+
+	/**
+	 * One lease, one month: true = billed now, false = already billed, null = nothing to bill. The nightly job, "Generate
+	 * now" and the first bill of a new lease all come here, so a month is never billed twice (exists check + unique index).
+	 */
+	private Boolean billLease(UUID orgId, UUID propertyId, LeaseInfo lease, YearMonth period, LocalDate today, UUID createdBy) {
+		var flat = properties.flatInfo(orgId, lease.flatId());
+		if (propertyId != null && !propertyId.equals(flat.propertyId())) {
+			return null;
+		}
+		if (invoices.existsMonthly(lease.flatId(), period.toString())) {
+			return false;
+		}
+		var rules = charges.live(orgId, lease.flatId()).stream().map(Charge::rule).toList();
+		var lines = InvoiceCalculator.monthlyLines(period, lease.startDate(), lease.endDate(), lease.monthlyRent(), flat.areaSqft(), rules);
+		if (lines.isEmpty()) {
+			return null;
+		}
+		LocalDate due = InvoiceCalculator.dueDate(period, lease.dueDay());
+		save(orgId, lease.flatId(), lease, "MONTHLY", period.toString(), today, due.isBefore(today) ? today : due, lines, createdBy);
+		return true;
+	}
+
+	/**
+	 * P1-BILL-03 first bill: right after a new lease commits, bill the months whose generation date has already passed
+	 * (same rule as the nightly job), so the tenant sees the bill now. A lease starting in the future gets no bill yet.
+	 * A failure is logged; the nightly job retries it.
+	 */
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void onLeaseCreated(OccupantService.LeaseCreated e) {
+		billNewLease(e.orgId(), e.leaseId(), e.createdBy());
+	}
+
+	int billNewLease(UUID orgId, UUID leaseId, UUID createdBy) {
+		LocalDate today = Money.today();
+		var lease = occupants.lease(orgId, leaseId);
+		int made = 0;
+		for (YearMonth p : InvoiceCalculator.firstBillPeriods(today, lease.startDate(), lease.dueDay(), organizations.settings(orgId).leadDays())) {
+			try {
+				if (Boolean.TRUE.equals(newTx.execute(tx -> billLease(orgId, null, lease, p, today, createdBy)))) {
+					made++;
+				}
+			}
+			catch (DataIntegrityViolationException ex) {
+				// the nightly job billed it at the same moment
+			}
+			catch (RuntimeException ex) {
+				log.error("First bill failed org={} lease={} period={}", orgId, leaseId, p, ex);
+			}
+		}
+		return made;
 	}
 
 	// --- ad hoc, cancel (P1-BILL-05, 10) ------------------------------------------------------------

@@ -198,6 +198,19 @@ public class OnlinePaymentService {
 		return new CheckoutOrder(keys.keyId(), order.path("id").asString(), Razorpay.paise(pay), null, "Rent and bills");
 	}
 
+	/** Deposit "Pay now": the unpaid part of this lease's deposit, in full (the server works out the amount). */
+	public CheckoutOrder createDepositOrder(UUID orgId, UUID leaseId) {
+		var dep = occupants.depositOfLease(orgId, leaseId);
+		BigDecimal due = dep.amount().subtract(dep.received());
+		if ("SETTLED".equals(dep.status()) || due.signum() <= 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "DEPOSIT_PAID", "The deposit is already paid");
+		}
+		var keys = accounts.require(orgId);
+		JsonNode order = razorpay.createOrder(keys, due, "DEP-" + leaseId.toString().substring(0, 8),
+				Map.of("org_id", orgId.toString(), "deposit_id", dep.id().toString(), "lease_id", leaseId.toString()));
+		return new CheckoutOrder(keys.keyId(), order.path("id").asString(), Razorpay.paise(due), null, "Security deposit");
+	}
+
 	/** Full balance when no amount is given; a part needs the org's permission and at least ₹500. */
 	BigDecimal amountToPay(UUID orgId, BigDecimal balance, BigDecimal amount) {
 		BigDecimal pay = amount == null ? balance : Money.round(amount);
@@ -242,11 +255,15 @@ public class OnlinePaymentService {
 		return apply(p.path("notes"), p);
 	}
 
-	/** One bill (notes.invoice_id) or the resident's dues, oldest first (notes.flat_id + occupant_id). */
+	/** One bill (notes.invoice_id), a deposit (notes.deposit_id) or the resident's dues, oldest first (notes.flat_id + occupant_id). */
 	private List<PaymentService.PaymentInfo> apply(JsonNode notes, JsonNode payment) {
 		UUID orgId = UUID.fromString(notes.path("org_id").asString());
 		BigDecimal amount = BigDecimal.valueOf(payment.path("amount").asLong()).movePointLeft(2);
 		String id = payment.path("id").asString();
+		if (notes.hasNonNull("deposit_id")) {
+			return payments.recordOnlineDeposit(orgId, UUID.fromString(notes.path("deposit_id").asString()),
+					UUID.fromString(notes.path("lease_id").asString()), amount, id).stream().toList();
+		}
 		if (notes.hasNonNull("invoice_id")) {
 			return payments.recordOnline(orgId, UUID.fromString(notes.path("invoice_id").asString()), amount, id).stream().toList();
 		}
@@ -264,7 +281,7 @@ public class OnlinePaymentService {
 	}
 
 	private void record(JsonNode notes, JsonNode payment) {
-		if (!notes.hasNonNull("invoice_id") && !notes.hasNonNull("occupant_id")) {
+		if (!notes.hasNonNull("invoice_id") && !notes.hasNonNull("occupant_id") && !notes.hasNonNull("deposit_id")) {
 			return; // e.g. another product's payment on the same account
 		}
 		try {

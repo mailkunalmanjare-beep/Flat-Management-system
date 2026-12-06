@@ -276,5 +276,21 @@
   "movingOut": "घर छोड़ रहे हैं?",
   "movingOutBody": "कम से कम 1 महीने का नोटिस दें। अंतिम बिल के बाद बकाया घटाकर जमा राशि लौटाई जाती है।",
   "pendingReceipt": "रसीद बाकी",
-  "reversal": "वापस लिया"
+  "reversal": "वापस लिया",
+  "onlineNotSetUp": "ऑनलाइन भुगतान सेट नहीं है। अपने मालिक से संपर्क करें।",
+  "pendingLabel": "बाकी",
+  "pendingCaption": "देय, अभी ओवरड्यू नहीं",
+  "overdueCaption": "देय तिथि + छूट के बाद",
+  "toPay": "भुगतान करना है",
+  "monthlyRecord": "मासिक भुगतान रिकॉर्ड",
+  "dueDateColumn": "देय तिथि",
+  "paidOnColumn": "भुगतान तिथि",
+  "receiptColumn": "रसीद",
+  "lateTag": "देर से",
+  "stPartPaid": "आंशिक भुगतान",
+  "stNotPaid": "भुगतान नहीं",
+  "stUpcoming": "आगामी",
+  "stNoBill": "कोई बिल नहीं",
+  "depositToPayCaption": "{amount} अभी देना है",
+  "payAll": "सब चुकाएँ {amount}"
 }

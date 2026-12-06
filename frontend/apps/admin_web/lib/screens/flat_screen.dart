@@ -49,6 +49,7 @@ class FlatScreen extends StatefulWidget {
 
 class _FlatScreenState extends State<FlatScreen> {
   ApiClient get api => widget.session.api;
+  int _year = DateTime.now().year;
 
   Future<FlatData> _load() async {
     final id = widget.flatId;
@@ -155,15 +156,48 @@ class _FlatScreenState extends State<FlatScreen> {
     final t = AppLocalizations.of(context);
     final f = d.flat;
     final lease = d.activeLease;
+    final dep = lease?['deposits'];
+    final deposit = dep is List ? dep.firstOrNull as Rec? : dep as Rec?;
+    // the current tenant's bills only (earlier tenants of this flat have their own record)
+    final mine = lease == null ? d.invoices : d.invoices.where((i) => i['occupant_id'] == lease['occupant_id']).toList();
+    final now = DateTime.now();
+    final thisMonth = monthTracker(now.year, mine, d.payments, now)[now.month - 1].state;
+    final years = {now.year, ...mine.map((i) => billMonth(i).year)}.toList()..sort((a, b) => b - a);
     return ListView(children: [
       AppCard(
         child: Wrap(spacing: 24, runSpacing: 16, children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(t.thisMonth, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 4),
+            StatusChip(monthStateLabel(t, thisMonth), monthTone(thisMonth)),
+          ]),
+          fact(context, t.depositStatus, depositLabel(t, deposit)),
           fact(context, t.flatType, f.type),
           fact(context, t.floor, f.floor?.toString() ?? '—'),
           fact(context, t.area, f.areaSqft?.toStringAsFixed(0) ?? '—'),
           fact(context, t.monthlyRent, lease == null ? '—' : t.rentDueOn(inr(lease['monthly_rent']), ordinal(lease['due_day'] as int))),
           fact(context, t.leaseEnds, fmtDate(lease?['end_date'])),
           fact(context, t.nextDue, fmtDate(d.balance?['next_due_date'])),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      AppCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text(t.trkTitle, style: Theme.of(context).textTheme.titleMedium)),
+            DropdownButton<int>(
+              value: years.contains(_year) ? _year : now.year,
+              underline: const SizedBox(),
+              items: [for (final y in years) DropdownMenuItem(value: y, child: Text('$y'))],
+              onChanged: (y) => setState(() => _year = y ?? _year),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          MonthTrackerTable(
+            rows: monthTracker(years.contains(_year) ? _year : now.year, mine, d.payments, now),
+            labels: trackerLabels(t),
+            onReceipt: (p) => openPdf(context, api, '/payments/${p['id']}/receipt', p['receipt_no'] as String),
+          ),
         ]),
       ),
       const SizedBox(height: 16),
@@ -362,11 +396,7 @@ class _FlatScreenState extends State<FlatScreen> {
     return ListView(children: [
       sectionTitle(context, t.chargesHelp, actions: [
         secondary(t.addCharge, Icons.add, () async {
-          if (await chargeDialog(context, api, widget.flatId)) reload();
-        }),
-        const SizedBox(width: 8),
-        secondary(t.adhocInvoice, Icons.receipt_outlined, () async {
-          if (await adhocDialog(context, api, flatId: widget.flatId)) reload();
+          if (await addChargeDialog(context, api, widget.flatId)) reload();
         }),
       ]),
       if (d.charges.isEmpty)

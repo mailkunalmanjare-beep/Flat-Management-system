@@ -23,15 +23,30 @@ class _BillsScreenState extends State<BillsScreen> {
 
   ResidentSession get session => widget.session;
 
+  // a new bill, charge or payment (Realtime notification) reloads the list
+  void _changed() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    session.moneyTick.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    session.moneyTick.removeListener(_changed);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded(
-      key: ValueKey(session.flatId),
+      key: ValueKey('${session.flatId}:${session.moneyTick.value}'),
       cacheKey: 'bills:${session.flatId}',
       load: () async => (await db
               .from('invoices')
-              .select('id, invoice_no, period, total, amount_paid, due_date, status')
+              .select('id, invoice_no, kind, period, total, amount_paid, due_date, status, invoice_items(description)')
               .eq('occupant_id', session.occupantId!)
               .neq('status', 'CANCELLED')
               .order('due_date', ascending: false))
@@ -67,7 +82,7 @@ class _BillsScreenState extends State<BillsScreen> {
                       for (final b in bills)
                         [
                           Text(b['invoice_no'] as String, style: TextStyle(fontWeight: b == selected && side ? FontWeight.w600 : null)),
-                          Text(fmtPeriod(b['period'] as String?)),
+                          Text(billTitle(b)),
                           Text(fmtDate(b['due_date'])),
                           Text(inr(b['total'], detail: true)),
                           Text(inr(num2(b['total']) - num2(b['amount_paid']), detail: true), style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -161,7 +176,7 @@ class BillDetail extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(fmtPeriod(inv['period'] as String?), style: Theme.of(context).textTheme.titleMedium),
+                  Text(billTitle(inv), style: Theme.of(context).textTheme.titleMedium),
                   Text('${inv['invoice_no']} · ${t.dueOn(fmtDate(inv['due_date']))}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                 ]),
               ),
@@ -249,7 +264,7 @@ class PaymentsScreen extends StatelessWidget {
     final r = await Future.wait([
       db
           .from('payments')
-          .select('id, type, amount, mode, paid_at, receipt_no, invoices(invoice_no, period)')
+          .select('id, invoice_id, type, amount, mode, paid_at, receipt_no, reverses_payment_id, invoices(invoice_no, period)')
           .eq('occupant_id', session.occupantId!)
           .order('paid_at', ascending: false),
       db.from('leases').select('start_date, deposits(amount, received, refunded, status)').eq('occupant_id', session.occupantId!).eq('status', 'ACTIVE'),
@@ -268,12 +283,12 @@ class PaymentsScreen extends StatelessWidget {
       builder: (context, data, reload) {
         final (payments, lease, invoices) = data;
         final year = DateTime.now().year;
-        bool bill(Rec p) => p['type'] != 'DEPOSIT' && p['type'] != 'REFUND';
         final receipts = payments; // every payment and deposit; the PDF only when a receipt was issued
-        final thisYear = payments.where((p) => bill(p) && DateTime.parse(p['paid_at'] as String).toLocal().year == year);
+        // bill payments not reversed; deposits and refunds are not "paid this year"
+        final thisYear = livePayments(payments).where((p) => DateTime.parse(p['paid_at'] as String).toLocal().year == year);
         final paidYear = thisYear.fold<num>(0, (s, p) => s + num2(p['amount']));
         final billed = invoices.where((i) => (i['period'] as String? ?? '').startsWith('$year')).fold<num>(0, (s, i) => s + num2(i['total']));
-        final due = invoices.fold<num>(0, (s, i) => s + num2(i['total']) - num2(i['amount_paid']));
+        final due = invoices.where((i) => i['status'] != 'PAID').fold<num>(0, (s, i) => s + num2(i['total']) - num2(i['amount_paid']));
         final dep = lease?['deposits'];
         final deposit = dep is List ? (dep.isEmpty ? null : dep.first as Rec) : dep as Rec?;
 

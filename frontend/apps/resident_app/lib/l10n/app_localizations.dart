@@ -1677,6 +1677,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reversed'**
   String get reversal;
+
+  /// No description provided for @onlineNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payment isn\'t set up. Contact your owner.'**
+  String get onlineNotSetUp;
+
+  /// No description provided for @pendingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get pendingLabel;
+
+  /// No description provided for @pendingCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Due, not yet overdue'**
+  String get pendingCaption;
+
+  /// No description provided for @overdueCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Past due date + grace'**
+  String get overdueCaption;
+
+  /// No description provided for @toPay.
+  ///
+  /// In en, this message translates to:
+  /// **'To pay'**
+  String get toPay;
+
+  /// No description provided for @monthlyRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly payment record'**
+  String get monthlyRecord;
+
+  /// No description provided for @dueDateColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date'**
+  String get dueDateColumn;
+
+  /// No description provided for @paidOnColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on'**
+  String get paidOnColumn;
+
+  /// No description provided for @receiptColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receiptColumn;
+
+  /// No description provided for @lateTag.
+  ///
+  /// In en, this message translates to:
+  /// **'late'**
+  String get lateTag;
+
+  /// No description provided for @stPartPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Part paid'**
+  String get stPartPaid;
+
+  /// No description provided for @stNotPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid'**
+  String get stNotPaid;
+
+  /// No description provided for @stUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get stUpcoming;
+
+  /// No description provided for @stNoBill.
+  ///
+  /// In en, this message translates to:
+  /// **'No bill'**
+  String get stNoBill;
+
+  /// No description provided for @depositToPayCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} still to pay'**
+  String depositToPayCaption(String amount);
+
+  /// No description provided for @payAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay all {amount}'**
+  String payAll(String amount);
 }
 
 class _AppLocalizationsDelegate

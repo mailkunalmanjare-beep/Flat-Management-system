@@ -1012,4 +1012,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reversal => 'Reversed';
+
+  @override
+  String get onlineNotSetUp =>
+      'Online payment isn\'t set up. Contact your owner.';
+
+  @override
+  String get pendingLabel => 'Pending';
+
+  @override
+  String get pendingCaption => 'Due, not yet overdue';
+
+  @override
+  String get overdueCaption => 'Past due date + grace';
+
+  @override
+  String get toPay => 'To pay';
+
+  @override
+  String get monthlyRecord => 'Monthly payment record';
+
+  @override
+  String get dueDateColumn => 'Due date';
+
+  @override
+  String get paidOnColumn => 'Paid on';
+
+  @override
+  String get receiptColumn => 'Receipt';
+
+  @override
+  String get lateTag => 'late';
+
+  @override
+  String get stPartPaid => 'Part paid';
+
+  @override
+  String get stNotPaid => 'Not paid';
+
+  @override
+  String get stUpcoming => 'Upcoming';
+
+  @override
+  String get stNoBill => 'No bill';
+
+  @override
+  String depositToPayCaption(String amount) {
+    return '$amount still to pay';
+  }
+
+  @override
+  String payAll(String amount) {
+    return 'Pay all $amount';
+  }
 }

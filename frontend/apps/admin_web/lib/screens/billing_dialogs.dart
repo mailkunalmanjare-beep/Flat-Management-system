@@ -5,6 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import 'common.dart';
 import 'occupant_dialogs.dart';
+import 'shell.dart';
 
 const chargeTypes = ['MAINTENANCE', 'WATER', 'ELECTRICITY', 'PARKING', 'OTHER'];
 
@@ -279,4 +280,110 @@ Future<void> paymentLinkDialog(BuildContext context, ApiClient api, Rec invoice)
       ),
     );
   }
+}
+
+/// P1-BILL-01/05 "Add charge" for a flat, one dialog, two kinds:
+/// - One-time (repair, electricity…): amount, description, due date → an ADHOC bill now; the tenant can pay it at once.
+/// - Monthly (maintenance, parking…): a flat charge on every bill from the chosen month. If that month is already billed,
+///   asks "Bill this month now?" and makes an ADHOC bill for it only on yes. Issued bills are never edited.
+/// The tenant gets a notification and their dashboard updates live (invoice → notification trigger → Realtime).
+Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId) async {
+  final t = AppLocalizations.of(context);
+  var monthly = false;
+  String type = 'OTHER';
+  final amount = TextEditingController(), description = TextEditingController();
+  final now = DateTime.now();
+  DateTime? due = now.add(const Duration(days: 7));
+  DateTime from = DateTime(now.year, now.month);
+  String period(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
+  final months = [for (var k = -1; k <= 6; k++) DateTime(now.year, now.month + k)];
+  num? saved;
+  final ok = await showFormDialog(
+    context,
+    title: t.addCharge,
+    width: 560,
+    fields: (set) => [
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, label: Text(t.oneTimeCharge), icon: const Icon(Icons.receipt_outlined)),
+          ButtonSegment(value: true, label: Text(t.monthlyCharge), icon: const Icon(Icons.event_repeat)),
+        ],
+        selected: {monthly},
+        onSelectionChanged: (v) => set(() {
+          monthly = v.first;
+          if (monthly && type == 'OTHER') type = 'MAINTENANCE';
+        }),
+      ),
+      const SizedBox(height: 12),
+      KeyedSubtree(
+          key: ValueKey(type), child: enumField(context, t.chargeType, type, chargeTypes, (v) => set(() => type = v ?? type))),
+      textField(description, monthly ? t.labelOptional : t.description,
+          validator: (v) => monthly ? null : requiredText(context, v)),
+      textField(amount, monthly ? t.amountPerMonth : t.amount, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
+        final n = num.tryParse(v?.trim() ?? '');
+        return n == null || n <= 0 ? t.invalidNumber : null;
+      }),
+      if (monthly)
+        DropdownButtonFormField<DateTime>(
+          initialValue: from,
+          decoration: InputDecoration(labelText: t.fromMonth),
+          items: [for (final m in months) DropdownMenuItem(value: m, child: Text(fmtPeriod(period(m))))],
+          onChanged: (m) => set(() => from = m ?? from),
+        )
+      else
+        dateField(context, t.dueDate, due, (d) => set(() => due = d), first: DateTime(now.year, now.month, now.day)),
+    ],
+    onSave: () async {
+      final n = num.parse(amount.text.trim());
+      final label = description.text.trim();
+      if (!monthly) {
+        await api.post('/invoices', {
+          'flatId': flatId,
+          'dueDate': isoDate(due!),
+          'items': [
+            {'chargeType': type, 'description': label, 'qty': 1, 'rate': n},
+          ],
+        });
+        return;
+      }
+      await api.post('/charges', {
+        'flatId': flatId,
+        'chargeType': type,
+        'calc': 'FIXED',
+        'rate': n,
+        'label': label.isEmpty ? null : label,
+        'activeFrom': isoDate(from),
+      });
+      saved = n;
+    },
+  );
+  if (!ok || !monthly || saved == null || !context.mounted) return ok;
+  // the chosen month already has its bill: never edit it; offer a separate bill for this charge
+  final billed = await db.from('invoices').select('id').eq('flat_id', flatId).eq('kind', 'MONTHLY').eq('period', period(from))
+      .neq('status', 'CANCELLED').limit(1);
+  if (billed.isEmpty || !context.mounted) return ok;
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(t.billThisMonthNow),
+      content: Text(t.billThisMonthNowHelp(fmtPeriod(period(from)), inr(saved, detail: true))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.notNow)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t.billNow)),
+      ],
+    ),
+  );
+  if (yes == true && context.mounted) {
+    final label = description.text.trim().isEmpty ? t.enumLabel(type) : description.text.trim();
+    final today = DateTime.now();
+    await runWrite(context, () => api.post('/invoices', {
+          'flatId': flatId,
+          'dueDate': isoDate(DateTime(today.year, today.month, today.day).add(const Duration(days: 7))),
+          'period': period(from),
+          'items': [
+            {'chargeType': type, 'description': '$label ${fmtPeriod(period(from))}', 'qty': 1, 'rate': saved},
+          ],
+        }));
+  }
+  return ok;
 }

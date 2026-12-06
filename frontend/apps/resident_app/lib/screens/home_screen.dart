@@ -23,14 +23,14 @@ class HomeScreen extends StatelessWidget {
     final r = await Future.wait([
       db
           .from('invoices')
-          .select('id, invoice_no, period, total, amount_paid, due_date, grace_days, status, invoice_items(charge_type, amount)')
+          .select('id, invoice_no, kind, period, total, amount_paid, due_date, grace_days, status, invoice_items(charge_type, description, amount)')
           .eq('occupant_id', occupant)
           .neq('status', 'CANCELLED')
           .order('due_date'),
-      db.from('payments').select('id, amount, type, paid_at, receipt_no').eq('occupant_id', occupant),
+      db.from('payments').select('id, invoice_id, amount, type, paid_at, receipt_no, reverses_payment_id').eq('occupant_id', occupant),
       db
           .from('leases')
-          .select('monthly_rent, due_day, start_date, end_date, deposits(amount, received, refunded, status)')
+          .select('id, monthly_rent, due_day, start_date, end_date, deposits(amount, received, refunded, status)')
           .eq('occupant_id', occupant)
           .eq('status', 'ACTIVE'),
       db.from('notices').select('id, title, body, published_at, notice_reads(user_id)').order('published_at', ascending: false).limit(3),
@@ -41,6 +41,7 @@ class HomeScreen extends StatelessWidget {
           .neq('status', 'CLOSED')
           .order('created_at', ascending: false)
           .limit(3),
+      db.from('org_settings').select('razorpay_key_id').maybeSingle().then((v) => [v]),
     ]);
     final invoices = r[0].cast<Rec>();
     final (occ, docs) = await kyc;
@@ -52,6 +53,7 @@ class HomeScreen extends StatelessWidget {
       r[3].cast<Rec>(),
       r[4].cast<Rec>(),
       kycComplete(occ, docs),
+      online: r[5].first?['razorpay_key_id'] != null,
     );
   }
 
@@ -65,13 +67,28 @@ class HomeScreen extends StatelessWidget {
     final t = l10n(context);
     final first = (session.me?.name ?? '').trim().split(' ').first;
     final flat = session.flatLabel(session.flat);
+    return ValueListenableBuilder<int>(
+      valueListenable: session.moneyTick,
+      builder: (context, tick, _) => _dashboard(context, t, first, flat, tick),
+    );
+  }
+
+  Widget _dashboard(BuildContext context, AppLocalizations t, String first, String flat, int tick) {
     return Loaded(
-      key: ValueKey(session.flatId),
+      key: ValueKey('${session.flatId}:$tick'),
       cacheKey: 'dashboard:${session.flatId}',
       load: _load,
       builder: (context, d, reload) {
         Future<void> pay() async {
           if (await payFlow(context, session, balance: d.totalDue)) reload();
+        }
+
+        Future<void> payOne(Rec b) async {
+          if (await payFlow(context, session, invoiceId: b['id'] as String, balance: num2(b['total']) - num2(b['amount_paid']))) reload();
+        }
+
+        Future<void> payDeposit() async {
+          if (await payFlow(context, session, depositLeaseId: d.lease!['id'] as String, balance: d.depositDue)) reload();
         }
 
         return ResidentShell(
@@ -85,19 +102,21 @@ class HomeScreen extends StatelessWidget {
               icon: const Icon(Icons.add, size: 18),
               label: Text(t.raiseComplaint),
             ),
-            if (d.dues.isNotEmpty) FilledButton(onPressed: pay, child: Text(t.payAmount(inr(d.totalDue)))),
+            if (d.dues.isNotEmpty && d.online) FilledButton(onPressed: pay, child: Text(t.payAmount(inr(d.totalDue)))),
           ],
           child: RefreshIndicator(
             onRefresh: () async => reload(),
             child: ListView(padding: panelPadding, children: [
               if (!d.kycDone) ...[_KycBanner(onTap: () => context.go('/more/profile')), const SizedBox(height: 16)],
-              _Kpis(d: d),
+              _Kpis(d: d, onPay: pay),
               const SizedBox(height: 20),
               _Responsive(
                 gap: 20,
                 flex: const [3, 2],
-                children: [_RentChart(d: d), _UnpaidBills(d: d, onPay: pay)],
+                children: [_ToPay(d: d, onPayAll: pay, onPay: payOne, onPayDeposit: payDeposit), _RentChart(d: d)],
               ),
+              const SizedBox(height: 20),
+              _Tracker(session: session, d: d),
               const SizedBox(height: 20),
               _Responsive(
                 gap: 20,
@@ -161,55 +180,53 @@ class _KycBanner extends StatelessWidget {
 }
 
 class _Kpis extends StatelessWidget {
-  const _Kpis({required this.d});
+  const _Kpis({required this.d, required this.onPay});
 
   final DashData d;
+  final VoidCallback onPay;
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
     final lease = d.lease, dep = d.deposit;
-    // P2-RBL-01 hero: overdue (danger) → "₹X overdue since <date>"; due → "due by <date>";
-    // nothing due → "All paid ✓" + last receipt + next rent.
-    final receipt = d.lastReceipt;
+    final totals = d.totals;
+    // P2-RBL-01 top card: overdue (danger) → "₹X overdue since <date>"; due → "due by <date>";
+    // nothing due → "All paid ✓" + next rent amount and date.
     final dueCaption = d.overdue
         ? t.overdueSince(inr(d.overdueAmount), fmtDate(d.overdueSince))
         : d.dues.isNotEmpty
             ? t.dueBy(fmtDate(d.dues.first['due_date']))
             : [
-                if (receipt != null) t.lastReceipt(receipt['receipt_no'] as String),
                 if (d.nextRentDate != null && lease != null) t.nextRent(inr(lease['monthly_rent']), fmtDate(d.nextRentDate)),
               ].join(' · ');
-    final paidBills = d.invoices.where((i) => i['status'] == 'PAID').length;
     return KpiGrid(children: [
       KpiCard(
         label: d.dues.isEmpty ? t.allPaidCheck : t.totalDue,
         value: inr(d.totalDue),
-        caption: dueCaption.isEmpty ? t.allPaid : dueCaption,
+        caption: [
+          dueCaption.isEmpty ? t.allPaid : dueCaption,
+          if (d.dues.isNotEmpty && !d.online) t.onlineNotSetUp,
+        ].join('\n'),
         hero: !d.overdue,
         danger: d.overdue,
-        onTap: () => context.go('/bills'),
-      ),
-      KpiCard(
-        label: t.monthlyRent,
-        value: lease == null ? '—' : inr(lease['monthly_rent']),
-        caption: lease == null
-            ? null
-            : [
-                d.dueDay == null ? null : t.rentLine(inr(lease['monthly_rent']), ordinal(d.dueDay!)),
-                if (d.maintenance > 0) t.plusMaintenance(inr(d.maintenance)),
-              ].nonNulls.join(' · '),
-      ),
-      KpiCard(
-        label: t.securityDeposit,
-        value: inr(dep?['received'] ?? 0),
-        caption: dep == null ? t.noDeposit : (lease == null ? null : t.heldSince(fmtDate(lease['start_date']))),
+        onTap: d.dues.isNotEmpty && d.online ? onPay : () => context.go('/bills'),
       ),
       KpiCard(
         label: t.paidThisYear,
         value: inr(d.paidThisYear),
-        caption: t.billsPaid(paidBills),
+        caption: t.billsPaid(d.invoices.where((i) => i['status'] == 'PAID').length),
         onTap: () => context.go('/payments'),
+      ),
+      KpiCard(label: t.pendingLabel, value: inr(totals.pending), caption: t.pendingCaption),
+      KpiCard(label: t.tabOverdue, value: inr(totals.overdue), danger: totals.overdue > 0, caption: t.overdueCaption),
+      KpiCard(
+        label: t.securityDeposit,
+        value: inr(dep?['received'] ?? 0),
+        caption: dep == null
+            ? t.noDeposit
+            : d.depositDue > 0
+                ? t.depositToPayCaption(inr(d.depositDue))
+                : (lease == null ? null : t.heldSince(fmtDate(lease['start_date']))),
       ),
     ]);
   }
@@ -288,21 +305,70 @@ class _RentChart extends StatelessWidget {
   }
 }
 
-class _UnpaidBills extends StatelessWidget {
-  const _UnpaidBills({required this.d, required this.onPay});
+/// "To pay": every unpaid bill and one-time charge (with its lines), and the unpaid deposit, each with its own Pay now,
+/// plus Pay all. Without the owner's Razorpay there is no Pay now, only "Online payment isn't set up".
+class _ToPay extends StatelessWidget {
+  const _ToPay({required this.d, required this.onPayAll, required this.onPay, required this.onPayDeposit});
 
   final DashData d;
-  final VoidCallback onPay;
+  final VoidCallback onPayAll, onPayDeposit;
+  final void Function(Rec bill) onPay;
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
+    Widget item({required String title, required String sub, required num amount, required Widget chip, List<Rec> lines = const [],
+        VoidCallback? onTap, required VoidCallback onPayItem}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppShape.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppShape.lg),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(sub, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                    ]),
+                  ),
+                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(inr(amount, detail: true), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    chip,
+                  ]),
+                ]),
+                for (final l in lines)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(children: [
+                      Expanded(child: Text(l['description'] as String, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+                      Text(inr(l['amount'], detail: true), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    ]),
+                  ),
+                if (d.online) ...[
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerRight, child: OutlinedButton(onPressed: onPayItem, child: Text(t.payNow))),
+                ],
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final nothing = d.dues.isEmpty && d.depositDue <= 0;
     return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        CardHeader(t.unpaidBills, trailing: _Link(t.allBills, () => context.go('/bills'))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardHeader(t.toPay, trailing: _Link(t.allBills, () => context.go('/bills'))),
         const SizedBox(height: 14),
-        if (d.dues.isEmpty)
+        if (nothing)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Column(children: [
@@ -313,43 +379,92 @@ class _UnpaidBills extends StatelessWidget {
                 Text(t.lastReceipt(d.lastReceipt!['receipt_no'] as String), style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
             ]),
           ),
-        for (final b in d.dues.reversed.take(3)) ...[
-          Material(
-            color: AppColors.surfaceAlt,
-            borderRadius: BorderRadius.circular(AppShape.lg),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppShape.lg),
-              onTap: () => context.go('/bills/${b['id']}'),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(fmtPeriod(b['period'] as String?), style: const TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 2),
-                      Text(
-                        b['status'] == 'OVERDUE' ? t.balanceDueOn(fmtDate(b['due_date'])) : t.graceTill(fmtDate(graceEnd(b))),
-                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
-                      ),
-                    ]),
-                  ),
-                  Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(inr(num2(b['total']) - num2(b['amount_paid'])), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 4),
-                    StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
-                  ]),
-                ]),
-              ),
-            ),
+        for (final b in d.dues)
+          item(
+            title: billTitle(b),
+            sub: b['status'] == 'OVERDUE' ? t.balanceDueOn(fmtDate(b['due_date'])) : '${t.dueOn(fmtDate(b['due_date']))} · ${t.graceTill(fmtDate(graceEnd(b)))}',
+            amount: num2(b['total']) - num2(b['amount_paid']),
+            chip: StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
+            lines: ((b['invoice_items'] as List?) ?? const []).cast<Rec>(),
+            onTap: () => context.go('/bills/${b['id']}'),
+            onPayItem: () => onPay(b),
           ),
-          const SizedBox(height: 10),
-        ],
-       ]),
-        if (d.dues.isNotEmpty) FilledButton(onPressed: onPay, child: Text(t.payAmount(inr(d.totalDue)))),
+        if (d.depositDue > 0)
+          item(
+            title: t.securityDeposit,
+            sub: t.depositLine(inr(d.deposit!['received']), inr(d.deposit!['amount']), inr(d.deposit!['refunded'])),
+            amount: d.depositDue,
+            chip: StatusChip(t.invoiceStatus(num2(d.deposit!['received']) > 0 ? 'PARTIAL' : 'UNPAID'), ChipTone.warning),
+            onPayItem: onPayDeposit,
+          ),
+        if (!nothing && !d.online)
+          Text(t.onlineNotSetUp, style: const TextStyle(color: AppColors.textMuted))
+        else if (d.dues.length > 1)
+          FilledButton(onPressed: onPayAll, child: Text(t.payAll(inr(d.totalDue)))),
       ]),
     );
   }
 }
+
+/// Month-by-month record for a chosen year: Month · Billed · Paid · Balance · Due date · Paid on · Status · Receipt.
+class _Tracker extends StatefulWidget {
+  const _Tracker({required this.session, required this.d});
+
+  final ResidentSession session;
+  final DashData d;
+
+  @override
+  State<_Tracker> createState() => _TrackerState();
+}
+
+class _TrackerState extends State<_Tracker> {
+  int _year = DateTime.now().year;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = l10n(context);
+    final start = DateTime.tryParse(widget.d.lease?['start_date'] as String? ?? '')?.year ?? _year;
+    final first = [start, ...widget.d.invoices.map((i) => billMonth(i).year)].reduce((a, b) => a < b ? a : b);
+    final years = [for (var y = DateTime.now().year; y >= first; y--) y];
+    return AppCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        CardHeader(t.monthlyRecord,
+            trailing: DropdownButton<int>(
+              value: _year,
+              underline: const SizedBox(),
+              items: [for (final y in years) DropdownMenuItem(value: y, child: Text('$y'))],
+              onChanged: (y) => setState(() => _year = y ?? _year),
+            )),
+        const SizedBox(height: 12),
+        MonthTrackerTable(
+          rows: monthTracker(_year, widget.d.invoices, widget.d.payments, DateTime.now()),
+          labels: trackerLabels(t),
+          onReceipt: (p) => openPdf(context, widget.session.api, '/resident/payments/${p['id']}/receipt', p['receipt_no'] as String),
+        ),
+      ]),
+    );
+  }
+}
+
+TrackerLabels trackerLabels(AppLocalizations t) => TrackerLabels(
+      month: t.monthColumn,
+      billed: t.billed,
+      paid: t.paid,
+      balance: t.balance,
+      dueDate: t.dueDateColumn,
+      paidOn: t.paidOnColumn,
+      status: t.statusColumn,
+      receipt: t.receiptColumn,
+      late: t.lateTag,
+      state: (s) => switch (s) {
+        MonthState.paid => t.paid,
+        MonthState.partPaid => t.stPartPaid,
+        MonthState.notPaid => t.stNotPaid,
+        MonthState.overdue => t.tabOverdue,
+        MonthState.upcoming => t.stUpcoming,
+        MonthState.noBill => t.stNoBill,
+      },
+    );
 
 class _Notices extends StatelessWidget {
   const _Notices({required this.d});

@@ -3,11 +3,25 @@ import '../resident_session.dart';
 
 /// Everything the dashboard shows, worked out from the resident's own rows (RLS: own occupancy only).
 class DashData {
-  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycDone);
+  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycDone, {this.online = true});
 
   final List<Rec> dues, invoices, payments, notices, complaints;
   final Rec? lease;
   final bool kycDone;
+
+  /// The owner connected Razorpay (org_settings.razorpay_key_id); otherwise there is no Pay now.
+  final bool online;
+
+  /// Deposit still to pay (agreed − received), 0 when paid or settled.
+  num get depositDue {
+    final d = deposit;
+    if (d == null || d['status'] == 'SETTLED') return 0;
+    final left = num2(d['amount']) - num2(d['received']);
+    return left > 0 ? left : 0;
+  }
+
+  /// Paid this year (reversals off, deposits not counted), Pending (not yet overdue) and Overdue, never overlapping.
+  ({num paidThisYear, num pending, num overdue}) get totals => moneyTotals(DateTime.now().year, invoices, payments, DateTime.now());
 
   Rec? get deposit {
     final d = lease?['deposits'];
@@ -32,7 +46,7 @@ class DashData {
           .fold<num>(0, (a, x) => a + num2(x['amount']));
 
   /// Latest receipt for a bill (for "All paid ✓").
-  Rec? get lastReceipt => payments.where((p) => _bill(p) && p['receipt_no'] != null && num2(p['amount']) > 0).fold<Rec?>(
+  Rec? get lastReceipt => livePayments(payments).where((p) => p['receipt_no'] != null).fold<Rec?>(
       null, (a, p) => a == null || (p['paid_at'] as String).compareTo(a['paid_at'] as String) > 0 ? p : a);
 
   /// Next rent date: the payment day of the month after the latest bill (or the next one from today).
@@ -50,12 +64,10 @@ class DashData {
     return next;
   }
 
-  static bool _bill(Rec p) => p['type'] != 'DEPOSIT' && p['type'] != 'REFUND';
-
-  /// Paid towards bills (reversals are negative); deposit payments are counted separately.
-  num get totalPaid => payments.where(_bill).fold<num>(0, (s, p) => s + num2(p['amount']));
-  num get paidThisYear => payments
-      .where((p) => _bill(p) && DateTime.parse(p['paid_at'] as String).toLocal().year == DateTime.now().year)
+  /// Paid towards bills (reversed payments taken off); deposit payments are counted separately.
+  num get totalPaid => livePayments(payments).fold<num>(0, (s, p) => s + num2(p['amount']));
+  num get paidThisYear => livePayments(payments)
+      .where((p) => DateTime.parse(p['paid_at'] as String).toLocal().year == DateTime.now().year)
       .fold<num>(0, (s, p) => s + num2(p['amount']));
 
   /// Rent share of what was paid on each bill (a bill mixes rent, maintenance, water…): paid × rent ÷ total.
@@ -72,8 +84,7 @@ class DashData {
       for (var k = 11; k >= 0; k--)
         () {
           final m = DateTime(now.year, now.month - k);
-          final sum = payments.where((p) {
-            if (!_bill(p)) return false;
+          final sum = livePayments(payments).where((p) {
             final d = DateTime.parse(p['paid_at'] as String).toLocal();
             return d.year == m.year && d.month == m.month;
           }).fold<num>(0, (s, p) => s + num2(p['amount']));

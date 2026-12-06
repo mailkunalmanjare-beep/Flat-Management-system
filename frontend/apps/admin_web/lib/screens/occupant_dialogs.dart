@@ -37,6 +37,12 @@ const numberedDocs = {'AADHAAR', 'PAN', 'PASSPORT'};
 /// ID, emergency contact, police verification, documents) the tenant fills in through KYC in the resident app;
 /// adding sends them a resident-app invite unless unticked.
 Future<bool> occupantDialog(BuildContext context, ApiClient api, {String? flatId, Rec? occupant}) async {
+  if (occupant == null) {
+    // a vacant flat (or no flat chosen yet): add the tenant with rent terms; an occupied flat: add a family member
+    final status = flatId == null ? null : (await db.from('flats').select('status').eq('id', flatId).single())['status'];
+    if (!context.mounted) return false;
+    if (status != 'OCCUPIED') return onboardDialog(context, api, flatId: flatId);
+  }
   final t = AppLocalizations.of(context);
   final flats = flatId == null && occupant == null ? await allFlats() : const <Rec>[];
   if (!context.mounted) return false;
@@ -337,5 +343,140 @@ Future<bool> documentDialog(BuildContext context, ApiClient api, String occupant
       ),
     ],
     onSave: () => api.post('/occupants/$occupantId/documents', {'docType': type, 'fileKey': file!.key, 'fileName': file!.name}),
+  );
+}
+
+/// "Rent ₹13,500 due on the 5th · first bill ₹X on (date)": the first month is pro-rated by days from the start date
+/// (same rule as the server, half-up to the paisa); the bill is due on the payment day, or today if that has passed.
+({num amount, DateTime due}) firstBillPreview(DateTime start, num rent, int dueDay, DateTime today) {
+  final dim = DateTime(start.year, start.month + 1, 0).day;
+  final days = dim - start.day + 1;
+  final amount = days == dim ? rent : (rent * 100 * days / dim).round() / 100;
+  final due = DateTime(start.year, start.month, dueDay);
+  final t0 = DateTime(today.year, today.month, today.day);
+  final s0 = DateTime(start.year, start.month, start.day);
+  return (amount: amount, due: due.isBefore(t0) && !s0.isAfter(t0) ? t0 : due);
+}
+
+/// P1-OCC-01/02 Add occupant: vacant flat, name, 10-digit mobile, email, lease start/end, rent, deposit, payment day and
+/// grace (defaults from Settings). One request: occupant + lease + deposit are saved together or not at all; the first
+/// bill is made at once when its date has come. Optionally invites the tenant to the resident app.
+Future<bool> onboardDialog(BuildContext context, ApiClient api, {String? flatId}) async {
+  final t = AppLocalizations.of(context);
+  final r = await Future.wait<dynamic>([
+    allFlats(),
+    db.from('org_settings').select('due_day, grace_days').maybeSingle(),
+  ]);
+  if (!context.mounted) return false;
+  final flats = (r[0] as List<Rec>).where((f) => f['status'] == 'VACANT' || f['id'] == flatId).toList();
+  final s = r[1] as Rec?;
+  final name = TextEditingController(), phone = TextEditingController(), email = TextEditingController();
+  final rent = TextEditingController(), deposit = TextEditingController(text: '0');
+  final dueDay = TextEditingController(text: '${s?['due_day'] ?? 5}');
+  final grace = TextEditingController(text: '${((s?['grace_days'] as int?) ?? 3).clamp(0, 15)}');
+  String? flat = flatId;
+  DateTime? start = DateTime.now(), end;
+  var invite = true;
+  String? intIn(String? v, int lo, int hi) {
+    final n = int.tryParse(v?.trim() ?? '');
+    return n == null || n < lo || n > hi ? t.invalidNumber : null;
+  }
+
+  return showFormDialog(
+    context,
+    title: t.addOccupant,
+    width: 640,
+    fields: (set) => [
+      Text(t.occupantShortHelp, style: const TextStyle(color: AppColors.textMuted)),
+      const SizedBox(height: 12),
+      if (flats.isEmpty) Text(t.noVacantFlats, style: const TextStyle(color: AppColors.danger)),
+      flatPicker(context, flats, flat, (v) => set(() => flat = v)),
+      textField(name, t.fullName, validator: (v) => requiredText(context, v)),
+      Row(children: [
+        Expanded(
+          child: textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
+            final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
+            return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
+          }),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: textField(email, t.email, keyboard: TextInputType.emailAddress, validator: (v) {
+            final e = (v ?? '').trim();
+            return e.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e) ? null : t.invalidEmail;
+          }),
+        ),
+      ]),
+      Padding(padding: const EdgeInsets.only(top: 8), child: Text(t.rentAndPayment, style: Theme.of(context).textTheme.titleSmall)),
+      Row(children: [
+        Expanded(child: dateField(context, t.leaseStartDate, start, (d) => set(() => start = d))),
+        const SizedBox(width: 12),
+        Expanded(child: dateField(context, t.endDateOptional, end, (d) => set(() => end = d), first: start, required: false)),
+      ]),
+      Row(children: [
+        Expanded(
+          child: textField(rent, t.monthlyRent, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
+            final n = num.tryParse(v?.trim() ?? '');
+            return n == null || n <= 0 ? t.rentRequired : null;
+          }),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: textField(deposit, t.depositAmount, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
+            final n = num.tryParse(v?.trim() ?? '');
+            return n == null || n < 0 ? t.invalidNumber : null;
+          }),
+        ),
+      ]),
+      Row(children: [
+        Expanded(child: textField(dueDay, t.paymentDay, keyboard: TextInputType.number, validator: (v) => intIn(v, 1, 28))),
+        const SizedBox(width: 12),
+        Expanded(child: textField(grace, t.graceDaysLease, keyboard: TextInputType.number, validator: (v) => intIn(v, 0, 15))),
+      ]),
+      ListenableBuilder(
+        listenable: Listenable.merge([rent, dueDay]),
+        builder: (context, _) {
+          final r = num.tryParse(rent.text.trim());
+          final d = int.tryParse(dueDay.text.trim());
+          if (r == null || r <= 0 || d == null || d < 1 || d > 28 || start == null) return const SizedBox();
+          final p = firstBillPreview(start!, r, d, DateTime.now());
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppShape.md)),
+            child: Text(t.rentPreview(inr(r), ordinal(d), inr(p.amount, detail: true), fmtDate(isoDate(p.due))),
+                style: const TextStyle(fontWeight: FontWeight.w500)),
+          );
+        },
+      ),
+      CheckboxListTile(
+        contentPadding: EdgeInsets.zero,
+        value: invite,
+        onChanged: (v) => set(() => invite = v ?? false),
+        title: Text(t.sendResidentInvite),
+        subtitle: Text(t.sendResidentInviteHelp),
+      ),
+    ],
+    onSave: () async {
+      final mobile = '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
+      final mail = email.text.trim().isEmpty ? null : email.text.trim();
+      final made = await api.post('/occupants/onboard', {
+        'flatId': flat,
+        'name': name.text.trim(),
+        'phone': mobile,
+        'email': mail,
+        'startDate': isoDate(start!),
+        'endDate': end == null ? null : isoDate(end!),
+        'monthlyRent': num.parse(rent.text.trim()),
+        'depositAmount': num.parse(deposit.text.trim()),
+        'dueDay': int.parse(dueDay.text.trim()),
+        'graceDays': int.parse(grace.text.trim()),
+      });
+      if (invite) {
+        // the tenant is saved even if the invite fails; it can be sent again from Resident app → Invites
+        try {
+          await api.post('/occupants/${made['occupantId']}/invite', {'email': mail, 'phone': mobile});
+        } on ApiFailure catch (_) {}
+      }
+    },
   );
 }

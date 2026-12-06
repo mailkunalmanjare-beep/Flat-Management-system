@@ -123,6 +123,9 @@ class ResidentSession extends ChangeNotifier {
     }
   }
 
+  /// Bumped when a BILL or PAYMENT notification arrives (Realtime); the dashboard and Bills reload.
+  final moneyTick = ValueNotifier<int>(0);
+
   Future<void> refreshUnread() async {
     final r = await db.from('notifications').select('id').isFilter('read_at', null).count(CountOption.exact);
     unread = r.count;
@@ -139,8 +142,10 @@ class ResidentSession extends ChangeNotifier {
           schema: 'public',
           table: 'notifications',
           filter: PostgresChangeFilter(type: PostgresChangeFilterType.eq, column: 'user_id', value: userId),
-          callback: (_) {
+          callback: (change) {
             unread++;
+            // a new bill, charge or payment: money screens reload on their own
+            if (const ['BILL', 'PAYMENT'].contains(change.newRecord['type'])) moneyTick.value++;
             notifyListeners();
           },
         )

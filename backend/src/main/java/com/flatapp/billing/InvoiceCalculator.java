@@ -42,6 +42,23 @@ final class InvoiceCalculator {
 	}
 
 	/**
+	 * Months to bill at once for a new lease: this month and next (like the nightly job) whose generation date has come.
+	 * None when the lease starts after today. The month must also overlap the lease ({@link #monthlyLines} checks that).
+	 */
+	static List<YearMonth> firstBillPeriods(LocalDate today, LocalDate leaseStart, int dueDay, int leadDays) {
+		if (leaseStart.isAfter(today)) {
+			return List.of();
+		}
+		List<YearMonth> out = new ArrayList<>();
+		for (YearMonth p : List.of(YearMonth.from(today), YearMonth.from(today).plusMonths(1))) {
+			if (!today.isBefore(generationDate(p, dueDay, leadDays))) {
+				out.add(p);
+			}
+		}
+		return out;
+	}
+
+	/**
 	 * Lines of one month for one lease. Empty when the lease is not active in that month.
 	 *
 	 * @param leaseEnd last day billed (lease end date or move-out date), or null for open-ended

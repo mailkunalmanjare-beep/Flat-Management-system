@@ -13,9 +13,11 @@ void main() {
         {'total': '10000', 'amount_paid': '5000', 'invoice_items': [{'charge_type': 'RENT', 'amount': '10000'}]},
       ],
       [
-        {'type': 'INVOICE', 'amount': '15000', 'paid_at': now},
-        {'type': 'INVOICE', 'amount': '6000', 'paid_at': now},
-        {'type': 'REVERSAL', 'amount': '-1000', 'paid_at': now},
+        {'id': 'p1', 'type': 'INVOICE', 'amount': '15000', 'paid_at': now},
+        {'id': 'p2', 'type': 'INVOICE', 'amount': '5000', 'paid_at': now},
+        {'id': 'p3', 'type': 'INVOICE', 'amount': '1000', 'paid_at': now},
+        // a reversal is a positive row pointing at the payment it cancels
+        {'id': 'r3', 'type': 'REVERSAL', 'amount': '1000', 'paid_at': now, 'reverses_payment_id': 'p3'},
         {'type': 'DEPOSIT', 'amount': '50000', 'paid_at': now},
       ],
       {'deposits': [{'amount': '50000', 'received': '50000', 'refunded': '0'}]},
