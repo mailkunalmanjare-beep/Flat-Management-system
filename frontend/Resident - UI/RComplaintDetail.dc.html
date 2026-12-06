@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Complaint</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; max-width: 480px; margin: 0 auto; background: #F6F6F8; font-family: Poppins, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div class="rtop"><a href="RComplaints.dc.html" class="back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a><h1 style="font-size: 19px">Leaking tap in kitchen</h1></div>
+<div class="rc" style="display: flex; flex-direction: column; gap: 14px">
+<div class="row" style="justify-content: space-between"><span class="sm mut">CMP-0231 · Plumbing · raised 04 Dec</span><span class="chip" style="background: #EAF3FF; color: #1450B8">In progress</span></div>
+<ol aria-label="Progress" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 6px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4"><li style="flex: 1; display: flex; flex-direction: column; gap: 6px"><span style="height: 6px; border-radius: 999px; background: {{ s.c }}"></span><span style="font-size: 11px; color: {{ s.fg }}; font-weight: {{ s.w }}">{{ s.label }}</span></li></sc-for>
+</ol>
+<div class="row" style="background: #F6F6F8; border-radius: 14px; padding: 10px 12px"><span class="av" style="background: #A6D2FF; color: #1E2738">SM</span><div style="flex: 1"><div style="font-size: 13px; font-weight: 500">Suresh More · Plumber</div><div class="sm mut">Visit today, 4–6 PM</div></div><a href="#" class="back" aria-label="Call Suresh" style="width: 36px; height: 36px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"></path></svg></a></div>
+</div>
+<div class="sec">Chat with admin</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ msgs }}" as="m" hint-placeholder-count="4">
+<div style="max-width: 80%; align-self: {{ m.side }}; background: {{ m.bg }}; color: {{ m.fg }}; border-radius: 18px; padding: 10px 14px; font-size: 13px"><div>{{ m.text }}</div><div style="font-size: 10px; opacity: .7; margin-top: 4px; text-align: right">{{ m.who }} · {{ m.when }}</div></div>
+</sc-for>
+</div>
+<div class="row" style="background: #fff; border-radius: 999px; padding: 6px 6px 6px 16px"><input aria-label="Message" placeholder="Write a message" style="flex: 1; border: 0; outline: none; font: inherit; font-size: 14px; background: transparent; min-width: 0"><button type="button" aria-label="Attach photo" style="border: 0; background: none; color: #5E6270; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"></path></svg></button><button type="button" aria-label="Send" style="width: 40px; height: 40px; border-radius: 50%; border: 0; background: #1F6FEB; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"></path></svg></button></div>
+<div class="sm mut" style="text-align: center">Once it's fixed you can rate the work or reopen it.</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1120}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const at = 2;
+return {
+  steps: ['Raised', 'Assigned', 'In progress', 'Resolved'].map((label, i) => ({ label, c: i <= at ? '#1F6FEB' : '#E6E5EA', fg: i <= at ? '#16181D' : '#9A9DA8', w: i === at ? 600 : 400 })),
+  msgs: [
+    { text: 'Kitchen tap has been dripping since last night. Photos attached.', who: 'You', when: '04 Dec, 8:10 AM', me: true },
+    { text: 'Thanks Arjun. Assigned to Suresh, our plumber.', who: 'Ramesh (admin)', when: '04 Dec, 9:02 AM' },
+    { text: 'Can he come after 4 PM? We are out till then.', who: 'You', when: '05 Dec, 11:30 AM', me: true },
+    { text: 'Yes, he will visit today between 4 and 6 PM.', who: 'Ramesh (admin)', when: '06 Dec, 9:15 AM' }
+  ].map((m) => ({ ...m, side: m.me ? 'flex-end' : 'flex-start', bg: m.me ? '#1F6FEB' : '#fff', fg: m.me ? '#fff' : '#16181D' }))
+};
+}
+}
+</script>
+</body>
+</html>

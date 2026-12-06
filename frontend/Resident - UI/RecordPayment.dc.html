@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Record payment</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="width: 560px; min-height: 720px; box-sizing: border-box; padding: 20px; background: rgba(30,39,56,0.45); font-family: Poppins, system-ui, sans-serif; color: #16181D; display: flex; align-items: center; justify-content: center">
+<form role="dialog" aria-label="Record payment" style="width: 100%; background: #fff; border-radius: 24px; padding: 26px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 30px 60px rgba(20,30,50,.25)">
+<div class="row" style="justify-content: space-between"><h2 class="h2" style="font-size: 22px">Record payment</h2><a href="InvoiceDetail.dc.html" aria-label="Close" style="width: 34px; height: 34px; border-radius: 50%; background: #F3F2F5; display: flex; align-items: center; justify-content: center; color: #16181D"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></div>
+<div style="background: #EAF3FF; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div><div class="sm" style="color: #1450B8">INV/2026-27/0142 · A-203 · Arjun Kulkarni</div><div class="sm mut">Balance due</div></div>
+<div class="num" style="font-size: 24px; font-weight: 600; color: #1450B8">₹8,500.00</div>
+</div>
+<div><span class="lbl">Mode</span>
+<div role="group" aria-label="Payment mode" style="display: flex; background: #F3F2F5; border-radius: 999px; padding: 4px; font-size: 13px">
+<sc-for list="{{ modes }}" as="m" hint-placeholder-count="4">
+<button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1; border: 0; font: inherit; padding: 9px 0; border-radius: 999px; cursor: pointer; background: {{ m.bg }}; color: {{ m.fg }}; font-weight: {{ m.w }}; box-shadow: {{ m.sh }}">{{ m.label }}</button>
+</sc-for>
+</div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div><label class="lbl" for="amt">Amount (₹)</label><input id="amt" class="in num" inputmode="decimal" value="{{ amount }}" onInput="{{ setAmount }}" style="border-color: {{ inBorder }}"></div>
+<div><label class="lbl" for="dt">Date</label><input id="dt" class="in" type="date" value="2026-12-05"></div>
+<div style="grid-column: 1 / -1"><label class="lbl" for="ref">Reference</label><input id="ref" class="in" placeholder="{{ refHint }}"></div>
+<div style="grid-column: 1 / -1"><label class="lbl" for="nt">Note (optional)</label><input id="nt" class="in" placeholder="Paid at the office"></div>
+</div>
+<sc-if value="{{ tooMuch }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FBE7E7; color: #B42828; border-radius: 12px; padding: 10px 14px; font-size: 13px">Payment is more than the balance (₹8,500). Enter ₹8,500 or less.</div></sc-if>
+<div class="row" style="justify-content: space-between; border-top: 1px solid #F0EFF3; padding-top: 14px"><span class="mut" style="font-size: 13px">New balance</span><span class="num" style="font-size: 18px; font-weight: 600">{{ newBal }}</span></div>
+<div class="row" style="justify-content: flex-end"><a href="InvoiceDetail.dc.html" class="btn2" style="border-color: #E3E2E7">Cancel</a><a href="InvoiceDetail.dc.html" class="btn">Save &amp; send receipt</a></div>
+</form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":560,"height":720}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const mode = this.state?.mode ?? 'UPI';
+const raw = this.state?.amount ?? '8500';
+const n = parseFloat(String(raw).replace(/,/g, '')) || 0;
+const bal = 8500 - n;
+const fmt = (v) => '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hints = { Cash: 'Receipt book no.', UPI: 'UPI transaction ID', Cheque: 'Cheque no. and bank', Bank: 'UTR number' };
+return {
+  modes: ['Cash', 'UPI', 'Cheque', 'Bank'].map((label) => { const on = label === mode; return { label, on: String(on),
+    pick: () => this.setState({ mode: label }),
+    bg: on ? '#fff' : 'transparent', fg: on ? '#16181D' : '#5E6270', w: on ? 500 : 400, sh: on ? '0 2px 6px rgba(0,0,0,.06)' : 'none' }; }),
+  amount: raw, setAmount: (e) => this.setState({ amount: e.target.value }),
+  tooMuch: n > 8500, inBorder: n > 8500 ? '#B42828' : '#E3E2E7',
+  newBal: n > 8500 ? '—' : fmt(bal), refHint: hints[mode]
+};
+}
+}
+</script>
+</body>
+</html>

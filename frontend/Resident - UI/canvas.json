@@ -1,0 +1,472 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "title": "Dashboard",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Login.dc.html",
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Login (admin / resident)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Onboarding.dc.html",
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Onboarding",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Properties.dc.html",
+      "x": 0,
+      "y": 1340,
+      "w": 1440,
+      "h": 1100,
+      "title": "Properties",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Flats.dc.html",
+      "x": 1520,
+      "y": 1340,
+      "w": 1440,
+      "h": 1100,
+      "title": "Flats grid",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "FlatDetail.dc.html",
+      "x": 3040,
+      "y": 1340,
+      "w": 1440,
+      "h": 1200,
+      "title": "Flat detail",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Occupants.dc.html",
+      "x": 0,
+      "y": 2700,
+      "w": 1440,
+      "h": 1100,
+      "title": "Occupants",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Invoices.dc.html",
+      "x": 1520,
+      "y": 2700,
+      "w": 1440,
+      "h": 1100,
+      "title": "Invoices",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "InvoiceDetail.dc.html",
+      "x": 3040,
+      "y": 2700,
+      "w": 1440,
+      "h": 1150,
+      "title": "Invoice detail",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Payments.dc.html",
+      "x": 0,
+      "y": 4010,
+      "w": 1440,
+      "h": 1100,
+      "title": "Payments",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Expenses.dc.html",
+      "x": 1520,
+      "y": 4010,
+      "w": 1440,
+      "h": 1100,
+      "title": "Expenses",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Complaints.dc.html",
+      "x": 3040,
+      "y": 4010,
+      "w": 1440,
+      "h": 1100,
+      "title": "Complaints",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Notices.dc.html",
+      "x": 0,
+      "y": 5270,
+      "w": 1440,
+      "h": 1150,
+      "title": "Notices & messages",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Reports.dc.html",
+      "x": 1520,
+      "y": 5270,
+      "w": 1440,
+      "h": 1150,
+      "title": "Reports",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Settings.dc.html",
+      "x": 3040,
+      "y": 5270,
+      "w": 1440,
+      "h": 1250,
+      "title": "Settings",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "SuperAdmin.dc.html",
+      "x": 0,
+      "y": 6680,
+      "w": 1440,
+      "h": 1100,
+      "title": "Super Admin",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RecordPayment.dc.html",
+      "x": 1520,
+      "y": 6680,
+      "w": 560,
+      "h": 720,
+      "title": "Record payment dialog",
+      "is_interactive": true
+    },
+    {
+      "file": "Sidebar.dc.html",
+      "x": 2200,
+      "y": 6680,
+      "w": 260,
+      "h": 980,
+      "title": "Sidebar (shared)"
+    },
+    {
+      "file": "Topbar.dc.html",
+      "x": 2540,
+      "y": 6680,
+      "w": 1100,
+      "h": 72,
+      "title": "Top bar (shared)"
+    },
+    {
+      "file": "RHome.dc.html",
+      "x": 0,
+      "y": 8000,
+      "w": 390,
+      "h": 1180,
+      "title": "Resident · Home",
+      "is_interactive": true
+    },
+    {
+      "file": "RBills.dc.html",
+      "x": 440,
+      "y": 8000,
+      "w": 390,
+      "h": 980,
+      "title": "Resident · Bills",
+      "is_interactive": true
+    },
+    {
+      "file": "RBillDetail.dc.html",
+      "x": 880,
+      "y": 8000,
+      "w": 390,
+      "h": 1000,
+      "title": "Resident · Bill detail",
+      "is_interactive": true
+    },
+    {
+      "file": "RPay.dc.html",
+      "x": 1320,
+      "y": 8000,
+      "w": 390,
+      "h": 960,
+      "title": "Resident · Pay",
+      "is_interactive": true
+    },
+    {
+      "file": "RReceipt.dc.html",
+      "x": 1760,
+      "y": 8000,
+      "w": 390,
+      "h": 900,
+      "title": "Resident · Payment receipt",
+      "is_interactive": true
+    },
+    {
+      "file": "RPayments.dc.html",
+      "x": 2200,
+      "y": 8000,
+      "w": 390,
+      "h": 1000,
+      "title": "Resident · Payments & deposit",
+      "is_interactive": true
+    },
+    {
+      "file": "RComplaints.dc.html",
+      "x": 2640,
+      "y": 8000,
+      "w": 390,
+      "h": 980,
+      "title": "Resident · Complaints",
+      "is_interactive": true
+    },
+    {
+      "file": "RNewComplaint.dc.html",
+      "x": 3080,
+      "y": 8000,
+      "w": 390,
+      "h": 1080,
+      "title": "Resident · Raise complaint",
+      "is_interactive": true
+    },
+    {
+      "file": "RComplaintDetail.dc.html",
+      "x": 0,
+      "y": 9300,
+      "w": 390,
+      "h": 1120,
+      "title": "Resident · Complaint",
+      "is_interactive": true
+    },
+    {
+      "file": "RNotices.dc.html",
+      "x": 440,
+      "y": 9300,
+      "w": 390,
+      "h": 980,
+      "title": "Resident · Notices",
+      "is_interactive": true
+    },
+    {
+      "file": "RNotifications.dc.html",
+      "x": 880,
+      "y": 9300,
+      "w": 390,
+      "h": 900,
+      "title": "Resident · Notifications",
+      "is_interactive": true
+    },
+    {
+      "file": "RMore.dc.html",
+      "x": 1320,
+      "y": 9300,
+      "w": 390,
+      "h": 1060,
+      "title": "Resident · More",
+      "is_interactive": true
+    },
+    {
+      "file": "RLease.dc.html",
+      "x": 1760,
+      "y": 9300,
+      "w": 390,
+      "h": 1000,
+      "title": "Resident · My lease",
+      "is_interactive": true
+    },
+    {
+      "file": "RDocuments.dc.html",
+      "x": 2200,
+      "y": 9300,
+      "w": 390,
+      "h": 980,
+      "title": "Resident · Documents",
+      "is_interactive": true
+    },
+    {
+      "file": "RFamily.dc.html",
+      "x": 2640,
+      "y": 9300,
+      "w": 390,
+      "h": 940,
+      "title": "Resident · Family members",
+      "is_interactive": true
+    },
+    {
+      "file": "RProfile.dc.html",
+      "x": 3080,
+      "y": 9300,
+      "w": 390,
+      "h": 1100,
+      "title": "Resident · My profile & KYC",
+      "is_interactive": true
+    },
+    {
+      "file": "RNav.dc.html",
+      "x": 3520,
+      "y": 8000,
+      "w": 390,
+      "h": 76,
+      "title": "Resident bottom nav (shared)"
+    },
+    {
+      "file": "RWHome.dc.html",
+      "x": 0,
+      "y": 10600,
+      "w": 1440,
+      "h": 1180,
+      "title": "Resident web · Resident dashboard",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWBills.dc.html",
+      "x": 1520,
+      "y": 10600,
+      "w": 1440,
+      "h": 1150,
+      "title": "Resident web · Bills",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWPay.dc.html",
+      "x": 3040,
+      "y": 10600,
+      "w": 1440,
+      "h": 1000,
+      "title": "Resident web · Pay",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWReceipt.dc.html",
+      "x": 0,
+      "y": 12000,
+      "w": 1440,
+      "h": 900,
+      "title": "Resident web · Payment receipt",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWPayments.dc.html",
+      "x": 1520,
+      "y": 12000,
+      "w": 1440,
+      "h": 1000,
+      "title": "Resident web · Payments & deposit",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWComplaints.dc.html",
+      "x": 3040,
+      "y": 12000,
+      "w": 1440,
+      "h": 1150,
+      "title": "Resident web · Complaints",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWComplaintNew.dc.html",
+      "x": 0,
+      "y": 13400,
+      "w": 1440,
+      "h": 1000,
+      "title": "Resident web · Raise complaint",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWNotices.dc.html",
+      "x": 1520,
+      "y": 13400,
+      "w": 1440,
+      "h": 1000,
+      "title": "Resident web · Notices",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWLease.dc.html",
+      "x": 3040,
+      "y": 13400,
+      "w": 1440,
+      "h": 950,
+      "title": "Resident web · My lease",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWDocuments.dc.html",
+      "x": 0,
+      "y": 14800,
+      "w": 1440,
+      "h": 950,
+      "title": "Resident web · Documents",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWFamily.dc.html",
+      "x": 1520,
+      "y": 14800,
+      "w": 1440,
+      "h": 900,
+      "title": "Resident web · Family members",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWProfile.dc.html",
+      "x": 3040,
+      "y": 14800,
+      "w": 1440,
+      "h": 1050,
+      "title": "Resident web · Profile & settings",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "RWSidebar.dc.html",
+      "x": 4560,
+      "y": 10600,
+      "w": 260,
+      "h": 980,
+      "title": "Resident web sidebar (shared)"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

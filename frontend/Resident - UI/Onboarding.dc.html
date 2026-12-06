@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1100px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px">
+<aside style="flex: 1 1 280px; max-width: 340px; background: #1E2738; color: #fff; border-radius: 26px; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 26px">
+<div class="row"><span style="width: 38px; height: 38px; border-radius: 12px; background: #A6D2FF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2738" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"></path></svg></span><span style="font-size: 20px; font-weight: 600">FlatDesk</span></div>
+<div><div style="font-size: 22px; font-weight: 600">Set up your account</div><div style="font-size: 13px; color: #C3CAD8; margin-top: 4px">Three short steps. You can change everything later in Settings.</div></div>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px">
+<li class="row"><span style="width: 32px; height: 32px; border-radius: 50%; background: #A6D2FF; color: #1E2738; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><div><div style="font-size: 14px; font-weight: 500">Organization</div><div style="font-size: 12px; color: #C3CAD8">Patil Rentals · done</div></div></li>
+<li class="row"><span style="width: 32px; height: 32px; border-radius: 50%; background: #1F6FEB; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; box-shadow: 0 0 0 4px #2B3A55">2</span><div><div style="font-size: 14px; font-weight: 600">First property</div><div style="font-size: 12px; color: #C3CAD8">Name, address, flats</div></div></li>
+<li class="row"><span style="width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid #5B6479; color: #C3CAD8; display: flex; align-items: center; justify-content: center; font-size: 13px; box-sizing: border-box">3</span><div><div style="font-size: 14px; font-weight: 500; color: #C3CAD8">Invoice details</div><div style="font-size: 12px; color: #A9B1C2">Due day, UPI, bank</div></div></li>
+</ol>
+<div style="flex: 1"></div>
+<div style="background: #2B3A55; border-radius: 18px; padding: 16px; font-size: 12px; color: #D5DBE6">Your 14-day Pro trial has started. No card needed.</div>
+</aside>
+<section style="flex: 999 1 460px; background: #fff; border-radius: 26px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; min-width: 0">
+<div><div class="sm mut">Step 2 of 3</div><h1 class="h1" style="margin-top: 4px">Add your first property</h1></div>
+<div style="height: 6px; background: #F0EFF3; border-radius: 999px"><div style="width: 66%; height: 100%; background: #1F6FEB; border-radius: 999px"></div></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div style="grid-column: 1 / -1"><label class="lbl" for="pn">Property name</label><input id="pn" class="in" value="Green Park Residency"></div>
+<div style="grid-column: 1 / -1"><label class="lbl" for="ad">Address</label><input id="ad" class="in" value="Plot 14, Baner Road"></div>
+<div><label class="lbl" for="ct">City</label><input id="ct" class="in" value="Pune"></div>
+<div><label class="lbl" for="st">State</label><select id="st" class="in"><option>Maharashtra</option></select></div>
+<div><label class="lbl" for="pc">Pincode</label><input id="pc" class="in" value="411045" inputmode="numeric"></div>
+<div><label class="lbl" for="bl">Blocks / wings (optional)</label><input id="bl" class="in" value="A, B"></div>
+</div>
+<div style="border: 1.5px dashed #A6D2FF; border-radius: 18px; padding: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+<span class="tile"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg></span>
+<div style="flex: 1; min-width: 200px"><div style="font-size: 14px; font-weight: 500">Add flats from Excel</div><div class="sm mut">Use our template. Bad rows are skipped and listed with the reason.</div></div>
+<button type="button" class="btn3">Download template</button>
+<button type="button" class="btn3" style="background: #EAF3FF; color: #1450B8">Upload file</button>
+</div>
+<div style="flex: 1"></div>
+<div class="row" style="justify-content: space-between; flex-wrap: wrap">
+<button type="button" class="btn2" style="border-color: #E3E2E7">Back</button>
+<div class="row"><button type="button" class="btn3" style="height: 46px; background: transparent">Skip for now</button><a href="Main.dc.html" class="btn">Continue</a></div>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

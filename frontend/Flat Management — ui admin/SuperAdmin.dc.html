@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Super Admin</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1400px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px">
+<nav aria-label="Operator" style="flex: 1 1 220px; max-width: 250px; background: #1E2738; color: #fff; border-radius: 24px; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+<div class="row" style="padding: 0 8px 22px"><span style="width: 38px; height: 38px; border-radius: 12px; background: #A6D2FF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E2738" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"></path></svg></span><span><span style="display: block; font-size: 18px; font-weight: 600">FlatDesk</span><span style="display: block; font-size: 11px; color: #C3CAD8">Operator console</span></span></div>
+<a href="#" style="padding: 10px 14px; border-radius: 12px; background: #2B3A55; color: #fff; font-size: 14px; font-weight: 500">Organizations</a>
+<a href="#" style="padding: 10px 14px; border-radius: 12px; color: #C3CAD8; font-size: 14px">Plans &amp; features</a>
+<a href="#" style="padding: 10px 14px; border-radius: 12px; color: #C3CAD8; font-size: 14px; display: flex; justify-content: space-between">Failed jobs<span style="background: #B42828; color: #fff; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px">3</span></a>
+<a href="#" style="padding: 10px 14px; border-radius: 12px; color: #C3CAD8; font-size: 14px">Support</a>
+<div style="flex: 1"></div>
+<div style="font-size: 12px; color: #C3CAD8; padding: 0 14px">Signed in with 2FA · ops@flatdesk</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; background: #fff; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="ph"><div><h1 class="h1">Organizations</h1><div class="mut" style="font-size: 14px; margin-top: 4px">Every customer account, its plan and health</div></div><button type="button" class="btn2">Export Excel</button></div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px">
+<div style="background: #1F6FEB; color: #fff; border-radius: 20px; padding: 18px 20px"><div style="font-size: 13px">Paying organizations</div><div class="num" style="font-size: 28px; font-weight: 600; margin-top: 4px">87</div><div style="font-size: 12px; color: #EEF5FF">of 100 goal · 25 on trial</div></div>
+<div style="border: 1px solid #ECEBEF; border-radius: 20px; padding: 18px 20px"><div class="sm mut">Flats managed</div><div class="num" style="font-size: 28px; font-weight: 600; margin-top: 4px">3,412</div><div class="sm mut">↑ 214 this month</div></div>
+<div style="border: 1px solid #ECEBEF; border-radius: 20px; padding: 18px 20px"><div class="sm mut">Monthly revenue</div><div class="num" style="font-size: 28px; font-weight: 600; margin-top: 4px">₹41,280</div><div class="sm mut">Churn 1.8%</div></div>
+<div style="border: 1px solid #ECEBEF; border-radius: 20px; padding: 18px 20px"><div class="sm mut">Failed jobs</div><div class="num" style="font-size: 28px; font-weight: 600; margin-top: 4px; color: #B42828">3</div><div class="sm mut">in dead-letter queue</div></div>
+</div>
+
+<div class="tw"><table class="tbl">
+<thead><tr><th>Organization</th><th>Owner</th><th>Plan</th><th style="text-align: right">Flats</th><th>Last activity</th><th>Status</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+<tbody>
+<sc-for list="{{ orgs }}" as="o" hint-placeholder-count="6">
+<tr><td style="font-weight: 500">{{ o.name }}<div class="sm mut">{{ o.city }}</div></td><td>{{ o.owner }}</td><td><span style="display: inline-flex; padding: 4px 10px; border-radius: 8px; font-size: 12px; background: #EAF3FF; color: #1450B8">{{ o.plan }}</span></td><td class="num" style="text-align: right">{{ o.flats }}</td><td class="sm">{{ o.last }}</td>
+<td><span class="chip" style="background: {{ o.c.bg }}; color: {{ o.c.fg }}">{{ o.c.label }}</span></td>
+<td><button type="button" class="btn3" style="height: 32px; color: {{ o.actColor }}">{{ o.act }}</button></td></tr>
+</sc-for>
+</tbody></table></div>
+
+<section style="background: #FBE7E7; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div class="row" style="justify-content: space-between"><h2 class="h2" style="color: #8E1F1F">Failed background jobs</h2><button type="button" class="btn" style="height: 38px; background: #B42828; box-shadow: none">Retry all 3</button></div>
+<sc-for list="{{ jobs }}" as="j" hint-placeholder-count="3">
+<div class="row" style="background: #fff; border-radius: 14px; padding: 12px 14px; flex-wrap: wrap"><div style="flex: 1; min-width: 220px"><div style="font-size: 14px; font-weight: 500">{{ j.name }}</div><div class="sm mut">{{ j.err }}</div></div><span class="sm mut">{{ j.when }}</span><button type="button" class="btn3" style="height: 32px">Retry</button></div>
+</sc-for>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const orgs = [
+  ['Patil Rentals','Pune','Ramesh Patil','Basic',40,'5 min ago','ACTIVE'],
+  ['Sai Homes','Nashik','Sunita Pawar','Pro',126,'1 hour ago','ACTIVE'],
+  ['Coastal Stays','Mumbai','Joseph Dsouza','Pro trial',58,'Today','TRIAL'],
+  ['Shivam Properties','Nagpur','Amit Tiwari','Basic',22,'Yesterday','ACTIVE'],
+  ['Kumar Estates','Thane','Rajesh Kumar','Free',18,'14 days ago','SUSPENDED']
+];
+return {
+  orgs: orgs.map(([name, city, owner, plan, flats, last, s]) => ({ name, city, owner, plan, flats, last, c: this.chip(s),
+    act: s === 'SUSPENDED' ? 'Reactivate' : 'Suspend', actColor: s === 'SUSPENDED' ? '#1E7A4C' : '#B42828' })),
+  jobs: [
+    { name: 'send-sms · due reminder · Sai Homes', err: 'Twilio 30007: message filtered (DLT template mismatch)', when: '05 Dec · 10:01 AM' },
+    { name: 'generate-invoices · Coastal Stays · Jan 2027', err: 'Lease L-2231 has no rent amount', when: '05 Dec · 12:30 AM' },
+    { name: 'razorpay-reconcile · nightly', err: 'Timeout after 30 s calling Razorpay', when: '04 Dec · 2:00 AM' }
+  ]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bills</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1400px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; box-shadow: 0 20px 60px rgba(46,62,92,0.08)">
+<div style="flex: 1 1 232px; max-width: 260px; min-width: 220px; background: #FFFFFF; border-radius: 24px">
+<dc-import name="RWSidebar" active="bills" hint-size="100%,980px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<dc-import name="Topbar" property="A-203 · Green Park Residency" user="Arjun Kulkarni" role="Resident · A-203" ini="AK" search="Search bills, receipts or notices" hint-size="100%,72px"></dc-import>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="ph"><div><h1 class="h1">Bills</h1><div class="mut" style="font-size: 14px; margin-top: 4px">₹23,350 due across 2 bills</div></div><div role="tablist" aria-label="Bill status" style="display: flex; background: #F3F2F5; border-radius: 999px; padding: 4px; font-size: 13px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button type="button" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}" style="border: 0; font: inherit; padding: 8px 18px; border-radius: 999px; cursor: pointer; background: {{ t.bg }}; color: {{ t.fg }}; font-weight: {{ t.w }}; box-shadow: {{ t.sh }}">{{ t.label }}</button>
+</sc-for>
+</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div class="tw" style="flex: 3 1 520px"><table class="tbl" style="min-width: 520px">
+<thead><tr><th>Bill</th><th>Month</th><th>Due</th><th style="text-align: right">Amount</th><th style="text-align: right">Balance</th><th>Status</th></tr></thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+<tr onClick="{{ r.pick }}" style="cursor: pointer; background: {{ r.bg }}"><td style="font-weight: 500">{{ r.no }}</td><td>{{ r.month }}</td><td class="sm">{{ r.due }}</td><td class="num" style="text-align: right">{{ r.amt }}</td><td class="num" style="text-align: right; font-weight: 600">{{ r.bal }}</td><td><span class="chip" style="background: {{ r.c.bg }}; color: {{ r.c.fg }}">{{ r.c.label }}</span></td></tr>
+</sc-for>
+</tbody></table></div>
+<aside class="card" style="flex: 2 1 340px; display: flex; flex-direction: column; gap: 14px">
+<div class="row" style="justify-content: space-between"><div><h2 class="h2">{{ sel.month }}</h2><div class="sm mut">{{ sel.no }} · due {{ sel.due }}</div></div><span class="chip" style="background: {{ sel.c.bg }}; color: {{ sel.c.fg }}">{{ sel.c.label }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+<div style="background: #F6F6F8; border-radius: 14px; padding: 10px 12px"><div style="font-size: 11px; color: #6A6E7B">Total</div><div class="num" style="font-weight: 600">{{ sel.amt }}</div></div>
+<div style="background: #E3F3EA; border-radius: 14px; padding: 10px 12px"><div style="font-size: 11px; color: #1E7A4C">Paid</div><div class="num" style="font-weight: 600; color: #1E7A4C">{{ sel.paid }}</div></div>
+<div style="background: {{ sel.balBg }}; border-radius: 14px; padding: 10px 12px"><div style="font-size: 11px; color: {{ sel.balFg }}">Balance</div><div class="num" style="font-weight: 600; color: {{ sel.balFg }}">{{ sel.bal }}</div></div>
+</div>
+<div>
+<div class="li" style="justify-content: space-between"><span>Rent</span><span class="num">₹13,500.00</span></div>
+<div class="li" style="justify-content: space-between"><span>Maintenance</span><span class="num">₹1,000.00</span></div>
+<div class="li" style="justify-content: space-between"><span>Water <span class="sm mut">· meter reading</span></span><span class="num">₹350.00</span></div>
+<div class="li" style="justify-content: space-between; font-weight: 600"><span>Total</span><span class="num">₹14,850.00</span></div>
+</div>
+<div class="sm" style="background: #F6F6F8; border-radius: 12px; padding: 10px 12px">{{ sel.pays }}</div>
+<div class="row"><button type="button" class="btn2" style="flex: 1; border-color: #E3E2E7"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>PDF</button><sc-if value="{{ sel.open }}" hint-placeholder-val="{{ true }}"><a href="RWPay.dc.html" class="btn" style="flex: 2">Pay {{ sel.bal }}</a></sc-if></div>
+</aside>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const tab = this.state?.tab ?? 'All';
+const pick = this.state?.sel ?? 'INV/2026-27/0142';
+const all = [
+  ['INV/2026-27/0163', 'December 2026', '05 Dec', '₹14,850.00', '₹0.00', '₹14,850.00', 'UNPAID', 'No payments yet. Grace period ends 12 Dec.'],
+  ['INV/2026-27/0142', 'November 2026', '05 Nov', '₹14,850.00', '₹6,350.00', '₹8,500.00', 'OVERDUE', 'Paid ₹6,350 by UPI on 03 Nov · RCT/2026-27/0098'],
+  ['INV/2026-27/0121', 'October 2026', '05 Oct', '₹14,850.00', '₹14,850.00', '₹0.00', 'PAID', 'Paid in full by UPI on 04 Oct · RCT/2026-27/0077'],
+  ['INV/2026-27/0100', 'September 2026', '05 Sep', '₹14,850.00', '₹14,850.00', '₹0.00', 'PAID', 'Paid in full by UPI on 03 Sep · RCT/2026-27/0056'],
+  ['INV/2026-27/0079', 'August 2026', '05 Aug', '₹14,850.00', '₹14,850.00', '₹0.00', 'PAID', 'Paid in full by card on 05 Aug · RCT/2026-27/0034']
+];
+const show = { All: () => true, Unpaid: (s) => s !== 'PAID', Paid: (s) => s === 'PAID' }[tab];
+const mk = ([no, month, due, amt, paid, bal, s, pays]) => ({ no, month, due, amt, paid, bal, pays, c: this.chip(s), open: s !== 'PAID',
+  balBg: s === 'PAID' ? '#F6F6F8' : '#FBE7E7', balFg: s === 'PAID' ? '#6A6E7B' : '#B42828' });
+const s = all.find((r) => r[0] === pick);
+return {
+  tabs: ['All', 'Unpaid', 'Paid'].map((label) => { const on = label === tab; return { label, on: String(on), pick: () => this.setState({ tab: label }), bg: on ? '#fff' : 'transparent', fg: on ? '#16181D' : '#5E6270', w: on ? 500 : 400, sh: on ? '0 2px 6px rgba(0,0,0,.06)' : 'none' }; }),
+  rows: all.filter((r) => show(r[6])).map((r) => ({ ...mk(r), pick: () => this.setState({ sel: r[0] }), bg: r[0] === pick ? '#EAF3FF' : 'transparent' })),
+  sel: mk(s)
+};
+}
+}
+</script>
+</body>
+</html>

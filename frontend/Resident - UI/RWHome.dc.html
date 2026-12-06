@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resident dashboard</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1400px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; box-shadow: 0 20px 60px rgba(46,62,92,0.08)">
+<div style="flex: 1 1 232px; max-width: 260px; min-width: 220px; background: #FFFFFF; border-radius: 24px">
+<dc-import name="RWSidebar" active="home" hint-size="100%,980px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<dc-import name="Topbar" property="A-203 · Green Park Residency" user="Arjun Kulkarni" role="Resident · A-203" ini="AK" search="Search bills, receipts or notices" hint-size="100%,72px"></dc-import>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="ph"><div><h1 class="h1">Good morning, Arjun</h1><div class="mut" style="font-size: 14px; margin-top: 4px">A-203 · Green Park Residency, Baner · Sunday, 06 Dec 2026</div></div>
+<div class="row"><a href="RWComplaintNew.dc.html" class="btn2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Raise complaint</a><a href="RWPay.dc.html" class="btn">Pay ₹23,350</a></div></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+<section style="background: #1F6FEB; color: #fff; border-radius: 22px; padding: 20px; position: relative; overflow: hidden; box-shadow: 0 14px 30px rgba(31,111,235,.28)">
+<div aria-hidden="true" style="position: absolute; right: -60px; top: -60px; width: 170px; height: 170px; border-radius: 50%; border: 28px solid #4D8DF5"></div>
+<div style="position: relative; font-size: 13px">Total due</div><div class="num" style="position: relative; font-size: 30px; font-weight: 600; margin-top: 4px">₹23,350</div>
+<div style="position: relative; font-size: 12px; color: #EEF5FF">₹8,500 overdue · ₹14,850 by 12 Dec</div></section>
+<sc-for list="{{ kpis }}" as="k" hint-placeholder-count="3">
+<div style="border: 1px solid #ECEBEF; border-radius: 22px; padding: 20px"><div class="sm mut">{{ k.label }}</div><div class="num" style="font-size: 26px; font-weight: 600; margin-top: 4px; color: {{ k.color }}">{{ k.value }}</div><div class="sm mut">{{ k.cap }}</div></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section class="card" style="flex: 2 1 480px">
+<div class="row" style="justify-content: space-between"><h2 class="h2">Rent paid · last 12 months</h2><div class="row sm mut" style="gap: 14px"><span class="row" style="gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #1F6FEB"></span>Paid on time</span><span class="row" style="gap: 6px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #A6D2FF"></span>Part / late</span></div></div>
+<div role="img" aria-label="Rent paid each month since January 2026. Paid in full and on time every month except November, which is part paid." style="display: flex; align-items: flex-end; gap: 12px; height: 200px; margin-top: 18px">
+<sc-for list="{{ months }}" as="m" hint-placeholder-count="12"><div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px"><div style="width: 100%; max-width: 28px; border-radius: 999px; height: {{ m.h }}; background: {{ m.c }}"></div><div style="font-size: 11px; color: #6A6E7B">{{ m.l }}</div></div></sc-for>
+</div>
+</section>
+<section class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px">
+<div class="row" style="justify-content: space-between"><h2 class="h2">Unpaid bills</h2><a href="RWBills.dc.html" class="sm">All bills</a></div>
+<sc-for list="{{ bills }}" as="b" hint-placeholder-count="2">
+<a href="RWBills.dc.html" class="row" style="background: #F6F6F8; border-radius: 16px; padding: 14px; color: #16181D"><div style="flex: 1"><div style="font-size: 14px; font-weight: 500">{{ b.month }}</div><div class="sm mut">{{ b.note }}</div></div><div style="text-align: right"><div class="num" style="font-weight: 600">{{ b.amt }}</div><span class="chip" style="background: {{ b.c.bg }}; color: {{ b.c.fg }}">{{ b.c.label }}</span></div></a>
+</sc-for>
+<a href="RWPay.dc.html" class="btn" style="margin-top: auto">Pay ₹23,350</a>
+</section>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px">
+<section class="card"><div class="row" style="justify-content: space-between"><h2 class="h2">Latest notices</h2><a href="RWNotices.dc.html" class="sm">All</a></div>
+<div class="li" style="margin-top: 6px"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 010 6"></path></svg></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 500">Water supply off on Sunday</div><div class="sm mut">08 Dec · 10 AM – 2 PM · Block A</div></div><span aria-label="Unread" style="width: 8px; height: 8px; border-radius: 50%; background: #1F6FEB"></span></div>
+<div class="li"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 010 6"></path></svg></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 500">Society meeting on 14 Dec</div><div class="sm mut">Clubhouse · 6:30 PM</div></div><span aria-label="Unread" style="width: 8px; height: 8px; border-radius: 50%; background: #1F6FEB"></span></div></section>
+<section class="card"><div class="row" style="justify-content: space-between"><h2 class="h2">My complaints</h2><a href="RWComplaints.dc.html" class="sm">All</a></div>
+<a href="RWComplaints.dc.html" class="li" style="margin-top: 6px"><span class="tile" style="background: #FFF1DA; color: #8A5A0B"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 500">Leaking tap in kitchen</div><div class="sm mut">Plumber today, 4–6 PM</div></div><span class="chip" style="background: #EAF3FF; color: #1450B8">In progress</span></a>
+<a href="RWComplaints.dc.html" class="li"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"></path></svg></span><div style="flex: 1"><div style="font-size: 14px; font-weight: 500">Bedroom light flickers</div><div class="sm mut">Raised yesterday</div></div><span class="chip" style="background: #FFF1DA; color: #8A5A0B">Open</span></a></section>
+<section style="background: #1E2738; color: #fff; border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<div class="row" style="justify-content: space-between"><h2 class="h2">My lease</h2><span class="chip" style="background: #E3F3EA; color: #1E7A4C">Active</span></div>
+<div style="font-size: 13px; color: #C3CAD8">01 Apr 2026 – 31 Mar 2027</div>
+<div style="height: 8px; border-radius: 999px; background: rgba(255,255,255,.15); margin-top: 4px"><div style="width: 69%; height: 100%; border-radius: 999px; background: #A6D2FF"></div></div>
+<div style="font-size: 12px; color: #C3CAD8">115 days left · renewal opens 01 Mar</div>
+<a href="RWLease.dc.html" style="margin-top: auto; background: #A6D2FF; color: #1E2738; text-align: center; padding: 10px; border-radius: 999px; font-size: 13px; font-weight: 600">View lease</a></section>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const paid = [1,1,1,1,1,1,1,1,1,1,0.43,0];
+return {
+  kpis: [{ label: 'Monthly rent', value: '₹13,500', cap: '+ ₹1,000 maintenance', color: '#16181D' }, { label: 'Security deposit', value: '₹45,000', cap: 'Held since 01 Apr', color: '#16181D' }, { label: 'Paid this year', value: '₹1,13,750', cap: '9 bills paid on time', color: '#1E7A4C' }],
+  months: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map((l, i) => ({ l, h: Math.max(6, Math.round(paid[i] * 160)) + 'px', c: paid[i] === 1 ? '#1F6FEB' : paid[i] > 0 ? '#A6D2FF' : '#ECEBEF' })),
+  bills: [{ month: 'November 2026', note: 'Balance · due 05 Nov', amt: '₹8,500', c: this.chip('OVERDUE') }, { month: 'December 2026', note: 'Grace till 12 Dec', amt: '₹14,850', c: this.chip('UNPAID') }]
+};
+}
+}
+</script>
+</body>
+</html>

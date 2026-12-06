@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raise complaint</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1400px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; box-shadow: 0 20px 60px rgba(46,62,92,0.08)">
+<div style="flex: 1 1 232px; max-width: 260px; min-width: 220px; background: #FFFFFF; border-radius: 24px">
+<dc-import name="RWSidebar" active="complaints" hint-size="100%,980px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<dc-import name="Topbar" property="A-203 · Green Park Residency" user="Arjun Kulkarni" role="Resident · A-203" ini="AK" search="Search bills, receipts or notices" hint-size="100%,72px"></dc-import>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="ph"><div><a href="RWComplaints.dc.html" class="sm">← Back to complaints</a><h1 class="h1" style="margin-top: 6px">Raise complaint</h1></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<form class="card" style="flex: 3 1 460px; display: flex; flex-direction: column; gap: 18px" onSubmit="{{ submit }}">
+<div><span class="lbl">Category</span><div role="radiogroup" aria-label="Category" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ cats }}" as="o" hint-placeholder-count="4">
+<button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="font: inherit; font-size: 13px; padding: 9px 16px; border-radius: 999px; cursor: pointer; background: {{ o.bg }}; color: {{ o.fg }}; border: 1.5px solid {{ o.border }}">{{ o.label }}</button>
+</sc-for>
+</div></div>
+<div><label class="lbl" for="t">Title</label><input id="t" class="in" placeholder="{{ titleHint }}" value="{{ title }}" onInput="{{ setTitle }}" style="border-color: {{ tBorder }}"><sc-if value="{{ tErr }}" hint-placeholder-val="{{ false }}"><div class="sm" style="color: #B42828; margin-top: 6px">Add a short title so your owner knows what's wrong.</div></sc-if></div>
+<div><label class="lbl" for="d">What's wrong?</label><textarea id="d" class="in" rows="4" placeholder="When did it start, which room, anything you've tried" style="height: auto; padding: 12px 14px; resize: vertical"></textarea></div>
+<div><span class="lbl">Photos <span class="mut" style="font-weight: 400">· up to 5</span></span>
+<div class="row" style="flex-wrap: wrap">
+<div class="hatch" style="width: 96px; height: 96px; border-radius: 16px" role="img" aria-label="Photo 1"></div>
+<div class="hatch" style="width: 96px; height: 96px; border-radius: 16px" role="img" aria-label="Photo 2"></div>
+<button type="button" style="width: 96px; height: 96px; border-radius: 16px; border: 1.5px dashed #C9C8CF; background: #fff; color: #5E6270; font: inherit; font-size: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"></path></svg>Add photo</button>
+</div></div>
+<div><span class="lbl">Best time for a visit</span><div role="radiogroup" aria-label="Best time" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ times }}" as="o" hint-placeholder-count="4">
+<button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="font: inherit; font-size: 13px; padding: 9px 16px; border-radius: 999px; cursor: pointer; background: {{ o.bg }}; color: {{ o.fg }}; border: 1.5px solid {{ o.border }}">{{ o.label }}</button>
+</sc-for>
+</div></div>
+<div class="row" style="justify-content: flex-end"><a href="RWComplaints.dc.html" class="btn2" style="border-color: #E3E2E7">Cancel</a><button type="submit" class="btn">Submit complaint</button></div>
+</form>
+<aside style="flex: 2 1 280px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 10px"><h2 class="h2">What happens next</h2>
+<div class="li"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"></path></svg></span><span style="font-size: 13px">Your owner gets it right away on WhatsApp and the app.</span></div>
+<div class="li"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"></path></svg></span><span style="font-size: 13px">They assign someone and you see who and when.</span></div>
+<div class="li"><span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span style="font-size: 13px">Once it's fixed, rate the work or reopen it.</span></div></section>
+<section style="background: #FFF1DA; color: #8A5A0B; border-radius: 22px; padding: 18px; font-size: 13px">Gas leak, fire or someone hurt? Call 112 first, then your owner on 98220 10001.</section>
+</aside>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const chips = (list, cur, key) => list.map((label) => { const on = label === cur; return { label, on: String(on), pick: () => this.setState({ [key]: label }), bg: on ? '#1F6FEB' : '#fff', fg: on ? '#fff' : '#16181D', border: on ? '#1F6FEB' : '#E3E2E7' }; });
+const cat = this.state?.cat ?? 'Plumbing';
+const time = this.state?.time ?? 'Evening';
+const title = this.state?.title ?? '';
+const tErr = !!this.state?.tried && !title.trim();
+const hints = { Plumbing: 'e.g. Leaking tap in kitchen', Electrical: 'e.g. Bedroom light flickers', Carpentry: 'e.g. Wardrobe door broken', Cleaning: 'e.g. Staircase not cleaned', Appliance: 'e.g. Geyser not heating', Other: 'Short title' };
+return {
+  cats: chips(['Plumbing', 'Electrical', 'Carpentry', 'Cleaning', 'Appliance', 'Other'], cat, 'cat'),
+  times: chips(['Morning', 'Afternoon', 'Evening', 'Any time'], time, 'time'),
+  titleHint: hints[cat], title, setTitle: (e) => this.setState({ title: e.target.value }), tErr, tBorder: tErr ? '#B42828' : '#E3E2E7',
+  submit: (e) => { e.preventDefault(); if (!title.trim()) { this.setState({ tried: true }); return; } location.href = 'RWComplaints.dc.html'; }
+};
+}
+}
+</script>
+</body>
+</html>
