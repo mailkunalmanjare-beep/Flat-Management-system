@@ -35,6 +35,7 @@ class AppShell extends StatelessWidget {
     this.topBar,
     this.promo,
     this.largeTitle = false,
+    this.generalLabel = 'GENERAL',
   });
 
   final String productName;
@@ -49,6 +50,7 @@ class AppShell extends StatelessWidget {
   final Widget? topBar;
   final Widget? promo;
   final bool largeTitle; // the dashboard H1 is 34 px, other pages 32 px
+  final String generalLabel; // second sidebar section ("MY ACCOUNT" in the resident app)
 
   bool _active(NavItem i) => i.path == '/' ? currentPath == '/' : currentPath == i.path || currentPath.startsWith('${i.path}/');
 
@@ -158,7 +160,7 @@ class AppShell extends StatelessWidget {
           ),
           _section('MENU'),
           for (final i in menu) _item(context, i),
-          if (general.isNotEmpty) ...[_section('GENERAL', top: 18), for (final i in general) _item(context, i)],
+          if (general.isNotEmpty) ...[_section(generalLabel, top: 18), for (final i in general) _item(context, i)],
           if (promo != null) ...[const SizedBox(height: 24), promo!],
         ],
       ),
@@ -492,7 +494,9 @@ class GreyPill extends StatelessWidget {
 
 /// Navy "Resident app" card at the bottom of the sidebar.
 class PromoCard extends StatelessWidget {
-  const PromoCard({super.key, required this.title, required this.body, required this.action, required this.onAction});
+  const PromoCard({super.key, required this.title, required this.body, required this.action, required this.onAction, this.eyebrow});
+
+  final String? eyebrow; // small line above the title ("Your owner"); replaces the phone icon
 
   final String title;
   final String body;
@@ -506,14 +510,17 @@ class PromoCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AppColors.primaryMuted, shape: BoxShape.circle),
-          child: const LineIcon(DIcons.phone, size: 18, color: AppColors.navy, stroke: 1.8),
-        ),
-        const SizedBox(height: 12),
+        if (eyebrow != null)
+          Text(eyebrow!, style: const TextStyle(fontSize: 12, color: AppColors.navyMuted))
+        else
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(color: AppColors.primaryMuted, shape: BoxShape.circle),
+            child: const LineIcon(DIcons.phone, size: 18, color: AppColors.navy, stroke: 1.8),
+          ),
+        SizedBox(height: eyebrow != null ? 6 : 12),
         Text(
           title,
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),

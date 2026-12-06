@@ -1287,6 +1287,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send the code again'**
   String get resendCode;
+
+  /// No description provided for @searchNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found for \"{q}\"'**
+  String searchNoMatch(String q);
+
+  /// No description provided for @myAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'My account'**
+  String get myAccount;
+
+  /// No description provided for @navPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get navPayments;
+
+  /// No description provided for @myLease.
+  ///
+  /// In en, this message translates to:
+  /// **'My lease'**
+  String get myLease;
+
+  /// No description provided for @profileSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile & settings'**
+  String get profileSettings;
+
+  /// No description provided for @yourOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Your owner'**
+  String get yourOwner;
+
+  /// No description provided for @raiseComplaint.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise complaint'**
+  String get raiseComplaint;
+
+  /// No description provided for @residentRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident'**
+  String get residentRole;
+
+  /// No description provided for @searchResident.
+  ///
+  /// In en, this message translates to:
+  /// **'Search bills, receipts or notices'**
+  String get searchResident;
+
+  /// No description provided for @goodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}'**
+  String goodMorning(String name);
+
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon, {name}'**
+  String goodAfternoon(String name);
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}'**
+  String goodEvening(String name);
+
+  /// No description provided for @amountOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue'**
+  String amountOverdue(String amount);
+
+  /// No description provided for @amountBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} by {date}'**
+  String amountBy(String amount, String date);
+
+  /// No description provided for @plusMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {amount} maintenance'**
+  String plusMaintenance(String amount);
+
+  /// No description provided for @securityDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Security deposit'**
+  String get securityDeposit;
+
+  /// No description provided for @heldSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Held since {date}'**
+  String heldSince(String date);
+
+  /// No description provided for @paidThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid this year'**
+  String get paidThisYear;
+
+  /// No description provided for @billsPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No bills paid yet} =1{1 bill paid} other{{count} bills paid}}'**
+  String billsPaid(int count);
+
+  /// No description provided for @paidOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get paidOnTime;
+
+  /// No description provided for @partOrLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Part paid'**
+  String get partOrLate;
+
+  /// No description provided for @unpaidBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid bills'**
+  String get unpaidBills;
+
+  /// No description provided for @allBills.
+  ///
+  /// In en, this message translates to:
+  /// **'All bills'**
+  String get allBills;
+
+  /// No description provided for @balanceDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance · due {date}'**
+  String balanceDueOn(String date);
+
+  /// No description provided for @graceTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace till {date}'**
+  String graceTill(String date);
+
+  /// No description provided for @myComplaints.
+  ///
+  /// In en, this message translates to:
+  /// **'My complaints'**
+  String get myComplaints;
+
+  /// No description provided for @active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get active;
+
+  /// No description provided for @daysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day left} other{{count} days left}}'**
+  String daysLeft(int count);
+
+  /// No description provided for @viewLease.
+  ///
+  /// In en, this message translates to:
+  /// **'View lease'**
+  String get viewLease;
+
+  /// No description provided for @dueAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} due across {count, plural, =1{1 bill} other{{count} bills}}'**
+  String dueAcross(String amount, int count);
+
+  /// No description provided for @tabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tabAll;
+
+  /// No description provided for @billColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get billColumn;
+
+  /// No description provided for @monthColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get monthColumn;
+
+  /// No description provided for @dueColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get dueColumn;
+
+  /// No description provided for @statusColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get statusColumn;
+
+  /// No description provided for @paidByOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} by {mode} on {date}'**
+  String paidByOn(String amount, String mode, String date);
+
+  /// No description provided for @pdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get pdf;
+
+  /// No description provided for @dateColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get dateColumn;
+
+  /// No description provided for @forColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get forColumn;
+
+  /// No description provided for @held.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get held;
+
+  /// No description provided for @depositNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {date} · refundable when you move out, less any dues.'**
+  String depositNote(String date);
+
+  /// No description provided for @billed.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed'**
+  String get billed;
+
+  /// No description provided for @stillDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Still due'**
+  String get stillDue;
+
+  /// No description provided for @paymentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments & deposit'**
+  String get paymentsTitle;
+
+  /// No description provided for @paidThisYearReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid this year · {count, plural, =1{1 receipt} other{{count} receipts}}'**
+  String paidThisYearReceipts(String amount, int count);
+
+  /// No description provided for @openResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} open · {resolved} resolved'**
+  String openResolved(int open, int resolved);
+
+  /// No description provided for @tabOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get tabOpen;
+
+  /// No description provided for @tabResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get tabResolved;
+
+  /// No description provided for @stepRaised.
+  ///
+  /// In en, this message translates to:
+  /// **'Raised'**
+  String get stepRaised;
+
+  /// No description provided for @stepAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned'**
+  String get stepAssigned;
+
+  /// No description provided for @unreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread'**
+  String unreadCount(int count);
+
+  /// No description provided for @tabUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get tabUnread;
+
+  /// No description provided for @read.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get read;
+
+  /// No description provided for @leasePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease period'**
+  String get leasePeriod;
+
+  /// No description provided for @rentDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent due on'**
+  String get rentDueOn;
+
+  /// No description provided for @everyMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} of every month'**
+  String everyMonth(String day);
+
+  /// No description provided for @gracePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period'**
+  String get gracePeriod;
+
+  /// No description provided for @daysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String daysCount(int count);
+
+  /// No description provided for @yearlyIncrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly increase'**
+  String get yearlyIncrease;
+
+  /// No description provided for @terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms'**
+  String get terms;
+
+  /// No description provided for @peopleOnLease.
+  ///
+  /// In en, this message translates to:
+  /// **'People on this lease'**
+  String get peopleOnLease;
+
+  /// No description provided for @movingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving out?'**
+  String get movingOut;
+
+  /// No description provided for @movingOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Give at least 1 month\'s notice. Your deposit is refunded after the final bill, less any dues.'**
+  String get movingOutBody;
 }
 
 class _AppLocalizationsDelegate

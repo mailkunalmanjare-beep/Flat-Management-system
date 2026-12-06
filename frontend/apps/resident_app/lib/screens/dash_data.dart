@@ -24,6 +24,13 @@ class DashData {
 
   int? get dueDay => lease?['due_day'] as int?;
 
+  /// Maintenance on the latest bill ("+ ₹1,000 maintenance" under the monthly rent).
+  num get maintenance => invoices.isEmpty
+      ? 0
+      : ((invoices.last['invoice_items'] as List?) ?? const [])
+          .where((x) => x['charge_type'] == 'MAINTENANCE')
+          .fold<num>(0, (a, x) => a + num2(x['amount']));
+
   /// Latest receipt for a bill (for "All paid ✓").
   Rec? get lastReceipt => payments.where((p) => _bill(p) && p['receipt_no'] != null && num2(p['amount']) > 0).fold<Rec?>(
       null, (a, p) => a == null || (p['paid_at'] as String).compareTo(a['paid_at'] as String) > 0 ? p : a);

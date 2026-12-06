@@ -8,48 +8,138 @@ import 'widgets.dart';
 
 const complaintCategories = ['PLUMBING', 'ELECTRICAL', 'CARPENTRY', 'CLEANING', 'SECURITY', 'LIFT', 'PAINTING', 'APPLIANCE', 'OTHER'];
 
-/// P2-RCM-02: complaints of the selected flat with status.
-class ComplaintsScreen extends StatelessWidget {
+/// P2-RCM-02 Complaints (RWComplaints): Open / Resolved tabs, the flat's complaints as cards and, from 1100 px,
+/// the selected complaint's status and chat beside them.
+class ComplaintsScreen extends StatefulWidget {
   const ComplaintsScreen({super.key, required this.session});
 
   final ResidentSession session;
 
   @override
+  State<ComplaintsScreen> createState() => _ComplaintsScreenState();
+}
+
+class _ComplaintsScreenState extends State<ComplaintsScreen> {
+  int _tab = 0;
+  String? _selected;
+
+  static bool _done(Rec c) => c['status'] == 'RESOLVED' || c['status'] == 'CLOSED';
+
+  @override
   Widget build(BuildContext context) {
     final t = l10n(context);
-    return ResidentShell(
-      session: session,
-      title: t.navComplaints,
-      tab: 2,
-      fab: FloatingActionButton.extended(
-        onPressed: () => context.push('/complaints/new'),
-        icon: const Icon(Icons.add),
-        label: Text(t.newComplaint),
-      ),
-      child: ListenableBuilder(
-        listenable: session,
-        builder: (context, _) => Loaded(
-          cacheKey: 'complaints:${session.flatId}',
-          key: ValueKey(session.flatId),
-          load: () async => (await db.from('complaints').select('id, title, category, status, created_at, rating')
-                  .eq('flat_id', session.flatId!).order('created_at', ascending: false))
-              .cast<Rec>(),
-          builder: (context, list, reload) => list.isEmpty
-              ? EmptyState(icon: Icons.build_outlined, message: t.noComplaints)
-              : ListView(padding: listPadding, children: [
-                  for (final c in list)
-                    Card(
-                      child: ListTile(
-                        title: Text(c['title'] as String),
-                        subtitle: Text('${t.complaintCategory(c['category'] as String)} · ${t.raisedOn(fmtDate(c['created_at']))}'),
-                        trailing: StatusChip(t.complaintStatus(c['status'] as String), complaintTone(c['status'] as String)),
-                        onTap: () async {
-                          await context.push('/complaints/${c['id']}');
-                          reload();
-                        },
+    final session = widget.session;
+    return Loaded(
+      cacheKey: 'complaints:${session.flatId}',
+      key: ValueKey(session.flatId),
+      load: () async => (await db
+              .from('complaints')
+              .select('id, title, category, status, created_at, rating')
+              .eq('flat_id', session.flatId!)
+              .order('created_at', ascending: false))
+          .cast<Rec>(),
+      builder: (context, all, reload) {
+        final open = all.where((c) => !_done(c)).toList(), done = all.where(_done).toList();
+        final list = _tab == 0 ? open : done;
+        final selected = list.where((c) => c['id'] == _selected).firstOrNull ?? list.firstOrNull;
+        return ResidentShell(
+          session: session,
+          title: t.navComplaints,
+          subtitle: t.openResolved(open.length, done.length),
+          wide: true,
+          actions: [
+            PillTabs(labels: [t.tabOpen, t.tabResolved], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+            FilledButton.icon(onPressed: () => context.push('/complaints/new'), icon: const Icon(Icons.add, size: 18), label: Text(t.raiseComplaint)),
+          ],
+          child: LayoutBuilder(builder: (context, box) {
+            final side = box.maxWidth >= 1100;
+            final cards = list.isEmpty
+                ? EmptyState(icon: Icons.build_outlined, message: t.noComplaints)
+                : Column(children: [
+                    for (final c in list)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ComplaintCard(
+                          c: c,
+                          selected: side && c == selected,
+                          onTap: () async {
+                            if (side) return setState(() => _selected = c['id'] as String);
+                            await context.push('/complaints/${c['id']}');
+                            reload();
+                          },
+                        ),
                       ),
-                    ),
-                ]),
+                  ]);
+            if (!side || selected == null) return ListView(padding: panelPadding, children: [cards]);
+            return Padding(
+              padding: panelPadding,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 4, child: SingleChildScrollView(child: cards)),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 5,
+                  child: AppCard(
+                    padding: EdgeInsets.zero,
+                    child: ComplaintScreen(key: ValueKey(selected['id']), session: session, complaintId: selected['id'] as String, embedded: true),
+                  ),
+                ),
+              ]),
+            );
+          }),
+        );
+      },
+    );
+  }
+}
+
+IconData complaintIcon(String category) => switch (category) {
+      'PLUMBING' => Icons.plumbing,
+      'ELECTRICAL' => Icons.bolt,
+      'CARPENTRY' => Icons.handyman_outlined,
+      'CLEANING' => Icons.cleaning_services_outlined,
+      'SECURITY' => Icons.shield_outlined,
+      'LIFT' => Icons.elevator_outlined,
+      'PAINTING' => Icons.format_paint_outlined,
+      'APPLIANCE' => Icons.kitchen_outlined,
+      _ => Icons.build_outlined,
+    };
+
+class _ComplaintCard extends StatelessWidget {
+  const _ComplaintCard({required this.c, required this.selected, required this.onTap});
+
+  final Rec c;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = l10n(context);
+    final status = c['status'] as String;
+    return Material(
+      color: selected ? AppColors.primarySoft : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppShape.lg),
+        side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppShape.lg),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            IconTile(complaintIcon(c['category'] as String), tone: ChipTone.warning),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c['title'] as String, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text('${t.complaintCategory(c['category'] as String)} · ${t.raisedOn(fmtDate(c['created_at']))}',
+                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+              ]),
+            ),
+            const SizedBox(width: 8),
+            StatusChip(t.complaintStatus(status), complaintTone(status)),
+          ]),
         ),
       ),
     );
@@ -140,10 +230,13 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
 
 /// P2-RCM-02/03: status, photos, live chat with the owner, rate or reopen after resolution.
 class ComplaintScreen extends StatefulWidget {
-  const ComplaintScreen({super.key, required this.session, required this.complaintId});
+  const ComplaintScreen({super.key, required this.session, required this.complaintId, this.embedded = false});
 
   final ResidentSession session;
   final String complaintId;
+
+  /// Inside the Complaints page (no page frame of its own).
+  final bool embedded;
 
   @override
   State<ComplaintScreen> createState() => _ComplaintScreenState();
@@ -198,20 +291,17 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
   Widget build(BuildContext context) {
     final t = l10n(context);
     final api = widget.session.api;
-    return ResidentShell(
-      session: widget.session,
-      title: t.navComplaints,
-      child: Loaded(
+    final body = Loaded(
         key: _reloadKey,
         load: _load,
         builder: (context, data, reload) {
           final (c, thread) = data;
           final status = c['status'] as String;
-          return Column(children: [
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
-              child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-                AppCard(
-                  padding: const EdgeInsets.all(20),
+              child: ListView(padding: const EdgeInsets.all(20), children: [
+                Padding(
+                  padding: EdgeInsets.zero,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text(c['title'] as String, style: Theme.of(context).textTheme.titleLarge)),
@@ -234,24 +324,32 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                       ]),
                     ],
                     if (c['rating'] != null) ...[const SizedBox(height: 12), Text(t.youRated(c['rating'] as int))],
+                    const SizedBox(height: 16),
+                    _Steps(status: status),
                   ]),
                 ),
                 if (status == 'RESOLVED') _rateCard(context, reload),
-                sectionTitle(context, t.conversation),
-                if (thread.isEmpty) Text(t.noMessages, style: const TextStyle(color: AppColors.textMuted)),
-                for (final m in thread) _bubble(context, m),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppShape.lg)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if (thread.isEmpty) Text(t.noMessages, style: const TextStyle(color: AppColors.textMuted)),
+                    for (final m in thread) _bubble(context, m),
+                  ]),
+                ),
               ]),
             ),
             if (status != 'CLOSED')
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: Row(children: [
                     Expanded(child: TextField(controller: _message, decoration: InputDecoration(hintText: t.writeMessage), minLines: 1, maxLines: 4)),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      tooltip: t.send,
-                      icon: const Icon(Icons.send),
+                    const SizedBox(width: 10),
+                    FilledButton.icon(
+                      label: Text(t.send),
+                      icon: const Icon(Icons.send, size: 18),
                       onPressed: () async {
                         final text = _message.text.trim();
                         if (text.isEmpty) return;
@@ -266,34 +364,32 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
               ),
           ]);
         },
-      ),
-    );
+      );
+    if (widget.embedded) return body;
+    return ResidentShell(session: widget.session, title: t.navComplaints, child: body);
   }
 
   Widget _bubble(BuildContext context, Rec m) {
     final t = l10n(context);
     final mine = m['author_id'] == widget.session.userId;
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 520),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: mine ? AppColors.primarySoft : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
+        Container(
+          constraints: const BoxConstraints(maxWidth: 520),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: mine ? AppColors.primary : AppColors.surface, borderRadius: BorderRadius.circular(16)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(m['body'] as String, style: TextStyle(color: mine ? Colors.white : AppColors.text)),
+            if (m['status_change'] != null) ...[
+              const SizedBox(height: 6),
+              StatusChip(t.complaintStatus(m['status_change'] as String), complaintTone(m['status_change'] as String)),
+            ],
+          ]),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${mine ? t.you : t.owner} · ${fmtDateTime(m['created_at'])}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMuted)),
-          const SizedBox(height: 4),
-          Text(m['body'] as String),
-          if (m['status_change'] != null) ...[
-            const SizedBox(height: 6),
-            StatusChip(t.complaintStatus(m['status_change'] as String), complaintTone(m['status_change'] as String)),
-          ],
-        ]),
-      ),
+        const SizedBox(height: 4),
+        Text('${mine ? t.you : t.owner} · ${fmtDateTime(m['created_at'])}', style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+      ]),
     );
   }
 
@@ -354,5 +450,34 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
         ]),
       ),
     );
+  }
+}
+
+/// Raised → Assigned → In progress → Resolved bar.
+class _Steps extends StatelessWidget {
+  const _Steps({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = l10n(context);
+    final at = switch (status) { 'ASSIGNED' => 1, 'IN_PROGRESS' => 2, 'RESOLVED' || 'CLOSED' => 3, _ => 0 };
+    final labels = [t.stepRaised, t.stepAssigned, t.complaintStatus('IN_PROGRESS'), t.complaintStatus('RESOLVED')];
+    return Row(children: [
+      for (var i = 0; i < 4; i++) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(height: 5, decoration: BoxDecoration(color: i <= at ? AppColors.primary : AppColors.border, borderRadius: BorderRadius.circular(9))),
+            const SizedBox(height: 8),
+            Text(labels[i],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: i <= at ? AppColors.text : AppColors.textMuted, fontWeight: i == at ? FontWeight.w600 : null)),
+          ]),
+        ),
+      ],
+    ]);
   }
 }

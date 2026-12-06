@@ -745,4 +745,253 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get resendCode => 'कोड फिर से भेजें';
+
+  @override
+  String searchNoMatch(String q) {
+    return '\"$q\" के लिए कुछ नहीं मिला';
+  }
+
+  @override
+  String get myAccount => 'मेरा खाता';
+
+  @override
+  String get navPayments => 'भुगतान';
+
+  @override
+  String get myLease => 'मेरा किरायानामा';
+
+  @override
+  String get profileSettings => 'प्रोफ़ाइल और सेटिंग्स';
+
+  @override
+  String get yourOwner => 'आपके मालिक';
+
+  @override
+  String get raiseComplaint => 'शिकायत दर्ज करें';
+
+  @override
+  String get residentRole => 'निवासी';
+
+  @override
+  String get searchResident => 'बिल, रसीद या सूचना खोजें';
+
+  @override
+  String goodMorning(String name) {
+    return 'सुप्रभात, $name';
+  }
+
+  @override
+  String goodAfternoon(String name) {
+    return 'नमस्ते, $name';
+  }
+
+  @override
+  String goodEvening(String name) {
+    return 'शुभ संध्या, $name';
+  }
+
+  @override
+  String amountOverdue(String amount) {
+    return '$amount बकाया';
+  }
+
+  @override
+  String amountBy(String amount, String date) {
+    return '$date तक $amount';
+  }
+
+  @override
+  String plusMaintenance(String amount) {
+    return '+ $amount रखरखाव';
+  }
+
+  @override
+  String get securityDeposit => 'सुरक्षा जमा';
+
+  @override
+  String heldSince(String date) {
+    return '$date से जमा';
+  }
+
+  @override
+  String get paidThisYear => 'इस वर्ष भुगतान';
+
+  @override
+  String billsPaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बिल भरे',
+      one: '1 बिल भरा',
+      zero: 'अभी तक कोई बिल नहीं भरा',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get paidOnTime => 'भुगतान हुआ';
+
+  @override
+  String get partOrLate => 'आंशिक';
+
+  @override
+  String get unpaidBills => 'बकाया बिल';
+
+  @override
+  String get allBills => 'सभी बिल';
+
+  @override
+  String balanceDueOn(String date) {
+    return 'बकाया · देय $date';
+  }
+
+  @override
+  String graceTill(String date) {
+    return '$date तक छूट';
+  }
+
+  @override
+  String get myComplaints => 'मेरी शिकायतें';
+
+  @override
+  String get active => 'सक्रिय';
+
+  @override
+  String daysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count दिन बाकी',
+      one: '1 दिन बाकी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get viewLease => 'किरायानामा देखें';
+
+  @override
+  String dueAcross(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बिलों',
+      one: '1 बिल',
+    );
+    return '$_temp0 पर $amount बकाया';
+  }
+
+  @override
+  String get tabAll => 'सभी';
+
+  @override
+  String get billColumn => 'बिल';
+
+  @override
+  String get monthColumn => 'महीना';
+
+  @override
+  String get dueColumn => 'देय';
+
+  @override
+  String get statusColumn => 'स्थिति';
+
+  @override
+  String paidByOn(String amount, String mode, String date) {
+    return '$date को $mode से $amount भरे';
+  }
+
+  @override
+  String get pdf => 'PDF';
+
+  @override
+  String get dateColumn => 'तारीख';
+
+  @override
+  String get forColumn => 'किसके लिए';
+
+  @override
+  String get held => 'जमा';
+
+  @override
+  String depositNote(String date) {
+    return '$date को जमा · घर छोड़ने पर बकाया घटाकर वापस।';
+  }
+
+  @override
+  String get billed => 'बिल किया';
+
+  @override
+  String get stillDue => 'अभी बकाया';
+
+  @override
+  String get paymentsTitle => 'भुगतान और जमा';
+
+  @override
+  String paidThisYearReceipts(String amount, int count) {
+    return 'इस वर्ष $amount भरे · $count रसीदें';
+  }
+
+  @override
+  String openResolved(int open, int resolved) {
+    return '$open खुली · $resolved हल';
+  }
+
+  @override
+  String get tabOpen => 'खुली';
+
+  @override
+  String get tabResolved => 'हल';
+
+  @override
+  String get stepRaised => 'दर्ज';
+
+  @override
+  String get stepAssigned => 'सौंपी गई';
+
+  @override
+  String unreadCount(int count) {
+    return '$count अपठित';
+  }
+
+  @override
+  String get tabUnread => 'अपठित';
+
+  @override
+  String get read => 'पढ़ा';
+
+  @override
+  String get leasePeriod => 'किरायानामा अवधि';
+
+  @override
+  String get rentDueOn => 'किराया देय';
+
+  @override
+  String everyMonth(String day) {
+    return 'हर महीने की $day';
+  }
+
+  @override
+  String get gracePeriod => 'छूट अवधि';
+
+  @override
+  String daysCount(int count) {
+    return '$count दिन';
+  }
+
+  @override
+  String get yearlyIncrease => 'वार्षिक वृद्धि';
+
+  @override
+  String get terms => 'शर्तें';
+
+  @override
+  String get peopleOnLease => 'इस किरायानामे के लोग';
+
+  @override
+  String get movingOut => 'घर छोड़ रहे हैं?';
+
+  @override
+  String get movingOutBody =>
+      'कम से कम 1 महीने का नोटिस दें। अंतिम बिल के बाद बकाया घटाकर जमा राशि लौटाई जाती है।';
 }

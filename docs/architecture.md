@@ -65,8 +65,8 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 
 | Layer | Choice |
 |---|---|
-| Admin website | Flutter Web → Firebase Hosting |
-| Resident / guard apps | Flutter Web (installable PWA) → Firebase Hosting — ADR-019 |
+| Admin website | Flutter Web → Vercel (https://flatapp-admin-three.vercel.app, ADR-028) |
+| Resident / guard apps | Flutter Web (installable PWA) → Vercel; resident live at https://flatapp-resident.vercel.app (2026-12-06) — ADR-019, ADR-028 |
 | Backend | Java 21, Spring Boot 4.2, Maven, Spring Modulith 2.2, Spring Data JPA (`ddl-auto=validate`) — ADR-018 |
 | Database / Auth / Realtime / Cron / Queues / Vault | Supabase (Pro, Mumbai) |
 | Migrations | Supabase CLI (`supabase/migrations`) |

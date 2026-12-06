@@ -20,6 +20,7 @@ GoRouter buildRouter(ResidentSession s) => GoRouter(
         GoRoute(path: '/no-access', builder: (_, _) => NoAccessScreen(session: s)),
         GoRoute(path: '/', builder: (_, _) => HomeScreen(session: s)),
         GoRoute(path: '/bills', builder: (_, _) => BillsScreen(session: s)),
+        GoRoute(path: '/payments', builder: (_, _) => PaymentsScreen(session: s)),
         GoRoute(path: '/bills/:id', builder: (_, st) => BillScreen(session: s, invoiceId: st.pathParameters['id']!)),
         GoRoute(path: '/complaints', builder: (_, _) => ComplaintsScreen(session: s)),
         GoRoute(path: '/complaints/new', builder: (_, _) => NewComplaintScreen(session: s)),

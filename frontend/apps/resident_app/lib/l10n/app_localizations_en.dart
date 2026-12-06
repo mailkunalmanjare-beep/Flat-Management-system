@@ -745,4 +745,265 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resendCode => 'Send the code again';
+
+  @override
+  String searchNoMatch(String q) {
+    return 'Nothing found for \"$q\"';
+  }
+
+  @override
+  String get myAccount => 'My account';
+
+  @override
+  String get navPayments => 'Payments';
+
+  @override
+  String get myLease => 'My lease';
+
+  @override
+  String get profileSettings => 'Profile & settings';
+
+  @override
+  String get yourOwner => 'Your owner';
+
+  @override
+  String get raiseComplaint => 'Raise complaint';
+
+  @override
+  String get residentRole => 'Resident';
+
+  @override
+  String get searchResident => 'Search bills, receipts or notices';
+
+  @override
+  String goodMorning(String name) {
+    return 'Good morning, $name';
+  }
+
+  @override
+  String goodAfternoon(String name) {
+    return 'Good afternoon, $name';
+  }
+
+  @override
+  String goodEvening(String name) {
+    return 'Good evening, $name';
+  }
+
+  @override
+  String amountOverdue(String amount) {
+    return '$amount overdue';
+  }
+
+  @override
+  String amountBy(String amount, String date) {
+    return '$amount by $date';
+  }
+
+  @override
+  String plusMaintenance(String amount) {
+    return '+ $amount maintenance';
+  }
+
+  @override
+  String get securityDeposit => 'Security deposit';
+
+  @override
+  String heldSince(String date) {
+    return 'Held since $date';
+  }
+
+  @override
+  String get paidThisYear => 'Paid this year';
+
+  @override
+  String billsPaid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills paid',
+      one: '1 bill paid',
+      zero: 'No bills paid yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get paidOnTime => 'Paid';
+
+  @override
+  String get partOrLate => 'Part paid';
+
+  @override
+  String get unpaidBills => 'Unpaid bills';
+
+  @override
+  String get allBills => 'All bills';
+
+  @override
+  String balanceDueOn(String date) {
+    return 'Balance · due $date';
+  }
+
+  @override
+  String graceTill(String date) {
+    return 'Grace till $date';
+  }
+
+  @override
+  String get myComplaints => 'My complaints';
+
+  @override
+  String get active => 'Active';
+
+  @override
+  String daysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left',
+      one: '1 day left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get viewLease => 'View lease';
+
+  @override
+  String dueAcross(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$amount due across $_temp0';
+  }
+
+  @override
+  String get tabAll => 'All';
+
+  @override
+  String get billColumn => 'Bill';
+
+  @override
+  String get monthColumn => 'Month';
+
+  @override
+  String get dueColumn => 'Due';
+
+  @override
+  String get statusColumn => 'Status';
+
+  @override
+  String paidByOn(String amount, String mode, String date) {
+    return 'Paid $amount by $mode on $date';
+  }
+
+  @override
+  String get pdf => 'PDF';
+
+  @override
+  String get dateColumn => 'Date';
+
+  @override
+  String get forColumn => 'For';
+
+  @override
+  String get held => 'Held';
+
+  @override
+  String depositNote(String date) {
+    return 'Paid $date · refundable when you move out, less any dues.';
+  }
+
+  @override
+  String get billed => 'Billed';
+
+  @override
+  String get stillDue => 'Still due';
+
+  @override
+  String get paymentsTitle => 'Payments & deposit';
+
+  @override
+  String paidThisYearReceipts(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count receipts',
+      one: '1 receipt',
+    );
+    return '$amount paid this year · $_temp0';
+  }
+
+  @override
+  String openResolved(int open, int resolved) {
+    return '$open open · $resolved resolved';
+  }
+
+  @override
+  String get tabOpen => 'Open';
+
+  @override
+  String get tabResolved => 'Resolved';
+
+  @override
+  String get stepRaised => 'Raised';
+
+  @override
+  String get stepAssigned => 'Assigned';
+
+  @override
+  String unreadCount(int count) {
+    return '$count unread';
+  }
+
+  @override
+  String get tabUnread => 'Unread';
+
+  @override
+  String get read => 'Read';
+
+  @override
+  String get leasePeriod => 'Lease period';
+
+  @override
+  String get rentDueOn => 'Rent due on';
+
+  @override
+  String everyMonth(String day) {
+    return '$day of every month';
+  }
+
+  @override
+  String get gracePeriod => 'Grace period';
+
+  @override
+  String daysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearlyIncrease => 'Yearly increase';
+
+  @override
+  String get terms => 'Terms';
+
+  @override
+  String get peopleOnLease => 'People on this lease';
+
+  @override
+  String get movingOut => 'Moving out?';
+
+  @override
+  String get movingOutBody =>
+      'Give at least 1 month\'s notice. Your deposit is refunded after the final bill, less any dues.';
 }

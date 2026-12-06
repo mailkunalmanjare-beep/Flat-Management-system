@@ -188,49 +188,164 @@ class LeaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
-    return ResidentShell(
-      session: session,
-      title: t.lease,
-      child: Loaded(
-        load: () async {
-          final r = await Future.wait([
-            db.from('leases').select('start_date, end_date, monthly_rent, deposit_amount').eq('occupant_id', session.occupantId!)
-                .eq('status', 'ACTIVE').maybeSingle(),
-            db.from('lease_requests').select('type, requested_date, status, decision_note').eq('flat_id', session.flatId!)
-                .order('created_at', ascending: false).limit(10),
-          ]);
-          return (r[0] as Rec?, (r[1] as List).cast<Rec>());
-        },
-        builder: (context, data, reload) {
-          final (lease, requests) = data;
-          if (lease == null) return EmptyState(icon: Icons.description_outlined, message: t.noLease);
-          Widget row(String k, String v) => ListTile(dense: true, title: Text(k), trailing: Text(v, style: Theme.of(context).textTheme.titleSmall));
-          return ListView(padding: listPadding, children: [
-            Card(
-              child: Column(children: [
-                row(t.leaseStart, fmtDate(lease['start_date'])),
-                row(t.leaseEnd, lease['end_date'] == null ? t.noEndDate : fmtDate(lease['end_date'])),
-                row(t.monthlyRent, inr(lease['monthly_rent'])),
-                row(t.deposit, inr(lease['deposit_amount'])),
-              ]),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.tonalIcon(icon: const Icon(Icons.autorenew), label: Text(t.requestRenewal),
-                onPressed: () => _request(context, 'RENEW', t.newEndDate, reload)),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(icon: const Icon(Icons.logout), label: Text(t.giveNotice),
-                onPressed: () => _request(context, 'VACATE', t.moveOutDate, reload)),
-            if (requests.isNotEmpty) sectionTitle(context, t.yourRequests),
-            for (final r in requests)
-              Card(
-                child: ListTile(
-                  title: Text(t.leaseRequest(r['type'] as String, fmtDate(r['requested_date']), r['status'] as String)),
-                  subtitle: r['decision_note'] == null ? null : Text(r['decision_note'] as String),
+    return Loaded(
+      key: ValueKey(session.flatId),
+      load: () async {
+        final r = await Future.wait([
+          db
+              .from('leases')
+              .select('start_date, end_date, monthly_rent, deposit_amount, due_day, grace_days, rent_increase_pct, deposits(received, refunded)')
+              .eq('occupant_id', session.occupantId!)
+              .eq('status', 'ACTIVE')
+              .maybeSingle(),
+          db
+              .from('lease_requests')
+              .select('type, requested_date, status, decision_note')
+              .eq('flat_id', session.flatId!)
+              .order('created_at', ascending: false)
+              .limit(10),
+        ]);
+        return (r[0] as Rec?, (r[1] as List).cast<Rec>());
+      },
+      builder: (context, data, reload) {
+        final (lease, requests) = data;
+        final flat = session.flatLabel(session.flat);
+        if (lease == null) {
+          return ResidentShell(session: session, title: t.myLease, subtitle: flat, child: EmptyState(icon: Icons.description_outlined, message: t.noLease));
+        }
+        final start = DateTime.parse(lease['start_date'] as String);
+        final end = lease['end_date'] == null ? null : DateTime.parse(lease['end_date'] as String);
+        final now = DateTime.now();
+        final dep = lease['deposits'];
+        final deposit = dep is List ? (dep.isEmpty ? null : dep.first as Rec) : dep as Rec?;
+        final held = deposit == null ? null : num2(deposit['received']) - num2(deposit['refunded']);
+
+        final period = AppCard(
+          hero: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text(t.leasePeriod, style: const TextStyle(color: Colors.white, fontSize: 14))),
+              StatusChip(t.active, ChipTone.success),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: Text(fmtDate(start), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600))),
+              Text(end == null ? t.noEndDate : fmtDate(end), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600)),
+            ]),
+            if (end != null) ...[
+              const SizedBox(height: 14),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: (now.difference(start).inDays / end.difference(start).inDays).clamp(0.0, 1.0),
+                  minHeight: 8,
+                  color: Colors.white,
+                  backgroundColor: Colors.white30,
                 ),
               ),
-          ]);
-        },
-      ),
+              const SizedBox(height: 12),
+              Text(t.daysLeft(end.difference(now).inDays.clamp(0, 99999)), style: const TextStyle(color: Colors.white, fontSize: 13)),
+            ],
+          ]),
+        );
+        Widget term(String k, String v) => Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+              child: Row(children: [
+                Expanded(child: Text(k, style: const TextStyle(fontSize: 12, color: AppColors.textMuted))),
+                Text(v, style: const TextStyle(fontWeight: FontWeight.w500)),
+              ]),
+            );
+        final terms = [
+          term(t.monthlyRent, inr(lease['monthly_rent'])),
+          term(t.securityDeposit, held == null ? inr(lease['deposit_amount']) : '${inr(held)} · ${t.held.toLowerCase()}'),
+          term(t.rentDueOn, lease['due_day'] == null ? '—' : t.everyMonth(ordinal(lease['due_day'] as int))),
+          term(t.gracePeriod, t.daysCount((lease['grace_days'] as int?) ?? 0)),
+          term(t.yearlyIncrease, lease['rent_increase_pct'] == null ? '—' : '${lease['rent_increase_pct']}%'),
+          term(t.leaseStart, fmtDate(start)),
+        ];
+        final termsCard = AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t.terms, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            LayoutBuilder(
+              builder: (context, box) => box.maxWidth >= 520
+                  ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(children: [for (var i = 0; i < terms.length; i += 2) terms[i]])),
+                      const SizedBox(width: 24),
+                      Expanded(child: Column(children: [for (var i = 1; i < terms.length; i += 2) terms[i]])),
+                    ])
+                  : Column(children: terms),
+            ),
+          ]),
+        );
+        Widget person(String name, String role, {bool dark = false}) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(children: [
+                Initials(name, size: 42, tone: dark ? ChipTone.neutral : ChipTone.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(name, style: const TextStyle(fontWeight: FontWeight.w500)),
+                    Text(role, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                  ]),
+                ),
+              ]),
+            );
+        final people = AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t.peopleOnLease, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            person(session.me?.name ?? session.signedInAs, session.isPrimary ? t.primaryTenant : t.familyMember),
+            const Divider(height: 1),
+            FutureBuilder<String?>(future: ResidentShell.orgName(), builder: (_, o) => person(o.data ?? t.owner, t.owner, dark: true)),
+          ]),
+        );
+        final moving = AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t.movingOut, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text(t.movingOutBody, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+            const SizedBox(height: 14),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: AppColors.danger)),
+              onPressed: session.isPrimary ? () => _request(context, 'VACATE', t.moveOutDate, reload) : null,
+              child: Text(t.giveNotice),
+            ),
+          ]),
+        );
+        final history = [
+          if (requests.isNotEmpty) sectionTitle(context, t.yourRequests),
+          for (final r in requests)
+            Card(
+              child: ListTile(
+                title: Text(t.leaseRequest(r['type'] as String, fmtDate(r['requested_date']), r['status'] as String)),
+                subtitle: r['decision_note'] == null ? null : Text(r['decision_note'] as String),
+              ),
+            ),
+        ];
+        return ResidentShell(
+          session: session,
+          title: t.myLease,
+          subtitle: flat,
+          wide: true,
+          actions: [
+            if (session.isPrimary)
+              FilledButton(onPressed: () => _request(context, 'RENEW', t.newEndDate, reload), child: Text(t.requestRenewal)),
+          ],
+          child: LayoutBuilder(
+            builder: (context, box) => ListView(padding: panelPadding, children: [
+              if (box.maxWidth >= 1000)
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(flex: 3, child: Column(children: [period, const SizedBox(height: 16), termsCard, ...history])),
+                  const SizedBox(width: 20),
+                  Expanded(flex: 2, child: Column(children: [people, const SizedBox(height: 16), moving])),
+                ])
+              else ...[period, const SizedBox(height: 16), termsCard, const SizedBox(height: 16), people, const SizedBox(height: 16), moving, ...history],
+            ]),
+          ),
+        );
+      },
     );
   }
 

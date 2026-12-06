@@ -11,70 +11,62 @@ export '../resident_session.dart' show Rec, db;
 
 AppLocalizations l10n(BuildContext context) => AppLocalizations.of(context);
 
-/// Mobile-first page frame: top bar (flat switcher, notifications bell with live badge) and bottom navigation.
+/// Page frame from RWSidebar / Topbar (Resident - UI): sidebar (Menu + My account + "Your owner" card) beside a
+/// top bar (search, flat switcher, notifications, avatar) and the white page panel with the title row.
+/// Below 1024 px the sidebar becomes a drawer.
 class ResidentShell extends StatelessWidget {
-  const ResidentShell({super.key, required this.session, required this.title, required this.child, this.tab, this.fab, this.wide = false});
+  const ResidentShell({
+    super.key,
+    required this.session,
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.actions = const [],
+    this.tab,
+    this.fab,
+    this.wide = false,
+  });
 
   final ResidentSession session;
   final String title;
+  final String? subtitle;
+  final List<Widget> actions;
   final Widget child;
 
-  /// Side-nav index; null on detail pages (a back arrow on phones).
+  /// Kept for callers; the sidebar highlights by route.
   final int? tab;
+
+  /// Shown as a floating button at the bottom right of the panel.
   final Widget? fab;
 
-  /// Dashboard-style pages use more of a large screen.
+  /// Dashboard-style pages use the whole panel width; others cap at 900 px.
   final bool wide;
 
-  static const _paths = ['/', '/bills', '/complaints', '/notices', '/more/profile', '/more'];
+  static Future<String?>? _org;
 
-  /// Left navigation: a fixed sidebar from 900 px, a slide-out drawer (☰) below that.
-  Widget _nav(BuildContext context, {required bool inDrawer}) {
+  /// The landlord's organisation name for the "Your owner" card (RLS: own org only).
+  static Future<String?> orgName() => _org ??= db
+      .from('organizations')
+      .select('name')
+      .maybeSingle()
+      .then((r) => r?['name'] as String?)
+      .catchError((Object _) => null);
+
+  Future<void> _search(BuildContext context, String q) async {
     final t = l10n(context);
-    return NavigationDrawer(
-      selectedIndex: tab,
-      backgroundColor: AppColors.surface,
-      onDestinationSelected: (i) {
-        if (inDrawer) Navigator.pop(context);
-        context.go(_paths[i]);
-      },
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 20, 16, 4),
-          child: Row(children: [
-            const Icon(Icons.apartment, color: AppColors.primary),
-            const SizedBox(width: 10),
-            Text(t.appName, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-          ]),
-        ),
-        if (session.flats.isNotEmpty)
-          ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 28),
-            dense: true,
-            title: Text(session.flatLabel(session.flat), style: const TextStyle(color: AppColors.textMuted)),
-            trailing: session.flats.length > 1 ? const Icon(Icons.swap_horiz, size: 18) : null,
-            onTap: session.flats.length > 1 ? () => _switchFlat(context) : null,
-          ),
-        const Divider(indent: 28, endIndent: 28),
-        NavigationDrawerDestination(icon: const Icon(Icons.dashboard_outlined), selectedIcon: const Icon(Icons.dashboard), label: Text(t.dashboard)),
-        NavigationDrawerDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: Text(t.navBills)),
-        NavigationDrawerDestination(icon: const Icon(Icons.build_outlined), selectedIcon: const Icon(Icons.build), label: Text(t.navComplaints)),
-        NavigationDrawerDestination(
-          icon: Badge(isLabelVisible: session.unread > 0, label: Text('${session.unread}'), child: const Icon(Icons.campaign_outlined)),
-          selectedIcon: const Icon(Icons.campaign),
-          label: Text(t.navNotices),
-        ),
-        NavigationDrawerDestination(icon: const Icon(Icons.verified_user_outlined), selectedIcon: const Icon(Icons.verified_user), label: Text(t.myProfile)),
-        NavigationDrawerDestination(icon: const Icon(Icons.more_horiz), label: Text(t.navMore)),
-        const Divider(indent: 28, endIndent: 28),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 28),
-          leading: const Icon(Icons.logout),
-          title: Text(t.signOut),
-          onTap: session.signOut,
-        ),
-      ],
-    );
+    q = q.trim();
+    if (q.isEmpty) return;
+    final like = '%${q.replaceAll(RegExp(r'[%_,()]'), '')}%';
+    final r = await Future.wait<List<dynamic>>([
+      db.from('invoices').select('id').eq('occupant_id', session.occupantId ?? '').ilike('invoice_no', like).limit(1),
+      db.from('payments').select('id').eq('occupant_id', session.occupantId ?? '').ilike('receipt_no', like).limit(1),
+      db.from('notices').select('id').ilike('title', like).limit(1),
+    ]);
+    if (!context.mounted) return;
+    if (r[0].isNotEmpty) return context.go('/bills/${r[0].first['id']}');
+    if (r[1].isNotEmpty) return context.go('/payments');
+    if (r[2].isNotEmpty) return context.go('/notices');
+    toast(context, t.searchNoMatch(q));
   }
 
   @override
@@ -82,62 +74,73 @@ class ResidentShell extends StatelessWidget {
     final t = l10n(context);
     return ListenableBuilder(
       listenable: session,
-      builder: (context, _) => LayoutBuilder(builder: (context, box) {
-        final desktop = box.maxWidth >= 900;
-        final page = Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: !desktop || tab == null,
-            title: Text(title),
-            actions: [
-              IconButton(
-                tooltip: t.notifications,
-                onPressed: () => context.push('/notifications'),
-                icon: Badge(
-                  isLabelVisible: session.unread > 0,
-                  label: Text('${session.unread}'),
-                  child: const Icon(Icons.notifications_outlined),
-                ),
-              ),
-              const SizedBox(width: 8),
+      builder: (context, _) => FutureBuilder<String?>(
+        future: orgName(),
+        builder: (context, org) {
+          final flat = session.flat == null ? null : session.flatLabel(session.flat).split(' · ').first;
+          final body = wide ? child : Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: child));
+          return AppShell(
+            productName: t.appName,
+            currentPath: GoRouterState.of(context).matchedLocation,
+            onNavigate: context.go,
+            title: title,
+            subtitle: subtitle,
+            largeTitle: wide,
+            generalLabel: t.myAccount.toUpperCase(),
+            menu: [
+              NavItem(DIcons.dashboard, t.dashboard, '/'),
+              NavItem(DIcons.invoices, t.navBills, '/bills'),
+              NavItem(DIcons.payments, t.navPayments, '/payments'),
+              NavItem(DIcons.complaints, t.navComplaints, '/complaints'),
+              NavItem(DIcons.notices, t.navNotices, '/notices', badge: session.unread > 0 ? '${session.unread}' : null),
             ],
-          ),
-          drawer: desktop ? null : _nav(context, inDrawer: true),
-          floatingActionButton: fab,
-          body: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(constraints: BoxConstraints(maxWidth: wide ? 1160 : 760), child: child),
-          ),
-        );
-        if (!desktop) return page;
-        return Row(children: [
-          SizedBox(width: 264, child: _nav(context, inDrawer: false)),
-          const VerticalDivider(width: 1),
-          Expanded(child: page),
-        ]);
-      }),
+            general: [
+              NavItem(DIcons.file, t.myLease, '/more/lease'),
+              NavItem(DIcons.file, t.documents, '/more/documents'),
+              NavItem(DIcons.occupants, t.family, '/more/family'),
+              NavItem(DIcons.settings, t.profileSettings, '/more/profile'),
+              NavItem(DIcons.logout, t.signOut, '#logout', onTap: session.signOut),
+            ],
+            promo: PromoCard(
+              eyebrow: t.yourOwner,
+              title: org.data ?? t.owner,
+              body: flat ?? '',
+              action: t.raiseComplaint,
+              onAction: () => context.go('/complaints/new'),
+            ),
+            topBar: TopBar(
+              name: session.me?.name ?? session.signedInAs,
+              role: flat == null ? t.residentRole : '${t.residentRole} · $flat',
+              searchHint: t.searchResident,
+              onSearch: (q) => _search(context, q),
+              onMessages: () => context.go('/complaints'),
+              onNotifications: () => context.go('/notifications'),
+              unread: session.unread > 0,
+              property: session.flats.isEmpty
+                  ? null
+                  : PopupMenuButton<String>(
+                      tooltip: t.yourFlats,
+                      offset: const Offset(0, 48),
+                      enabled: session.flats.length > 1,
+                      onSelected: session.selectFlat,
+                      itemBuilder: (_) => [
+                        for (final f in session.flats) PopupMenuItem(value: f['flat_id'] as String, child: Text(session.flatLabel(f))),
+                      ],
+                      child: IgnorePointer(child: GreyPill(label: session.flatLabel(session.flat), dropdown: session.flats.length > 1, height: 40)),
+                    ),
+              menuItems: [
+                PopupMenuItem(onTap: () => context.go('/more/profile'), child: Text(t.profileSettings)),
+                PopupMenuItem(onTap: () => context.go('/more'), child: Text(t.navMore)),
+                PopupMenuItem(onTap: session.signOut, child: Text(t.signOut)),
+              ],
+            ),
+            actions: actions,
+            child: fab == null ? body : Stack(children: [Positioned.fill(child: body), Positioned(right: 24, bottom: 24, child: fab!)]),
+          );
+        },
+      ),
     );
   }
-
-  /// P2-RES-03: flat switcher when linked to more than one flat.
-  void _switchFlat(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        builder: (c) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(title: Text(l10n(context).yourFlats, style: Theme.of(context).textTheme.titleMedium)),
-            for (final f in session.flats)
-              ListTile(
-                leading: const Icon(Icons.apartment),
-                title: Text(session.flatLabel(f)),
-                subtitle: Text(f['relation'] == 'PRIMARY' ? l10n(context).primaryTenant : l10n(context).familyMember),
-                trailing: f['flat_id'] == session.flatId ? const Icon(Icons.check, color: AppColors.primary) : null,
-                onTap: () {
-                  session.selectFlat(f['flat_id'] as String);
-                  Navigator.pop(c);
-                },
-              ),
-          ]),
-        ),
-      );
 }
 
 /// Loads once, shows a spinner / error with retry / the content. Give it a key to reload on a flat switch.
@@ -185,7 +188,7 @@ class _LoadedState<T> extends State<Loaded<T>> {
         future: _future,
         builder: (context, s) {
           if (s.hasError) {
-            return Center(
+            return Material(color: Colors.transparent, child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -193,7 +196,7 @@ class _LoadedState<T> extends State<Loaded<T>> {
                   TextButton(onPressed: _reload, child: Text(l10n(context).retry)),
                 ]),
               ),
-            );
+            ));
           }
           if (!s.hasData) return const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()));
           return widget.builder(context, s.data as T, _reload);

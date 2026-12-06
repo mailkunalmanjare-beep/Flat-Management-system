@@ -428,5 +428,226 @@
   "referenceLabel": "Reference",
   "newBalance": "New balance",
   "useAnotherNumber": "Use another number",
-  "resendCode": "Send the code again"
+  "resendCode": "Send the code again",
+  "searchNoMatch": "Nothing found for \"{q}\"",
+  "@searchNoMatch": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "myAccount": "My account",
+  "navPayments": "Payments",
+  "myLease": "My lease",
+  "profileSettings": "Profile & settings",
+  "yourOwner": "Your owner",
+  "raiseComplaint": "Raise complaint",
+  "residentRole": "Resident",
+  "searchResident": "Search bills, receipts or notices",
+  "goodMorning": "Good morning, {name}",
+  "@goodMorning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goodAfternoon": "Good afternoon, {name}",
+  "@goodAfternoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "goodEvening": "Good evening, {name}",
+  "@goodEvening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "amountOverdue": "{amount} overdue",
+  "@amountOverdue": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "amountBy": "{amount} by {date}",
+  "@amountBy": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plusMaintenance": "+ {amount} maintenance",
+  "@plusMaintenance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "securityDeposit": "Security deposit",
+  "heldSince": "Held since {date}",
+  "@heldSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paidThisYear": "Paid this year",
+  "billsPaid": "{count, plural, =0{No bills paid yet} =1{1 bill paid} other{{count} bills paid}}",
+  "@billsPaid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "paidOnTime": "Paid",
+  "partOrLate": "Part paid",
+  "unpaidBills": "Unpaid bills",
+  "allBills": "All bills",
+  "balanceDueOn": "Balance · due {date}",
+  "@balanceDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "graceTill": "Grace till {date}",
+  "@graceTill": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "myComplaints": "My complaints",
+  "active": "Active",
+  "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@daysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewLease": "View lease",
+  "dueAcross": "{amount} due across {count, plural, =1{1 bill} other{{count} bills}}",
+  "@dueAcross": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tabAll": "All",
+  "billColumn": "Bill",
+  "monthColumn": "Month",
+  "dueColumn": "Due",
+  "statusColumn": "Status",
+  "paidByOn": "Paid {amount} by {mode} on {date}",
+  "@paidByOn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pdf": "PDF",
+  "dateColumn": "Date",
+  "forColumn": "For",
+  "held": "Held",
+  "depositNote": "Paid {date} · refundable when you move out, less any dues.",
+  "@depositNote": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "billed": "Billed",
+  "stillDue": "Still due",
+  "paymentsTitle": "Payments & deposit",
+  "paidThisYearReceipts": "{amount} paid this year · {count, plural, =1{1 receipt} other{{count} receipts}}",
+  "@paidThisYearReceipts": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openResolved": "{open} open · {resolved} resolved",
+  "@openResolved": {
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "resolved": {
+        "type": "int"
+      }
+    }
+  },
+  "tabOpen": "Open",
+  "tabResolved": "Resolved",
+  "stepRaised": "Raised",
+  "stepAssigned": "Assigned",
+  "unreadCount": "{count} unread",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tabUnread": "Unread",
+  "read": "Read",
+  "leasePeriod": "Lease period",
+  "rentDueOn": "Rent due on",
+  "everyMonth": "{day} of every month",
+  "@everyMonth": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "gracePeriod": "Grace period",
+  "daysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearlyIncrease": "Yearly increase",
+  "terms": "Terms",
+  "peopleOnLease": "People on this lease",
+  "movingOut": "Moving out?",
+  "movingOutBody": "Give at least 1 month's notice. Your deposit is refunded after the final bill, less any dues."
 }

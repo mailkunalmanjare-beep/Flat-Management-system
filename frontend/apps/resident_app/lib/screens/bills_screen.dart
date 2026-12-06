@@ -6,241 +6,353 @@ import '../resident_session.dart';
 import 'pay.dart';
 import 'widgets.dart';
 
-/// P2-RBL-02/06: bills by tab, payment history and deposit status for the selected flat.
-class BillsScreen extends StatelessWidget {
+/// P2-RBL-02 Bills (RWBills): All / Unpaid / Paid tabs, a table of bills and, from 1100 px, the selected bill's
+/// detail beside it (below that, tapping a bill opens its own page).
+class BillsScreen extends StatefulWidget {
   const BillsScreen({super.key, required this.session});
 
   final ResidentSession session;
 
-  static const _tabs = [
-    ['UNPAID', 'PARTIAL'],
-    ['OVERDUE'],
-    ['PAID'],
-  ];
-
   @override
-  Widget build(BuildContext context) {
-    final t = l10n(context);
-    return DefaultTabController(
-      length: 4,
-      child: ResidentShell(
-        session: session,
-        title: t.navBills,
-        tab: 1,
-        child: ListenableBuilder(
-          listenable: session,
-          builder: (context, _) => Column(children: [
-            TabBar(isScrollable: true, tabs: [
-              Tab(text: t.tabUnpaid),
-              Tab(text: t.tabOverdue),
-              Tab(text: t.tabPaid),
-              Tab(text: t.paymentHistory),
-            ]),
-            Expanded(
-              child: TabBarView(children: [
-                for (final statuses in _tabs) _BillList(key: ValueKey('${session.flatId}$statuses'), session: session, statuses: statuses),
-                _PaymentHistory(key: ValueKey('pay${session.flatId}'), session: session),
-              ]),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
+  State<BillsScreen> createState() => _BillsScreenState();
 }
 
-class _BillList extends StatelessWidget {
-  const _BillList({super.key, required this.session, required this.statuses});
+class _BillsScreenState extends State<BillsScreen> {
+  int _tab = 0;
+  String? _selected;
 
-  final ResidentSession session;
-  final List<String> statuses;
+  ResidentSession get session => widget.session;
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded(
-      cacheKey: 'bills:${session.flatId}:$statuses',
+      key: ValueKey(session.flatId),
+      cacheKey: 'bills:${session.flatId}',
       load: () async => (await db
               .from('invoices')
-              .select('id, invoice_no, period, kind, total, amount_paid, due_date, status')
+              .select('id, invoice_no, period, total, amount_paid, due_date, status')
               .eq('occupant_id', session.occupantId!)
-              .inFilter('status', statuses)
-              .order('due_date', ascending: statuses.first != 'PAID'))
+              .neq('status', 'CANCELLED')
+              .order('due_date', ascending: false))
           .cast<Rec>(),
-      builder: (context, bills, reload) => bills.isEmpty
-          ? EmptyState(icon: Icons.receipt_long_outlined, message: t.noBills)
-          : ListView(padding: listPadding, children: [
-              for (final b in bills)
-                Card(
-                  child: ListTile(
-                    title: Text(b['period'] == null ? b['invoice_no'] as String : fmtPeriod(b['period'] as String)),
-                    subtitle: Text('${b['invoice_no']} · ${t.dueOn(fmtDate(b['due_date']))}'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text(inr(num2(b['total']) - num2(b['amount_paid'])), style: Theme.of(context).textTheme.titleMedium),
-                        StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
-                      ]),
-                      if (b['status'] != 'PAID' && b['status'] != 'CANCELLED') ...[
-                        const SizedBox(width: 12),
-                        FilledButton(
-                          onPressed: () async {
-                            final balance = num2(b['total']) - num2(b['amount_paid']);
-                            if (await payFlow(context, session, invoiceId: b['id'] as String, balance: balance)) reload();
-                          },
-                          child: Text(t.payNow),
-                        ),
-                      ],
-                    ]),
-                    onTap: () => context.push('/bills/${b['id']}'),
+      builder: (context, all, reload) {
+        bool open(Rec b) => b['status'] != 'PAID';
+        final dues = all.where(open).toList();
+        final due = dues.fold<num>(0, (s, b) => s + num2(b['total']) - num2(b['amount_paid']));
+        final bills = switch (_tab) { 1 => dues, 2 => all.where((b) => !open(b)).toList(), _ => all };
+        final selected = bills.where((b) => b['id'] == _selected).firstOrNull ?? dues.lastOrNull ?? bills.firstOrNull;
+        return ResidentShell(
+          session: session,
+          title: t.navBills,
+          subtitle: dues.isEmpty ? t.allPaidCheck : t.dueAcross(inr(due), dues.length),
+          wide: true,
+          actions: [PillTabs(labels: [t.tabAll, t.tabUnpaid, t.tabPaid], selected: _tab, onSelect: (i) => setState(() => _tab = i))],
+          child: LayoutBuilder(builder: (context, box) {
+            final side = box.maxWidth >= 1100;
+            final table = bills.isEmpty
+                ? EmptyState(icon: Icons.receipt_long_outlined, message: t.noBills)
+                : TableCard(
+                    columns: [t.billColumn, t.monthColumn, t.dueColumn, t.amountLabel, t.balance, t.statusColumn],
+                    numeric: const {3, 4},
+                    flex: const [3, 3, 2, 3, 3, 3],
+                    minWidth: 640,
+                    onTap: (i) => side ? setState(() => _selected = bills[i]['id'] as String) : context.push('/bills/${bills[i]['id']}'),
+                    rows: [
+                      for (final b in bills)
+                        [
+                          Text(b['invoice_no'] as String, style: TextStyle(fontWeight: b == selected && side ? FontWeight.w600 : null)),
+                          Text(fmtPeriod(b['period'] as String?)),
+                          Text(fmtDate(b['due_date'])),
+                          Text(inr(b['total'], detail: true)),
+                          Text(inr(num2(b['total']) - num2(b['amount_paid']), detail: true), style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Align(alignment: Alignment.centerLeft, child: StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String))),
+                        ],
+                    ],
+                  );
+            if (!side || selected == null) return ListView(padding: panelPadding, children: [table]);
+            return Padding(
+              padding: panelPadding,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 3, child: SingleChildScrollView(child: table)),
+                const SizedBox(width: 20),
+                Expanded(
+                  flex: 2,
+                  child: SingleChildScrollView(
+                    child: BillDetail(
+                      key: ValueKey(selected['id']),
+                      session: session,
+                      invoiceId: selected['id'] as String,
+                      onPaid: reload,
+                    ),
                   ),
                 ),
-            ]),
+              ]),
+            );
+          }),
+        );
+      },
     );
   }
 }
 
-class _PaymentHistory extends StatelessWidget {
-  const _PaymentHistory({super.key, required this.session});
+/// One bill (right panel of Bills and the /bills/:id page): Total / Paid / Balance tiles, line items, total,
+/// the latest payment, PDF and Pay.
+class BillDetail extends StatelessWidget {
+  const BillDetail({super.key, required this.session, required this.invoiceId, this.onPaid});
 
   final ResidentSession session;
+  final String invoiceId;
+  final VoidCallback? onPaid;
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded(
-      cacheKey: 'payments:${session.flatId}',
-      load: () async {
-        final r = await Future.wait([
-          db.from('payments').select('id, type, amount, mode, paid_at, receipt_no, invoices(invoice_no)')
-              .eq('occupant_id', session.occupantId!).order('paid_at', ascending: false),
-          db.from('leases').select('deposits(amount, received, refunded, status)').eq('occupant_id', session.occupantId!).eq('status', 'ACTIVE'),
-        ]);
-        return (r[0].cast<Rec>(), r[1].cast<Rec>());
-      },
-      builder: (context, data, reload) {
-        final (payments, leases) = data;
-        final deposit = leases.isEmpty ? null : leases.first['deposits'];
-        final d = deposit is List ? (deposit.isEmpty ? null : deposit.first as Rec) : deposit as Rec?;
-        return ListView(padding: listPadding, children: [
-          if (d != null)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.savings_outlined, color: AppColors.primary),
-                title: Text(t.deposit),
-                subtitle: Text(t.depositLine(inr(d['received']), inr(d['amount']), inr(d['refunded']))),
+      load: () async => (await db
+          .from('invoices')
+          .select('*, invoice_items(description, charge_type, qty, rate, amount), payments(id, amount, mode, paid_at, receipt_no, type)')
+          .eq('id', invoiceId)
+          .single()),
+      builder: (context, inv, reload) {
+        final balance = num2(inv['total']) - num2(inv['amount_paid']);
+        final payable = balance > 0 && inv['status'] != 'CANCELLED';
+        final payments = (inv['payments'] as List).cast<Rec>()..sort((a, b) => (b['paid_at'] as String).compareTo(a['paid_at'] as String));
+        final last = payments.where((p) => num2(p['amount']) > 0).firstOrNull;
+        Widget tile(String label, Object? v, Color fg, Color bg) => Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppShape.md)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: TextStyle(fontSize: 12, color: fg)),
+                  const SizedBox(height: 2),
+                  FittedBox(child: Text(inr(v, detail: true), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: fg))),
+                ]),
               ),
-            ),
-          if (payments.isEmpty) EmptyState(icon: Icons.payments_outlined, message: t.noPayments),
-          for (final p in payments)
-            Card(
-              child: ListTile(
-                leading: Icon(p['type'] == 'REVERSAL' ? Icons.undo : Icons.check_circle_outline,
-                    color: p['type'] == 'REVERSAL' ? AppColors.danger : AppColors.success),
-                title: Text('${inr(p['amount'], detail: true)} · ${p['mode']}'),
-                subtitle: Text('${fmtDateTime(p['paid_at'])}${(p['invoices'] as Rec?) == null ? '' : ' · ${(p['invoices'] as Rec)['invoice_no']}'}'),
-                trailing: p['receipt_no'] == null
-                    ? null
-                    : IconButton(
-                        tooltip: t.downloadReceipt,
-                        icon: const Icon(Icons.download_outlined),
-                        onPressed: () => openPdf(context, session.api, '/resident/payments/${p['id']}/receipt', p['receipt_no'] as String),
-                      ),
+            );
+        Widget line(String label, Object? v, {bool bold = false}) => Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+              child: Row(children: [
+                Expanded(child: Text(label, style: TextStyle(fontSize: 15, fontWeight: bold ? FontWeight.w600 : null))),
+                Text(inr(v, detail: true), style: TextStyle(fontSize: 15, fontWeight: bold ? FontWeight.w600 : FontWeight.w500)),
+              ]),
+            );
+        return AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(fmtPeriod(inv['period'] as String?), style: Theme.of(context).textTheme.titleMedium),
+                  Text('${inv['invoice_no']} · ${t.dueOn(fmtDate(inv['due_date']))}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                ]),
               ),
-            ),
-        ]);
+              StatusChip(t.invoiceStatus(inv['status'] as String), invoiceTone(inv['status'] as String)),
+            ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              tile(t.total, inv['total'], AppColors.text, AppColors.surfaceAlt),
+              const SizedBox(width: 8),
+              tile(t.paid, inv['amount_paid'], AppColors.success, AppColors.successSoft),
+              const SizedBox(width: 8),
+              tile(t.balance, balance, AppColors.danger, AppColors.dangerSoft),
+            ]),
+            const SizedBox(height: 8),
+            for (final i in (inv['invoice_items'] as List).cast<Rec>()) line(i['description'] as String, i['amount']),
+            if (num2(inv['discount']) > 0) line(t.discount, -num2(inv['discount'])),
+            line(t.total, inv['total'], bold: true),
+            if (last != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppShape.md)),
+                child: Text(
+                  t.paidByOn(inr(last['amount']), last['mode'] as String, fmtDate(last['paid_at'])) +
+                      (last['receipt_no'] == null ? '' : ' · ${last['receipt_no']}'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.download_outlined, size: 18),
+                  label: Text(t.pdf),
+                  onPressed: () => openPdf(context, session.api, '/resident/invoices/$invoiceId/pdf', inv['invoice_no'] as String),
+                ),
+              ),
+              if (payable) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 3,
+                  child: FilledButton(
+                    onPressed: () async {
+                      if (await payFlow(context, session, invoiceId: invoiceId, balance: balance)) {
+                        reload();
+                        onPaid?.call();
+                      }
+                    },
+                    child: Text(t.payAmount(inr(balance, detail: true))),
+                  ),
+                ),
+              ],
+            ]),
+          ]),
+        );
       },
     );
   }
 }
 
-/// P2-RBL-02..05: bill detail, PDF, pay with Razorpay (partial if allowed), receipt right after.
+/// /bills/:id on phones and small windows.
 class BillScreen extends StatelessWidget {
   const BillScreen({super.key, required this.session, required this.invoiceId});
 
   final ResidentSession session;
   final String invoiceId;
 
-  Future<(Rec, Rec?)> _load() async {
+  @override
+  Widget build(BuildContext context) => ResidentShell(
+        session: session,
+        title: l10n(context).navBills,
+        child: ListView(padding: panelPadding, children: [BillDetail(session: session, invoiceId: invoiceId)]),
+      );
+}
+
+/// P2-RBL-06 Payments & deposit (RWPayments): receipts table with PDFs, the security deposit, this year's totals.
+class PaymentsScreen extends StatelessWidget {
+  const PaymentsScreen({super.key, required this.session});
+
+  final ResidentSession session;
+
+  Future<(List<Rec>, Rec?, List<Rec>)> _load() async {
     final r = await Future.wait([
-      db.from('invoices').select('*, invoice_items(description, qty, rate, amount), payments(id, amount, mode, paid_at, receipt_no, type)')
-          .eq('id', invoiceId).single(),
-      db.from('org_settings').select('upi_id, allow_partial_payments').maybeSingle(),
+      db
+          .from('payments')
+          .select('id, type, amount, mode, paid_at, receipt_no, invoices(invoice_no, period)')
+          .eq('occupant_id', session.occupantId!)
+          .order('paid_at', ascending: false),
+      db.from('leases').select('start_date, deposits(amount, received, refunded, status)').eq('occupant_id', session.occupantId!).eq('status', 'ACTIVE'),
+      db.from('invoices').select('total, amount_paid, period, status').eq('occupant_id', session.occupantId!).neq('status', 'CANCELLED'),
     ]);
-    return (r[0]!, r[1]);
+    return (r[0].cast<Rec>(), r[1].isEmpty ? null : r[1].first, r[2].cast<Rec>());
   }
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
-    return ResidentShell(
-      session: session,
-      title: t.navBills,
-      child: Loaded(
-        load: _load,
-        builder: (context, data, reload) {
-          final (inv, _) = data;
-          final balance = num2(inv['total']) - num2(inv['amount_paid']);
-          final payable = balance > 0 && inv['status'] != 'CANCELLED';
-          Widget line(String label, Object? v, {bool bold = false}) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(children: [
-                  Expanded(child: Text(label, style: bold ? const TextStyle(fontWeight: FontWeight.w600) : null)),
-                  Text(inr(v, detail: true), style: bold ? const TextStyle(fontWeight: FontWeight.w600) : null),
-                ]),
-              );
-          return ListView(padding: listPadding, children: [
-            AppCard(
-              padding: const EdgeInsets.all(20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(t.billNo(inv['invoice_no'] as String), style: Theme.of(context).textTheme.titleLarge)),
-                  StatusChip(t.invoiceStatus(inv['status'] as String), invoiceTone(inv['status'] as String)),
-                ]),
-                const SizedBox(height: 4),
-                Text('${t.issuedOn(fmtDate(inv['issue_date']))} · ${t.dueOn(fmtDate(inv['due_date']))}',
-                    style: const TextStyle(color: AppColors.textMuted)),
-                const Divider(height: 28),
-                for (final i in (inv['invoice_items'] as List).cast<Rec>()) line(i['description'] as String, i['amount']),
-                if (num2(inv['discount']) > 0) line(t.discount, -num2(inv['discount'])),
-                const Divider(height: 20),
-                line(t.total, inv['total'], bold: true),
-                line(t.paid, inv['amount_paid']),
-                line(t.balance, balance, bold: true),
-              ]),
-            ),
-            const SizedBox(height: 16),
-            if (payable)
-              FilledButton.icon(
-                icon: const Icon(Icons.payments_outlined),
-                label: Text(t.payAmount(inr(balance, detail: true))),
-                onPressed: () async {
-                  if (await payFlow(context, session, invoiceId: invoiceId, balance: balance)) reload();
-                },
-              ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: Text(t.downloadPdf),
-              onPressed: () => openPdf(context, session.api, '/resident/invoices/$invoiceId/pdf', inv['invoice_no'] as String),
-            ),
-            if ((inv['payments'] as List).isNotEmpty) sectionTitle(context, t.paymentHistory),
-            for (final p in (inv['payments'] as List).cast<Rec>())
-              Card(
-                child: ListTile(
-                  title: Text('${inr(p['amount'], detail: true)} · ${p['mode']}'),
-                  subtitle: Text(fmtDateTime(p['paid_at'])),
-                  trailing: p['receipt_no'] == null
-                      ? null
-                      : IconButton(
-                          tooltip: t.downloadReceipt,
-                          icon: const Icon(Icons.download_outlined),
+    return Loaded(
+      key: ValueKey(session.flatId),
+      cacheKey: 'payments:${session.flatId}',
+      load: _load,
+      builder: (context, data, reload) {
+        final (payments, lease, invoices) = data;
+        final year = DateTime.now().year;
+        bool bill(Rec p) => p['type'] != 'DEPOSIT' && p['type'] != 'REFUND';
+        final receipts = payments.where((p) => p['receipt_no'] != null).toList();
+        final thisYear = payments.where((p) => bill(p) && DateTime.parse(p['paid_at'] as String).toLocal().year == year);
+        final paidYear = thisYear.fold<num>(0, (s, p) => s + num2(p['amount']));
+        final billed = invoices.where((i) => (i['period'] as String? ?? '').startsWith('$year')).fold<num>(0, (s, i) => s + num2(i['total']));
+        final due = invoices.fold<num>(0, (s, i) => s + num2(i['total']) - num2(i['amount_paid']));
+        final dep = lease?['deposits'];
+        final deposit = dep is List ? (dep.isEmpty ? null : dep.first as Rec) : dep as Rec?;
+
+        final table = receipts.isEmpty
+            ? EmptyState(icon: Icons.payments_outlined, message: t.noPayments)
+            : TableCard(
+                columns: [t.receiptLabel, t.dateColumn, t.forColumn, t.methodLabel, t.amountLabel, ''],
+                numeric: const {4},
+                flex: const [4, 3, 3, 2, 3, 2],
+                minWidth: 680,
+                rows: [
+                  for (final p in receipts)
+                    [
+                      Text(p['receipt_no'] as String, style: const TextStyle(color: AppColors.link, fontWeight: FontWeight.w500)),
+                      Text(fmtDate(p['paid_at'])),
+                      Text(switch (p['type']) {
+                        'DEPOSIT' => t.deposit,
+                        _ => (p['invoices'] as Rec?)?['period'] == null ? '—' : fmtPeriod((p['invoices'] as Rec)['period'] as String),
+                      }),
+                      Text(p['mode'] as String? ?? '—'),
+                      Text(inr(p['amount'], detail: true), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(backgroundColor: AppColors.surfaceAlt),
+                          icon: const Icon(Icons.download_outlined, size: 16),
+                          label: Text(t.pdf),
                           onPressed: () => openPdf(context, session.api, '/resident/payments/${p['id']}/receipt', p['receipt_no'] as String),
                         ),
-                ),
+                      ),
+                    ],
+                ],
+              );
+
+        final depositCard = AppCard(
+          dark: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(t.securityDeposit, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white))),
+              if (deposit != null) StatusChip(t.held, ChipTone.success),
+            ]),
+            const SizedBox(height: 10),
+            Text(inr(deposit == null ? 0 : num2(deposit['received']) - num2(deposit['refunded']), detail: true),
+                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: Colors.white)),
+            const SizedBox(height: 8),
+            Text(
+              deposit == null ? t.noDeposit : t.depositNote(fmtDate(lease?['start_date'])),
+              style: const TextStyle(color: AppColors.navyMuted, fontSize: 13),
+            ),
+          ]),
+        );
+        Widget row(String k, num v, {Color? color, bool bold = false}) => Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
+              child: Row(children: [
+                Expanded(child: Text(k, style: TextStyle(fontSize: bold ? 15 : 12, fontWeight: bold ? FontWeight.w600 : null, color: bold ? null : AppColors.textMuted))),
+                Text(inr(v, detail: true), style: TextStyle(fontSize: 15, fontWeight: bold ? FontWeight.w600 : null, color: color)),
+              ]),
+            );
+        final yearCard = AppCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(t.thisYear, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            row(t.billed, billed),
+            row(t.paid, paidYear, color: AppColors.success),
+            row(t.stillDue, due, color: due > 0 ? AppColors.danger : null, bold: true),
+            if (due > 0) ...[
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () async {
+                  if (await payFlow(context, session, balance: due)) reload();
+                },
+                child: Text(t.payAmount(inr(due))),
               ),
-          ]);
-        },
-      ),
+            ],
+          ]),
+        );
+
+        return ResidentShell(
+          session: session,
+          title: t.paymentsTitle,
+          subtitle: t.paidThisYearReceipts(inr(paidYear), thisYear.where((p) => p['receipt_no'] != null).length),
+          wide: true,
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 1100
+                ? Padding(
+                    padding: panelPadding,
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(flex: 3, child: SingleChildScrollView(child: table)),
+                      const SizedBox(width: 20),
+                      Expanded(flex: 2, child: SingleChildScrollView(child: Column(children: [depositCard, const SizedBox(height: 16), yearCard]))),
+                    ]),
+                  )
+                : ListView(padding: panelPadding, children: [depositCard, const SizedBox(height: 16), yearCard, const SizedBox(height: 20), table]),
+          ),
+        );
+      },
     );
   }
 }

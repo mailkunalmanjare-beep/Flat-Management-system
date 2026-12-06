@@ -5,46 +5,135 @@ import 'package:ui_kit/ui_kit.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
-/// P2-RNT-01: notices addressed to the resident (RLS), unread ones marked New; opening one marks it read.
-class NoticesScreen extends StatelessWidget {
+/// P2-RNT-01 Notices (RWNotices): All / Unread tabs and a grid of notice cards; opening one shows it in full and
+/// marks it read. "Mark all read" marks every unread notice.
+class NoticesScreen extends StatefulWidget {
   const NoticesScreen({super.key, required this.session});
 
   final ResidentSession session;
 
   @override
+  State<NoticesScreen> createState() => _NoticesScreenState();
+}
+
+class _NoticesScreenState extends State<NoticesScreen> {
+  int _tab = 0;
+
+  ResidentSession get session => widget.session;
+
+  static bool _unread(Rec n) => (n['notice_reads'] as List).isEmpty;
+
+  Future<void> _read(Rec n) => session.api.post('/resident/notices/${n['id']}/read', const {});
+
+  Future<void> _open(BuildContext context, Rec n, VoidCallback reload) async {
+    if (_unread(n)) _read(n).then((_) => reload(), onError: (_) {});
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(n['title'] as String),
+        content: SizedBox(
+          width: 520,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(fmtDateTime(n['published_at']), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            const SizedBox(height: 12),
+            SelectableText(n['body'] as String),
+          ]),
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l10n(context).close))],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = l10n(context);
-    return ResidentShell(
-      session: session,
-      title: t.navNotices,
-      tab: 3,
-      child: Loaded(
-        cacheKey: 'notices',
-        load: () async => (await db.from('notices').select('id, title, body, published_at, notice_reads(user_id)')
-                .order('published_at', ascending: false).limit(100))
-            .cast<Rec>(),
-        builder: (context, list, reload) => list.isEmpty
-            ? EmptyState(icon: Icons.campaign_outlined, message: t.noticesEmpty)
-            : ListView(padding: listPadding, children: [
-                for (final n in list)
-                  Card(
-                    child: ExpansionTile(
-                      leading: const Icon(Icons.campaign_outlined, color: AppColors.primary),
-                      title: Text(n['title'] as String),
-                      subtitle: Text(fmtDateTime(n['published_at'])),
-                      trailing: (n['notice_reads'] as List).isEmpty ? StatusChip(t.newBadge, ChipTone.primary) : null,
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      onExpansionChanged: (open) async {
-                        if (open && (n['notice_reads'] as List).isEmpty) {
-                          await runWrite(context, () => session.api.post('/resident/notices/${n['id']}/read', const {}));
-                          reload();
-                        }
-                      },
-                      children: [SelectableText(n['body'] as String)],
-                    ),
-                  ),
-              ]),
+    return Loaded(
+      cacheKey: 'notices',
+      load: () async => (await db
+              .from('notices')
+              .select('id, title, body, published_at, notice_reads(user_id)')
+              .order('published_at', ascending: false)
+              .limit(100))
+          .cast<Rec>(),
+      builder: (context, all, reload) {
+        final unread = all.where(_unread).toList();
+        final list = _tab == 0 ? all : unread;
+        return ResidentShell(
+          session: session,
+          title: t.navNotices,
+          subtitle: t.unreadCount(unread.length),
+          wide: true,
+          actions: [
+            PillTabs(labels: [t.tabAll, t.tabUnread], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+            if (unread.isNotEmpty)
+              TextButton.icon(
+                style: TextButton.styleFrom(backgroundColor: AppColors.surfaceAlt),
+                icon: const Icon(Icons.check, size: 18),
+                label: Text(t.markAllRead),
+                onPressed: () async {
+                  await runWrite(context, () => Future.wait(unread.map(_read)));
+                  reload();
+                },
+              ),
+          ],
+          child: list.isEmpty
+              ? EmptyState(icon: Icons.campaign_outlined, message: t.noticesEmpty)
+              : LayoutBuilder(builder: (context, box) {
+                  final cols = box.maxWidth >= 1100 ? 3 : (box.maxWidth >= 700 ? 2 : 1);
+                  return ListView(padding: panelPadding, children: [
+                    for (var i = 0; i < list.length; i += cols)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: IntrinsicHeight(
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            for (var j = i; j < i + cols; j++) ...[
+                              if (j > i) const SizedBox(width: 16),
+                              Expanded(child: j < list.length ? _NoticeCard(n: list[j], onTap: () => _open(context, list[j], reload)) : const SizedBox()),
+                            ],
+                          ]),
+                        ),
+                      ),
+                  ]);
+                }),
+        );
+      },
+    );
+  }
+}
+
+class _NoticeCard extends StatelessWidget {
+  const _NoticeCard({required this.n, required this.onTap});
+
+  final Rec n;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = l10n(context);
+    final unread = (n['notice_reads'] as List).isEmpty;
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppShape.card),
+        side: BorderSide(color: unread ? AppColors.primaryMuted : AppColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppShape.card),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              StatusChip(unread ? t.newBadge : t.read, unread ? ChipTone.primary : ChipTone.neutral),
+              const Spacer(),
+              Text(fmtDate(n['published_at']), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+            ]),
+            const SizedBox(height: 14),
+            Text(n['title'] as String, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+            Text(n['body'] as String, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.5)),
+          ]),
+        ),
       ),
     );
   }
