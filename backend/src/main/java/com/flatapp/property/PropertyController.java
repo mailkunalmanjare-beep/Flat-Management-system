@@ -1,6 +1,7 @@
 package com.flatapp.property;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -63,6 +64,20 @@ class PropertyController {
 	record Created(UUID id) {
 	}
 
+	record NewFlat(
+			@NotBlank @Size(max = 20) @Pattern(regexp = "[A-Za-z0-9/ -]+", message = "Use letters, digits, space, / or -") String number,
+			@Min(-5) @Max(200) Integer floor,
+			@NotNull @Pattern(regexp = "1RK|1BHK|2BHK|3BHK|4BHK|SHOP|OFFICE|OTHER") String type) {
+	}
+
+	/** All flats go to {@code blockId}, to the block called {@code newBlockName} (created if missing), or to no block. */
+	record FlatsRequest(UUID blockId, @Size(max = 40) String newBlockName,
+			@NotNull @Size(min = 1, max = 300) List<@NotNull @Valid NewFlat> flats) {
+	}
+
+	record CreatedCount(int created) {
+	}
+
 	private final PropertyService service;
 
 	private final FlatImporter importer;
@@ -100,6 +115,13 @@ class PropertyController {
 	@ResponseStatus(HttpStatus.CREATED)
 	Created createFlat(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FlatRequest req) {
 		return new Created(service.createFlat(Tenant.admin(jwt), req));
+	}
+
+	/** P1-PROP-09: a whole building's flats, all or nothing. */
+	@PostMapping("/properties/{id}/flats/bulk")
+	@ResponseStatus(HttpStatus.CREATED)
+	CreatedCount createFlats(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody FlatsRequest req) {
+		return new CreatedCount(service.createFlats(Tenant.admin(jwt), id, req));
 	}
 
 	@PutMapping("/flats/{id}")

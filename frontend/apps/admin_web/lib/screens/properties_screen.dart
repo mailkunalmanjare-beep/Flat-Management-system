@@ -24,8 +24,10 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   void _reload() => setState(() => _load = widget.repo.list());
 
   Future<void> _edit([PropertySummary? p]) async {
-    final saved = await showDialog<bool>(context: context, builder: (_) => PropertyDialog(repo: widget.repo, property: p));
-    if (saved == true) _reload();
+    final id = await showDialog<String>(context: context, builder: (_) => PropertyDialog(repo: widget.repo, property: p));
+    if (id == null || !mounted) return;
+    // a new property has no flats yet: go straight to adding them (P1-PROP-09)
+    p == null ? context.go('/properties/$id?add=1') : _reload();
   }
 
   @override
@@ -101,9 +103,10 @@ class _PropertyDialogState extends State<PropertyDialog> {
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
+    String? id;
     final ok = await runWrite(
       context,
-      () => widget.repo.saveProperty(widget.property?.id, {
+      () async => id = await widget.repo.saveProperty(widget.property?.id, {
         'name': _name.text.trim(),
         'address': _address.text.trim(),
         'city': _city.text.trim(),
@@ -113,14 +116,14 @@ class _PropertyDialogState extends State<PropertyDialog> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) Navigator.pop(context, true);
+    if (ok) Navigator.pop(context, id);
   }
 
   Future<void> _archive() async {
     final t = AppLocalizations.of(context);
     if (!await confirm(context, t.archivePropertyConfirm, t.archive) || !mounted) return;
     if (await runWrite(context, () => widget.repo.archiveProperty(widget.property!.id)) && mounted) {
-      Navigator.pop(context, true);
+      Navigator.pop(context, widget.property!.id);
     }
   }
 
@@ -165,7 +168,7 @@ class _PropertyDialogState extends State<PropertyDialog> {
             onPressed: _busy ? null : _archive,
             child: Text(t.archive, style: const TextStyle(color: AppColors.danger)),
           ),
-        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.cancel)),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancel)),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
           onPressed: _busy ? null : _save,

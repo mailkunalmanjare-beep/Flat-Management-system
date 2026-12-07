@@ -1,8 +1,12 @@
 package com.flatapp.property;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -85,15 +89,50 @@ public class PropertyService {
 	@Transactional
 	public UUID createFlat(Tenant t, PropertyController.FlatRequest req) {
 		property(t, req.propertyId());
-		// ponytail: count-then-insert can let two parallel requests pass the limit by one; fine for a soft plan limit.
-		Optional<Integer> max = organizations.maxFlats(t.orgId());
-		if (max.isPresent() && flats.countLiveInOrg(t.orgId()) >= max.get()) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "PLAN_FLAT_LIMIT",
-					"Your plan allows " + max.get() + " flats. Upgrade your plan to add more.");
-		}
+		requireRoom(t, 1);
 		Flat f = new Flat(t.orgId(), req.propertyId(), t.userId());
 		apply(t, f, req);
 		return saveUnique(() -> flats.saveAndFlush(f).id, "FLAT_NUMBER_TAKEN", "number");
+	}
+
+	/** P1-PROP-09: many flats in one transaction; any problem saves none of them. */
+	@Transactional
+	public int createFlats(Tenant t, UUID propertyId, PropertyController.FlatsRequest req) {
+		property(t, propertyId);
+		boolean newBlock = req.newBlockName() != null && !req.newBlockName().isBlank();
+		if (newBlock && req.blockId() != null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "BLOCK_AMBIGUOUS", "Choose a block or name a new one, not both", "newBlockName");
+		}
+		if (req.blockId() != null && !blocks.existsInProperty(t.orgId(), propertyId, req.blockId())) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "BLOCK_NOT_IN_PROPERTY", "Choose a block of this property", "blockId");
+		}
+		requireRoom(t, req.flats().size());
+		UUID blockId = newBlock ? blockIdFor(t, propertyId, req.newBlockName()) : req.blockId();
+
+		Set<String> numbers = new HashSet<>();
+		Set<String> clashes = new TreeSet<>();
+		List<Flat> rows = new ArrayList<>();
+		for (PropertyController.NewFlat n : req.flats()) {
+			Flat f = new Flat(t.orgId(), propertyId, t.userId());
+			f.blockId = blockId;
+			f.number = n.number().trim().toUpperCase();
+			f.floor = n.floor();
+			f.type = n.type();
+			if (!numbers.add(f.number)) {
+				clashes.add(f.number);
+			}
+			rows.add(f);
+		}
+		clashes.addAll(flats.takenNumbers(propertyId, blockId, numbers));
+		if (!clashes.isEmpty()) {
+			throw new ApiException(HttpStatus.CONFLICT, "FLAT_NUMBER_TAKEN",
+					"These flat numbers are already used here: " + String.join(", ", clashes), "flats");
+		}
+		saveUnique(() -> {
+			flats.saveAllAndFlush(rows);
+			return blockId;
+		}, "FLAT_NUMBER_TAKEN", "flats");
+		return rows.size();
 	}
 
 	@Transactional
@@ -177,6 +216,15 @@ public class PropertyService {
 
 	// --- helpers ---------------------------------------------------------------
 
+	// ponytail: count-then-insert can let two parallel requests pass the limit; fine for a soft plan limit.
+	private void requireRoom(Tenant t, int adding) {
+		Optional<Integer> max = organizations.maxFlats(t.orgId());
+		if (max.isPresent() && flats.countLiveInOrg(t.orgId()) + adding > max.get()) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "PLAN_FLAT_LIMIT",
+					"Your plan allows " + max.get() + " flats. Upgrade your plan to add more.");
+		}
+	}
+
 	private void apply(Tenant t, Flat f, PropertyController.FlatRequest req) {
 		if (req.blockId() != null && !blocks.existsInProperty(t.orgId(), req.propertyId(), req.blockId())) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "BLOCK_NOT_IN_PROPERTY", "Choose a block of this property", "blockId");
@@ -252,5 +300,11 @@ interface FlatRepository extends JpaRepository<Flat, UUID> {
 			where f.propertyId = :propertyId and f.number = :number and f.deletedAt is null and f.id <> :selfId
 			  and ((:blockId is null and f.blockId is null) or f.blockId = :blockId)""")
 	boolean numberTaken(UUID propertyId, UUID blockId, String number, UUID selfId);
+
+	@Query("""
+			select f.number from Flat f
+			where f.propertyId = :propertyId and f.number in :numbers and f.deletedAt is null
+			  and ((:blockId is null and f.blockId is null) or f.blockId = :blockId)""")
+	List<String> takenNumbers(UUID propertyId, UUID blockId, Set<String> numbers);
 
 }

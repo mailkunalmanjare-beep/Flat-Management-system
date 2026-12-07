@@ -6,6 +6,8 @@ import 'package:ui_kit/ui_kit.dart';
 import '../data/properties.dart';
 import '../l10n/app_localizations.dart';
 import '../web_io.dart';
+import 'add_flats_dialog.dart';
+import 'building_view.dart';
 import 'shell.dart';
 
 /// Flat status → chip tone (uiux.md §4).
@@ -21,9 +23,12 @@ String flatStatusLabel(AppLocalizations t, String status) => switch (status) {
       _ => t.statusVacant,
     };
 
-/// P1-PROP-03..06: blocks as tabs, flats as tiles (uiux.md §7 Flats grid).
+/// P1-PROP-03..06, 09: each block drawn as a building (uiux.md §7 Building view).
 class PropertyScreen extends StatefulWidget {
-  const PropertyScreen({super.key, required this.session, required this.repo, required this.propertyId});
+  const PropertyScreen({super.key, required this.session, required this.repo, required this.propertyId, this.addFlats = false});
+
+  /// Open the Add flats form once the page has loaded.
+  final bool addFlats;
 
   final AppSession session;
   final PropertyRepo repo;
@@ -36,8 +41,52 @@ class PropertyScreen extends StatefulWidget {
 class _PropertyScreenState extends State<PropertyScreen> {
   late Future<(PropertySummary, List<BlockRow>, List<FlatRow>)> _load = widget.repo.detail(widget.propertyId);
   String? _block; // null = all
+  String? _type; // null = all
+  int _tab = 0; // all, vacant, occupied, due
 
-  void _reload() => setState(() => _load = widget.repo.detail(widget.propertyId));
+  void _reload() => setState(() {
+        _load = widget.repo.detail(widget.propertyId);
+      });
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.addFlats) return;
+    _load.then((d) async {
+      if (!mounted) return;
+      await _addFlats(d);
+      if (mounted) context.go('/properties/${widget.propertyId}'); // drop ?add=1, so a refresh doesn't reopen the form
+    }, onError: (_) {}); // the page shows the load error
+  }
+
+  Future<void> _addFlats((PropertySummary, List<BlockRow>, List<FlatRow>) d) async {
+    final (property, blocks, flats) = d;
+    final result = await showDialog<String>(
+      context: context,
+      barrierDismissible: false, // a stray click must not lose a filled form
+      builder: (_) => AddFlatsDialog(
+        propertyName: property.name,
+        blocks: blocks,
+        flats: flats,
+        blockId: _block,
+        planRoom: widget.repo.planRoom(),
+        onSave: ({blockId, newBlockName, required flats}) =>
+            widget.repo.addFlats(widget.propertyId, blockId: blockId, newBlockName: newBlockName, flats: flats),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'saved') _reload();
+    if (result == 'single') await _editFlat(blocks);
+  }
+
+  bool _matches(FlatRow f) =>
+      (_type == null || f.type == _type) &&
+      switch (_tab) {
+        1 => f.status == 'VACANT',
+        2 => f.status == 'OCCUPIED',
+        3 => f.status != 'VACANT' && f.due > 0,
+        _ => true,
+      };
 
   Future<void> _editFlat(List<BlockRow> blocks, [FlatRow? flat]) async {
     final saved = await showDialog<String>(
@@ -90,60 +139,68 @@ class _PropertyScreenState extends State<PropertyScreen> {
         } else if (!snap.hasData) {
           body = const Center(child: CircularProgressIndicator());
         } else {
-          final (_, blocks, allFlats) = snap.data!;
-          final flats = _block == null ? allFlats : allFlats.where((f) => f.blockId == _block).toList();
+          final (property, blocks, flats) = snap.data!;
+          final types = flatTypes.where((ty) => flats.any((f) => f.type == ty)).toList();
           actions = [
-            OutlinedButton.icon(onPressed: _import, icon: const Icon(Icons.upload_file_outlined), label: Text(t.importFlats)),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(onPressed: _addBlock, icon: const Icon(Icons.add), label: Text(t.addBlock)),
-            const SizedBox(width: 8),
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: () => _editFlat(blocks),
+              onPressed: () => _addFlats(snap.data!),
               icon: const Icon(Icons.add),
-              label: Text(t.addFlat),
+              label: Text(t.addFlats),
+            ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: t.moreActions,
+              onSelected: (run) => run(),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: () => _editFlat(blocks), child: Text(t.addOneFlat)),
+                PopupMenuItem(value: _addBlock, child: Text(t.addBlock)),
+                PopupMenuItem(value: _import, child: Text(t.importFlats)),
+              ],
             ),
           ];
-          body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (blocks.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 24, 8),
-                child: Wrap(spacing: 8, children: [
-                  ChoiceChip(label: Text(t.allBlocks), selected: _block == null, onSelected: (_) => setState(() => _block = null)),
-                  for (final b in blocks)
-                    ChoiceChip(label: Text(b.name), selected: _block == b.id, onSelected: (_) => setState(() => _block = b.id)),
-                ]),
-              ),
-            Expanded(
-              child: flats.isEmpty
-                  ? EmptyState(icon: Icons.door_front_door_outlined, message: t.noFlats, actionLabel: t.addFlat,
-                      onAction: () => _editFlat(blocks))
-                  : GridView.extent(
-                      padding: const EdgeInsets.fromLTRB(8, 8, 24, 24),
-                      maxCrossAxisExtent: 220,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 16,
-                      childAspectRatio: 1.05,
-                      children: [
-                        for (final f in flats)
-                          TileCard(
-                            icon: Icons.door_front_door_outlined,
-                            title: f.number,
-                            caption: [f.type, if (f.floor != null) '${t.floor} ${f.floor}'].join(' · '),
-                            // P1-PROP-06: dot = dues (red overdue, amber due, green paid, grey vacant); colour never alone
-                            trailing: f.status == 'VACANT'
-                                ? null
-                                : Text(f.due > 0 ? inr(f.due) : '✓',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: f.overdue > 0 ? AppColors.danger : f.due > 0 ? AppColors.warning : AppColors.success)),
-                            footer: StatusChip(flatStatusLabel(t, f.status), flatTone(f.status)),
-                            onTap: () => context.push('/flats/${f.id}').then((_) => _reload()),
-                          ),
-                      ],
+          Widget building(String? blockId, String title) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: BuildingView(
+                  title: title,
+                  flats: flats.where((f) => f.blockId == blockId).toList(),
+                  matches: _matches,
+                  onOpen: (f) => context.push('/flats/${f.id}').then((_) {
+                    if (mounted) _reload();
+                  }),
+                ),
+              );
+          body = flats.isEmpty && blocks.isEmpty
+              ? EmptyState(icon: Icons.door_front_door_outlined, message: t.noFlats, actionLabel: t.addFlats, onAction: () => _addFlats(snap.data!))
+              : ListView(padding: panelPadding, children: [
+                  Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    if (blocks.isNotEmpty)
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        ChoiceChip(label: Text(t.allBlocks), selected: _block == null, onSelected: (_) => setState(() => _block = null)),
+                        for (final b in blocks)
+                          ChoiceChip(label: Text(b.name), selected: _block == b.id, onSelected: (_) => setState(() => _block = b.id)),
+                      ]),
+                    PillTabs(
+                      labels: [t.all, t.statusVacant, t.statusOccupied, t.filterDue],
+                      selected: _tab,
+                      onSelect: (i) => setState(() => _tab = i),
                     ),
-            ),
-          ]);
+                    if (types.length > 1)
+                      PopupMenuButton<String>(
+                        tooltip: t.flatType,
+                        onSelected: (v) => setState(() => _type = v.isEmpty ? null : v),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: '', child: Text(t.allTypes)),
+                          for (final ty in types) PopupMenuItem(value: ty, child: Text(typeLabel(t, ty))),
+                        ],
+                        child: IgnorePointer(child: GreyPill(label: _type == null ? t.allTypes : typeLabel(t, _type!), dropdown: true)),
+                      ),
+                  ]),
+                  const SizedBox(height: 16),
+                  for (final b in blocks)
+                    if (_block == null || _block == b.id) building(b.id, b.name),
+                  if (_block == null && flats.any((f) => f.blockId == null))
+                    building(null, blocks.isEmpty ? property.name : t.noBlock),
+                ]);
         }
         return AdminShell(session: widget.session, title: title, actions: actions, child: body);
       },
@@ -383,6 +440,30 @@ class _FlatsScreenState extends State<FlatsScreen> {
   int _tab = 0;
   String _q = '';
 
+  /// Add flats belongs to one property: ask which only when there is a choice.
+  Future<void> _addFlats() async {
+    final t = AppLocalizations.of(context);
+    final List<Map<String, dynamic>> properties;
+    try {
+      properties = await Supabase.instance.client.from('properties').select('id,name').isFilter('deleted_at', null).order('name', ascending: true);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.genericError)));
+      return;
+    }
+    if (!mounted) return;
+    if (properties.isEmpty) return context.go('/properties');
+    final id = properties.length == 1
+        ? properties.single['id'] as String
+        : await showDialog<String>(
+            context: context,
+            builder: (d) => SimpleDialog(title: Text(t.chooseProperty), children: [
+              for (final p in properties)
+                SimpleDialogOption(onPressed: () => Navigator.pop(d, p['id'] as String), child: Text(p['name'] as String)),
+            ]),
+          );
+    if (id != null && mounted) context.go('/properties/$id?add=1');
+  }
+
   Future<List<Map<String, dynamic>>> _fetch() async {
     final db = Supabase.instance.client;
     final r = await Future.wait<List<dynamic>>([
@@ -473,6 +554,14 @@ class _FlatsScreenState extends State<FlatsScreen> {
         return AdminShell(
           session: widget.session,
           title: t.navFlats,
+          actions: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: _addFlats,
+              icon: const Icon(Icons.add),
+              label: Text(t.addFlats),
+            ),
+          ],
           subtitle: snap.hasData ? t.flatsCount(snap.data!.length, snap.data!.where((f) => f['status'] == 'OCCUPIED').length) : null,
           child: body,
         );

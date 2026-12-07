@@ -56,8 +56,9 @@ class Flat {
 	@Column(name = "deleted_at")
 	Instant deletedAt;
 
+	/** Boxed: null marks a new row, so saving one does not select it first (ids are assigned here). */
 	@Version
-	int version;
+	Integer version;
 
 	protected Flat() {
 	}

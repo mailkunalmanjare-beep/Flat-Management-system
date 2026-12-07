@@ -92,4 +92,22 @@ class PropertyControllerTests {
 		verifyNoInteractions(importer);
 	}
 
+	@Test
+	void bulkFlatsAreEachCheckedAndCapped() throws Exception {
+		String url = "/api/v1/properties/" + UUID.randomUUID() + "/flats/bulk";
+		String one = "{\"number\":\"101\",\"floor\":1,\"type\":\"1BHK\"}";
+		for (String flats : new String[] { "", one.replace("1BHK", "VILLA"), one.replace("101", ""),
+				String.join(",", java.util.Collections.nCopies(301, one)) }) {
+			mvc.perform(post(url).with(as("OWNER_ADMIN", true)).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"flats\":[" + flats + "]}"))
+				.andExpect(status().isBadRequest());
+		}
+		String ok = "{\"flats\":[" + one + "]}";
+		mvc.perform(post(url).with(as("RESIDENT", true)).contentType(MediaType.APPLICATION_JSON).content(ok))
+			.andExpect(status().isForbidden());
+		verifyNoInteractions(service);
+		mvc.perform(post(url).with(as("OWNER_ADMIN", true)).contentType(MediaType.APPLICATION_JSON).content(ok))
+			.andExpect(status().isCreated());
+	}
+
 }

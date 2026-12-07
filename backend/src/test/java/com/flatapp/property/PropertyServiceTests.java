@@ -98,4 +98,65 @@ class PropertyServiceTests {
 		assertThat(tower.deletedAt).isNull();
 	}
 
+	// --- P1-PROP-09: many flats at once ---
+
+	static PropertyController.FlatsRequest bulk(UUID blockId, String newBlock, String... numbers) {
+		return new PropertyController.FlatsRequest(blockId, newBlock,
+				java.util.Arrays.stream(numbers).map(n -> new PropertyController.NewFlat(n, 1, "1BHK")).toList());
+	}
+
+	void bulkFails(PropertyController.FlatsRequest req, String expected) {
+		assertThatThrownBy(() -> service.createFlats(owner, PROPERTY, req))
+			.satisfies(e -> assertThat(code(e)).isEqualTo(expected));
+		verify(flats, never()).saveAllAndFlush(any());
+	}
+
+	@Test
+	void bulkSavesEveryFlatInTheBlock() {
+		UUID wing = UUID.randomUUID();
+		given(properties.findLive(PROPERTY, ORG)).willReturn(Optional.of(tower));
+		given(orgs.maxFlats(ORG)).willReturn(Optional.of(25));
+		given(flats.countLiveInOrg(ORG)).willReturn(23L);
+		given(blocks.findLiveId(PROPERTY, "B")).willReturn(Optional.of(wing));
+		var saved = new java.util.ArrayList<Flat>();
+		given(flats.saveAllAndFlush(any())).willAnswer(i -> {
+			i.<Iterable<Flat>>getArgument(0).forEach(saved::add);
+			return saved;
+		});
+
+		assertThat(service.createFlats(owner, PROPERTY, bulk(null, "B", "101", "102"))).isEqualTo(2);
+
+		assertThat(saved).extracting(f -> f.number).containsExactly("101", "102");
+		assertThat(saved).allMatch(f -> wing.equals(f.blockId) && ORG.equals(f.orgId) && f.version == null);
+	}
+
+	@Test
+	void bulkOverThePlanLimitSavesNothing() {
+		given(properties.findLive(PROPERTY, ORG)).willReturn(Optional.of(tower));
+		given(orgs.maxFlats(ORG)).willReturn(Optional.of(25));
+		given(flats.countLiveInOrg(ORG)).willReturn(24L);
+
+		bulkFails(bulk(null, null, "101", "102"), "PLAN_FLAT_LIMIT");
+	}
+
+	@Test
+	void bulkWithANumberTwiceOrAlreadyUsedSavesNothing() {
+		given(properties.findLive(PROPERTY, ORG)).willReturn(Optional.of(tower));
+		given(orgs.maxFlats(ORG)).willReturn(Optional.empty());
+		bulkFails(bulk(null, null, "a1", "A1"), "FLAT_NUMBER_TAKEN");
+
+		given(flats.takenNumbers(any(), any(), any())).willReturn(java.util.List.of("101"));
+		bulkFails(bulk(null, null, "101", "102"), "FLAT_NUMBER_TAKEN");
+	}
+
+	@Test
+	void bulkNeedsTheOrgsPropertyAndItsBlock() {
+		given(properties.findLive(PROPERTY, ORG)).willReturn(Optional.empty());
+		bulkFails(bulk(null, null, "101"), "NOT_FOUND");
+
+		given(properties.findLive(PROPERTY, ORG)).willReturn(Optional.of(tower));
+		bulkFails(bulk(UUID.randomUUID(), null, "101"), "BLOCK_NOT_IN_PROPERTY");
+		bulkFails(bulk(UUID.randomUUID(), "B", "101"), "BLOCK_AMBIGUOUS");
+	}
+
 }

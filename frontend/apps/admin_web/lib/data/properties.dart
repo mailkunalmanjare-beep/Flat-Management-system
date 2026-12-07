@@ -50,7 +50,13 @@ class FlatRow {
 
   /// From v_flat_balance on the property grid (P1-PROP-06); 0 elsewhere.
   double due = 0, overdue = 0;
+
+  /// The tenant's name, on the property page only.
+  String? occupant;
 }
+
+/// A flat to be created by the Add flats form (P1-PROP-09).
+typedef NewFlat = ({String number, int floor, String type});
 
 class ImportResult {
   ImportResult.fromJson(Map<String, dynamic> j)
@@ -83,7 +89,19 @@ class PropertyRepo {
       _db.from('blocks').select('id,name').eq('property_id', id).order('name'),
       _db.from('flats').select('id,block_id,number,floor,type,area_sqft,status').eq('property_id', id).order('number'),
       _db.from('v_flat_balance').select('flat_id,due,overdue').eq('property_id', id),
+      _db
+          .from('occupants')
+          .select('flat_id,name,flats!inner(property_id)')
+          .eq('flats.property_id', id)
+          .eq('status', 'ACTIVE')
+          .neq('kind', 'FAMILY')
+          .isFilter('deleted_at', null)
+          .order('created_at', ascending: true),
     ]);
+    final names = <Object?, String>{};
+    for (final o in results[4] as List) {
+      names.putIfAbsent(o['flat_id'], () => o['name'] as String);
+    }
     final dues = {for (final b in results[3] as List) b['flat_id']: b};
     return (
       PropertySummary.fromJson(results[0] as Map<String, dynamic>),
@@ -92,13 +110,34 @@ class PropertyRepo {
         for (final r in results[2] as List)
           FlatRow.fromJson(r as Map<String, dynamic>)
             ..due = _num(dues[r['id']]?['due'])
-            ..overdue = _num(dues[r['id']]?['overdue']),
+            ..overdue = _num(dues[r['id']]?['overdue'])
+            ..occupant = names[r['id']],
       ],
     );
   }
 
-  Future<void> saveProperty(String? id, Map<String, dynamic> body) =>
-      id == null ? api.post('/properties', body) : api.put('/properties/$id', body);
+  /// Returns the property's id.
+  Future<String> saveProperty(String? id, Map<String, dynamic> body) async {
+    if (id == null) return (await api.post('/properties', body))['id'] as String;
+    await api.put('/properties/$id', body);
+    return id;
+  }
+
+  /// P1-PROP-09: all the flats or none.
+  Future<void> addFlats(String propertyId, {String? blockId, String? newBlockName, required List<NewFlat> flats}) =>
+      api.post('/properties/$propertyId/flats/bulk', {
+        'blockId': blockId,
+        'newBlockName': newBlockName,
+        'flats': [for (final f in flats) {'number': f.number, 'floor': f.floor, 'type': f.type}],
+      });
+
+  /// Flats the organization has and may have (max null = unlimited).
+  Future<({int used, int? max})> planRoom() async {
+    final org = await _db.from('organizations').select('plan_code').single();
+    final plan = await _db.from('plans').select('max_flats').eq('code', org['plan_code']).single();
+    final used = await _db.from('flats').select('id').isFilter('deleted_at', null).count(CountOption.exact);
+    return (used: used.count, max: plan['max_flats'] as int?);
+  }
 
   Future<void> archiveProperty(String id) => api.delete('/properties/$id');
 

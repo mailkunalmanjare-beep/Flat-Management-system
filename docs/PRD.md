@@ -112,6 +112,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-PROP-06 | Flats grid view coloured by status and by dues (paid / due / overdue) | Must |
 | P1-PROP-07 | Bulk import flats from an Excel template, with a row-by-row error report | Should |
 | P1-PROP-08 | Flat detail page: occupant, lease, charges, invoices, payments, complaints, documents, history | Must |
+| P1-PROP-09 | Add a whole building's flats at once (floors × flat types per floor, block chosen or new), all or nothing; building view of flats floor by floor | Should |
 
 **AC**
 - Flat number is unique within a property + block; a duplicate shows an inline error.

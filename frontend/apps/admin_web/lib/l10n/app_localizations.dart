@@ -3093,6 +3093,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deposit due'**
   String get depositDueChip;
+
+  /// No description provided for @addFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Add flats'**
+  String get addFlats;
+
+  /// No description provided for @addOneFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one flat'**
+  String get addOneFlat;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreActions;
+
+  /// No description provided for @newBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'New block or wing…'**
+  String get newBlock;
+
+  /// No description provided for @howManyFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'How many flats?'**
+  String get howManyFlats;
+
+  /// No description provided for @howManyFloors.
+  ///
+  /// In en, this message translates to:
+  /// **'How many floors?'**
+  String get howManyFloors;
+
+  /// No description provided for @hasGroundFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a ground floor'**
+  String get hasGroundFloor;
+
+  /// No description provided for @flatsPerFloorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set how many flats of each type are on each floor.'**
+  String get flatsPerFloorHelp;
+
+  /// No description provided for @addFlatsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number of flats and floors to begin.'**
+  String get addFlatsStart;
+
+  /// No description provided for @copyToFloorsAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to floors above'**
+  String get copyToFloorsAbove;
+
+  /// No description provided for @floorN.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor {n}'**
+  String floorN(int n);
+
+  /// No description provided for @basementN.
+  ///
+  /// In en, this message translates to:
+  /// **'Basement {n}'**
+  String basementN(int n);
+
+  /// No description provided for @groundFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Ground'**
+  String get groundFloor;
+
+  /// No description provided for @otherFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get otherFloor;
+
+  /// No description provided for @shop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop'**
+  String get shop;
+
+  /// No description provided for @fewerOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer {type}, {floor}'**
+  String fewerOf(String type, String floor);
+
+  /// No description provided for @moreOf.
+  ///
+  /// In en, this message translates to:
+  /// **'More {type}, {floor}'**
+  String moreOf(String type, String floor);
+
+  /// No description provided for @flatsPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{placed} of {total} flats placed'**
+  String flatsPlaced(int placed, int total);
+
+  /// No description provided for @flatsToPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{placed} of {total} flats placed · {left} more to place'**
+  String flatsToPlace(int placed, int total, int left);
+
+  /// No description provided for @flatsTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{placed} of {total} flats placed · {over} too many'**
+  String flatsTooMany(int placed, int total, int over);
+
+  /// No description provided for @maxFlatsAtOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} at a time'**
+  String maxFlatsAtOnce(int max);
+
+  /// No description provided for @planLimitWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'You will have {total} flats; your plan allows {max}. Upgrade your plan to add more.'**
+  String planLimitWarning(int total, int max);
+
+  /// No description provided for @createFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Create flats} =1{Create 1 flat} other{Create {count} flats}}'**
+  String createFlats(int count);
+
+  /// No description provided for @blockSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{flats, plural, =1{1 flat} other{{flats} flats}} · {occupied} occupied · {vacant} vacant'**
+  String blockSummary(int flats, int occupied, int vacant);
+
+  /// No description provided for @filterDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get filterDue;
+
+  /// No description provided for @allTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get allTypes;
+
+  /// No description provided for @duePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get duePaid;
+
+  /// No description provided for @dueAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} due'**
+  String dueAmount(String amount);
+
+  /// No description provided for @overdueAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue'**
+  String overdueAmount(String amount);
+
+  /// No description provided for @chooseProperty.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a property'**
+  String get chooseProperty;
 }
 
 class _AppLocalizationsDelegate

@@ -1802,4 +1802,134 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get depositDueChip => 'Deposit due';
+
+  @override
+  String get addFlats => 'Add flats';
+
+  @override
+  String get addOneFlat => 'Add one flat';
+
+  @override
+  String get moreActions => 'More';
+
+  @override
+  String get newBlock => 'New block or wing…';
+
+  @override
+  String get howManyFlats => 'How many flats?';
+
+  @override
+  String get howManyFloors => 'How many floors?';
+
+  @override
+  String get hasGroundFloor => 'Has a ground floor';
+
+  @override
+  String get flatsPerFloorHelp =>
+      'Set how many flats of each type are on each floor.';
+
+  @override
+  String get addFlatsStart => 'Enter the number of flats and floors to begin.';
+
+  @override
+  String get copyToFloorsAbove => 'Copy to floors above';
+
+  @override
+  String floorN(int n) {
+    return 'Floor $n';
+  }
+
+  @override
+  String basementN(int n) {
+    return 'Basement $n';
+  }
+
+  @override
+  String get groundFloor => 'Ground';
+
+  @override
+  String get otherFloor => 'Other';
+
+  @override
+  String get shop => 'Shop';
+
+  @override
+  String fewerOf(String type, String floor) {
+    return 'Fewer $type, $floor';
+  }
+
+  @override
+  String moreOf(String type, String floor) {
+    return 'More $type, $floor';
+  }
+
+  @override
+  String flatsPlaced(int placed, int total) {
+    return '$placed of $total flats placed';
+  }
+
+  @override
+  String flatsToPlace(int placed, int total, int left) {
+    return '$placed of $total flats placed · $left more to place';
+  }
+
+  @override
+  String flatsTooMany(int placed, int total, int over) {
+    return '$placed of $total flats placed · $over too many';
+  }
+
+  @override
+  String maxFlatsAtOnce(int max) {
+    return 'At most $max at a time';
+  }
+
+  @override
+  String planLimitWarning(int total, int max) {
+    return 'You will have $total flats; your plan allows $max. Upgrade your plan to add more.';
+  }
+
+  @override
+  String createFlats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Create $count flats',
+      one: 'Create 1 flat',
+      zero: 'Create flats',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String blockSummary(int flats, int occupied, int vacant) {
+    String _temp0 = intl.Intl.pluralLogic(
+      flats,
+      locale: localeName,
+      other: '$flats flats',
+      one: '1 flat',
+    );
+    return '$_temp0 · $occupied occupied · $vacant vacant';
+  }
+
+  @override
+  String get filterDue => 'Due';
+
+  @override
+  String get allTypes => 'All types';
+
+  @override
+  String get duePaid => 'Paid';
+
+  @override
+  String dueAmount(String amount) {
+    return '$amount due';
+  }
+
+  @override
+  String overdueAmount(String amount) {
+    return '$amount overdue';
+  }
+
+  @override
+  String get chooseProperty => 'Choose a property';
 }

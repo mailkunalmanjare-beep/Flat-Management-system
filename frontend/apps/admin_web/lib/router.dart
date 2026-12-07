@@ -62,7 +62,12 @@ GoRouter buildRouter(AppSession session) {
       GoRoute(path: '/properties', builder: (_, _) => PropertiesScreen(session: session, repo: repo)),
       GoRoute(
         path: '/properties/:id',
-        builder: (_, s) => PropertyScreen(session: session, repo: repo, propertyId: s.pathParameters['id']!),
+        builder: (_, s) => PropertyScreen(
+          session: session,
+          repo: repo,
+          propertyId: s.pathParameters['id']!,
+          addFlats: s.uri.queryParameters['add'] == '1',
+        ),
       ),
       GoRoute(path: '/flats', builder: (_, _) => FlatsScreen(session: session)),
       GoRoute(

@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P1-PROP-09: "Add flats" on the property page creates a whole building at once (floors, flat types per floor, ground floor, existing or new block; numbers already used are flagged; all or nothing via `POST /properties/{id}/flats/bulk`); flats shown as a building view, top floor first.
 - P2-RES / P2-RBL / P2-RNT: resident web matched to the RW* design again (`frontend/updated resident ui`): FlatDesk brand; menu badges (unpaid bills, open complaints, unread notices); "Your owner" card with owner name + phone (new `GET /resident/owner`); Dashboard = 4 tiles (total due, monthly rent + maintenance, deposit, paid this year + bills paid on time), rent-paid chart beside Unpaid bills with one Pay button, notices / complaints / lease; monthly record kept below.
 - P2-RBL-03..06: Pay page `/pay` (everything due · one bill · other amount ≥ ₹500; UPI / Card / Net banking passed to Razorpay as prefill; summary) and Receipt page `/payments/:id` (balance before / after, still due, PDF); every pay path ends on the receipt page. Payments: "Download all receipts" (ZIP, new `GET /resident/flats/{flatId}/receipts.zip`), rows open the receipt, PDF column no longer clipped.
 - P2-RNT-01: resident Notices show "2 hours ago / Yesterday" and "<owner>, owner". Notice categories (design chips + filter) postponed: they need a migration on the hosted DB.
