@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- Fix (P2-RES-01): resident invite links (SMS + admin "invite link") pointed to http://localhost:5001 in production; `APP_RESIDENT_APP_URL` is now https://flatapp-resident.vercel.app on Render and in `render.yaml`.
 - P1-PROP-03/04/09: property page: ⋮ on each block (Rename; Delete only when it has no flats, else "Move or delete its flats first") and on each flat (Edit; Delete, refused for occupied flats) — new `PUT /blocks/{id}`, `DELETE /blocks/{id}`. "Add flats" simplified: block, floors, ground floor and one row of 1RK / 1BHK / 2BHK / 3BHK / 4BHK / Shop counters for every floor, a live preview with each flat's number, and a pencil to give one floor its own layout (the total-flats box that had to match is gone).
 - P1-PROP-09: "Add flats" on the property page creates a whole building at once (floors, flat types per floor, ground floor, existing or new block; numbers already used are flagged; all or nothing via `POST /properties/{id}/flats/bulk`); flats shown as a building view, top floor first.
 - P2-RES / P2-RBL / P2-RNT: resident web matched to the RW* design again (`frontend/updated resident ui`): FlatDesk brand; menu badges (unpaid bills, open complaints, unread notices); "Your owner" card with owner name + phone (new `GET /resident/owner`); Dashboard = 4 tiles (total due, monthly rent + maintenance, deposit, paid this year + bills paid on time), rent-paid chart beside Unpaid bills with one Pay button, notices / complaints / lease; monthly record kept below.
