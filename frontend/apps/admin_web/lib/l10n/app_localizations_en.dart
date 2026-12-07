@@ -2040,4 +2040,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useAnotherAccount => 'Use another account';
+
+  @override
+  String get deleteAllFlats => 'Delete all flats';
+
+  @override
+  String deleteAllFlatsConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count flats',
+      one: '1 flat',
+    );
+    return 'Delete all $_temp0? Their bills and history are kept.';
+  }
 }

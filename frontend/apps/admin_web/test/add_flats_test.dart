@@ -145,6 +145,25 @@ void main() {
     expect(calls, ['rename', 'delete 101', 'edit 102']);
   });
 
+  testWidgets('no-block group: its menu deletes all its flats', (tester) async {
+    var deleted = false;
+    await tester.pumpWidget(app(SingleChildScrollView(
+      child: BuildingView(
+        title: 'Green Park',
+        flats: [flat('101', 1)],
+        matches: (_) => true,
+        onOpen: (_) {},
+        onDeleteAll: () => deleted = true,
+      ),
+    )));
+    await tester.tap(find.byTooltip('Block options'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rename block'), findsNothing);
+    await tester.tap(find.text('Delete all flats'));
+    await tester.pumpAndSettle();
+    expect(deleted, isTrue);
+  });
+
   testWidgets('building view: top floor first, no-floor flats last, taps open the flat', (tester) async {
     String? opened;
     await tester.pumpWidget(app(SingleChildScrollView(

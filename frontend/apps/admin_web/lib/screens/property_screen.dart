@@ -169,6 +169,30 @@ class _PropertyScreenState extends State<PropertyScreen> {
     }
   }
 
+  /// Flats outside any block have no block to delete: they go one by one (the API refuses a flat with a tenant).
+  Future<void> _deleteFlats(String name, List<FlatRow> inside) async {
+    final t = AppLocalizations.of(context);
+    final occupied = [for (final f in inside) if (f.status == 'OCCUPIED') f.number]..sort();
+    if (occupied.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(t.deleteAllFlats),
+          content: Text(t.blockHasTenants(name, occupied.join(', '))),
+          actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(t.ok))],
+        ),
+      );
+      return;
+    }
+    if (!await confirm(context, t.deleteAllFlatsConfirm(inside.length), t.delete) || !mounted) return;
+    await runWrite(context, () async {
+      for (final f in inside) {
+        await widget.repo.archiveFlat(f.id);
+      }
+    });
+    _reload();
+  }
+
   Future<void> _deleteFlat(FlatRow f) async {
     final t = AppLocalizations.of(context);
     if (!await confirm(context, t.deleteFlatConfirm(f.number), t.delete) || !mounted) return;
@@ -219,6 +243,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
                   }),
                   onRenameBlock: block == null ? null : () => _renameBlock(block),
                   onDeleteBlock: block == null ? null : () => _deleteBlock(block, flats),
+                  onDeleteAll: block == null ? () => _deleteFlats(title, flats.where((f) => f.blockId == null).toList()) : null,
                   onEditFlat: (f) => _editFlat(blocks, f),
                   onDeleteFlat: _deleteFlat,
                 ),

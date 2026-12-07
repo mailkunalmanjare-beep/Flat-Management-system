@@ -3435,6 +3435,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use another account'**
   String get useAnotherAccount;
+
+  /// No description provided for @deleteAllFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all flats'**
+  String get deleteAllFlats;
+
+  /// No description provided for @deleteAllFlatsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all {count, plural, =1{1 flat} other{{count} flats}}? Their bills and history are kept.'**
+  String deleteAllFlatsConfirm(int count);
 }
 
 class _AppLocalizationsDelegate

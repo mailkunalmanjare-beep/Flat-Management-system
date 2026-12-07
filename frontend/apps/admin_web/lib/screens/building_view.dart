@@ -15,7 +15,8 @@ String typeLabel(AppLocalizations t, String type) => type == 'SHOP' ? t.shop : t
 
 /// One block drawn like the real building (P1-PROP-06): top floor first, one row per floor.
 /// Flats that fail [matches] fade, so the building keeps its shape.
-/// The optional callbacks add ⋮ menus: on the header (rename / delete the block) and on each flat (edit / delete).
+/// The optional callbacks add ⋮ menus: on the header (rename / delete the block, or delete all flats of the no-block
+/// group) and on each flat (edit / delete).
 class BuildingView extends StatelessWidget {
   const BuildingView({
     super.key,
@@ -25,6 +26,7 @@ class BuildingView extends StatelessWidget {
     required this.onOpen,
     this.onRenameBlock,
     this.onDeleteBlock,
+    this.onDeleteAll,
     this.onEditFlat,
     this.onDeleteFlat,
   });
@@ -33,7 +35,7 @@ class BuildingView extends StatelessWidget {
   final List<FlatRow> flats;
   final bool Function(FlatRow) matches;
   final ValueChanged<FlatRow> onOpen;
-  final VoidCallback? onRenameBlock, onDeleteBlock;
+  final VoidCallback? onRenameBlock, onDeleteBlock, onDeleteAll;
   final ValueChanged<FlatRow>? onEditFlat, onDeleteFlat;
 
   @override
@@ -59,7 +61,7 @@ class BuildingView extends StatelessWidget {
               Text(t.blockSummary(flats.length, count('OCCUPIED'), count('VACANT')), style: theme.bodySmall),
             ]),
           ),
-          if (onRenameBlock != null || onDeleteBlock != null)
+          if (onRenameBlock != null || onDeleteBlock != null || onDeleteAll != null)
             PopupMenuButton<VoidCallback>(
               tooltip: t.blockOptions,
               icon: const Icon(Icons.more_vert, size: 20),
@@ -67,6 +69,7 @@ class BuildingView extends StatelessWidget {
               itemBuilder: (_) => [
                 if (onRenameBlock != null) _item(Icons.edit_outlined, t.renameBlock, onRenameBlock!),
                 if (onDeleteBlock != null) _item(Icons.delete_outline, t.deleteBlock, onDeleteBlock!, danger: true),
+                if (onDeleteAll != null) _item(Icons.delete_outline, t.deleteAllFlats, onDeleteAll!, danger: true),
               ],
             ),
         ]),

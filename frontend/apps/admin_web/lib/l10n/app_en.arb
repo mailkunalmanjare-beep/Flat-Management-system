@@ -1067,5 +1067,14 @@
       }
     }
   },
-  "useAnotherAccount": "Use another account"
+  "useAnotherAccount": "Use another account",
+  "deleteAllFlats": "Delete all flats",
+  "deleteAllFlatsConfirm": "Delete all {count, plural, =1{1 flat} other{{count} flats}}? Their bills and history are kept.",
+  "@deleteAllFlatsConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
