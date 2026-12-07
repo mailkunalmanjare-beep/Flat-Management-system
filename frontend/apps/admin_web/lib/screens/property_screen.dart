@@ -145,22 +145,24 @@ class _PropertyScreenState extends State<PropertyScreen> {
     if (name != null && mounted && await runWrite(context, () => widget.repo.renameBlock(b.id, name))) _reload();
   }
 
-  /// Only an empty block can go; with flats, say how to empty it instead of calling the API.
+  /// The block goes with its flats; flats with a tenant block it (the API checks the same), so say which.
   Future<void> _deleteBlock(BlockRow b, List<FlatRow> flats) async {
     final t = AppLocalizations.of(context);
-    final inside = flats.where((f) => f.blockId == b.id).length;
-    if (inside > 0) {
+    final inside = flats.where((f) => f.blockId == b.id).toList();
+    final occupied = [for (final f in inside) if (f.status == 'OCCUPIED') f.number]..sort();
+    if (occupied.isNotEmpty) {
       await showDialog<void>(
         context: context,
         builder: (d) => AlertDialog(
           title: Text(t.deleteBlock),
-          content: Text(t.blockHasFlats(b.name, inside)),
+          content: Text(t.blockHasTenants(b.name, occupied.join(', '))),
           actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(t.ok))],
         ),
       );
       return;
     }
-    if (!await confirm(context, t.deleteBlockConfirm(b.name), t.delete) || !mounted) return;
+    final message = inside.isEmpty ? t.deleteBlockConfirm(b.name) : t.deleteBlockAndFlatsConfirm(b.name, inside.length);
+    if (!await confirm(context, message, t.delete) || !mounted) return;
     if (await runWrite(context, () => widget.repo.deleteBlock(b.id))) {
       if (_block == b.id) _block = null;
       _reload();

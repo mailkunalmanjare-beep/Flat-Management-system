@@ -84,14 +84,19 @@ public class PropertyService {
 		saveUnique(() -> blocks.saveAndFlush(b).id, "BLOCK_NAME_TAKEN", "name");
 	}
 
-	/** Only an empty block: its flats must be moved or archived first. */
+	/** The block and all its flats, unless a flat has a tenant (same rule as {@link #archiveFlat}); returns how many flats went. */
 	@Transactional
-	public void deleteBlock(Tenant t, UUID id) {
+	public int deleteBlock(Tenant t, UUID id) {
 		Block b = block(t, id);
-		if (flats.countLiveInBlock(t.orgId(), id) > 0) {
-			throw new ApiException(HttpStatus.CONFLICT, "BLOCK_HAS_FLATS", "Move or delete this block's flats first");
+		List<Flat> inside = flats.findLiveInBlock(t.orgId(), id);
+		String occupied = inside.stream().filter(f -> "OCCUPIED".equals(f.status)).map(f -> f.number).sorted().collect(java.util.stream.Collectors.joining(", "));
+		if (!occupied.isEmpty()) {
+			throw new ApiException(HttpStatus.CONFLICT, "BLOCK_HAS_TENANTS", "End the leases of these flats first: " + occupied);
 		}
-		b.deletedAt = Instant.now();
+		Instant now = Instant.now();
+		inside.forEach(f -> f.deletedAt = now);
+		b.deletedAt = now;
+		return inside.size();
 	}
 
 	/** Import helper: the live block with this name, created if missing. */
@@ -325,8 +330,8 @@ interface FlatRepository extends JpaRepository<Flat, UUID> {
 	@Query("select count(f) from Flat f where f.orgId = :orgId and f.deletedAt is null")
 	long countLiveInOrg(UUID orgId);
 
-	@Query("select count(f) from Flat f where f.orgId = :orgId and f.blockId = :blockId and f.deletedAt is null")
-	long countLiveInBlock(UUID orgId, UUID blockId);
+	@Query("select f from Flat f where f.orgId = :orgId and f.blockId = :blockId and f.deletedAt is null")
+	java.util.List<Flat> findLiveInBlock(UUID orgId, UUID blockId);
 
 	@Query("select f.id from Flat f where f.orgId = :orgId and f.deletedAt is null and (:propertyId is null or f.propertyId = :propertyId)")
 	java.util.List<UUID> liveIds(UUID orgId, UUID propertyId);

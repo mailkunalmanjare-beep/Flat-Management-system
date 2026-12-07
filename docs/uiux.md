@@ -247,7 +247,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | Admin | Sign up / Verify email / Login / Reset | P1-AUTH-01..03 | ⏳ |
 | Admin | Onboarding | P1-AUTH-04 | ⏳ org name, your name, mobile only; invoice details moved to Settings → Billing rules (2026-12-06); first-property step pending |
 | Admin | Dashboard | P1-RPT-01..02 | ⏳ built, full-window responsive layout (2026-12-06), needs live data check |
-| Admin | Properties + form | P1-PROP-01..03 | ⏳ 2026-12-07: property page = building view per block; ⋮ on a block (Rename / Delete, only when empty) and on each flat (Edit / Delete, occupied flats say "End the lease first") |
+| Admin | Properties + form | P1-PROP-01..03 | ⏳ 2026-12-07: property page = building view per block; ⋮ on a block (Rename / Delete with its flats, refused while a flat has a tenant) and on each flat (Edit / Delete, occupied flats say "End the lease first") |
 | Admin | Flats grid + form + import | P1-PROP-04..07, 09 | ⏳ (no table view yet); 2026-12-07 Add flats: block · floors · ground floor, one row of type counters (1RK…Shop) for every floor, live preview with flat numbers, pencil to give one floor its own layout |
 | Admin | Flat detail | P1-PROP-08 | ⏳ built (6 tabs) |
 | Admin | Occupants + lease + move-out | P1-OCC-01..08 | ⏳ built; 2026-12-07: Occupants = compact list + tenant profile panel (no card grid); 2026-12-07: Add occupant with rent terms + first-bill preview (one transaction); cards show this month's status and deposit; flat page: this month, deposit, monthly record per year, one "Add charge" dialog (one-time / monthly); lease form "Rent & payment" (rent, payment day, grace, maintenance/water) and "Rent ₹X due on the Nth" on flat detail + Occupants (2026-12-06) |

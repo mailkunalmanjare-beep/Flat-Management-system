@@ -106,7 +106,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 |---|---|---|
 | P1-PROP-01 | Create, edit, archive a property: name, address, city, state, pincode, photo | Must |
 | P1-PROP-02 | One organization can hold many properties (limit by plan) | Must |
-| P1-PROP-03 | Optional blocks/wings per property; rename a block; delete a block only when it has no flats | Must |
+| P1-PROP-03 | Optional blocks/wings per property; rename a block; delete a block together with its flats unless one has a tenant | Must |
 | P1-PROP-04 | Create, edit, archive a flat: number, floor, block, type (1RK/1BHK/2BHK/3BHK/4BHK/Shop/Office), area in sq ft, status | Must |
 | P1-PROP-05 | Flat status: VACANT, OCCUPIED, MAINTENANCE — OCCUPIED set automatically by an active lease | Must |
 | P1-PROP-06 | Flats grid view coloured by status and by dues (paid / due / overdue) | Must |

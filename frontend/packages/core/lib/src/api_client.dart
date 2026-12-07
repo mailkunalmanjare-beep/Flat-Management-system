@@ -117,7 +117,9 @@ class ApiClient {
   Future<Map<String, dynamic>> _send(Future<Response<dynamic>> Function() call) async {
     try {
       final res = await call();
-      return (res.data as Map?)?.cast<String, dynamic>() ?? const {};
+      // 204 No Content (every PUT / DELETE) arrives as '' — not a Map, and not an error
+      final data = res.data;
+      return data is Map ? data.cast<String, dynamic>() : const {};
     } on DioException catch (e) {
       throw ApiFailure.from(e);
     }

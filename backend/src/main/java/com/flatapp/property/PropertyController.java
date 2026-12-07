@@ -118,7 +118,7 @@ class PropertyController {
 		service.renameBlock(Tenant.admin(jwt), id, req.name());
 	}
 
-	/** P1-PROP-03: only an empty block. */
+	/** P1-PROP-03: the block and its flats, unless a flat has a tenant. */
 	@DeleteMapping("/blocks/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void deleteBlock(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

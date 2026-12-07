@@ -3292,11 +3292,17 @@ abstract class AppLocalizations {
   /// **'Delete block {name}?'**
   String deleteBlockConfirm(String name);
 
-  /// No description provided for @blockHasFlats.
+  /// No description provided for @deleteBlockAndFlatsConfirm.
   ///
   /// In en, this message translates to:
-  /// **'{name} has {count, plural, =1{1 flat} other{{count} flats}}. Move them to another block (Edit → Block) or delete them first.'**
-  String blockHasFlats(String name, int count);
+  /// **'Delete block {name} and its {count, plural, =1{1 flat} other{{count} flats}}? Their bills and history are kept.'**
+  String deleteBlockAndFlatsConfirm(String name, int count);
+
+  /// No description provided for @blockHasTenants.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t be deleted: these flats have tenants ({flats}). End their leases first.'**
+  String blockHasTenants(String name, String flats);
 
   /// No description provided for @delete.
   ///

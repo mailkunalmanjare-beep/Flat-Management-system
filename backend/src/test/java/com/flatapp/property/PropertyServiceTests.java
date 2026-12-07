@@ -185,19 +185,38 @@ class PropertyServiceTests {
 		assertThatThrownBy(() -> service.deleteBlock(owner, id)).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
 	}
 
+	Flat flatIn(Block b, String number, String status) {
+		Flat f = new Flat(ORG, PROPERTY, owner.userId());
+		f.blockId = b.id;
+		f.number = number;
+		f.status = status;
+		return f;
+	}
+
 	@Test
-	void onlyAnEmptyBlockIsDeleted() {
+	void deletingABlockDeletesItsFlats() {
 		Block wing = new Block(ORG, PROPERTY, "Wing A");
+		Flat a = flatIn(wing, "101", "VACANT"), b = flatIn(wing, "102", "MAINTENANCE");
 		given(blocks.findLive(wing.id, ORG)).willReturn(Optional.of(wing));
-		given(flats.countLiveInBlock(ORG, wing.id)).willReturn(3L);
+		given(flats.findLiveInBlock(ORG, wing.id)).willReturn(java.util.List.of(a, b));
+
+		assertThat(service.deleteBlock(owner, wing.id)).isEqualTo(2);
+		assertThat(java.util.List.of(wing.deletedAt, a.deletedAt, b.deletedAt)).doesNotContainNull();
+	}
+
+	@Test
+	void aBlockWithTenantsIsNotDeleted() {
+		Block wing = new Block(ORG, PROPERTY, "Wing A");
+		Flat vacant = flatIn(wing, "101", "VACANT");
+		given(blocks.findLive(wing.id, ORG)).willReturn(Optional.of(wing));
+		given(flats.findLiveInBlock(ORG, wing.id))
+			.willReturn(java.util.List.of(vacant, flatIn(wing, "202", "OCCUPIED"), flatIn(wing, "102", "OCCUPIED")));
 
 		assertThatThrownBy(() -> service.deleteBlock(owner, wing.id))
-			.satisfies(e -> assertThat(code(e)).isEqualTo("BLOCK_HAS_FLATS"));
+			.satisfies(e -> assertThat(code(e)).isEqualTo("BLOCK_HAS_TENANTS"))
+			.hasMessageContaining("102, 202");
 		assertThat(wing.deletedAt).isNull();
-
-		given(flats.countLiveInBlock(ORG, wing.id)).willReturn(0L);
-		service.deleteBlock(owner, wing.id);
-		assertThat(wing.deletedAt).isNotNull();
+		assertThat(vacant.deletedAt).isNull();
 	}
 
 }

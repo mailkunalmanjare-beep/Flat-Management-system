@@ -1952,14 +1952,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String blockHasFlats(String name, int count) {
+  String deleteBlockAndFlatsConfirm(String name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count flats',
       one: '1 flat',
     );
-    return '$name has $_temp0. Move them to another block (Edit → Block) or delete them first.';
+    return 'Delete block $name and its $_temp0? Their bills and history are kept.';
+  }
+
+  @override
+  String blockHasTenants(String name, String flats) {
+    return '$name can\'t be deleted: these flats have tenants ($flats). End their leases first.';
   }
 
   @override

@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- Fix (all apps): every edit and delete (PUT / DELETE → 204 No Content) saved on the server but the app then crashed on the empty answer (`'' as Map`), so dialogs stayed open, pages didn't refresh and a second click got 404. `ApiClient` now treats a body that isn't JSON as success; test `packages/core/test/api_client_test.dart`.
+- P1-PROP-03: deleting a block now deletes its flats too (owner decision 2026-12-08); refused while any of its flats has a tenant, naming those flats (`BLOCK_HAS_TENANTS`).
 - Fix (P1-OPS-01): API deploys failed with `EMAXCONNSESSION` (Supabase session pooler allows 15 clients; old + new instance overlap during a deploy). Render `DB_URL` now uses the transaction pooler (port 6543, `prepareThreshold=0`); the code only uses transaction-scoped `set_config`, so nothing else changes.
 - Fix (P2-RES-01): resident invite links (SMS + admin "invite link") pointed to http://localhost:5001 in production; `APP_RESIDENT_APP_URL` is now https://flatapp-resident.vercel.app on Render and in `render.yaml`.
 - P1-PROP-03/04/09: property page: ⋮ on each block (Rename; Delete only when it has no flats, else "Move or delete its flats first") and on each flat (Edit; Delete, refused for occupied flats) — new `PUT /blocks/{id}`, `DELETE /blocks/{id}`. "Add flats" simplified: block, floors, ground floor and one row of 1RK / 1BHK / 2BHK / 3BHK / 4BHK / Shop counters for every floor, a live preview with each flat's number, and a pencil to give one floor its own layout (the total-flats box that had to match is gone).
