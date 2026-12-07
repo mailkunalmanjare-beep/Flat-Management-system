@@ -81,7 +81,7 @@ cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/
 | Admin web | https://flatapp-admin-three.vercel.app | `flutter build web --release --dart-define-from-file=../../.env.web --dart-define=API_BASE_URL=https://flatapp-api.onrender.com/api/v1 -o D:/dev/flatapp-admin`, then `cd D:/dev/flatapp-admin && npx vercel deploy --prod --yes` |
 | Resident web | https://flatapp-resident.vercel.app | same from `apps/resident_app` into `D:/dev/flatapp-resident` |
 
-Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build.
+Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build.
 
 ## Conventions
 

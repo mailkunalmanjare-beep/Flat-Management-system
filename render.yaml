@@ -17,6 +17,8 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
+      # Supabase TRANSACTION pooler: jdbc:postgresql://aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require&prepareThreshold=0
+      # Not the session pooler (:5432): it caps clients at 15, so a deploy (old + new instance) fails with EMAXCONNSESSION.
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
