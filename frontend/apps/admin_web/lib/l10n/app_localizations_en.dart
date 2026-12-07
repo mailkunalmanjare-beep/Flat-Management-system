@@ -1303,10 +1303,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteHelp =>
-      'The tenant signs in to the resident app with this email (Google or an email code) or this mobile number. The invite is valid for 7 days.';
+      'The tenant signs in to the resident app with their full name, mobile number and a 4-digit PIN you give them. Forgot the PIN or locked out? Use Reset PIN.';
 
   @override
-  String get inviteCreated => 'Invite ready. Share the link with the tenant:';
+  String get inviteCreated =>
+      'Invite ready. Give the tenant these sign-in details:';
 
   @override
   String get shareWhatsapp => 'Share on WhatsApp';
@@ -1335,9 +1336,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String inviteState(String s) {
     String _temp0 = intl.Intl.selectLogic(s, {
-      'SENT': 'Sent',
+      'SENT': 'Not signed in yet',
       'JOINED': 'Joined',
-      'EXPIRED': 'Expired',
+      'LOCKED': 'Locked',
       'REVOKED': 'Revoked',
       'other': '$s',
     });
@@ -1379,8 +1380,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String inviteMessage(String name, String url) {
-    return 'Hello $name, you are invited to the My Flat resident app. Open $url and sign in with this mobile number or email to see your bills, pay and raise complaints.';
+  String inviteMessage(String name, String url, String phone, String pin) {
+    return 'Hello $name, you are invited to the resident app: $url\nSign in with\nName: $name\nMobile: $phone\nPIN: $pin\nType your name exactly like this. You can see your bills, pay and raise complaints.';
   }
 
   @override
@@ -1692,7 +1693,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendResidentInviteHelp =>
-      'They sign in with this mobile or email and complete their KYC.';
+      'They sign in with this name, mobile and a PIN you will see next, then complete their KYC.';
 
   @override
   String get leaseStartDate => 'Lease start';
@@ -1986,6 +1987,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseProperty => 'Choose a property';
+
+  @override
+  String get nameExactHelp =>
+      'The tenant must type the name exactly like this, capitals included.';
+
+  @override
+  String get resetPin => 'Reset PIN';
+
+  @override
+  String resetPinConfirm(String name) {
+    return 'Make a new PIN for $name? The old PIN stops working.';
+  }
+
+  @override
+  String get signInName => 'Name';
+
+  @override
+  String get pin => 'PIN';
+
+  @override
+  String get copyDetails => 'Copy details';
+
+  @override
+  String get detailsCopied => 'Copied';
 
   @override
   String get branding => 'Branding';

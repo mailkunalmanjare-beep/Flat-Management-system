@@ -39,7 +39,8 @@ class ResidentSession extends ChangeNotifier {
   String get userId => app.auth.currentUser!.id;
 
   /// Who the resident signed in as (shown on the "no invite" page).
-  String get signedInAs => app.auth.currentUser?.email ?? app.auth.currentUser?.phone ?? '';
+  /// ADR-033: residents' Supabase emails are internal, so show the mobile number.
+  String get signedInAs => app.me?.phone ?? app.auth.currentUser?.phone ?? '';
 
   Rec? get flat => flats.where((f) => f['flat_id'] == flatId).firstOrNull;
   bool get isPrimary => flat?['relation'] == 'PRIMARY';

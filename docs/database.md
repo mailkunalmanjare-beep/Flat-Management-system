@@ -425,7 +425,8 @@ create policy resident_read on invoices for select
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `resident_invites` | occupant_id, flat_id, relation (PRIMARY, FAMILY), name, email, phone, expires_at, sent_count, accepted_at, revoked_at | valid 7 days; FAMILY rows are the family members (ADR-026) |
+| `resident_invites` | occupant_id, flat_id, relation (PRIMARY, FAMILY), name, email, phone, expires_at, sent_count, accepted_at, revoked_at, failed_logins, locked_until | ADR-033: name (case-sensitive) + phone + PIN sign-in; no expiry (expires_at unused); `locked_until = 'infinity'` until Reset PIN; FAMILY rows are the family members |
+| `resident_invite_pins` | invite_id (pk), org_id, pin_hash (BCrypt), created_at | RLS on, **no policies**: only Spring reads it (ADR-033) |
 | `user_flats` | user_id, flat_id, relation (PRIMARY, FAMILY) | PK (user_id, flat_id); RLS source for residents |
 | `complaint_comments` | complaint_id, author_id, body, file_keys text[] | Realtime |
 | ~~`complaint_ratings`~~ | — | columns `complaints.rating`, `complaints.feedback` instead (ADR-026) |
@@ -473,6 +474,7 @@ create policy resident_read on invoices for select
 
 | # | File | Phase | What it does | Status |
 |---|---|---|---|---|
+| 0019 | `20261209090000_resident_pin_login.sql` | 2 | `resident_invites.failed_logins/locked_until`; `resident_invite_pins` (no app access); test `0019_resident_pin_login.test.sql`. One-off after it: `supabase/oneoff/20261209_resident_start_fresh.sql` | ⏳ |
 | 0018 | `20261208090000_branding.sql` | 1 | `org_settings.brand_name` (P1-SET-05 white-label; null = organization name) | ✅ prod 2026-12-08 |
 | 0008 | `20261205090000_storage_bucket.sql` | 1 | Supabase Storage bucket `files` (private, 10 MB, PDF/JPG/PNG); replaces R2 (ADR-024) | ⏳ |
 | 0009 | `20261205100000_claims_fallback.sql` | 1 | `auth_org()`/`auth_role()` fall back to the caller's users row when the token has no claims (ADR-025) | ✅ dev |

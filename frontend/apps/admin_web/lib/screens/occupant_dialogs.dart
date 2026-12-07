@@ -1,8 +1,10 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../l10n/app_localizations.dart';
+import '../web_io.dart';
 import 'common.dart';
 
 /// Every live flat with its property and block, for pickers.
@@ -28,6 +30,59 @@ Widget flatPicker(BuildContext context, List<Rec> flats, String? value, ValueCha
 
 String _phoneIn(String? e164) => e164 == null ? '' : e164.replaceFirst('+91', '');
 
+/// ADR-033: the sign-in details after an invite or a PIN reset. The PIN is shown only here (the server keeps its hash).
+/// [invite] is the API's answer: {id, appUrl, pin}.
+Future<void> showInviteCreated(BuildContext context, {required String name, required String phone, required Rec invite}) {
+  final t = AppLocalizations.of(context);
+  final pin = invite['pin'] as String;
+  final message = t.inviteMessage(name, invite['appUrl'] as String? ?? '', phone, pin);
+  Widget line(String label, String value, {bool big = false}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          SizedBox(width: 80, child: Text(label, style: const TextStyle(color: AppColors.textMuted))),
+          Expanded(
+            child: SelectableText(value,
+                style: big
+                    ? const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: 8, color: AppColors.primary)
+                    : const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ]),
+      );
+  return showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.check_circle, color: AppColors.success, size: 40),
+      title: Text(t.inviteCreated),
+      content: SizedBox(
+        width: 420,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          line(t.signInName, name),
+          line(t.mobile, phone),
+          line(t.pin, pin, big: true),
+          const SizedBox(height: 8),
+          Text(t.nameExactHelp, style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      ),
+      actions: [
+        TextButton.icon(
+          icon: const Icon(Icons.copy),
+          label: Text(t.copyDetails),
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: message));
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.detailsCopied)));
+          },
+        ),
+        FilledButton.icon(
+          icon: const Icon(Icons.chat_outlined),
+          label: Text(t.shareWhatsapp),
+          onPressed: () => openUrl('https://wa.me/${phone.replaceAll('+', '')}?text=${Uri.encodeComponent(message)}'),
+        ),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(t.close)),
+      ],
+    ),
+  );
+}
+
 
 /// Documents the occupant form can attach; Aadhaar, PAN and passport also take the last 4 characters.
 const formDocs = ['AADHAAR', 'PAN', 'PASSPORT', 'PHOTO', 'SIGNATURE', 'POLICE_VERIFICATION', 'AGREEMENT'];
@@ -51,7 +106,8 @@ Future<bool> occupantDialog(BuildContext context, ApiClient api, {String? flatId
   final email = TextEditingController(text: occupant?['email'] as String?);
   String? flat = flatId ?? occupant?['flat_id'] as String?;
   var invite = occupant == null;
-  return showFormDialog(
+  Rec? invited;
+  final ok = await showFormDialog(
     context,
     title: occupant == null ? t.addOccupant : t.editOccupant,
     width: 520,
@@ -87,10 +143,14 @@ Future<bool> occupantDialog(BuildContext context, ApiClient api, {String? flatId
       };
       final r = occupant == null ? await api.post('/occupants', body) : await api.put('/occupants/${occupant['id']}', body);
       if (invite && occupant == null) {
-        await api.post('/occupants/${r['id']}/invite', {'email': body['email'], 'phone': body['phone']});
+        invited = await api.post('/occupants/${r['id']}/invite', {'name': body['name'], 'phone': body['phone']});
       }
     },
   );
+  if (ok && invited != null && context.mounted) {
+    await showInviteCreated(context, name: name.text.trim(), phone: '+91${phone.text.replaceAll(RegExp(r'\s'), '')}', invite: invited!);
+  }
+  return ok;
 }
 
 /// P1-OCC-02/03 new lease (flat → OCCUPIED, deposit due created) or edit. "Rent & payment": rent, payment day and grace
@@ -377,12 +437,13 @@ Future<bool> onboardDialog(BuildContext context, ApiClient api, {String? flatId}
   String? flat = flatId;
   DateTime? start = DateTime.now(), end;
   var invite = true;
+  Rec? invited;
   String? intIn(String? v, int lo, int hi) {
     final n = int.tryParse(v?.trim() ?? '');
     return n == null || n < lo || n > hi ? t.invalidNumber : null;
   }
 
-  return showFormDialog(
+  final ok = await showFormDialog(
     context,
     title: t.addOccupant,
     width: 640,
@@ -474,9 +535,13 @@ Future<bool> onboardDialog(BuildContext context, ApiClient api, {String? flatId}
       if (invite) {
         // the tenant is saved even if the invite fails; it can be sent again from Resident app → Invites
         try {
-          await api.post('/occupants/${made['occupantId']}/invite', {'email': mail, 'phone': mobile});
+          invited = await api.post('/occupants/${made['occupantId']}/invite', {'name': name.text.trim(), 'phone': mobile});
         } on ApiFailure catch (_) {}
       }
     },
   );
+  if (ok && invited != null && context.mounted) {
+    await showInviteCreated(context, name: name.text.trim(), phone: '+91${phone.text.replaceAll(RegExp(r'\s'), '')}', invite: invited!);
+  }
+  return ok;
 }

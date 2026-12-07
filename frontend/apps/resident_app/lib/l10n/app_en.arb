@@ -15,7 +15,7 @@
   "signOut": "Sign out",
   "language": "Language",
   "signInTitle": "Sign in",
-  "signInHint": "Use the Google account or email your owner invited.",
+  "signInHint": "Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.",
   "continueWithGoogle": "Continue with Google",
   "or": "or",
   "email": "Email",
@@ -33,7 +33,7 @@
   "verify": "Verify and sign in",
   "useAnotherEmail": "Use another email",
   "noInviteTitle": "No invite found",
-  "noInviteBody": "Ask your owner for an invite. They invite you from their website with the email or phone number you sign in with ({who}).",
+  "noInviteBody": "Your owner has not given you access to a flat yet, or it was removed ({who}). Ask your owner to invite you again.",
   "@noInviteBody": {
     "placeholders": {
       "who": {
@@ -240,7 +240,7 @@
   "mobile": "Mobile number (10 digits)",
   "invalidMobile": "Enter a 10-digit mobile number",
   "emailOrPhone": "Add an email or a mobile number",
-  "familyInvited": "Invited. They can sign in with that email or mobile number.",
+  "familyInvited": "Added. Give them the details below so they can sign in.",
   "familyEmpty": "No family members added",
   "familyOnlyPrimary": "Only the main tenant can add family members.",
   "invitePending": "Invite pending",
@@ -788,6 +788,38 @@
   "@onRenewal": {
     "placeholders": {
       "pct": {}
+    }
+  },
+  "fullName": "Full name",
+  "nameCaseHint": "Capital letters must match, e.g. Rahul Sharma",
+  "pin": "4-digit PIN",
+  "pinRule": "Enter the 4 digits from your owner",
+  "forgotPin": "Forgot the PIN or locked out? Ask your owner for a new one.",
+  "familyPinTitle": "Sign-in details for {name}",
+  "@familyPinTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "copyDetails": "Copy details",
+  "copied": "Copied",
+  "familyMessage": "You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType the name exactly like this.",
+  "@familyMessage": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      },
+      "pin": {
+        "type": "String"
+      }
     }
   }
 }

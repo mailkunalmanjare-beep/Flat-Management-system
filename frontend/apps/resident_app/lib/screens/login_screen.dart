@@ -1,12 +1,11 @@
-import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../resident_session.dart';
 import 'widgets.dart';
 
-/// P2-RES-02 sign-in (ADR-026, ADR-031): Google, an email sign-in link / 6-digit code, or a mobile number + SMS code
-/// (Supabase Auth makes and checks the code; our API's Send SMS hook delivers it). Invites match the verified email or phone.
+/// P2-RES-02 sign-in (ADR-033): full name (capitals must match) + mobile number + the 4-digit PIN from the owner.
+/// Spring checks them and answers with a Supabase session; no Google, email or SMS code for residents.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.session});
 
@@ -17,25 +16,28 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController();
-  final _code = TextEditingController();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _pin = TextEditingController();
   final _form = GlobalKey<FormState>();
-  bool _sent = false;
-  bool _byPhone = false;
   bool _busy = false;
   String? _error;
 
-  GoTrueClient get _auth => widget.session.app.auth;
-
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _signIn() async {
+    if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await action();
+      final r = await widget.session.api.post('/resident/login', {
+        'name': _name.text.trim(),
+        'phone': '+91${_phone.text.replaceAll(RegExp(r'\s'), '')}',
+        'pin': _pin.text.trim(),
+      });
+      await widget.session.app.auth.setSession(r['refreshToken'] as String);
     } catch (e) {
-      _error = errorText(context, e);
+      if (mounted) _error = errorText(context, e);
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -49,94 +51,53 @@ class _LoginScreenState extends State<LoginScreen> {
         tagline: t.tagline,
         child: Form(
           key: _form,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Text(t.signInTitle, style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text(t.signInHint, style: const TextStyle(color: AppColors.textMuted)),
-            const SizedBox(height: 24),
-            if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 12)],
-            OutlinedButton.icon(
-              onPressed: _busy ? null : () => _run(() => _auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}/')),
-              icon: const Icon(Icons.g_mobiledata, size: 28),
-              label: Text(t.continueWithGoogle),
-            ),
-            const SizedBox(height: 16),
-            Row(children: [
-              const Expanded(child: Divider()),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(t.or)),
-              const Expanded(child: Divider()),
-            ]),
-            const SizedBox(height: 16),
-            SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(value: false, icon: const Icon(Icons.mail_outline), label: Text(t.email)),
-                ButtonSegment(value: true, icon: const Icon(Icons.smartphone), label: Text(t.mobile)),
-              ],
-              selected: {_byPhone},
-              onSelectionChanged: (v) => setState(() {
-                _byPhone = v.first;
-                _error = null;
-              }),
-            ),
-            const SizedBox(height: 16),
-            if (_byPhone)
-              PhoneOtpForm(
-                texts: PhoneOtpTexts(
-                  mobile: t.mobile,
-                  invalidMobile: t.invalidMobile,
-                  sendCode: t.sendCode,
-                  codeSentTo: t.codeSentTo,
-                  code: t.code,
-                  verify: t.verify,
-                  useAnotherNumber: t.useAnotherNumber,
-                  resend: t.resendCode,
-                ),
-                send: (phone) => _auth.signInWithOtp(phone: phone),
-                verify: (phone, code) => _auth.verifyOTP(phone: phone, token: code, type: OtpType.sms),
-                errorText: (e) => errorText(context, e),
-              )
-            else if (!_sent) ...[
+          child: AutofillGroup(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+              Text(t.signInTitle, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Text(t.signInHint, style: const TextStyle(color: AppColors.textMuted)),
+              const SizedBox(height: 24),
+              if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 12)],
               TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(labelText: t.email),
-                validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v?.trim() ?? '') ? null : t.invalidEmail,
+                key: const ValueKey('loginName'),
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                decoration: InputDecoration(labelText: t.fullName, helperText: t.nameCaseHint),
+                validator: (v) => (v ?? '').trim().isEmpty ? t.required : null,
               ),
               const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () {
-                        if (!_form.currentState!.validate()) return;
-                        _run(() async {
-                          await _auth.signInWithOtp(email: _email.text.trim(), emailRedirectTo: Uri.base.origin);
-                          _sent = true;
-                        });
-                      },
-                child: Text(t.sendCode),
-              ),
-            ] else ...[
-              Text(t.codeSentTo(_email.text.trim())),
-              const SizedBox(height: 12),
               TextFormField(
-                controller: _code,
+                key: const ValueKey('loginPhone'),
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                decoration: InputDecoration(labelText: t.mobile, prefixText: '+91 '),
+                validator: (v) => RegExp(r'^[6-9]\d{9}$').hasMatch((v ?? '').replaceAll(RegExp(r'\s'), '')) ? null : t.invalidMobile,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const ValueKey('loginPin'),
+                controller: _pin,
                 keyboardType: TextInputType.number,
-                maxLength: 6,
-                decoration: InputDecoration(labelText: t.code),
-                validator: (v) => RegExp(r'^\d{6}$').hasMatch(v?.trim() ?? '') ? null : t.code,
+                obscureText: true,
+                maxLength: 4,
+                decoration: InputDecoration(labelText: t.pin, counterText: ''),
+                validator: (v) => RegExp(r'^\d{4}$').hasMatch(v?.trim() ?? '') ? null : t.pinRule,
+                onFieldSubmitted: (_) => _busy ? null : _signIn(),
               ),
+              const SizedBox(height: 20),
               FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () {
-                        if (!_form.currentState!.validate()) return;
-                        _run(() => _auth.verifyOTP(email: _email.text.trim(), token: _code.text.trim(), type: OtpType.email));
-                      },
-                child: Text(t.verify),
+                key: const ValueKey('loginButton'),
+                onPressed: _busy ? null : _signIn,
+                child: _busy
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text(t.signInTitle),
               ),
-              TextButton(onPressed: () => setState(() => _sent = false), child: Text(t.useAnotherEmail)),
-            ],
-          ]),
+              const SizedBox(height: 12),
+              Text(t.forgotPin, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
         ),
       ),
     );

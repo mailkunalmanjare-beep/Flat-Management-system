@@ -56,7 +56,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get signInHint =>
-      'मालकाने ज्या Google खात्यावर किंवा ईमेलवर आमंत्रण दिले तेच वापरा.';
+      'मालकाने सेव्ह केले तसेच तुमचे पूर्ण नाव, तुमचा मोबाइल नंबर आणि मालकाने दिलेला 4 अंकी PIN वापरा.';
 
   @override
   String get continueWithGoogle => 'Google ने पुढे जा';
@@ -92,7 +92,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String noInviteBody(String who) {
-    return 'तुमच्या मालकाकडे आमंत्रण मागा. ते त्यांच्या वेबसाइटवरून तुम्ही साइन इन करता त्या ईमेल किंवा फोन नंबरवर आमंत्रण पाठवतात ($who).';
+    return 'मालकाने अजून तुम्हाला कोणत्याही फ्लॅटचा प्रवेश दिलेला नाही, किंवा तो काढला आहे ($who). मालकाकडे पुन्हा आमंत्रण मागा.';
   }
 
   @override
@@ -402,8 +402,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get emailOrPhone => 'ईमेल किंवा मोबाइल नंबर जोडा';
 
   @override
-  String get familyInvited =>
-      'आमंत्रण पाठवले. ते त्याच ईमेल किंवा मोबाइल नंबरने साइन इन करू शकतात.';
+  String get familyInvited => 'जोडले. साइन इनसाठी त्यांना खालील तपशील द्या.';
 
   @override
   String get familyEmpty => 'कोणतेही सदस्य जोडलेले नाहीत';
@@ -1231,5 +1230,36 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String onRenewal(Object pct) {
     return 'नूतनीकरणावर $pct%';
+  }
+
+  @override
+  String get fullName => 'पूर्ण नाव';
+
+  @override
+  String get nameCaseHint => 'कॅपिटल अक्षरेही जुळली पाहिजेत, उदा. Rahul Sharma';
+
+  @override
+  String get pin => '4 अंकी PIN';
+
+  @override
+  String get pinRule => 'मालकाने दिलेले 4 अंक लिहा';
+
+  @override
+  String get forgotPin => 'PIN विसरलात किंवा लॉक झाले? मालकाकडे नवीन PIN मागा.';
+
+  @override
+  String familyPinTitle(String name) {
+    return '$name साठी साइन इन तपशील';
+  }
+
+  @override
+  String get copyDetails => 'तपशील कॉपी करा';
+
+  @override
+  String get copied => 'कॉपी झाले';
+
+  @override
+  String familyMessage(String url, String name, String phone, String pin) {
+    return 'आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: $url\nनाव: $name\nमोबाइल: $phone\nPIN: $pin\nनाव अगदी असेच लिहा.';
   }
 }

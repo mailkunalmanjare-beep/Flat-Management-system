@@ -262,11 +262,11 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P2-RES-01 | Admin invites an occupant by SMS (link to the resident web app) | Must |
-| P2-RES-02 | Resident logs in with phone OTP (Supabase Auth; SMS through the SMS Gateway, ADR-031), Google or email; phone/email matched to the invite links them to the flat. Owners can also sign in with phone OTP | Must |
+| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number; gets a 4-digit PIN to share (SMS / WhatsApp) — ADR-033 | Must |
+| P2-RES-02 | Resident signs in with full name (exact capitals, extra spaces ignored) + mobile number + PIN; no Google, email or SMS code for residents (ADR-033). 5 wrong tries lock the number 15 min, 20 until the owner resets the PIN. Owners keep Google / email / phone code | Must |
 | P2-RES-03 | One resident can be linked to more than one flat; a flat switcher appears | Must |
-| P2-RES-04 | Primary resident adds family members (name, relation, phone); family members can log in with OTP | Should |
-| P2-RES-05 | Admin sees invite status: sent, accepted, expired (invite valid 7 days, resendable) | Must |
+| P2-RES-04 | Primary resident adds family members (name, relation, mobile); each gets their own PIN and signs in the same way | Should |
+| P2-RES-05 | Admin sees invite status: not signed in yet, joined, locked, revoked; Reset PIN makes a new PIN (invites never expire) | Must |
 | P2-RES-06 | Moving out removes app access to that flat immediately | Must |
 
 **AC**

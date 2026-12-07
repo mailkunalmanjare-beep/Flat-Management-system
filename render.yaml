@@ -40,3 +40,5 @@ services:
         sync: false
       - key: SUPABASE_SMS_HOOK_SECRET
         sync: false
+      - key: RESIDENT_LOGIN_SECRET   # ADR-033: random 64 hex chars
+        sync: false

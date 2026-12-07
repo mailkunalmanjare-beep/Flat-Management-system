@@ -2233,13 +2233,13 @@ abstract class AppLocalizations {
   /// No description provided for @inviteHelp.
   ///
   /// In en, this message translates to:
-  /// **'The tenant signs in to the resident app with this email (Google or an email code) or this mobile number. The invite is valid for 7 days.'**
+  /// **'The tenant signs in to the resident app with their full name, mobile number and a 4-digit PIN you give them. Forgot the PIN or locked out? Use Reset PIN.'**
   String get inviteHelp;
 
   /// No description provided for @inviteCreated.
   ///
   /// In en, this message translates to:
-  /// **'Invite ready. Share the link with the tenant:'**
+  /// **'Invite ready. Give the tenant these sign-in details:'**
   String get inviteCreated;
 
   /// No description provided for @shareWhatsapp.
@@ -2293,7 +2293,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteState.
   ///
   /// In en, this message translates to:
-  /// **'{s, select, SENT{Sent} JOINED{Joined} EXPIRED{Expired} REVOKED{Revoked} other{{s}}}'**
+  /// **'{s, select, SENT{Not signed in yet} JOINED{Joined} LOCKED{Locked} REVOKED{Revoked} other{{s}}}'**
   String inviteState(String s);
 
   /// No description provided for @sentCount.
@@ -2335,8 +2335,8 @@ abstract class AppLocalizations {
   /// No description provided for @inviteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Hello {name}, you are invited to the My Flat resident app. Open {url} and sign in with this mobile number or email to see your bills, pay and raise complaints.'**
-  String inviteMessage(String name, String url);
+  /// **'Hello {name}, you are invited to the resident app: {url}\nSign in with\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType your name exactly like this. You can see your bills, pay and raise complaints.'**
+  String inviteMessage(String name, String url, String phone, String pin);
 
   /// No description provided for @familyOf.
   ///
@@ -2887,7 +2887,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendResidentInviteHelp.
   ///
   /// In en, this message translates to:
-  /// **'They sign in with this mobile or email and complete their KYC.'**
+  /// **'They sign in with this name, mobile and a PIN you will see next, then complete their KYC.'**
   String get sendResidentInviteHelp;
 
   /// No description provided for @leaseStartDate.
@@ -3339,6 +3339,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a property'**
   String get chooseProperty;
+
+  /// No description provided for @nameExactHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The tenant must type the name exactly like this, capitals included.'**
+  String get nameExactHelp;
+
+  /// No description provided for @resetPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PIN'**
+  String get resetPin;
+
+  /// No description provided for @resetPinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new PIN for {name}? The old PIN stops working.'**
+  String resetPinConfirm(String name);
+
+  /// No description provided for @signInName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get signInName;
+
+  /// No description provided for @pin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get pin;
+
+  /// No description provided for @copyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy details'**
+  String get copyDetails;
+
+  /// No description provided for @detailsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get detailsCopied;
 
   /// No description provided for @branding.
   ///

@@ -575,8 +575,8 @@
   "tabDocReview": "Documents to review",
   "inviteTenant": "Invite tenant",
   "phone": "Mobile (+91…)",
-  "inviteHelp": "The tenant signs in to the resident app with this email (Google or an email code) or this mobile number. The invite is valid for 7 days.",
-  "inviteCreated": "Invite ready. Share the link with the tenant:",
+  "inviteHelp": "The tenant signs in to the resident app with their full name, mobile number and a 4-digit PIN you give them. Forgot the PIN or locked out? Use Reset PIN.",
+  "inviteCreated": "Invite ready. Give the tenant these sign-in details:",
   "shareWhatsapp": "Share on WhatsApp",
   "copyLink": "Copy link",
   "linkCopied": "Link copied",
@@ -585,7 +585,7 @@
   "removeAccess": "Remove access",
   "approve": "Approve",
   "reject": "Reject",
-  "inviteState": "{s, select, SENT{Sent} JOINED{Joined} EXPIRED{Expired} REVOKED{Revoked} other{{s}}}",
+  "inviteState": "{s, select, SENT{Not signed in yet} JOINED{Joined} LOCKED{Locked} REVOKED{Revoked} other{{s}}}",
   "@inviteState": {
     "placeholders": {
       "s": {
@@ -616,13 +616,19 @@
       }
     }
   },
-  "inviteMessage": "Hello {name}, you are invited to the My Flat resident app. Open {url} and sign in with this mobile number or email to see your bills, pay and raise complaints.",
+  "inviteMessage": "Hello {name}, you are invited to the resident app: {url}\nSign in with\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType your name exactly like this. You can see your bills, pay and raise complaints.",
   "@inviteMessage": {
     "placeholders": {
       "name": {
         "type": "String"
       },
       "url": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      },
+      "pin": {
         "type": "String"
       }
     }
@@ -797,7 +803,7 @@
   "occupantShortHelp": "Only the basics here. The tenant fills in address, ID, emergency contact, police verification and documents through KYC in the resident app; you see them on their profile.",
   "tenDigitMobile": "Enter a 10-digit mobile number",
   "sendResidentInvite": "Invite to the resident app",
-  "sendResidentInviteHelp": "They sign in with this mobile or email and complete their KYC.",
+  "sendResidentInviteHelp": "They sign in with this name, mobile and a PIN you will see next, then complete their KYC.",
   "leaseStartDate": "Lease start",
   "rentRequired": "Enter the monthly rent (more than ₹0)",
   "noVacantFlats": "No vacant flat. Add a flat or move the current occupant out first.",
@@ -925,6 +931,20 @@
   "blockOptions": "Block options",
   "flatOptions": "Flat options",
   "chooseProperty": "Choose a property",
+  "nameExactHelp": "The tenant must type the name exactly like this, capitals included.",
+  "resetPin": "Reset PIN",
+  "resetPinConfirm": "Make a new PIN for {name}? The old PIN stops working.",
+  "@resetPinConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signInName": "Name",
+  "pin": "PIN",
+  "copyDetails": "Copy details",
+  "detailsCopied": "Copied",
   "branding": "Branding",
   "brandingHelp": "Your name and logo replace FlatDesk in the menu, the browser tab, the resident app, bills, receipts and the payment screen.",
   "brandName": "Brand name",

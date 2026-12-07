@@ -56,7 +56,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get signInHint =>
-      'वही Google खाता या ईमेल इस्तेमाल करें जिस पर मालिक ने आपको आमंत्रित किया है।';
+      'अपना पूरा नाम ठीक वैसे ही लिखें जैसे मालिक ने सेव किया है, अपना मोबाइल नंबर और मालिक का दिया 4 अंकों का PIN।';
 
   @override
   String get continueWithGoogle => 'Google से जारी रखें';
@@ -92,7 +92,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String noInviteBody(String who) {
-    return 'अपने मालिक से आमंत्रण माँगें। वे अपनी वेबसाइट से उसी ईमेल या फ़ोन नंबर पर आमंत्रण भेजते हैं जिससे आप साइन इन करते हैं ($who)।';
+    return 'मालिक ने अभी आपको किसी फ़्लैट की पहुँच नहीं दी है, या वह हटा दी गई है ($who)। मालिक से फिर से आमंत्रण माँगें।';
   }
 
   @override
@@ -403,7 +403,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get familyInvited =>
-      'आमंत्रण भेजा गया। वे उसी ईमेल या मोबाइल नंबर से साइन इन कर सकते हैं।';
+      'जोड़ दिया। साइन इन के लिए उन्हें नीचे दिए विवरण दें।';
 
   @override
   String get familyEmpty => 'कोई सदस्य नहीं जोड़ा गया';
@@ -1231,5 +1231,36 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String onRenewal(Object pct) {
     return 'नवीनीकरण पर $pct%';
+  }
+
+  @override
+  String get fullName => 'पूरा नाम';
+
+  @override
+  String get nameCaseHint => 'बड़े अक्षर भी मिलने चाहिए, जैसे Rahul Sharma';
+
+  @override
+  String get pin => '4 अंकों का PIN';
+
+  @override
+  String get pinRule => 'मालिक के दिए 4 अंक लिखें';
+
+  @override
+  String get forgotPin => 'PIN भूल गए या लॉक हो गया? मालिक से नया PIN माँगें।';
+
+  @override
+  String familyPinTitle(String name) {
+    return '$name के साइन इन विवरण';
+  }
+
+  @override
+  String get copyDetails => 'विवरण कॉपी करें';
+
+  @override
+  String get copied => 'कॉपी हो गया';
+
+  @override
+  String familyMessage(String url, String name, String phone, String pin) {
+    return 'अब आप रेज़िडेंट ऐप में हमारा फ़्लैट देख सकते हैं: $url\nनाम: $name\nमोबाइल: $phone\nPIN: $pin\nनाम ठीक ऐसे ही लिखें।';
   }
 }

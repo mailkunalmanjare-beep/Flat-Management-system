@@ -23,7 +23,8 @@ import com.flatapp.common.Tenant;
 @RequestMapping("/api/v1")
 class ResidentAdminController {
 
-	record InviteRequest(@Size(max = 120) String email,
+	/** ADR-033: the name the tenant will type (case-sensitive) and their mobile; both default to the occupant's. */
+	record InviteRequest(@Size(max = 100) String name,
 			@Pattern(regexp = ResidentController.PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
 	}
 
@@ -38,17 +39,18 @@ class ResidentAdminController {
 		this.residents = residents;
 	}
 
-	/** P2-RES-01: email/phone default to the occupant's own. */
+	/** P2-RES-01: returns the PIN to give the tenant (shown once). */
 	@PostMapping("/occupants/{occupantId}/invite")
 	@ResponseStatus(HttpStatus.CREATED)
 	InviteService.InviteLink invite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID occupantId,
 			@Valid @RequestBody(required = false) InviteRequest r) {
-		return invites.invite(Tenant.admin(jwt), occupantId, r == null ? null : r.email(), r == null ? null : r.phone());
+		return invites.invite(Tenant.admin(jwt), occupantId, r == null ? null : r.name(), r == null ? null : r.phone());
 	}
 
-	@PostMapping("/invites/{id}/resend")
-	InviteService.InviteLink resend(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return invites.resend(Tenant.admin(jwt), id);
+	/** P2-RES-05: a new PIN for a tenant who forgot theirs or got locked out. */
+	@PostMapping("/invites/{id}/reset-pin")
+	InviteService.InviteLink resetPin(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		return invites.resetPin(Tenant.admin(jwt), id);
 	}
 
 	@PostMapping("/invites/{id}/revoke")

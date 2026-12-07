@@ -193,7 +193,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInHint.
   ///
   /// In en, this message translates to:
-  /// **'Use the Google account or email your owner invited.'**
+  /// **'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.'**
   String get signInHint;
 
   /// No description provided for @continueWithGoogle.
@@ -259,7 +259,7 @@ abstract class AppLocalizations {
   /// No description provided for @noInviteBody.
   ///
   /// In en, this message translates to:
-  /// **'Ask your owner for an invite. They invite you from their website with the email or phone number you sign in with ({who}).'**
+  /// **'Your owner has not given you access to a flat yet, or it was removed ({who}). Ask your owner to invite you again.'**
   String noInviteBody(String who);
 
   /// No description provided for @notResidentTitle.
@@ -751,7 +751,7 @@ abstract class AppLocalizations {
   /// No description provided for @familyInvited.
   ///
   /// In en, this message translates to:
-  /// **'Invited. They can sign in with that email or mobile number.'**
+  /// **'Added. Give them the details below so they can sign in.'**
   String get familyInvited;
 
   /// No description provided for @familyEmpty.
@@ -2061,6 +2061,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{pct}% on renewal'**
   String onRenewal(Object pct);
+
+  /// No description provided for @fullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fullName;
+
+  /// No description provided for @nameCaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Capital letters must match, e.g. Rahul Sharma'**
+  String get nameCaseHint;
+
+  /// No description provided for @pin.
+  ///
+  /// In en, this message translates to:
+  /// **'4-digit PIN'**
+  String get pin;
+
+  /// No description provided for @pinRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 4 digits from your owner'**
+  String get pinRule;
+
+  /// No description provided for @forgotPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot the PIN or locked out? Ask your owner for a new one.'**
+  String get forgotPin;
+
+  /// No description provided for @familyPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in details for {name}'**
+  String familyPinTitle(String name);
+
+  /// No description provided for @copyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy details'**
+  String get copyDetails;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @familyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType the name exactly like this.'**
+  String familyMessage(String url, String name, String phone, String pin);
 }
 
 class _AppLocalizationsDelegate

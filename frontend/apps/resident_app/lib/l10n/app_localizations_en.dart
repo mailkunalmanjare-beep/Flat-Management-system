@@ -56,7 +56,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInHint =>
-      'Use the Google account or email your owner invited.';
+      'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.';
 
   @override
   String get continueWithGoogle => 'Continue with Google';
@@ -92,7 +92,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String noInviteBody(String who) {
-    return 'Ask your owner for an invite. They invite you from their website with the email or phone number you sign in with ($who).';
+    return 'Your owner has not given you access to a flat yet, or it was removed ($who). Ask your owner to invite you again.';
   }
 
   @override
@@ -403,7 +403,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyInvited =>
-      'Invited. They can sign in with that email or mobile number.';
+      'Added. Give them the details below so they can sign in.';
 
   @override
   String get familyEmpty => 'No family members added';
@@ -1243,5 +1243,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String onRenewal(Object pct) {
     return '$pct% on renewal';
+  }
+
+  @override
+  String get fullName => 'Full name';
+
+  @override
+  String get nameCaseHint => 'Capital letters must match, e.g. Rahul Sharma';
+
+  @override
+  String get pin => '4-digit PIN';
+
+  @override
+  String get pinRule => 'Enter the 4 digits from your owner';
+
+  @override
+  String get forgotPin =>
+      'Forgot the PIN or locked out? Ask your owner for a new one.';
+
+  @override
+  String familyPinTitle(String name) {
+    return 'Sign-in details for $name';
+  }
+
+  @override
+  String get copyDetails => 'Copy details';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String familyMessage(String url, String name, String phone, String pin) {
+    return 'You can now use our flat in the resident app: $url\nName: $name\nMobile: $phone\nPIN: $pin\nType the name exactly like this.';
   }
 }

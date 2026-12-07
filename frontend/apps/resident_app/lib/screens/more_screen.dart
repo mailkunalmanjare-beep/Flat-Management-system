@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:ui_kit/web_io.dart';
 
 import '../resident_session.dart';
 import 'widgets.dart';
@@ -97,7 +99,7 @@ class MoreScreen extends StatelessWidget {
   }
 }
 
-/// P2-RES-04: the main tenant adds family members, who then sign in with that email or phone.
+/// P2-RES-04 / ADR-033: the main tenant adds family members, who sign in with their name, mobile and their own PIN.
 class FamilyScreen extends StatelessWidget {
   const FamilyScreen({super.key, required this.session});
 
@@ -114,7 +116,7 @@ class FamilyScreen extends StatelessWidget {
           : null,
       child: Loaded(
         key: ValueKey(session.flatId),
-        load: () async => (await db.from('resident_invites').select('id, name, family_relation, email, phone, accepted_at, revoked_at')
+        load: () async => (await db.from('resident_invites').select('id, name, family_relation, phone, accepted_at, revoked_at')
                 .eq('flat_id', session.flatId!).isFilter('revoked_at', null).order('created_at'))
             .cast<Rec>(),
         builder: (context, list, reload) => ListView(padding: listPadding, children: [
@@ -125,7 +127,7 @@ class FamilyScreen extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text('${f['name']}${f['family_relation'] == null ? '' : ' · ${f['family_relation']}'}'),
-                subtitle: Text([f['email'], f['phone']].whereType<String>().join(' · ')),
+                subtitle: Text(f['phone'] as String? ?? ''),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   StatusChip(f['accepted_at'] == null ? t.invitePending : t.joined, f['accepted_at'] == null ? ChipTone.warning : ChipTone.success),
                   if (session.isPrimary)
@@ -144,37 +146,69 @@ class FamilyScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _add(BuildContext context) {
+  Future<void> _add(BuildContext context) async {
     final t = l10n(context);
-    final name = TextEditingController(), relation = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
-    return formDialog(
+    final name = TextEditingController(), relation = TextEditingController(), phone = TextEditingController();
+    String who() => name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    String mobile() => '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
+    Rec? made;
+    await formDialog(
       context,
       title: t.addFamily,
       saveLabel: t.send,
       children: [
-        field(name, t.name, validator: (v) => (v ?? '').trim().isEmpty ? t.required : null),
+        field(name, t.fullName, validator: (v) => (v ?? '').trim().isEmpty ? t.required : null),
         field(relation, t.relation),
-        field(email, t.email, type: TextInputType.emailAddress),
-        field(phone, t.mobile, type: TextInputType.phone, validator: (v) {
-          final p = (v ?? '').trim();
-          if (p.isEmpty) return email.text.trim().isEmpty ? t.emailOrPhone : null;
-          return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.invalidMobile;
-        }),
+        field(phone, t.mobile, type: TextInputType.phone,
+            validator: (v) => RegExp(r'^[6-9]\d{9}$').hasMatch((v ?? '').replaceAll(RegExp(r'\s'), '')) ? null : t.invalidMobile),
       ],
-      onSave: () async {
-        final ok = await runWrite(context, () => session.api.post('/resident/family', {
-              'flatId': session.flatId,
-              'name': name.text.trim(),
-              'relation': relation.text.trim(),
-              'email': email.text.trim().isEmpty ? null : email.text.trim(),
-              'phone': phone.text.trim().isEmpty ? null : '+91${phone.text.trim()}',
-            }));
-        if (ok && context.mounted) {
-          toast(context, t.familyInvited);
-          context.pushReplacement('/more/family');
-        }
-        return ok;
-      },
+      onSave: () => runWrite(context, () async {
+        made = await session.api.post('/resident/family', {
+          'flatId': session.flatId,
+          'name': who(),
+          'relation': relation.text.trim(),
+          'phone': mobile(),
+        });
+      }),
+    );
+    if (made == null || !context.mounted) return;
+    await _signInDetails(context, who(), mobile(), made!);
+    if (context.mounted) context.pushReplacement('/more/family');
+  }
+
+  /// The new member's PIN, shown once (only its hash is kept).
+  Future<void> _signInDetails(BuildContext context, String name, String phone, Rec invite) {
+    final t = l10n(context);
+    final pin = invite['pin'] as String;
+    final message = t.familyMessage(invite['appUrl'] as String? ?? '', name, phone, pin);
+    return showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.check_circle, color: AppColors.success, size: 40),
+        title: Text(t.familyPinTitle(name)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t.familyInvited),
+          const SizedBox(height: 12),
+          SelectableText('${t.fullName}: $name\n${t.mobile}: $phone'),
+          const SizedBox(height: 8),
+          SelectableText(pin, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: 8, color: AppColors.primary)),
+        ]),
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.copy),
+            label: Text(t.copyDetails),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: message));
+              toast(context, t.copied);
+            },
+          ),
+          FilledButton.icon(
+            icon: const Icon(Icons.chat_outlined),
+            label: const Text('WhatsApp'),
+            onPressed: () => openUrl('https://wa.me/${phone.replaceAll('+', '')}?text=${Uri.encodeComponent(message)}'),
+          ),
+        ],
+      ),
     );
   }
 }

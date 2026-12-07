@@ -85,6 +85,12 @@ public class AccountService {
 		return users.findById(authUserId).filter(AppUser::isActive);
 	}
 
+	/** ADR-033: the live user with this mobile number (unique, users_phone_uq). */
+	@Transactional(readOnly = true)
+	public Optional<AppUser> findByPhone(String phone) {
+		return users.findByPhoneAndDeletedAtIsNull(phone);
+	}
+
 	@Transactional
 	public AppUser updateProfile(UUID authUserId, String name, String phone) {
 		AppUser user = find(authUserId)
@@ -102,5 +108,7 @@ public class AccountService {
 interface UserRepository extends JpaRepository<AppUser, UUID> {
 
 	boolean existsByPhone(String phone);
+
+	java.util.Optional<AppUser> findByPhoneAndDeletedAtIsNull(String phone);
 
 }

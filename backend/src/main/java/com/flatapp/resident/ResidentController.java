@@ -44,7 +44,13 @@ class ResidentController {
 	static final String PHONE = "^\\+91[6-9]\\d{9}$";
 
 	record FamilyRequest(@NotNull UUID flatId, @NotBlank @Size(max = 100) String name, @Size(max = 40) String relation,
-			@Size(max = 120) String email, @Pattern(regexp = OPT_PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
+			@NotNull @Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
+	}
+
+	/** ADR-033 sign-in. */
+	record LoginRequest(@NotBlank @Size(max = 100) String name,
+			@NotNull @Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
+			@NotNull @Pattern(regexp = "[0-9]{4}", message = "Enter the 4-digit PIN from your owner") String pin) {
 	}
 
 	record ComplaintRequest(@NotNull UUID flatId,
@@ -98,6 +104,12 @@ class ResidentController {
 		this.residents = residents;
 	}
 
+	/** P2-RES-02 / ADR-033: public. Name (case-sensitive) + mobile + PIN → a session for {@code auth.setSession}. */
+	@PostMapping("/resident/login")
+	ResidentLogin.Session login(@Valid @RequestBody LoginRequest r) {
+		return invites.login(r.name(), r.phone(), r.pin());
+	}
+
 	/** P2-RES-02: after sign-in; 404 NO_INVITE = "Ask your owner for an invite". The app then refreshes its token. */
 	@PostMapping("/resident/join")
 	InviteService.Joined join(@AuthenticationPrincipal Jwt jwt) {
@@ -106,8 +118,8 @@ class ResidentController {
 
 	@PostMapping("/resident/family")
 	@ResponseStatus(HttpStatus.CREATED)
-	Created addFamily(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FamilyRequest r) {
-		return new Created(invites.addFamily(Tenant.resident(jwt), r.flatId(), r.name(), r.relation(), r.email(), r.phone()));
+	InviteService.InviteLink addFamily(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FamilyRequest r) {
+		return invites.addFamily(Tenant.resident(jwt), r.flatId(), r.name(), r.relation(), r.phone());
 	}
 
 	@DeleteMapping("/resident/family/{inviteId}")

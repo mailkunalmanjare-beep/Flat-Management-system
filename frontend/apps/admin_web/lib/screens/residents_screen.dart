@@ -1,10 +1,8 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../l10n/app_localizations.dart';
-import '../web_io.dart';
 import 'common.dart';
 import 'occupant_dialogs.dart';
 import 'shell.dart';
@@ -50,12 +48,13 @@ class _Invites extends StatelessWidget {
 
   final AppSession session;
 
+  /// ADR-033: invites don't expire; LOCKED = 20 wrong PINs in a row, until Reset PIN.
   static String state(Rec i) => i['revoked_at'] != null
       ? 'REVOKED'
-      : i['accepted_at'] != null
-          ? 'JOINED'
-          : DateTime.parse(i['expires_at'] as String).isBefore(DateTime.now())
-              ? 'EXPIRED'
+      : i['locked_until'] == 'infinity'
+          ? 'LOCKED'
+          : i['accepted_at'] != null
+              ? 'JOINED'
               : 'SENT';
 
   @override
@@ -88,7 +87,7 @@ class _Invites extends StatelessWidget {
               title: Text('${i['name']} · ${_flat(i['flats'] as Rec?)}'),
               subtitle: Text([
                 if (i['relation'] == 'FAMILY') t.familyOf((i['occupants'] as Rec?)?['name'] as String? ?? ''),
-                [i['email'], i['phone']].whereType<String>().join(' · '),
+                i['phone'] as String? ?? '',
                 '${t.sentCount(i['sent_count'] as int)} · ${fmtDate(i['created_at'])}',
               ].join('\n')),
               isThreeLine: true,
@@ -96,21 +95,20 @@ class _Invites extends StatelessWidget {
                 StatusChip(t.inviteState(state(i)), switch (state(i)) {
                   'JOINED' => ChipTone.success,
                   'SENT' => ChipTone.primary,
-                  'EXPIRED' => ChipTone.warning,
+                  'LOCKED' => ChipTone.danger,
                   _ => ChipTone.neutral,
                 }),
-                if (i['phone'] != null && state(i) == 'SENT')
-                  IconButton(
-                    tooltip: t.shareWhatsapp,
-                    icon: const Icon(Icons.chat_outlined, color: AppColors.success),
-                    onPressed: () => _whatsapp(context, i['phone'] as String, i['name'] as String, _appUrl),
-                  ),
-                if (state(i) == 'SENT' || state(i) == 'EXPIRED')
+                if (state(i) != 'REVOKED' && i['phone'] != null)
                   TextButton(
                     onPressed: () async {
-                      if (await runWrite(context, () => api.post('/invites/${i['id']}/resend', const {}))) reload();
+                      final name = i['name'] as String;
+                      if (!await confirm(context, t.resetPinConfirm(name), t.resetPin) || !context.mounted) return;
+                      Rec? r;
+                      if (!await runWrite(context, () async => r = await api.post('/invites/${i['id']}/reset-pin', const {}))) return;
+                      if (context.mounted) await showInviteCreated(context, name: name, phone: i['phone'] as String, invite: r!);
+                      reload();
                     },
-                    child: Text(t.resend),
+                    child: Text(t.resetPin),
                   ),
                 if (state(i) != 'REVOKED')
                   TextButton(
@@ -127,21 +125,18 @@ class _Invites extends StatelessWidget {
     );
   }
 
-  /// Resident app address; the API returns the configured one with each invite.
-  static String _appUrl = 'http://localhost:5001';
-
-  static void _whatsapp(BuildContext context, String phone, String name, String url) => openUrl(
-      'https://wa.me/${phone.replaceAll('+', '')}?text=${Uri.encodeComponent(AppLocalizations.of(context).inviteMessage(name, url))}');
-
-  /// P2-RES-01: invite by typing the tenant's name, 10-digit mobile and email for a flat. An active occupant of that
-  /// flat with the same mobile or name is reused; otherwise the occupant is added (details come later through KYC).
+  /// P2-RES-01 / ADR-033: invite by the tenant's flat, full name (case-sensitive: what they will type) and mobile.
+  /// An active occupant of that flat with the same mobile or name is reused; otherwise the occupant is added
+  /// (details come later through KYC). Ends with the PIN to give the tenant.
   Future<bool> _invite(BuildContext context) async {
     final t = AppLocalizations.of(context);
     final flats = await allFlats();
     if (!context.mounted) return false;
     String? flat;
-    final name = TextEditingController(), email = TextEditingController(), phone = TextEditingController();
-    Map<String, dynamic>? created;
+    final name = TextEditingController(), phone = TextEditingController();
+    Rec? created;
+    String mobile() => '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
+    String who() => name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
     final ok = await showFormDialog(
       context,
       title: t.inviteTenant,
@@ -151,58 +146,29 @@ class _Invites extends StatelessWidget {
         Text(t.inviteHelp, style: const TextStyle(color: AppColors.textMuted)),
         const SizedBox(height: 12),
         flatPicker(context, flats, flat, (v) => set(() => flat = v)),
-        textField(name, t.fullName, validator: (v) => requiredText(context, v)),
+        textField(name, t.fullName, hint: 'Rahul Sharma', validator: (v) => requiredText(context, v)),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 4),
+          child: Text(t.nameExactHelp, style: Theme.of(context).textTheme.bodySmall),
+        ),
         textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
           final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
           return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
         }),
-        textField(email, t.email, keyboard: TextInputType.emailAddress, validator: (v) {
-          final e = (v ?? '').trim();
-          return e.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e) ? null : t.invalidEmail;
-        }),
       ],
       onSave: () async {
-        final mobile = '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
-        final mail = email.text.trim().isEmpty ? null : email.text.trim();
         final existing = (await db.from('occupants').select('id, name, phone').eq('flat_id', flat!).eq('status', 'ACTIVE')
                 .isFilter('deleted_at', null))
             .cast<Rec>()
-            .where((o) => o['phone'] == mobile || (o['name'] as String).trim().toLowerCase() == name.text.trim().toLowerCase())
+            .where((o) => o['phone'] == mobile() || (o['name'] as String).trim().toLowerCase() == who().toLowerCase())
             .firstOrNull;
         final id = existing?['id'] as String? ??
-            (await session.api.post('/occupants', {'flatId': flat, 'name': name.text.trim(), 'phone': mobile, 'email': mail, 'kind': 'TENANT'}))['id']
-                as String;
-        created = await session.api.post('/occupants/$id/invite', {'email': mail, 'phone': mobile});
+            (await session.api.post('/occupants', {'flatId': flat, 'name': who(), 'phone': mobile(), 'kind': 'TENANT'}))['id'] as String;
+        created = await session.api.post('/occupants/$id/invite', {'name': who(), 'phone': mobile()});
       },
     );
-    if (!ok || !context.mounted || created == null) return ok;
-    _appUrl = created!['appUrl'] as String? ?? _appUrl;
-    final invitedName = name.text.trim();
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        icon: const Icon(Icons.check_circle, color: AppColors.success, size: 40),
-        title: Text(t.inviteCreated),
-        content: SelectableText(_appUrl),
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.copy),
-            label: Text(t.copyLink),
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: t.inviteMessage(invitedName, _appUrl)));
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.linkCopied)));
-            },
-          ),
-          if (phone.text.trim().isNotEmpty)
-            FilledButton.icon(
-              icon: const Icon(Icons.chat_outlined),
-              label: Text(t.shareWhatsapp),
-              onPressed: () => _whatsapp(context, '+91${phone.text.replaceAll(RegExp(r'\s'), '')}', invitedName, _appUrl),
-            ),
-        ],
-      ),
-    );
-    return true;
+    if (ok && created != null && context.mounted) await showInviteCreated(context, name: who(), phone: mobile(), invite: created!);
+    return ok;
   }
 }
 

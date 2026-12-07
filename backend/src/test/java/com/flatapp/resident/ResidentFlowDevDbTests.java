@@ -52,23 +52,36 @@ class ResidentFlowDevDbTests {
 		UUID owner = db.sql("select id from users where org_id = ? and role = 'OWNER_ADMIN' limit 1").param(org).query(UUID.class).single();
 		Tenant admin = new Tenant(org, owner, "OWNER_ADMIN");
 		String email = "resident-test-" + UUID.randomUUID() + "@example.com";
+		String phone = "+9198" + String.format("%08d", (int) (Math.random() * 100_000_000));
 
-		// P2-RES-01: email-only invite ("" = no phone, so no SMS is queued)
-		var link = invites.invite(admin, occupantId, email, "");
-		assertThat(link.appUrl()).isNotBlank();
+		// P2-RES-01 / ADR-033: invite by name (case-sensitive) + mobile → a PIN; only its hash is stored
+		var link = invites.invite(admin, occupantId, "Priya Shah", phone);
+		assertThat(link.pin()).matches("[0-9]{4}");
+		assertThat(db.sql("select pin_hash from resident_invite_pins where invite_id = ?").param(link.id()).query(String.class).single())
+			.doesNotContain(link.pin());
+
+		// wrong case, wrong PIN, unknown number: the same answer
+		String wrongPin = link.pin().equals("0000") ? "1111" : "0000";
+		for (var bad : List.of(List.of("priya shah", phone, link.pin()), List.of("Priya Shah", phone, wrongPin),
+				List.of("Priya Shah", "+919999999999", link.pin()))) {
+			assertThatThrownBy(() -> invites.check(bad.get(0), bad.get(1), bad.get(2)))
+				.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("WRONG_LOGIN"));
+		}
+		var mine = invites.check("  Priya   Shah ", phone, link.pin());
+		assertThat(mine).hasSize(1);
 
 		// P2-RES-02 AC: a login nobody invited is told to ask the owner
 		UUID stranger = newAuthUser("nobody-" + UUID.randomUUID() + "@example.com");
 		assertThatThrownBy(() -> invites.join(jwt(stranger, "nobody@example.com")))
 			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("NO_INVITE"));
 
-		// the invited email (any case) links the user to the flat
+		// sign-in links the user to the flat (the Supabase session part needs the live Auth API)
 		UUID user = newAuthUser(email);
-		assertThat(invites.join(jwt(user, email.toUpperCase())).flats()).isEqualTo(1);
+		invites.link(user, "Priya Shah", phone, mine);
 		em.flush(); // JPA writes (occupant link, user) become visible to the SQL checks below
+		assertThat(invites.join(jwt(user, email)).flats()).isEqualTo(1);
 		assertThat(db.sql("select user_id from occupants where id = ?").param(occupantId).query(UUID.class).single()).isEqualTo(user);
 		assertThat(db.sql("select role from users where id = ?").param(user).query(String.class).single()).isEqualTo("RESIDENT");
-		assertThat(invites.join(jwt(user, email)).flats()).as("signing in again is fine").isEqualTo(1);
 
 		Tenant me = new Tenant(org, user, "RESIDENT");
 		// KYC: own details + Aadhaar (last 4 only); a second Aadhaar replaces the first

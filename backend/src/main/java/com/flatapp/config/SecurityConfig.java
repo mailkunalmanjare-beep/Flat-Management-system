@@ -42,7 +42,7 @@ class SecurityConfig {
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/api/v1/flats/import-template", "/api/v1/webhooks/**").permitAll()
+				.requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/api/v1/flats/import-template", "/api/v1/webhooks/**", "/api/v1/resident/login").permitAll()
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(token -> appRoleConverter().convert(withOrgClaims(token, jdbc.getIfAvailable())))))
 			.build();
