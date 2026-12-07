@@ -63,7 +63,7 @@ class _PayScreenState extends State<PayScreen> {
         final total = dues.fold<num>(0, (s, b) => s + open(b));
         final partial = settings?['allow_partial_payments'] == true;
         final online = settings?['razorpay_key_id'] != null;
-        final choice = _choice ?? (dues.any((b) => b['id'] == widget.invoiceId) ? widget.invoiceId! : 'all');
+        final choice = _choice ?? (dues.any((b) => b['id'] == widget.invoiceId) ? widget.invoiceId! : (dues.length == 1 ? dues.first['id'] as String : 'all'));
         final bill = dues.where((b) => b['id'] == choice).firstOrNull;
         final other = num.tryParse(_other.text.trim());
         final amount = choice == 'all' ? total : (bill != null ? open(bill) : (other ?? 0));
