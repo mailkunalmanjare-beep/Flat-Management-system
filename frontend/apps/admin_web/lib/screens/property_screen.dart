@@ -414,7 +414,9 @@ class _FlatsScreenState extends State<FlatsScreen> {
       builder: (context, snap) {
         Widget body;
         if (snap.hasError) {
-          body = loadError(context, snap.error!, () => setState(() => _load = _fetch()));
+          body = loadError(context, snap.error!, () => setState(() {
+                    _load = _fetch();
+                  }));
         } else if (!snap.hasData) {
           body = const Center(child: CircularProgressIndicator());
         } else {
@@ -445,7 +447,9 @@ class _FlatsScreenState extends State<FlatsScreen> {
                 columns: [t.flatNumber, t.property, t.flatType, t.occupant, t.dueColumn, t.status],
                 numeric: const {4},
                 flex: const [2, 3, 2, 3, 2, 2],
-                onTap: (i) => context.push('/flats/${flats[i]['id']}').then((_) => setState(() => _load = _fetch())),
+                onTap: (i) => context.push('/flats/${flats[i]['id']}').then((_) => setState(() {
+                    _load = _fetch();
+                  })),
                 rows: [
                   for (final f in flats)
                     [

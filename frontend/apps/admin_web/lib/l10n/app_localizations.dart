@@ -3075,6 +3075,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{received} of {amount} received'**
   String depositState(String received, String amount);
+
+  /// No description provided for @searchOccupantsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search name, mobile, flat or property'**
+  String get searchOccupantsHint;
+
+  /// No description provided for @paymentDayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get paymentDayShort;
+
+  /// No description provided for @depositDueChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit due'**
+  String get depositDueChip;
 }
 
 class _AppLocalizationsDelegate

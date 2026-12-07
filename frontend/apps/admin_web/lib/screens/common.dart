@@ -43,14 +43,20 @@ class _LoadedState<T> extends State<Loaded<T>> {
     if (cached && hit is T) {
       // show the cached copy now; swap in the fresh one when it arrives
       f.then<void>((v) {
-        if (mounted) setState(() => _future = Future.value(v));
+        if (mounted) {
+          setState(() {
+            _future = Future.value(v);
+          });
+        }
       }, onError: (_) {});
       return Future.value(hit);
     }
     return f;
   }
 
-  void _reload() => setState(() => _future = _fetch(cached: false));
+  void _reload() => setState(() {
+        _future = _fetch(cached: false);
+      });
 
   @override
   void didUpdateWidget(covariant Loaded<T> old) {

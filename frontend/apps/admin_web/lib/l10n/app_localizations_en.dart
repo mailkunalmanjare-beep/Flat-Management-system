@@ -1793,4 +1793,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String depositState(String received, String amount) {
     return '$received of $amount received';
   }
+
+  @override
+  String get searchOccupantsHint => 'Search name, mobile, flat or property';
+
+  @override
+  String get paymentDayShort => 'Due';
+
+  @override
+  String get depositDueChip => 'Deposit due';
 }

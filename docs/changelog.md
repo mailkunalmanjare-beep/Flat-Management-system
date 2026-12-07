@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- P1-OCC: Occupants page redesigned: compact list (name, flat, rent + payment day, this month, deposit due, KYC) with search and status filter; the selected tenant's profile (details, police verification, documents) opens beside the list, first tenant by default (dialog on narrow screens). Fix: debug-only setState warnings on the page loader and Flats page.
+
 - P1-OCC-01/02: "Add occupant" now takes the rent terms (vacant flat, lease start/end, rent > ₹0, deposit, payment day 1–28, grace 0–15, defaults from Settings) with a live "Rent ₹X due on the Nth · first bill ₹Y on <date>" preview. `POST /occupants/onboard` saves occupant + lease + deposit in one transaction (all or nothing). An occupied flat's "Add occupant" adds a family member as before.
 - P1-BILL-03: first bill right after a lease is created (billing listens to `LeaseCreated` after commit), using the same per-lease code as the nightly job, so a month is never billed twice; a lease starting in the future gets no bill yet (ADR-032).
 - P1-BILL-01/05: one "Add charge" dialog on the flat page: one-time (ADHOC bill now) or monthly (flat charge from a chosen month; "Bill this month now?" when that month is already billed). Issued bills are never edited.

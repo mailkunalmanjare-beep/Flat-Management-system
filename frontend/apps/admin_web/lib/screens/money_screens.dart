@@ -35,8 +35,12 @@ class OccupantsScreen extends StatefulWidget {
   State<OccupantsScreen> createState() => _OccupantsScreenState();
 }
 
+/// P1-OCC Occupants: a compact list (name, flat, rent, this month, deposit, KYC) with search and status filter, and the
+/// selected tenant's full profile beside it (first tenant open by default). Narrow screens open the profile in a dialog.
 class _OccupantsScreenState extends State<OccupantsScreen> {
   String? _status = 'ACTIVE';
+  String _q = '';
+  String? _selected;
   late Future<List<Rec>> Function() _load = _query;
 
   Future<List<Rec>> _query() async {
@@ -55,119 +59,169 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final soon = DateTime.now().add(const Duration(days: 60));
+    final api = widget.session.api;
     return AdminShell(
       session: widget.session,
       title: t.navOccupants,
       actions: [
         primary(t.addOccupant, Icons.person_add_alt, () async {
-          if (await occupantDialog(context, widget.session.api)) setState(() => _load = () => _query());
+          if (await occupantDialog(context, api)) setState(() => _load = () => _query());
         }),
       ],
       child: Loaded<List<Rec>>(
         cacheKey: 'occupants:$_status',
         load: _load,
-        builder: (context, rows, reload) => ListView(
-          padding: pagePadding,
-          children: [
-            filterChips(
-              context,
-              const ['ACTIVE', 'MOVED_OUT', null],
-              _status,
-              (v) => setState(() {
-                _status = v;
-                _load = () => _query();
-              }),
-            ),
-            const SizedBox(height: 12),
-            if (rows.isEmpty)
-              EmptyState(icon: Icons.people_outline, message: t.noOccupants)
-            else
-              // one section per property, properties A–Z
-              for (final group
-                  in rows
-                      .fold(
-                        <String, List<Rec>>{},
-                        (m, o) => m..putIfAbsent(((o['flats'] as Map)['properties'] as Map)['name'] as String, () => []).add(o),
-                      )
-                      .entries
-                      .toList()
-                    ..sort((x, y) => x.key.toLowerCase().compareTo(y.key.toLowerCase()))) ...[
-                // one property box, its occupants as square cards inside
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceAlt,
-                    border: Border.all(color: AppColors.border),
-                    borderRadius: BorderRadius.circular(AppShape.lg),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const IconTile(Icons.apartment_outlined),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(group.key, style: Theme.of(context).textTheme.titleMedium)),
-                          StatusChip('${group.value.length} ${t.navOccupants}', ChipTone.neutral),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      GridView.extent(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        maxCrossAxisExtent: 280,
-                        mainAxisSpacing: 16,
-                        crossAxisSpacing: 16,
-                        childAspectRatio: 1.0,
-                        children: [
-                          for (final o in group.value)
-                            () {
-                              final lease = (o['leases'] as List).cast<Rec>().where((l) => l['status'] == 'ACTIVE').firstOrNull;
-                              final end = lease?['end_date'] == null ? null : DateTime.parse(lease!['end_date'] as String);
-                              return TileCard(
-                                icon: Icons.person_outline,
-                                title: o['name'] as String,
-                                caption: '${t.flat} ${flatLabel(o['flats'] as Rec)} · ${o['phone'] ?? '—'}',
-                                trailing: lease == null
-                                    ? null
-                                    : Text(t.rentDueOn(inr(lease['monthly_rent']), ordinal(lease['due_day'] as int)),
-                                        style: const TextStyle(fontWeight: FontWeight.w600)),
-                                footer: Wrap(spacing: 6, runSpacing: 6, children: [
-                                  kycChip(t, o),
-                                  if (lease != null) ...() {
-                                    final now = DateTime.now();
-                                    final st = monthTracker(now.year, (o['invoices'] as List).cast<Rec>(), const [], now)[now.month - 1].state;
-                                    final dep = lease['deposits'];
-                                    final deposit = dep is List ? dep.firstOrNull as Rec? : dep as Rec?;
-                                    return [
-                                      StatusChip('${t.thisMonth}: ${monthStateLabel(t, st)}', monthTone(st)),
-                                      if (deposit != null && num2(deposit['amount']) > 0)
-                                        StatusChip('${t.depositStatus}: ${depositLabel(t, deposit)}',
-                                            num2(deposit['received']) >= num2(deposit['amount']) ? ChipTone.success : ChipTone.warning),
-                                    ];
-                                  }(),
-                                  o['status'] == 'MOVED_OUT'
-                                    ? StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
-                                    : end == null
-                                    ? StatusChip(t.enumLabel(o['kind'] as String), ChipTone.neutral)
-                                    : StatusChip(
-                                        '${t.leaseEnds} ${fmtDate(end)}',
-                                        end.isBefore(soon) ? ChipTone.warning : ChipTone.success,
-                                      ),
-                                ]),
-                                onTap: () => showKycDialog(context, widget.session.api, o['id'] as String),
-                              );
-                            }(),
-                        ],
-                      ),
-                    ],
+        builder: (context, all, reload) {
+          final q = _q.trim().toLowerCase();
+          final rows = q.isEmpty
+              ? all
+              : all.where((o) {
+                  final f = o['flats'] as Rec;
+                  return [o['name'], o['phone'], o['email'], flatLabel(f), (f['properties'] as Map)['name']]
+                      .any((s) => '${s ?? ''}'.toLowerCase().contains(q));
+                }).toList();
+          final selected = rows.where((o) => o['id'] == _selected).firstOrNull ?? rows.firstOrNull;
+          return LayoutBuilder(builder: (context, box) {
+            final side = box.maxWidth >= 900;
+            final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchOccupantsHint, isDense: true),
+                    onChanged: (v) => setState(() => _q = v),
                   ),
                 ),
-                const SizedBox(height: 24),
-              ],
-          ],
+                const SizedBox(width: 12),
+                filterChips(context, const ['ACTIVE', 'MOVED_OUT', null], _status, (v) => setState(() {
+                      _status = v;
+                      _selected = null;
+                      _load = () => _query();
+                    })),
+              ]),
+              const SizedBox(height: 12),
+              Expanded(
+                child: rows.isEmpty
+                    ? EmptyState(icon: Icons.people_outline, message: t.noOccupants)
+                    : AppCard(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: ListView.separated(
+                          itemCount: rows.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.divider),
+                          itemBuilder: (context, i) => _OccupantRow(
+                            o: rows[i],
+                            selected: side && rows[i]['id'] == selected?['id'],
+                            onTap: () => side
+                                ? setState(() => _selected = rows[i]['id'] as String)
+                                : showKycDialog(context, api, rows[i]['id'] as String).then((_) => reload()),
+                          ),
+                        ),
+                      ),
+              ),
+            ]);
+            return Padding(
+              padding: pagePadding,
+              child: !side || selected == null
+                  ? list
+                  : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(flex: 5, child: list),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 4,
+                        child: AppCard(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Row(children: [
+                              CircleAvatar(
+                                backgroundColor: AppColors.primarySoft,
+                                child: Text((selected['name'] as String).characters.first.toUpperCase(),
+                                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text(t.tenantProfile, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                                  Text(selected['name'] as String, style: Theme.of(context).textTheme.titleMedium),
+                                ]),
+                              ),
+                              TextButton.icon(
+                                onPressed: () => context.push('/flats/${selected['flat_id']}').then((_) => reload()),
+                                icon: const Icon(Icons.door_front_door_outlined, size: 18),
+                                label: Text(t.openFlat),
+                              ),
+                            ]),
+                            const Divider(height: 24),
+                            Expanded(child: TenantProfile(key: ValueKey(selected['id']), api: api, occupantId: selected['id'] as String)),
+                          ]),
+                        ),
+                      ),
+                    ]),
+            );
+          });
+        },
+      ),
+    );
+  }
+}
+
+/// One compact occupant line: avatar · name + phone · flat · rent and payment day · this month · deposit · KYC.
+class _OccupantRow extends StatelessWidget {
+  const _OccupantRow({required this.o, required this.selected, required this.onTap});
+
+  final Rec o;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final f = o['flats'] as Rec;
+    final lease = (o['leases'] as List).cast<Rec>().where((l) => l['status'] == 'ACTIVE').firstOrNull;
+    final now = DateTime.now();
+    final dep = lease?['deposits'];
+    final deposit = dep is List ? dep.firstOrNull as Rec? : dep as Rec?;
+    final month = lease == null ? null : monthTracker(now.year, (o['invoices'] as List).cast<Rec>(), const [], now)[now.month - 1].state;
+    const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
+    return Material(
+      color: selected ? AppColors.primarySoft : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: selected ? AppColors.surface : AppColors.primarySoft,
+              child: Text((o['name'] as String).characters.first.toUpperCase(),
+                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 13)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 4,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(o['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text('${flatLabel(f)} · ${(f['properties'] as Map)['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+              ]),
+            ),
+            Expanded(
+              flex: 3,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(lease == null ? '—' : inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w500)),
+                Text(lease == null ? (o['phone'] as String? ?? '—') : '${t.paymentDayShort} ${ordinal(lease['due_day'] as int)}', style: muted),
+              ]),
+            ),
+            Expanded(
+              flex: 4,
+              child: Wrap(spacing: 4, runSpacing: 4, children: [
+                if (o['status'] == 'MOVED_OUT')
+                  StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
+                else if (month != null)
+                  StatusChip(monthStateLabel(t, month), monthTone(month)),
+                if (deposit != null && num2(deposit['amount']) > 0 && num2(deposit['received']) < num2(deposit['amount']))
+                  StatusChip(t.depositDueChip, ChipTone.warning),
+                if (o['kind'] != 'FAMILY') kycChip(t, o),
+              ]),
+            ),
+            const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
+          ]),
         ),
       ),
     );

@@ -864,5 +864,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "searchOccupantsHint": "Search name, mobile, flat or property",
+  "paymentDayShort": "Due",
+  "depositDueChip": "Deposit due"
 }
