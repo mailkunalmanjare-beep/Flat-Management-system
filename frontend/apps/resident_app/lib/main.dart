@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,7 +17,9 @@ Future<void> main() async {
   // Path URLs: Supabase puts auth tokens in the URL fragment, so the app must not use '#/' routes.
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
-  await Future.wait([AppConfig.init(), loadPoppins()]);
+  // Poppins loads in the background: the first frame does not wait for it (text re-lays out when it arrives).
+  unawaited(loadPoppins());
+  await AppConfig.init();
   // ADR-033: signed in on the admin site's Resident tab → "#rt=<refresh token>". Drop it from the address bar
   // first, then use it once (Supabase rotates refresh tokens). A bad token just leaves the login page.
   final fragment = Uri.base.fragment;

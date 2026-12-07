@@ -5,6 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../data/properties.dart';
 import '../l10n/app_localizations.dart';
+import 'common.dart';
 import 'shell.dart';
 
 /// P1-PROP-01/02: grid of property tiles (uiux.md §7 Properties).
@@ -19,9 +20,9 @@ class PropertiesScreen extends StatefulWidget {
 }
 
 class _PropertiesScreenState extends State<PropertiesScreen> {
-  late Future<List<PropertySummary>> _load = widget.repo.list();
+  late Future<List<PropertySummary>> _load = remember('properties', widget.repo.list());
 
-  void _reload() => setState(() => _load = widget.repo.list());
+  void _reload() => setState(() => _load = remember('properties', widget.repo.list()));
 
   Future<void> _edit([PropertySummary? p]) async {
     final id = await showDialog<String>(context: context, builder: (_) => PropertyDialog(repo: widget.repo, property: p));
@@ -46,6 +47,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
       ],
       child: FutureBuilder(
         future: _load,
+        initialData: recalled<List<PropertySummary>>('properties'),
         builder: (context, snap) {
           if (snap.hasError) return loadError(context, snap.error!, _reload);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());

@@ -52,6 +52,7 @@ class TenantProfile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Loaded<(Rec, List<Rec>)>(
+      cacheKey: 'profile:$occupantId',
       load: () async => (
         await db.from('occupants').select().eq('id', occupantId).single(),
         (await db
@@ -194,6 +195,7 @@ class OccupantScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Loaded<Rec>(
+      cacheKey: 'occupant:$occupantId',
       load: () async => await db.from('occupants').select('name,phone,flat_id').eq('id', occupantId).single(),
       builder: (context, o, _) {
         final phone = o['phone'] as String?;

@@ -30,6 +30,18 @@ class Loaded<T> extends StatefulWidget {
 /// Last data per signed-in user + [Loaded.cacheKey], for this browser tab.
 final _pageCache = <String, Object?>{};
 
+/// The same cache for pages on a plain FutureBuilder: wrap the load in [remember] and pass [recalled] as `initialData`,
+/// so the page shows its last data at once while the fresh copy loads.
+Future<T> remember<T>(String key, Future<T> f) {
+  f.then<void>((v) => _pageCache['${db.auth.currentUser?.id}:$key'] = v, onError: (_) {});
+  return f;
+}
+
+T? recalled<T>(String key) {
+  final v = _pageCache['${db.auth.currentUser?.id}:$key'];
+  return v is T ? v : null;
+}
+
 class _LoadedState<T> extends State<Loaded<T>> {
   late Future<T> _future = _fetch();
 

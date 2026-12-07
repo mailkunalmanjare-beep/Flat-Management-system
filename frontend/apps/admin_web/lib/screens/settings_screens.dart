@@ -43,6 +43,7 @@ class SettingsScreen extends StatelessWidget {
         session: session,
         title: t.navSettings,
         child: Loaded(
+          cacheKey: 'settings',
           load: _load,
           builder: (context, data, reload) {
             final (settings, org, plans, audit, flatCount, messagesUsed) = data;
@@ -469,6 +470,7 @@ class OpsScreen extends StatelessWidget {
         session: session,
         title: t.navOperator,
         child: Loaded(
+          cacheKey: 'ops',
           load: _load,
           builder: (context, data, reload) {
             final (orgs, plans, jobs) = data;

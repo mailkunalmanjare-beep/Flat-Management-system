@@ -62,6 +62,7 @@ class _Invites extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final api = session.api;
     return Loaded(
+      cacheKey: 'invites',
       load: () async => (await db
               .from('resident_invites')
               .select('*, flats(number, blocks(name), properties(name)), occupants(name)')
@@ -169,6 +170,7 @@ class _LeaseRequests extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Loaded(
+      cacheKey: 'leaseRequests',
       load: () async => (await db
               .from('lease_requests')
               .select('*, flats(number, blocks(name), properties(name)), users!lease_requests_requested_by_fkey(name)')
@@ -229,6 +231,7 @@ class _DocReview extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Loaded(
+      cacheKey: 'docReview',
       load: () async => (await db
               .from('occupant_documents')
               .select('*, occupants(name, flats(number, blocks(name), properties(name)))')

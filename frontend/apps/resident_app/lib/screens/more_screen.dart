@@ -460,6 +460,7 @@ class DocumentsScreen extends StatelessWidget {
       session: session,
       title: t.documents,
       child: Loaded(
+        cacheKey: 'documents:${session.occupantId}',
         load: () async => (await db.from('occupant_documents').select('id, doc_type, file_key, file_name, status, created_at')
                 .eq('occupant_id', session.occupantId!).order('created_at', ascending: false))
             .cast<Rec>(),

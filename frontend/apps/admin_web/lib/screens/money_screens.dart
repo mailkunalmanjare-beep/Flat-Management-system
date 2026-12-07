@@ -237,6 +237,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         }),
       ],
       child: Loaded<List<Rec>>(
+        cacheKey: 'invoices:$_status',
         load: _load,
         builder: (context, rows, reload) => ListView(
           padding: pagePadding,
@@ -275,6 +276,7 @@ class InvoiceScreen extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final api = session.api;
     return Loaded(
+      cacheKey: 'invoice:$invoiceId',
       load: _load,
       builder: (context, data, reload) {
         final (inv, items, payments) = data;
@@ -384,6 +386,7 @@ class PaymentsScreen extends StatelessWidget {
       session: session,
       title: t.navPayments,
       child: Loaded<List<Rec>>(
+        cacheKey: 'payments',
         load: () async => (await db.from('payments').select('*,$_flatJoin').order('paid_at', ascending: false).limit(300)).cast<Rec>(),
         builder: (context, rows, reload) =>
             Padding(padding: pagePadding, child: paymentTable(context, session.api, rows, reload, showFlat: true)),
@@ -487,6 +490,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       session: widget.session,
       title: t.navExpenses,
       child: Loaded(
+        cacheKey: 'expenses:$_category:$_month',
         load: _load,
         builder: (context, data, reload) {
           final (rows, properties) = data;

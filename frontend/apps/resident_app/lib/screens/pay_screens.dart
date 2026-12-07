@@ -279,6 +279,7 @@ class ReceiptScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded<(Rec, List<Rec>)>(
+      cacheKey: 'receipt:$paymentId',
       load: () async {
         final r = await Future.wait<dynamic>([
           db

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Your flat: bills, payments, complaints and notices.">
-  <meta name="theme-color" content="#3D7BF7">
+  <meta name="theme-color" content="#1F6FEB">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FlatDesk">
@@ -13,10 +13,35 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
   <title>FlatDesk</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Open the connections the app needs while main.dart.js downloads -->
+  <link rel="preconnect" href="https://zeineqmyzvssfpqoeort.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://flatapp-api.onrender.com" crossorigin>
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
   <!-- P2-RBL-03: Razorpay Checkout (UPI, card, net banking) -->
   <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #E9E8EC; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; background: #E9E8EC; font: 600 20px system-ui, -apple-system, "Segoe UI", sans-serif; color: #1B1B1F;
+      transition: opacity .25s; z-index: 10; }
+    #splash .mark { width: 56px; height: 56px; border-radius: 16px; background: #1F6FEB; color: #fff; display: flex;
+      align-items: center; justify-content: center; font-size: 28px; }
+    #splash .spin { width: 28px; height: 28px; border: 3px solid #C9D9F8; border-top-color: #1F6FEB; border-radius: 50%;
+      animation: s .8s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <!-- Instant loading screen; removed when Flutter draws its first frame -->
+  <div id="splash"><div class="mark">F</div>FlatDesk<div class="spin"></div></div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) { s.style.opacity = '0'; setTimeout(function () { s.remove(); }, 300); }
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

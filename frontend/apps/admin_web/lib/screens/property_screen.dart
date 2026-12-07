@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import '../web_io.dart';
 import 'add_flats_dialog.dart';
 import 'building_view.dart';
+import 'common.dart';
 import 'shell.dart';
 
 /// Flat status → chip tone (uiux.md §4).
@@ -39,13 +40,13 @@ class PropertyScreen extends StatefulWidget {
 }
 
 class _PropertyScreenState extends State<PropertyScreen> {
-  late Future<(PropertySummary, List<BlockRow>, List<FlatRow>)> _load = widget.repo.detail(widget.propertyId);
+  late Future<(PropertySummary, List<BlockRow>, List<FlatRow>)> _load = remember('property:${widget.propertyId}', widget.repo.detail(widget.propertyId));
   String? _block; // null = all
   String? _type; // null = all
   int _tab = 0; // all, vacant, occupied, due
 
   void _reload() => setState(() {
-        _load = widget.repo.detail(widget.propertyId);
+        _load = remember('property:${widget.propertyId}', widget.repo.detail(widget.propertyId));
       });
 
   @override
@@ -204,6 +205,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
     final t = AppLocalizations.of(context);
     return FutureBuilder(
       future: _load,
+      initialData: recalled<(PropertySummary, List<BlockRow>, List<FlatRow>)>('property:${widget.propertyId}'),
       builder: (context, snap) {
         final title = snap.data?.$1.name ?? t.propertiesTitle;
         Widget body;

@@ -62,6 +62,7 @@
 - `docs/decisions.md`: ADR-023 (OpenPDF 3.0.7, idempotency column, plain HTTP clients for gateways).
 
 ### Changed
+- **Performance (ADR-035)** API kept awake (Supabase Cron ping every 10 min, no more ~50 s cold starts); instant loading screen and early connections in both `index.html`; smarter Vercel caching (updates show without Ctrl+F5, CanvasKit cached for a year); every page shows its last data at once and refreshes in the background; start-up no longer waits for the font.
 - **P1-OCC-01** Occupants: a full-width list (name + mobile, flat + property, rent + payment day, status chips, call button) with no profile open by default; a row opens the tenant's own page `/occupants/:id` with Back, Call, Open flat and the full profile.
 - **P1-PROP-06** Flats outside any block get a ⋮ on their card with **Delete all flats** (refused while a flat has a tenant); before, only real blocks had a delete.
 - **P2-RES-02** Residents sign in with full name + mobile only (ADR-034): PIN removed from the invite, the invite dialog, both login pages and family members; Reset PIN and `POST /invites/{id}/reset-pin` removed; wrong tries lock the number 15 minutes (no permanent lock).

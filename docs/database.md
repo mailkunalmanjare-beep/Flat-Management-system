@@ -388,6 +388,7 @@ create table audit_logs (
 | `dashboard_summary(p_month, p_property)` | Dashboard numbers + 6-month series in one call (security invoker). Replaces the planned `mv_monthly_summary` until it is too slow |
 | `fn_apply_overdue_and_late_fees()` | Cron 01:00 IST |
 | Cron `due-reminders` | 09:00 IST → `pgmq.send('jobs', SEND_REMINDERS)` → Spring `NoticeService` |
+| Cron `keep-api-awake` | Every 10 min → `net.http_get` on the API health check (pg_net), so Render's free plan never sleeps. Production only: `supabase/oneoff/20261208_keep_api_awake.sql` (ADR-035) |
 | `audit_trigger()` | On invoices, invoice_items, payments, leases, deposits, occupants |
 
 ## 5. RLS policy patterns

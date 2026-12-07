@@ -139,6 +139,7 @@ class BillDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded(
+      cacheKey: 'bill:$invoiceId',
       load: () async => (await db
           .from('invoices')
           .select('*, invoice_items(description, charge_type, qty, rate, amount), payments(id, amount, mode, paid_at, receipt_no, type)')

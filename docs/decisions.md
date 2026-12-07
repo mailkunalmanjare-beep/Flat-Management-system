@@ -232,6 +232,13 @@
 - **Alternatives:** Keep the PIN (ADR-033); SMS code (owner asked to drop it).
 - **Consequences:** A neighbour who knows a tenant's exact name and mobile can see their bills and documents. The 15-minute lock only slows guessing. Adding a second factor later means a new ADR.
 
+### ADR-035 — Speed on free plans: keep the API awake, cache pages, database stays in Sydney
+- **Date:** 2026-12-08 · **Status:** Accepted
+- **Context:** Both websites felt very slow. Measured: Render's free API sleeps after 15 idle minutes (next visit waits ~50 s); every Data API read to the Sydney database takes 0.8–1.2 s from India; a blank page while the Flutter app downloads; `main.dart.js` cached 1 hour so updates needed Ctrl+F5; most pages waited for the database on every visit; start-up waited for the Poppins font. The owner wants no paid plans and chose to keep Supabase in Sydney.
+- **Decision:** Supabase Cron + pg_net pings `/actuator/health` every 10 minutes (one-off on production; 750 free Render hours cover one always-on service). Both `index.html` show an inline splash until `flutter-first-frame` and preconnect to Supabase, the API and gstatic. Vercel: everything `no-cache` (ETag revalidation) except `canvaskit/` (1 year, immutable) and `assets/`, `icons/` (1 day + stale-while-revalidate). Every page shows its last data at once and refreshes in the background (`Loaded.cacheKey`, `remember`/`recalled` for FutureBuilder pages). Poppins loads after the first frame.
+- **Alternatives:** Render Starter ($7/month); moving Supabase to Mumbai (5–10x faster reads; owner said no for now); WASM renderer (needs cross-origin isolation, which breaks OAuth popups).
+- **Consequences:** The first visit after a deploy still downloads ~1.2 MB of app code plus CanvasKit (from Google's CDN, usually cached). The first open of each page still waits for Sydney; moving the database to Mumbai stays the biggest remaining win.
+
 ---
 
 ## Template

@@ -94,6 +94,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
         }),
       ],
       child: Loaded<List<Rec>>(
+        cacheKey: 'complaints:$_status',
         load: _load,
         builder: (context, rows, reload) => ListView(padding: pagePadding, children: [
           filterChips(context, const [null, 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REOPENED'], _status, (v) {
@@ -154,6 +155,7 @@ class ComplaintScreen extends StatelessWidget {
     final t = AppLocalizations.of(context);
     final api = session.api;
     return Loaded(
+      cacheKey: 'complaint:$complaintId',
       load: _load,
       builder: (context, data, reload) {
         final (c, thread, files) = data;
@@ -339,6 +341,7 @@ class NoticesScreen extends StatelessWidget {
               Expanded(
                 child: TabBarView(children: [
                   Loaded<List<Rec>>(
+                    cacheKey: 'notices',
                     load: () async => (await db.from('notices').select().isFilter('deleted_at', null).order('created_at', ascending: false).limit(200)).cast<Rec>(),
                     builder: (context, rows, reload) => ListView(children: [
                       Align(
@@ -383,6 +386,7 @@ class NoticesScreen extends StatelessWidget {
                     ]),
                   ),
                   Loaded<List<Rec>>(
+                    cacheKey: 'messages',
                     load: () async => (await db.from('message_logs').select().order('created_at', ascending: false).limit(300)).cast<Rec>(),
                     builder: (context, rows, reload) => rows.isEmpty
                         ? EmptyState(icon: Icons.sms_outlined, message: t.noMessages)
@@ -473,6 +477,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         secondary(t.exportPdf, Icons.picture_as_pdf_outlined, () => _export('pdf')),
       ],
       child: Loaded(
+        cacheKey: 'reports:$_from:$_to:$_property:$_flat',
         load: _load,
         builder: (context, data, reload) {
           final (report, properties, flats) = data;
