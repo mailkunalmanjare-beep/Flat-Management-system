@@ -44,7 +44,8 @@ class AccountController {
 			@Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
 	}
 
-	record OrgSummary(UUID id, String name, String plan) {
+	/** {@code brand} replaces "FlatDesk" in the apps (P1-SET-05); {@code logoUrl} is a 15-minute link, null = FlatDesk mark. */
+	record OrgSummary(UUID id, String name, String plan, String brand, String logoUrl) {
 	}
 
 	/** {@code onboarded = false} means: show the onboarding screen. */
@@ -83,8 +84,10 @@ class AccountController {
 	}
 
 	private Me toMe(AppUser u) {
-		OrgSummary org = u.getOrgId() == null ? null
-				: organizations.find(u.getOrgId()).map(o -> new OrgSummary(o.getId(), o.getName(), o.getPlanCode())).orElse(null);
+		OrgSummary org = u.getOrgId() == null ? null : organizations.find(u.getOrgId()).map(o -> {
+			var b = organizations.brand(o.getId());
+			return new OrgSummary(o.getId(), o.getName(), o.getPlanCode(), b.name(), organizations.logoUrl(b, o.getId()));
+		}).orElse(null);
 		return new Me(u.getId(), u.getEmail(), true, u.getName(), u.getPhone(), u.getRole(), org);
 	}
 

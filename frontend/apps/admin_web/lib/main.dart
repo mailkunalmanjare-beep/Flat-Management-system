@@ -30,8 +30,11 @@ class _AdminAppState extends State<AdminApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      onGenerateTitle: (c) => AppLocalizations.of(c).appName,
+    // P1-SET-05: the tab shows the owner's brand once signed in
+    return ListenableBuilder(
+      listenable: widget.session,
+      builder: (context, _) => MaterialApp.router(
+      onGenerateTitle: (c) => widget.session.me?.brand ?? AppLocalizations.of(c).appName,
       theme: buildAppTheme(),
       routerConfig: router,
       localizationsDelegates: const [
@@ -41,6 +44,7 @@ class _AdminAppState extends State<AdminApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
+      ),
     );
   }
 }

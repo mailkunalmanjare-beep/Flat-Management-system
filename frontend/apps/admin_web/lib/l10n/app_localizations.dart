@@ -3339,6 +3339,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a property'**
   String get chooseProperty;
+
+  /// No description provided for @branding.
+  ///
+  /// In en, this message translates to:
+  /// **'Branding'**
+  String get branding;
+
+  /// No description provided for @brandingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and logo replace FlatDesk in the menu, the browser tab, the resident app, bills, receipts and the payment screen.'**
+  String get brandingHelp;
+
+  /// No description provided for @brandName.
+  ///
+  /// In en, this message translates to:
+  /// **'Brand name'**
+  String get brandName;
+
+  /// No description provided for @brandNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use the business name'**
+  String get brandNameHint;
+
+  /// No description provided for @logo.
+  ///
+  /// In en, this message translates to:
+  /// **'Logo'**
+  String get logo;
+
+  /// No description provided for @uploadLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload logo'**
+  String get uploadLogo;
+
+  /// No description provided for @logoRule.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG or JPG, up to 2 MB. Square logos look best.'**
+  String get logoRule;
+
+  /// No description provided for @logoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The logo is larger than 2 MB. Choose a smaller file.'**
+  String get logoTooLarge;
 }
 
 class _AppLocalizationsDelegate

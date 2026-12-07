@@ -22,6 +22,7 @@ Future<CheckoutResult?> openRazorpayCheckout({
   String? email,
   String? phone,
   String? method,
+  String? image,
 }) {
   final done = Completer<CheckoutResult?>();
   JSObject obj(Map<String, Object?> m) {
@@ -39,6 +40,7 @@ Future<CheckoutResult?> openRazorpayCheckout({
     'currency': 'INR',
     'name': name,
     'description': description,
+    'image': image,
     'prefill': obj({'email': email, 'contact': phone, 'method': method}),
     'theme': obj({'color': '#3D7BF7'}),
     'handler': ((JSObject r) {

@@ -80,6 +80,8 @@
 - [x] Add a building's flats at once + building view — P1-PROP-09 — 2026-12-07: `POST /properties/{id}/flats/bulk` (≤ 300 flats, one transaction, plan limit, JDBC batches of 50), Add flats dialog and floor-by-floor building view on the property page. Tests: PropertyServiceTests, PropertyControllerTests, add_flats_test ✓
 - [x] Rename / delete blocks, edit / delete flats from the property page, simpler Add flats — P1-PROP-03, 04, 09 — 2026-12-07: `PUT/DELETE /blocks/{id}` (delete only when empty), ⋮ menus in the building view, Add flats = one row of type counters for every floor + preview + per-floor override. Tests: PropertyServiceTests (13), PropertyControllerTests (8), admin tests (20) ✓
 - [x] Fix: edit / delete did nothing in the browser (204 crash in `ApiClient`); block delete takes its flats — 2026-12-08. Tests: api_client_test (3), PropertyServiceTests (14) ✓
+- [x] White-label branding (brand name + logo instead of FlatDesk: admin, resident app, PDFs, Razorpay) — P1-SET-05 — 2026-12-08. Migration 0018 must be applied to prod **before** the API deploy (ddl-auto=validate). Tests: BrandingTests, PdfTests, app_shell_layout_test ✓
+- [ ] "Manage blocks" in the property page's More menu; Delete block for flats without a block — P1-PROP-03
 - [~] Occupants & documents — P1-OCC-01, P1-OCC-04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
 - [~] Leases & deposits — P1-OCC-02, 03, 05, 07 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
 - [~] Flat charges & billing settings — P1-BILL-01, 02 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB

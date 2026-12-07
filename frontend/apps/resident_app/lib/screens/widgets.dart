@@ -83,7 +83,8 @@ class ResidentShell extends StatelessWidget {
           final flat = session.flat == null ? null : session.flatLabel(session.flat).split(' · ').first;
           final body = wide ? child : Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: child));
           return AppShell(
-            productName: t.appName,
+            productName: session.me?.brand ?? t.appName,
+            logoUrl: session.me?.logoUrl,
             currentPath: GoRouterState.of(context).matchedLocation,
             onNavigate: context.go,
             title: title,

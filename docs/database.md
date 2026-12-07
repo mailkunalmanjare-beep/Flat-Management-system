@@ -112,6 +112,7 @@ create table org_settings (
   invoice_prefix text not null default 'INV',
   receipt_prefix text not null default 'RCP',
   upi_id text, bank_details jsonb, logo_key text,
+  brand_name text check (char_length(brand_name) between 1 and 60), -- P1-SET-05; null = organizations.name (20261208090000)
   razorpay_secret_id uuid,                     -- vault.secrets id, never the secret itself (key secret + webhook secret JSON, ADR-030)
   razorpay_key_id text,                        -- owner's rzp_live_/rzp_test_ key id (0015)
   updated_at timestamptz not null default now()
@@ -472,6 +473,7 @@ create policy resident_read on invoices for select
 
 | # | File | Phase | What it does | Status |
 |---|---|---|---|---|
+| 0018 | `20261208090000_branding.sql` | 1 | `org_settings.brand_name` (P1-SET-05 white-label; null = organization name) | ⏳ |
 | 0008 | `20261205090000_storage_bucket.sql` | 1 | Supabase Storage bucket `files` (private, 10 MB, PDF/JPG/PNG); replaces R2 (ADR-024) | ⏳ |
 | 0009 | `20261205100000_claims_fallback.sql` | 1 | `auth_org()`/`auth_role()` fall back to the caller's users row when the token has no claims (ADR-025) | ✅ dev |
 | 0010 | `20261205110000_defaulters_phone.sql` | 1 | `v_defaulters` gains `occupant_phone` (dashboard call / WhatsApp) | ✅ dev |

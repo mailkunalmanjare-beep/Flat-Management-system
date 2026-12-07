@@ -38,7 +38,8 @@ import com.flatapp.common.Tenant;
 @RequestMapping("/api/v1")
 class PlatformController {
 
-	record OrgNameRequest(@NotBlank @Size(max = 120) String name) {
+	/** P1-SET-01 name; P1-SET-05 brand name (blank = the name) and logo key from {@code POST /files/upload-url} kind "logos". */
+	record OrgNameRequest(@NotBlank @Size(max = 120) String name, @Size(max = 60) String brandName, @Size(max = 300) String logoKey) {
 	}
 
 	record OrgPlanRequest(@NotNull @Pattern(regexp = "FREE|BASIC|PRO|PREMIUM") String planCode, LocalDate validTill) {
@@ -71,7 +72,7 @@ class PlatformController {
 	@PutMapping("/organization")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void rename(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OrgNameRequest req) {
-		service.rename(Tenant.owner(jwt).orgId(), req.name());
+		service.updateOrganization(Tenant.owner(jwt).orgId(), req.name(), req.brandName(), req.logoKey());
 	}
 
 	// --- Super Admin --------------------------------------------------------------------------

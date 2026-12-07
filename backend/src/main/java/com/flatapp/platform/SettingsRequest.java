@@ -13,7 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** P1-BILL-02 / P1-SET-01 billing + reminder rules; limits match the {@code org_settings} checks. */
+/** P1-BILL-02 / P1-SET-01 billing + reminder rules; limits match the {@code org_settings} checks. The logo is set with the brand (P1-SET-05). */
 public record SettingsRequest(
 		@Min(1) @Max(28) int dueDay,
 		@Min(0) @Max(20) int leadDays,
@@ -26,6 +26,5 @@ public record SettingsRequest(
 		@NotBlank @Size(max = 10) @Pattern(regexp = "[A-Z0-9-]+", message = "Use capital letters, digits or -") String invoicePrefix,
 		@NotBlank @Size(max = 10) @Pattern(regexp = "[A-Z0-9-]+", message = "Use capital letters, digits or -") String receiptPrefix,
 		@Size(max = 100) @Pattern(regexp = "^$|[\\w.\\-]+@[\\w]+", message = "Enter a UPI ID like name@bank") String upiId,
-		@Size(max = 6) Map<@Pattern(regexp = "accountName|accountNumber|ifsc|bankName|branch") String, @Size(max = 100) String> bankDetails,
-		@Size(max = 300) String logoKey) {
+		@Size(max = 6) Map<@Pattern(regexp = "accountName|accountNumber|ifsc|bankName|branch") String, @Size(max = 100) String> bankDetails) {
 }

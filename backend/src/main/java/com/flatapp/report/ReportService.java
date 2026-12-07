@@ -206,7 +206,8 @@ public class ReportService {
 	}
 
 	public byte[] pdf(UUID orgId, Report r, String name, String period) {
-		String org = organizations.find(orgId).map(o -> o.getName()).orElse("");
+		var brand = organizations.brand(orgId);
+		byte[] logo = organizations.logo(brand, orgId);
 		List<List<String>> rows = new ArrayList<>();
 		for (var row : r.rows()) {
 			rows.add(row.stream().map(ReportService::text).toList());
@@ -219,7 +220,7 @@ public class ReportService {
 		}
 		float[] widths = new float[r.columns().size()];
 		java.util.Arrays.fill(widths, 1);
-		return Pdf.build(p -> p.title(org).heading(r.title()).small(period).table(r.columns(), rows, widths, r.moneyColumns()));
+		return Pdf.build(p -> p.title(brand.name(), logo).heading(r.title()).small(period).table(r.columns(), rows, widths, r.moneyColumns()));
 	}
 
 	private static String text(Object v) {

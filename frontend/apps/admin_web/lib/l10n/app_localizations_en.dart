@@ -1986,4 +1986,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseProperty => 'Choose a property';
+
+  @override
+  String get branding => 'Branding';
+
+  @override
+  String get brandingHelp =>
+      'Your name and logo replace FlatDesk in the menu, the browser tab, the resident app, bills, receipts and the payment screen.';
+
+  @override
+  String get brandName => 'Brand name';
+
+  @override
+  String get brandNameHint => 'Leave empty to use the business name';
+
+  @override
+  String get logo => 'Logo';
+
+  @override
+  String get uploadLogo => 'Upload logo';
+
+  @override
+  String get logoRule => 'PNG or JPG, up to 2 MB. Square logos look best.';
+
+  @override
+  String get logoTooLarge =>
+      'The logo is larger than 2 MB. Choose a smaller file.';
 }

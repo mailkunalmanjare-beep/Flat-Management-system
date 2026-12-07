@@ -4,10 +4,11 @@ import 'package:ui_kit/ui_kit.dart';
 
 /// Full-window shell + dashboard-style body at the four checked window sizes (docs/uiux.md → Layout).
 /// Any overflow fails the test; the asserts pin the breakpoints.
-Widget _app() => MaterialApp(
+Widget _app({String productName = 'FlatDesk', String? logoUrl}) => MaterialApp(
   theme: buildAppTheme(),
   home: AppShell(
-    productName: 'FlatDesk',
+    productName: productName,
+    logoUrl: logoUrl,
     menu: const [NavItem(DIcons.house, 'Dashboard', '/'), NavItem(DIcons.house, 'Flats', '/flats')],
     general: const [NavItem(DIcons.house, 'Settings', '/settings')],
     currentPath: '/',
@@ -82,4 +83,16 @@ void main() {
       }
     });
   }
+
+  testWidgets('a long brand name and a logo fit the sidebar (P1-SET-05)', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(productName: 'Shree Ganesh Residency Rentals Pvt Ltd', logoUrl: 'https://example.invalid/logo.png'));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('brandLogo')), findsOneWidget);
+    expect(find.text('Shree Ganesh Residency Rentals Pvt Ltd'), findsOneWidget);
+    expect(find.text('FlatDesk'), findsNothing);
+  });
 }

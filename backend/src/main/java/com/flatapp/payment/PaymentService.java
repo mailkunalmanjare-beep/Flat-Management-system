@@ -203,7 +203,8 @@ public class PaymentService {
 		var dep = occupants.depositOfLease(t.orgId(), leaseId);
 		var flat = properties.flatInfo(t.orgId(), lease.flatId());
 		var occupant = occupants.occupantInfo(t.orgId(), lease.occupantId());
-		var org = organizations.find(t.orgId()).orElseThrow();
+		var brand = organizations.brand(t.orgId());
+		byte[] logo = organizations.logo(brand, t.orgId());
 		BigDecimal fromDeposit = payments.sumFromDeposit(dep.id());
 		BigDecimal refund = payments.sumRefunds(dep.id());
 		BigDecimal held = dep.received();
@@ -216,7 +217,7 @@ public class PaymentService {
 		rows.add(List.of("Refund to occupant", "- " + Pdf.rs(refund)));
 		BigDecimal left = held.subtract(dep.totalDeductions()).subtract(fromDeposit).subtract(refund);
 		rows.add(List.of("=Balance", Pdf.rs(left)));
-		return Pdf.build(p -> p.title(org.getName())
+		return Pdf.build(p -> p.title(brand.name(), logo)
 			.small("Deposit settlement")
 			.facts(List.of(new String[] { "Flat", flat.label() }, new String[] { "Occupant", occupant.name() },
 					new String[] { "Lease", Money.date(lease.startDate()) + " – " + Money.date(lease.endedOn()) }))
@@ -237,7 +238,8 @@ public class PaymentService {
 		if (p.receiptNo == null) {
 			throw ApiException.notFound("Receipt");
 		}
-		var org = organizations.find(orgId).orElseThrow();
+		var brand = organizations.brand(orgId);
+		byte[] logo = organizations.logo(brand, orgId);
 		var flat = p.flatId == null ? null : properties.flatInfo(orgId, p.flatId);
 		String payer = p.occupantId == null ? "—" : occupants.occupantInfo(orgId, p.occupantId).name();
 		String forWhat = switch (p.type) {
@@ -246,7 +248,7 @@ public class PaymentService {
 			default -> "Invoice " + billing.invoice(orgId, p.invoiceId).invoiceNo();
 		};
 		boolean reversed = payments.existsByReversesPaymentId(p.id);
-		return Pdf.build(pdf -> pdf.title(org.getName())
+		return Pdf.build(pdf -> pdf.title(brand.name(), logo)
 			.small("Receipt " + p.receiptNo + (reversed ? "  ·  REVERSED" : ""))
 			.facts(List.of(
 					new String[] { "Received from", payer },

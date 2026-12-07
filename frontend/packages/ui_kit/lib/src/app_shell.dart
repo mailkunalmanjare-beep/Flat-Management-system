@@ -24,6 +24,7 @@ class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
     required this.productName,
+    this.logoUrl,
     required this.menu,
     this.general = const [],
     required this.currentPath,
@@ -40,6 +41,9 @@ class AppShell extends StatelessWidget {
   });
 
   final String productName;
+
+  /// The organization's logo (P1-SET-05); null or a broken link shows the house mark.
+  final String? logoUrl;
   final List<NavItem> menu;
   final List<NavItem> general;
   final String currentPath;
@@ -146,17 +150,15 @@ class AppShell extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 22),
               child: Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12)),
-                    alignment: Alignment.center,
-                    child: const LineIcon(DIcons.house, size: 22, color: Colors.white, stroke: 1.8),
-                  ),
+                  _mark(),
                   const SizedBox(width: 10),
-                  Text(
-                    productName,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.3, color: AppColors.text),
+                  Flexible(
+                    child: Text(
+                      productName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: -0.3, color: AppColors.text),
+                    ),
                   ),
                 ],
               ),
@@ -300,6 +302,23 @@ class AppShell extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _mark() {
+    const house = LineIcon(DIcons.house, size: 22, color: Colors.white, stroke: 1.8);
+    final box = BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(12));
+    if (logoUrl == null) return Container(width: 38, height: 38, decoration: box, alignment: Alignment.center, child: house);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        logoUrl!,
+        key: const ValueKey('brandLogo'),
+        width: 38,
+        height: 38,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => Container(width: 38, height: 38, decoration: box, alignment: Alignment.center, child: house),
+      ),
     );
   }
 }

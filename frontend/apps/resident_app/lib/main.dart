@@ -36,13 +36,14 @@ class _ResidentAppState extends State<ResidentApp> {
   late final router = buildRouter(widget.session);
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-        valueListenable: appLocale,
-        builder: (context, locale, _) => MaterialApp.router(
-          onGenerateTitle: (c) => AppLocalizations.of(c).appName,
+  Widget build(BuildContext context) => ListenableBuilder(
+        // P1-SET-05: the tab shows the owner's brand once signed in
+        listenable: Listenable.merge([appLocale, widget.session]),
+        builder: (context, _) => MaterialApp.router(
+          onGenerateTitle: (c) => widget.session.me?.brand ?? AppLocalizations.of(c).appName,
           theme: buildAppTheme(),
           routerConfig: router,
-          locale: locale,
+          locale: appLocale.value,
           localizationsDelegates: const [
             AppLocalizations.delegate,
             GlobalMaterialLocalizations.delegate,

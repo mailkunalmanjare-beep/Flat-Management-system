@@ -63,6 +63,9 @@ public class OrgSettings {
 	@Column(name = "logo_key")
 	private String logoKey;
 
+	@Column(name = "brand_name")
+	private String brandName;
+
 	protected OrgSettings() {
 	}
 
@@ -87,7 +90,16 @@ public class OrgSettings {
 		receiptPrefix = r.receiptPrefix();
 		upiId = r.upiId() == null || r.upiId().isBlank() ? null : r.upiId().trim();
 		bankDetails = r.bankDetails() == null || r.bankDetails().isEmpty() ? null : r.bankDetails();
-		logoKey = r.logoKey();
+	}
+
+	/** P1-SET-05: blank name = the organization's name; null logo = the FlatDesk mark. */
+	void brand(String name, String logo) {
+		brandName = name == null || name.isBlank() ? null : name.trim();
+		logoKey = logo == null || logo.isBlank() ? null : logo;
+	}
+
+	String brandName() {
+		return brandName;
 	}
 
 	public Settings view() {

@@ -10,5 +10,6 @@ Future<CheckoutResult?> openRazorpayCheckout({
   String? email,
   String? phone,
   String? method,
+  String? image,
 }) async =>
     null;

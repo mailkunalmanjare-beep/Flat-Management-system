@@ -207,13 +207,16 @@ Future<void> openPdf(BuildContext context, ApiClient api, String path, String na
     runWrite(context, () async => saveBytes('$name.pdf', await api.getBytes(path), 'application/pdf', open: true));
 
 /// Picks a PDF/JPG/PNG, uploads it to Supabase Storage with a signed URL, returns (key, file name).
-Future<({String key, String name})?> pickAndUpload(BuildContext context, ApiClient api, String kind, {bool imagesOnly = false}) async {
+/// [maxBytes]: refuse bigger files before uploading ([tooLarge] is the message).
+Future<({String key, String name})?> pickAndUpload(BuildContext context, ApiClient api, String kind,
+    {bool imagesOnly = false, int? maxBytes, String? tooLarge}) async {
   final f = await pickFile(imagesOnly ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png');
   final lower = f.name.toLowerCase();
   final type = lower.endsWith('.pdf') ? 'application/pdf' : lower.endsWith('.png') ? 'image/png' : 'image/jpeg';
   ({String key, String name})? out;
   if (!context.mounted) return null;
   await runWrite(context, () async {
+    if (maxBytes != null && f.bytes.length > maxBytes) throw ApiFailure('FILE_TOO_LARGE', tooLarge ?? '');
     final u = await api.post('/files/upload-url', {'kind': kind, 'contentType': type, 'size': f.bytes.length});
     await api.putToStorage(u['url'] as String, f.bytes, type);
     out = (key: u['key'] as String, name: f.name);

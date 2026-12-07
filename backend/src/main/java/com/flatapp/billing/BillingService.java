@@ -339,7 +339,8 @@ public class BillingService {
 	public byte[] pdf(UUID orgId, UUID id) {
 		Invoice inv = invoices.findByIdAndOrgId(id, orgId).orElseThrow(() -> ApiException.notFound("Invoice"));
 		var s = organizations.settings(orgId);
-		var org = organizations.find(orgId).orElseThrow();
+		var brand = organizations.brand(orgId);
+		byte[] logo = organizations.logo(brand, orgId);
 		var flat = properties.flatInfo(orgId, inv.flatId);
 		String occupant = inv.occupantId == null ? "—" : occupants.occupantInfo(orgId, inv.occupantId).name();
 		List<List<String>> rows = new ArrayList<>();
@@ -351,7 +352,7 @@ public class BillingService {
 		rows.add(List.of("=Balance due", "", "", Pdf.rs(inv.balance())));
 		String link = invoices.openPaymentLink(inv.id);
 		return Pdf.build(p -> {
-			p.title(org.getName()).small("Invoice " + inv.invoiceNo + ("CANCELLED".equals(inv.status) ? "  ·  CANCELLED" : ""));
+			p.title(brand.name(), logo).small("Invoice " + inv.invoiceNo + ("CANCELLED".equals(inv.status) ? "  ·  CANCELLED" : ""));
 			p.facts(List.of(
 					new String[] { "Flat", flat.label() },
 					new String[] { "Billed to", occupant },

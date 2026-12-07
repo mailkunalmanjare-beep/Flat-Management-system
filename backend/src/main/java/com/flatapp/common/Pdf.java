@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
+import org.openpdf.text.Image;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
@@ -57,6 +58,32 @@ public final class Pdf {
 	public Pdf title(String text) {
 		add(new Paragraph(text, TITLE));
 		return this;
+	}
+
+	/** P1-SET-05: the organization's logo (PNG/JPG, 40 pt high) left of its name; a missing or broken logo prints the name only. */
+	public Pdf title(String text, byte[] logo) {
+		if (logo != null) {
+			try {
+				Image img = Image.getInstance(logo);
+				img.scaleToFit(160, 40);
+				PdfPTable t = new PdfPTable(new float[] { 1, 5 });
+				t.setWidthPercentage(100);
+				PdfPCell l = new PdfPCell(img, false);
+				l.setBorder(Rectangle.NO_BORDER);
+				l.setVerticalAlignment(Element.ALIGN_MIDDLE);
+				PdfPCell n = new PdfPCell(new Phrase(text, TITLE));
+				n.setBorder(Rectangle.NO_BORDER);
+				n.setVerticalAlignment(Element.ALIGN_MIDDLE);
+				t.addCell(l);
+				t.addCell(n);
+				add(t);
+				return this;
+			}
+			catch (Exception e) {
+				// not an image we can read: fall through to the name only
+			}
+		}
+		return title(text);
 	}
 
 	public Pdf heading(String text) {

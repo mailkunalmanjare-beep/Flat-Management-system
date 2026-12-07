@@ -58,7 +58,7 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Expanded(
                   child: TabBarView(children: [
-                    _OrgTab(api: session.api, org: org, onSaved: () {
+                    _OrgTab(session: session, org: org, settings: settings, onSaved: () {
                       reload();
                       session.reload();
                     }),
@@ -139,11 +139,13 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
+/// P1-SET-01 business name + P1-SET-05 branding (owner only): one PUT /organization.
 class _OrgTab extends StatefulWidget {
-  const _OrgTab({required this.api, required this.org, required this.onSaved});
+  const _OrgTab({required this.session, required this.org, required this.settings, required this.onSaved});
 
-  final ApiClient api;
+  final AppSession session;
   final Rec org;
+  final Rec settings;
   final VoidCallback onSaved;
 
   @override
@@ -152,29 +154,87 @@ class _OrgTab extends StatefulWidget {
 
 class _OrgTabState extends State<_OrgTab> {
   late final _name = TextEditingController(text: widget.org['name'] as String);
+  late final _brand = TextEditingController(text: widget.settings['brand_name'] as String?);
+  late String? _logoKey = widget.settings['logo_key'] as String?;
+  late String? _logoUrl = widget.session.me?.logoUrl;
   final _form = GlobalKey<FormState>();
+
+  ApiClient get api => widget.session.api;
+
+  Future<void> _upload() async {
+    final t = AppLocalizations.of(context);
+    final f = await pickAndUpload(context, api, 'logos', imagesOnly: true, maxBytes: 2 * 1024 * 1024, tooLarge: t.logoTooLarge);
+    if (f == null || !mounted) return;
+    String? url;
+    await runWrite(context, () async => url = (await api.get('/files/download-url', query: {'key': f.key}))['url'] as String);
+    setState(() {
+      _logoKey = f.key;
+      _logoUrl = url;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return ListView(children: [
-      AppCard(
-        child: Form(
-          key: _form,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            textField(_name, t.organizationName, validator: (v) => requiredText(context, v)),
-            const SizedBox(height: 16),
-            primary(t.save, Icons.check, () async {
-              if (!_form.currentState!.validate()) return;
-              if (await runWrite(context, () => widget.api.put('/organization', {'name': _name.text.trim()})) && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.saved)));
-                widget.onSaved();
-              }
-            }),
-          ]),
+    final owner = widget.session.me?.role == 'OWNER_ADMIN';
+    return Form(
+      key: _form,
+      child: ListView(children: [
+        AppCard(child: textField(_name, t.organizationName, validator: (v) => requiredText(context, v))),
+        if (owner) ...[
+          const SizedBox(height: 16),
+          AppCard(
+            key: const ValueKey('brandingCard'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.branding, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(t.brandingHelp, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 16),
+              textField(_brand, t.brandName, hint: t.brandNameHint, validator: (v) => (v ?? '').trim().length > 60 ? t.rangeRule(1, 60) : null),
+              const SizedBox(height: 16),
+              Text(t.logo, style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: 8),
+              Row(children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(14)),
+                  clipBehavior: Clip.antiAlias,
+                  alignment: Alignment.center,
+                  child: _logoUrl == null
+                      ? const LineIcon(DIcons.house, size: 30, color: Colors.white, stroke: 1.8)
+                      : ColoredBox(color: Colors.white, child: Image.network(_logoUrl!, width: 64, height: 64, fit: BoxFit.contain)),
+                ),
+                const SizedBox(width: 16),
+                secondary(t.uploadLogo, Icons.upload_outlined, _upload),
+                if (_logoKey != null) ...[
+                  const SizedBox(width: 8),
+                  TextButton(onPressed: () => setState(() => _logoKey = _logoUrl = null), child: Text(t.remove)),
+                ],
+              ]),
+              const SizedBox(height: 8),
+              Text(t.logoRule, style: Theme.of(context).textTheme.bodySmall),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: primary(t.save, Icons.check, () async {
+            if (!_form.currentState!.validate()) return;
+            final body = {
+              'name': _name.text.trim(),
+              // a sub-admin's save (refused by the API anyway) must not clear the brand
+              if (owner) ...{'brandName': _brand.text.trim(), 'logoKey': _logoKey},
+            };
+            if (await runWrite(context, () => api.put('/organization', body)) && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.saved)));
+              widget.onSaved();
+            }
+          }),
         ),
-      ),
-    ]);
+      ]),
+    );
   }
 }
 
@@ -298,7 +358,6 @@ class _RulesTabState extends State<_RulesTab> {
                 'receiptPrefix': _rcpPrefix.text.trim(),
                 'upiId': _upi.text.trim(),
                 'bankDetails': {for (final e in _bank.entries) if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim()},
-                'logoKey': s['logo_key'],
               }),
             );
             if (ok && context.mounted) {

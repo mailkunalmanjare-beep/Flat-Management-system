@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.flatapp.common.ApiException;
 import com.flatapp.common.Money;
+import com.flatapp.file.FileService;
 
 /** Public API of the platform module: organizations, settings, plans and plan gating (PRD §9). */
 @Service
@@ -36,11 +37,13 @@ public class OrganizationService {
 	private final OrganizationRepository organizations;
 	private final OrgSettingsRepository settings;
 	private final PlanRepository plans;
+	private final FileService files;
 
-	OrganizationService(OrganizationRepository organizations, OrgSettingsRepository settings, PlanRepository plans) {
+	OrganizationService(OrganizationRepository organizations, OrgSettingsRepository settings, PlanRepository plans, FileService files) {
 		this.organizations = organizations;
 		this.settings = settings;
 		this.plans = plans;
+		this.files = files;
 	}
 
 	/** New organization on a 14-day Pro trial, with its settings. Joins the caller's transaction. */
@@ -115,9 +118,6 @@ public class OrganizationService {
 
 	@Transactional
 	public OrgSettings.Settings updateSettings(UUID orgId, SettingsRequest req) {
-		if (req.logoKey() != null && !req.logoKey().startsWith("logos/" + orgId + "/")) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILE_KEY", "Upload the logo again", "logoKey");
-		}
 		if ("PERCENT".equals(req.lateFeeType()) && req.lateFeeValue().compareTo(BigDecimal.valueOf(100)) > 0) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "A percentage late fee must be 100 or less", "lateFeeValue");
 		}
@@ -139,9 +139,52 @@ public class OrganizationService {
 		return Money.documentNumber("INVOICE".equals(type) ? s.invoicePrefix() : s.receiptPrefix(), fy, n);
 	}
 
+	/** P1-SET-01 name + P1-SET-05 brand (owner only, checked by the caller). */
 	@Transactional
-	public void rename(UUID orgId, String name) {
+	public void updateOrganization(UUID orgId, String name, String brandName, String logoKey) {
+		if (logoKey != null && !logoKey.isBlank() && !(logoKey.startsWith("logos/") && FileService.belongsTo(orgId, logoKey))) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_FILE_KEY", "Upload the logo again", "logoKey");
+		}
 		organizations.findById(orgId).orElseThrow(() -> ApiException.notFound("Organization")).rename(name.trim());
+		settings.findById(orgId).orElseThrow(() -> ApiException.notFound("Settings")).brand(brandName, logoKey);
+	}
+
+	/** P1-SET-05: what tenants and staff see instead of "FlatDesk". */
+	public record Brand(String name, String logoKey) {
+	}
+
+	@Transactional(readOnly = true)
+	public Brand brand(UUID orgId) {
+		Organization org = organizations.findById(orgId).orElseThrow(() -> ApiException.notFound("Organization"));
+		var s = settings.findById(orgId);
+		String name = s.map(OrgSettings::brandName).orElse(null);
+		return new Brand(name == null ? org.getName() : name, s.map(x -> x.view().logoKey()).orElse(null));
+	}
+
+	/** 15-minute link to the logo; null when there is none or storage is down (the apps show the FlatDesk mark). */
+	public String logoUrl(Brand b, UUID orgId) {
+		if (b.logoKey() == null) {
+			return null;
+		}
+		try {
+			return files.downloadUrl(orgId, b.logoKey());
+		}
+		catch (ApiException e) {
+			return null;
+		}
+	}
+
+	/** Logo bytes for PDF headers; null when there is none or it can't be read (the PDF prints the name only). */
+	public byte[] logo(Brand b, UUID orgId) {
+		if (b.logoKey() == null) {
+			return null;
+		}
+		try {
+			return files.read(orgId, b.logoKey());
+		}
+		catch (ApiException e) {
+			return null;
+		}
 	}
 
 	// --- plans and organizations for the operator (P1-OPS-01..03) and subscription (P1-SET-02/03) ---

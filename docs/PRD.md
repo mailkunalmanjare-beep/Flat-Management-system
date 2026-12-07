@@ -243,6 +243,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-SET-02 | Current plan, flat count vs limit, message quota used, renewal date | Must |
 | P1-SET-03 | Upgrade/downgrade plan; subscription paid by Razorpay | Should |
 | P1-SET-04 | Audit log viewer (who changed what money/lease data, when) | Should |
+| P1-SET-05 | White-label branding: the owner sets a brand name and logo (PNG/JPG ≤ 2 MB) in Settings → Organization; it replaces "FlatDesk" in the admin sidebar and tab, the resident app header and tab, invoice/receipt/settlement/report PDFs and the Razorpay checkout. Owner only; empty name = business name; no logo = FlatDesk mark; sign-in pages stay FlatDesk; no "Powered by" | Should |
 
 ### 6.11 Super Admin (OPS)
 

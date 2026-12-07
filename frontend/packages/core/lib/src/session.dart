@@ -19,6 +19,12 @@ class Me {
   String? get phone => json['phone'] as String?;
   String? get role => json['role'] as String?;
   String? get organizationName => (json['organization'] as Map?)?['name'] as String?;
+
+  /// P1-SET-05: the owner's brand (or the org name) shown instead of the product name; null before onboarding.
+  String? get brand => (json['organization'] as Map?)?['brand'] as String?;
+
+  /// 15-minute link to the owner's logo; null = show the product mark.
+  String? get logoUrl => (json['organization'] as Map?)?['logoUrl'] as String?;
 }
 
 /// Auth state for go_router redirects: Supabase session + whether onboarding is done.

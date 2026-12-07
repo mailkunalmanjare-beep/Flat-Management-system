@@ -924,5 +924,13 @@
   "endLeaseFirst": "End the lease before deleting this flat",
   "blockOptions": "Block options",
   "flatOptions": "Flat options",
-  "chooseProperty": "Choose a property"
+  "chooseProperty": "Choose a property",
+  "branding": "Branding",
+  "brandingHelp": "Your name and logo replace FlatDesk in the menu, the browser tab, the resident app, bills, receipts and the payment screen.",
+  "brandName": "Brand name",
+  "brandNameHint": "Leave empty to use the business name",
+  "logo": "Logo",
+  "uploadLogo": "Upload logo",
+  "logoRule": "PNG or JPG, up to 2 MB. Square logos look best.",
+  "logoTooLarge": "The logo is larger than 2 MB. Choose a smaller file."
 }
