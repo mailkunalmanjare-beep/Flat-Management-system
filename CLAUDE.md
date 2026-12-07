@@ -6,7 +6,7 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 
 | File | Read it for |
 |---|---|
-| `plans/task.md` | **What to do now.** Pick the first unchecked task of the current milestone. |
+| `plans/task.md` | **What to do now.** Work is in the **M3 Phase 2 — resident app** section (the M0 header is stale); pick its first unchecked task. |
 | `docs/PRD.md` | Requirement IDs (`P1-BILL-03`), acceptance criteria, business rules |
 | `docs/architecture.md` | Components, golden rules, flows, modules, environments |
 | `docs/database.md` | Tables, constraints, RLS patterns, migration log |
@@ -17,13 +17,13 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 
 ## Stack (fixed — changing it needs an ADR)
 
-Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM.
+Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM · Hosting: Render (API) + Vercel (web), ADR-028.
 
 ## Non-negotiable rules
 
 1. **Only Spring Boot writes to the database.** Apps read through the Supabase Data API / Realtime under RLS. No insert/update/delete RLS policies for app users.
 2. **Every business table** has `org_id`, RLS enabled, and a pgTAP test that org A cannot read org B.
-3. **Spring tenant filter is mandatory** (its DB role bypasses RLS). Cross-org IDs return 404.
+3. **Spring tenant scoping is mandatory** (its DB role bypasses RLS): get the caller with `Tenant.admin/owner/resident(jwt)` (`common/Tenant.java`) and pass `t.orgId()` to every repository query (`...AndOrgId`). No Hibernate `@Filter` — it skips `findById`. Cross-org IDs return 404.
 4. **JWT custom claims are `org_id`, `app_role`, `user_id`.** Never overwrite the standard `role` claim (ADR-016).
 5. **Money:** `BigDecimal` ↔ `numeric(12,2)`, HALF_UP per line, transactions, row locks, idempotency (unique constraints + `Idempotency-Key`).
 6. **Schema lives in `supabase/migrations/`** (Supabase CLI). Hibernate runs with `ddl-auto=validate`. Migrations are additive.
@@ -31,6 +31,12 @@ Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (m
 8. **Files go to Supabase Storage** (private bucket `files`) via signed URLs issued by Spring (ADR-024); the database stores the object key only.
 9. **Secrets** only on the backend or in Supabase Vault. Flutter gets the Supabase URL + publishable key only (`frontend/.env.web`).
 10. **No new dependency without an ADR** in `docs/decisions.md`.
+
+## Where things are (read first)
+
+- **This folder (`flat-management/`) is the real repo** (GitHub `Flat-Management-system`, branches `main` + `p2-resident-app` kept equal). The parent folder `flat-management-docs/` is an old snapshot with a 290 MB zip commit — never work, commit or push there.
+- **There is one hosted Supabase project and it is production** (Sydney, ap-southeast-2). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
+- Secrets: `.env` (backend, incl. `RENDER_API_KEY`) and `frontend/.env.web` — gitignored; read values into env, never print them.
 
 ## Workflow for every task
 
@@ -58,6 +64,24 @@ cd backend && ./mvnw spring-boot:run # API on :8080 (Swagger UI: /swagger-ui.htm
 cd frontend && flutter pub get      # install Flutter workspace (ADR-020)
 cd frontend/apps/admin_web && flutter run -d chrome --web-port 5000 --dart-define-from-file=../../.env.web
 ```
+
+## Tests without Docker
+
+```bash
+cd backend && ./mvnw -B test -Dtest='!FlatappApplicationTests,!*DevDbTests,!*LocalDbTests' -Dsurefire.failIfNoSpecifiedTests=false
+cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/resident_app, packages/ui_kit
+```
+`FlatappApplicationTests`, `*DevDbTests`, `*LocalDbTests` and `supabase test db` need Docker or a non-production DB.
+
+## Deploy (only when the user asks)
+
+| What | Live URL | How |
+|---|---|---|
+| API | https://flatapp-api.onrender.com | Render service `srv-dca66omk1f9s738tp9k0` auto-deploys GitHub `main`: push, then poll `api.render.com/v1/services/<id>/deploys?limit=1` until `live`; check `/actuator/health` = UP |
+| Admin web | https://flatapp-admin-three.vercel.app | `flutter build web --release --dart-define-from-file=../../.env.web --dart-define=API_BASE_URL=https://flatapp-api.onrender.com/api/v1 -o D:/dev/flatapp-admin`, then `cd D:/dev/flatapp-admin && npx vercel deploy --prod --yes` |
+| Resident web | https://flatapp-resident.vercel.app | same from `apps/resident_app` into `D:/dev/flatapp-resident` |
+
+Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build. Known issue: Render `APP_RESIDENT_APP_URL` is still `http://localhost:5001` (invite links).
 
 ## Conventions
 
