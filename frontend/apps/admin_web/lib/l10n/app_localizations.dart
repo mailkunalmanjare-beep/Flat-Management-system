@@ -2542,11 +2542,35 @@ abstract class AppLocalizations {
   /// **'Pay rent, raise requests'**
   String get roleResidentCaption;
 
-  /// No description provided for @residentGoogleHint.
+  /// No description provided for @residentSignInHint.
   ///
   /// In en, this message translates to:
-  /// **'Use the Google account with the email your owner registered for your flat.'**
-  String get residentGoogleHint;
+  /// **'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.'**
+  String get residentSignInHint;
+
+  /// No description provided for @nameCaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Capitals must match, e.g. Rahul Sharma'**
+  String get nameCaseHint;
+
+  /// No description provided for @pinRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 4 digits from your owner'**
+  String get pinRule;
+
+  /// No description provided for @forgotPinAskOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot the PIN or locked out? Ask your owner for a new one.'**
+  String get forgotPinAskOwner;
+
+  /// No description provided for @loginAsResident.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in as resident'**
+  String get loginAsResident;
 
   /// No description provided for @residentNoAccount.
   ///

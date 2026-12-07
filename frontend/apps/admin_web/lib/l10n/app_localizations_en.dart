@@ -1498,8 +1498,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleResidentCaption => 'Pay rent, raise requests';
 
   @override
-  String get residentGoogleHint =>
-      'Use the Google account with the email your owner registered for your flat.';
+  String get residentSignInHint =>
+      'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.';
+
+  @override
+  String get nameCaseHint => 'Capitals must match, e.g. Rahul Sharma';
+
+  @override
+  String get pinRule => 'Enter the 4 digits from your owner';
+
+  @override
+  String get forgotPinAskOwner =>
+      'Forgot the PIN or locked out? Ask your owner for a new one.';
+
+  @override
+  String get loginAsResident => 'Sign in as resident';
 
   @override
   String get residentNoAccount =>

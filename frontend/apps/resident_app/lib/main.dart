@@ -16,6 +16,15 @@ Future<void> main() async {
   usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   await Future.wait([AppConfig.init(), loadPoppins()]);
+  // ADR-033: signed in on the admin site's Resident tab → "#rt=<refresh token>". Drop it from the address bar
+  // first, then use it once (Supabase rotates refresh tokens). A bad token just leaves the login page.
+  final fragment = Uri.base.fragment;
+  if (fragment.startsWith('rt=')) {
+    web.window.history.replaceState(null, '', Uri.base.path);
+    try {
+      await Supabase.instance.client.auth.setSession(Uri.decodeComponent(fragment.substring(3)));
+    } catch (_) {}
+  }
   // P2-RNT-06: remember the chosen language in this browser.
   final saved = web.window.localStorage.getItem('locale');
   if (saved != null) appLocale.value = Locale(saved);

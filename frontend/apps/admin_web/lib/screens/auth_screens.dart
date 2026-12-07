@@ -212,17 +212,9 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
         const SizedBox(height: 16),
-        if (_resident) ...[
-          _googleButton(t.continueWithGoogle, () => openUrl(AppConfig.residentAppUrl, sameTab: true), height: 52),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppShape.md)),
-            child: Text(t.residentGoogleHint, style: const TextStyle(fontSize: 13, color: AppColors.textLabel)),
-          ),
-          const SizedBox(height: 16),
-          Text(t.residentNoAccount, textAlign: TextAlign.center, style: small),
-        ] else ...[
+        if (_resident)
+          _ResidentSignIn(api: widget.session.api)
+        else ...[
           _GoogleButton(session: widget.session),
           // ADR-031: mobile number + SMS code (Supabase Auth makes and checks it; our API's Send SMS hook delivers it)
           Align(
@@ -306,6 +298,102 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// ADR-033: a resident signs in here with full name (capitals must match) + mobile + PIN. The API answers with a
+/// session; the resident app (another site) gets its refresh token in the URL fragment (never sent to a server),
+/// uses it once and removes it from the address bar.
+class _ResidentSignIn extends StatefulWidget {
+  const _ResidentSignIn({required this.api});
+
+  final ApiClient api;
+
+  @override
+  State<_ResidentSignIn> createState() => _ResidentSignInState();
+}
+
+class _ResidentSignInState extends State<_ResidentSignIn> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _pin = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _signIn() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.api.post('/resident/login', {
+        'name': _name.text.trim(),
+        'phone': '+91${_phone.text.replaceAll(RegExp(r'\s'), '')}',
+        'pin': _pin.text.trim(),
+      });
+      openUrl('${AppConfig.residentAppUrl}/#rt=${Uri.encodeComponent(r['refreshToken'] as String)}', sameTab: true);
+    } on ApiFailure catch (e) {
+      _error = e.message;
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Form(
+      key: _form,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(AppShape.md)),
+          child: Text(t.residentSignInHint, style: const TextStyle(fontSize: 13, color: AppColors.textLabel)),
+        ),
+        const SizedBox(height: 16),
+        LabeledField(
+          label: t.fullName,
+          child: TextFormField(
+            key: const ValueKey('residentName'),
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(hintText: 'Rahul Sharma', helperText: t.nameCaseHint),
+            validator: (v) => (v ?? '').trim().isEmpty ? t.required : null,
+          ),
+        ),
+        const SizedBox(height: 12),
+        LabeledField(
+          label: t.mobile,
+          child: TextFormField(
+            key: const ValueKey('residentPhone'),
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(prefixText: '+91 ', hintText: '9876543210'),
+            validator: (v) => RegExp(r'^[6-9]\d{9}$').hasMatch((v ?? '').replaceAll(RegExp(r'\s'), '')) ? null : t.invalidMobile,
+          ),
+        ),
+        const SizedBox(height: 12),
+        LabeledField(
+          label: t.pin,
+          child: TextFormField(
+            key: const ValueKey('residentPin'),
+            controller: _pin,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            maxLength: 4,
+            decoration: const InputDecoration(hintText: '••••', counterText: ''),
+            validator: (v) => RegExp(r'^\d{4}$').hasMatch(v?.trim() ?? '') ? null : t.pinRule,
+            onFieldSubmitted: (_) => _busy ? null : _signIn(),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
+        FilledButton(key: const ValueKey('residentSignIn'), onPressed: _busy ? null : _signIn, child: Text(t.loginAsResident)),
+        const SizedBox(height: 12),
+        Text(t.forgotPinAskOwner, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+      ]),
     );
   }
 }
