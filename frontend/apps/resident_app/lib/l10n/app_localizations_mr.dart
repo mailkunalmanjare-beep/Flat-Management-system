@@ -56,7 +56,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get signInHint =>
-      'मालकाने सेव्ह केले तसेच तुमचे पूर्ण नाव, तुमचा मोबाइल नंबर आणि मालकाने दिलेला 4 अंकी PIN वापरा.';
+      'मालकाने सेव्ह केले तसेच तुमचे पूर्ण नाव आणि तुमचा मोबाइल नंबर वापरा.';
 
   @override
   String get continueWithGoogle => 'Google ने पुढे जा';
@@ -1239,15 +1239,6 @@ class AppLocalizationsMr extends AppLocalizations {
   String get nameCaseHint => 'कॅपिटल अक्षरेही जुळली पाहिजेत, उदा. Rahul Sharma';
 
   @override
-  String get pin => '4 अंकी PIN';
-
-  @override
-  String get pinRule => 'मालकाने दिलेले 4 अंक लिहा';
-
-  @override
-  String get forgotPin => 'PIN विसरलात किंवा लॉक झाले? मालकाकडे नवीन PIN मागा.';
-
-  @override
   String familyPinTitle(String name) {
     return '$name साठी साइन इन तपशील';
   }
@@ -1259,7 +1250,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get copied => 'कॉपी झाले';
 
   @override
-  String familyMessage(String url, String name, String phone, String pin) {
-    return 'आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: $url\nनाव: $name\nमोबाइल: $phone\nPIN: $pin\nनाव अगदी असेच लिहा.';
+  String familyMessage(String url, String name, String phone) {
+    return 'आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: $url\nनाव: $name\nमोबाइल: $phone\nनाव अगदी असेच लिहा.';
   }
 }

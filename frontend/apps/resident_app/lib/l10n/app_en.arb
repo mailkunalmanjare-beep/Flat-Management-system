@@ -15,7 +15,7 @@
   "signOut": "Sign out",
   "language": "Language",
   "signInTitle": "Sign in",
-  "signInHint": "Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.",
+  "signInHint": "Use your full name exactly as your owner saved it and your mobile number.",
   "continueWithGoogle": "Continue with Google",
   "or": "or",
   "email": "Email",
@@ -792,9 +792,6 @@
   },
   "fullName": "Full name",
   "nameCaseHint": "Capital letters must match, e.g. Rahul Sharma",
-  "pin": "4-digit PIN",
-  "pinRule": "Enter the 4 digits from your owner",
-  "forgotPin": "Forgot the PIN or locked out? Ask your owner for a new one.",
   "familyPinTitle": "Sign-in details for {name}",
   "@familyPinTitle": {
     "placeholders": {
@@ -805,7 +802,7 @@
   },
   "copyDetails": "Copy details",
   "copied": "Copied",
-  "familyMessage": "You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType the name exactly like this.",
+  "familyMessage": "You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nType the name exactly like this.",
   "@familyMessage": {
     "placeholders": {
       "url": {
@@ -815,9 +812,6 @@
         "type": "String"
       },
       "phone": {
-        "type": "String"
-      },
-      "pin": {
         "type": "String"
       }
     }

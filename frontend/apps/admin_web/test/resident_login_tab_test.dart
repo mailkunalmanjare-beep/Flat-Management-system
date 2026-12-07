@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// ADR-033: the admin login page's Resident option signs in with name + mobile + PIN, never Google.
+/// ADR-033: the admin login page's Resident option signs in with name + mobile (ADR-034), never Google.
 void main() {
-  testWidgets('Resident: three fields, no Google; sends the name as typed', (tester) async {
+  testWidgets('Resident: two fields, no Google; sends the name as typed', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -18,7 +18,7 @@ void main() {
         sent = Map<String, dynamic>.from(o.data as Map);
         h.reject(DioException(
           requestOptions: o,
-          response: Response(requestOptions: o, statusCode: 401, data: {'code': 'WRONG_LOGIN', 'message': 'Name, mobile number or PIN is not right.'}),
+          response: Response(requestOptions: o, statusCode: 401, data: {'code': 'WRONG_LOGIN', 'message': 'Name or mobile number is not right.'}),
         ));
       }));
     final auth = GoTrueClient(url: 'http://auth.test', autoRefreshToken: false);
@@ -36,16 +36,14 @@ void main() {
 
     expect(find.byKey(const ValueKey('residentName')), findsOneWidget);
     expect(find.byKey(const ValueKey('residentPhone')), findsOneWidget);
-    expect(find.byKey(const ValueKey('residentPin')), findsOneWidget);
     expect(find.textContaining('Google'), findsNothing);
 
     await tester.enterText(find.byKey(const ValueKey('residentName')), 'Rahul Sharma');
     await tester.enterText(find.byKey(const ValueKey('residentPhone')), '9876543210');
-    await tester.enterText(find.byKey(const ValueKey('residentPin')), '4821');
     await tester.tap(find.byKey(const ValueKey('residentSignIn')));
     await tester.pumpAndSettle();
 
-    expect(sent, {'name': 'Rahul Sharma', 'phone': '+919876543210', 'pin': '4821'});
-    expect(find.text('Name, mobile number or PIN is not right.'), findsOneWidget);
+    expect(sent, {'name': 'Rahul Sharma', 'phone': '+919876543210'});
+    expect(find.text('Name or mobile number is not right.'), findsOneWidget);
   });
 }

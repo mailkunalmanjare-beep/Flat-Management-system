@@ -49,8 +49,7 @@ class ResidentController {
 
 	/** ADR-033 sign-in. */
 	record LoginRequest(@NotBlank @Size(max = 100) String name,
-			@NotNull @Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone,
-			@NotNull @Pattern(regexp = "[0-9]{4}", message = "Enter the 4-digit PIN from your owner") String pin) {
+			@NotNull @Pattern(regexp = PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
 	}
 
 	record ComplaintRequest(@NotNull UUID flatId,
@@ -104,10 +103,10 @@ class ResidentController {
 		this.residents = residents;
 	}
 
-	/** P2-RES-02 / ADR-033: public. Name (case-sensitive) + mobile + PIN → a session for {@code auth.setSession}. */
+	/** P2-RES-02 / ADR-033: public. Name (case-sensitive) + mobile → a session for {@code auth.setSession}. */
 	@PostMapping("/resident/login")
 	ResidentLogin.Session login(@Valid @RequestBody LoginRequest r) {
-		return invites.login(r.name(), r.phone(), r.pin());
+		return invites.login(r.name(), r.phone());
 	}
 
 	/** P2-RES-02: after sign-in; 404 NO_INVITE = "Ask your owner for an invite". The app then refreshes its token. */

@@ -1,14 +1,11 @@
 package com.flatapp.resident;
 
-import java.security.SecureRandom;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -23,30 +20,25 @@ import com.flatapp.occupant.OccupantService;
 import com.flatapp.property.PropertyService;
 
 /**
- * Resident onboarding (P2-RES-01..05, P2-ADM-01, ADR-033). The admin invites a tenant with their full name and
- * mobile number and gets a 4-digit PIN to give them; the resident signs in with name (case-sensitive) + mobile + PIN
- * ({@link #login}). Invites last until revoked or move-out. Only the PIN's BCrypt hash is stored.
+ * Resident onboarding (P2-RES-01..05, P2-ADM-01, ADR-033/034). The admin invites a tenant with their full name and
+ * mobile number; the resident signs in with name (case-sensitive) + mobile ({@link #login}). Invites last until
+ * revoked or move-out.
  */
 @Service
 public class InviteService {
 
-	/** {@code pin} is shown once to the admin (or the main tenant) to pass on; it is not stored. */
-	public record InviteLink(UUID id, String appUrl, String pin) {
+	public record InviteLink(UUID id, String appUrl) {
 	}
 
 	public record Joined(int flats) {
 	}
 
 	/** An invite that may sign in with this mobile number. */
-	record Candidate(UUID id, UUID orgId, UUID occupantId, UUID flatId, String relation, String name, String pinHash,
-			boolean locked, boolean lockedForGood) {
+	record Candidate(UUID id, UUID orgId, UUID occupantId, UUID flatId, String relation, String name, boolean locked) {
 	}
 
 	static final ApiException WRONG = new ApiException(HttpStatus.UNAUTHORIZED, "WRONG_LOGIN",
-			"Name, mobile number or PIN is not right. Type your name exactly as your owner saved it.");
-
-	private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
-	private static final SecureRandom RANDOM = new SecureRandom();
+			"Name or mobile number is not right. Type your name exactly as your owner saved it.");
 
 	private final JdbcClient db;
 	private final OccupantService occupants;
@@ -72,7 +64,7 @@ public class InviteService {
 
 	/**
 	 * P2-RES-01: invite the occupant with the name they will type (case-sensitive; defaults to the occupant's name)
-	 * and their mobile number. One live invite per occupant; returns the new PIN.
+	 * and their mobile number. One live invite per occupant.
 	 */
 	@Transactional
 	public InviteLink invite(Tenant t, UUID occupantId, String name, String phone) {
@@ -93,36 +85,18 @@ public class InviteService {
 				values (?, ?, ?, 'PRIMARY', ?, ?, ?) returning id""")
 			.params(t.orgId(), occupantId, o.flatId(), who, mobile, t.userId())
 			.query(UUID.class).single();
-		String pin = setPin(t.orgId(), id);
-		send(t.orgId(), id, o.flatId(), who, mobile, pin);
-		return new InviteLink(id, appUrl, pin);
-	}
-
-	/** P2-RES-05: a new PIN (the old one stops working), the lock cleared and the message again. */
-	@Transactional
-	public InviteLink resetPin(Tenant t, UUID id) {
-		var row = db.sql("""
-				update resident_invites set failed_logins = 0, locked_until = null, sent_count = sent_count + 1,
-				  revoked_at = null, updated_at = now()
-				where id = ? and org_id = ? returning flat_id, name, phone""")
-			.params(id, t.orgId()).query().listOfRows();
-		if (row.isEmpty()) {
-			throw ApiException.notFound("Invite");
-		}
-		String pin = setPin(t.orgId(), id);
-		Map<String, Object> r = row.get(0);
-		send(t.orgId(), id, (UUID) r.get("flat_id"), (String) r.get("name"), (String) r.get("phone"), pin);
-		return new InviteLink(id, appUrl, pin);
+		send(t.orgId(), id, o.flatId(), who, mobile);
+		return new InviteLink(id, appUrl);
 	}
 
 	/**
-	 * ADR-033: name (case-sensitive, spaces ignored) + mobile + PIN. Links the resident to the invite's flat, creating
-	 * their account on first sign-in, and returns a Supabase session. Every wrong answer gets the same message; 5 wrong
-	 * tries in a row lock the number for 15 minutes, 20 lock it until the owner resets the PIN.
+	 * ADR-034: name (case-sensitive, spaces ignored) + mobile. Links the resident to the invite's flat, creating
+	 * their account on first sign-in, and returns a Supabase session. Every wrong answer gets the same message; every 5th
+	 * wrong try in a row locks the number for 15 minutes.
 	 */
-	public ResidentLogin.Session login(String name, String phone, String pin) {
+	public ResidentLogin.Session login(String name, String phone) {
 		login.requireConfigured();
-		List<Candidate> mine = check(name, phone, pin);
+		List<Candidate> mine = check(name, phone);
 		UUID org = mine.get(0).orgId();
 		UUID userId = accounts.findByPhone(phone).map(u -> {
 			if (!"RESIDENT".equals(u.getRole()) || !org.equals(u.getOrgId())) {
@@ -134,22 +108,19 @@ public class InviteService {
 		return login.signIn(userId);
 	}
 
-	/** The invites (one organization) this name + mobile + PIN opens; counts and locks wrong tries. No network calls. */
-	List<Candidate> check(String name, String phone, String pin) {
+	/** The invites (one organization) this name + mobile opens; counts and locks wrong tries. No network calls. */
+	List<Candidate> check(String name, String phone) {
 		String who = normalizeName(name);
 		List<Candidate> all = db.sql("""
-				select i.id, i.org_id, i.occupant_id, i.flat_id, i.relation, i.name, p.pin_hash,
-				       coalesce(i.locked_until > now(), false) as locked, coalesce(i.locked_until = 'infinity', false) as locked_for_good
-				from resident_invites i join resident_invite_pins p on p.invite_id = i.id join occupants o on o.id = i.occupant_id
+				select i.id, i.org_id, i.occupant_id, i.flat_id, i.relation, i.name,
+				       coalesce(i.locked_until > now(), false) as locked
+				from resident_invites i join occupants o on o.id = i.occupant_id
 				where i.phone = ? and i.revoked_at is null and o.status = 'ACTIVE' and o.deleted_at is null""")
 			.param(phone).query(Candidate.class).list();
-		if (all.stream().anyMatch(Candidate::lockedForGood)) {
-			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "PIN_LOCKED", "Too many wrong tries. Ask your owner for a new PIN.");
-		}
 		if (all.stream().anyMatch(Candidate::locked)) {
 			throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_TRIES", "Too many wrong tries. Try again in 15 minutes.");
 		}
-		List<Candidate> ok = all.stream().filter(c -> who.equals(normalizeName(c.name())) && BCRYPT.matches(pin, c.pinHash())).toList();
+		List<Candidate> ok = all.stream().filter(c -> who.equals(normalizeName(c.name()))).toList();
 		if (ok.isEmpty()) {
 			if (!all.isEmpty()) {
 				wrongTry(phone);
@@ -182,41 +153,24 @@ public class InviteService {
 	private void wrongTry(String phone) {
 		Integer n = db.sql("""
 				update resident_invites set failed_logins = failed_logins + 1
-				where phone = ? and revoked_at is null and id in (select invite_id from resident_invite_pins) returning failed_logins""")
+				where phone = ? and revoked_at is null returning failed_logins""")
 			.param(phone).query(Integer.class).list().stream().max(Integer::compare).orElse(0);
 		String lock = lockFor(n);
 		if (lock != null) {
 			db.sql("update resident_invites set locked_until = " + lock
-					+ " where phone = ? and revoked_at is null and id in (select invite_id from resident_invite_pins)")
+					+ " where phone = ? and revoked_at is null")
 				.param(phone).update();
 		}
 	}
 
-	/** SQL for the lock after the nth wrong try in a row: the 20th → until a PIN reset, every 5th → 15 minutes. */
+	/** SQL for the lock after the nth wrong try in a row: every 5th → 15 minutes. */
 	static String lockFor(int wrongInARow) {
-		if (wrongInARow >= 20) {
-			return "'infinity'";
-		}
 		return wrongInARow > 0 && wrongInARow % 5 == 0 ? "now() + interval '15 minutes'" : null;
 	}
 
 	/** "  Rahul   Sharma " → "Rahul Sharma": spaces don't matter, capitals do. */
 	static String normalizeName(String name) {
 		return name == null ? "" : name.trim().replaceAll("\\s+", " ");
-	}
-
-	/** A new PIN for the invite; only its hash is kept, in a table no app user can read. */
-	private String setPin(UUID orgId, UUID inviteId) {
-		String pin = newPin();
-		db.sql("""
-				insert into resident_invite_pins (invite_id, org_id, pin_hash) values (?, ?, ?)
-				on conflict (invite_id) do update set pin_hash = excluded.pin_hash, created_at = now()""")
-			.params(inviteId, orgId, BCRYPT.encode(pin)).update();
-		return pin;
-	}
-
-	static String newPin() {
-		return String.format("%04d", RANDOM.nextInt(10_000));
 	}
 
 	/** Cancels an open invite, or removes app access an accepted invite gave. */
@@ -240,7 +194,7 @@ public class InviteService {
 		return new Joined(linked);
 	}
 
-	/** P2-RES-04: the main tenant of a flat adds a family member (name + mobile), who signs in the same way with their own PIN. */
+	/** P2-RES-04: the main tenant of a flat adds a family member (name + mobile), who signs in the same way (name + their mobile). */
 	@Transactional
 	public InviteLink addFamily(Tenant t, UUID flatId, String name, String familyRelation, String phone) {
 		UUID occupantId = primaryOccupant(t, flatId);
@@ -250,9 +204,8 @@ public class InviteService {
 				values (?, ?, ?, 'FAMILY', ?, ?, ?, ?) returning id""")
 			.params(t.orgId(), occupantId, flatId, who, blankToNull(familyRelation), phone, t.userId())
 			.query(UUID.class).single();
-		String pin = setPin(t.orgId(), id);
-		send(t.orgId(), id, flatId, who, phone, pin);
-		return new InviteLink(id, appUrl, pin);
+		send(t.orgId(), id, flatId, who, phone);
+		return new InviteLink(id, appUrl);
 	}
 
 	/** Removes a family member (and their access) — only the main tenant of that flat can. */
@@ -270,15 +223,15 @@ public class InviteService {
 			.orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "PRIMARY_ONLY", "Only the main tenant can manage family members"));
 	}
 
-	/** SMS with the PIN (SMS Gateway, ADR-031); the admin can also share it by WhatsApp. */
-	private void send(UUID orgId, UUID inviteId, UUID flatId, String name, String phone, String pin) {
+	/** Invite SMS (SMS Gateway, ADR-031); the admin can also share it by WhatsApp. */
+	private void send(UUID orgId, UUID inviteId, UUID flatId, String name, String phone) {
 		if (phone == null) {
 			return;
 		}
 		String flat = properties.flatInfo(orgId, flatId).label();
 		notifications.sendAuto(orgId, new NotificationService.Message("SMS", phone, "RESIDENT_INVITE",
 				"Hello " + name + ", you are invited to the resident app for flat " + flat + ": " + appUrl
-						+ " Sign in with your name, this mobile number and PIN " + pin + ".",
+						+ " Sign in with your name and this mobile number.",
 				"INVITE", inviteId));
 	}
 

@@ -54,20 +54,15 @@ class ResidentFlowDevDbTests {
 		String email = "resident-test-" + UUID.randomUUID() + "@example.com";
 		String phone = "+9198" + String.format("%08d", (int) (Math.random() * 100_000_000));
 
-		// P2-RES-01 / ADR-033: invite by name (case-sensitive) + mobile → a PIN; only its hash is stored
-		var link = invites.invite(admin, occupantId, "Priya Shah", phone);
-		assertThat(link.pin()).matches("[0-9]{4}");
-		assertThat(db.sql("select pin_hash from resident_invite_pins where invite_id = ?").param(link.id()).query(String.class).single())
-			.doesNotContain(link.pin());
+		// P2-RES-01 / ADR-034: invite by name (case-sensitive) + mobile
+		invites.invite(admin, occupantId, "Priya Shah", phone);
 
-		// wrong case, wrong PIN, unknown number: the same answer
-		String wrongPin = link.pin().equals("0000") ? "1111" : "0000";
-		for (var bad : List.of(List.of("priya shah", phone, link.pin()), List.of("Priya Shah", phone, wrongPin),
-				List.of("Priya Shah", "+919999999999", link.pin()))) {
-			assertThatThrownBy(() -> invites.check(bad.get(0), bad.get(1), bad.get(2)))
+		// wrong case, other name, unknown number: the same answer
+		for (var bad : List.of(List.of("priya shah", phone), List.of("Priya Sharma", phone), List.of("Priya Shah", "+919999999999"))) {
+			assertThatThrownBy(() -> invites.check(bad.get(0), bad.get(1)))
 				.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("WRONG_LOGIN"));
 		}
-		var mine = invites.check("  Priya   Shah ", phone, link.pin());
+		var mine = invites.check("  Priya   Shah ", phone);
 		assertThat(mine).hasSize(1);
 
 		// P2-RES-02 AC: a login nobody invited is told to ask the owner

@@ -30,21 +30,16 @@ Widget flatPicker(BuildContext context, List<Rec> flats, String? value, ValueCha
 
 String _phoneIn(String? e164) => e164 == null ? '' : e164.replaceFirst('+91', '');
 
-/// ADR-033: the sign-in details after an invite or a PIN reset. The PIN is shown only here (the server keeps its hash).
-/// [invite] is the API's answer: {id, appUrl, pin}.
+/// ADR-034: the sign-in details (name + mobile) after an invite. [invite] is the API's answer: {id, appUrl}.
 Future<void> showInviteCreated(BuildContext context, {required String name, required String phone, required Rec invite}) {
   final t = AppLocalizations.of(context);
-  final pin = invite['pin'] as String;
-  final message = t.inviteMessage(name, invite['appUrl'] as String? ?? '', phone, pin);
-  Widget line(String label, String value, {bool big = false}) => Padding(
+  final message = t.inviteMessage(name, invite['appUrl'] as String? ?? '', phone);
+  Widget line(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           SizedBox(width: 80, child: Text(label, style: const TextStyle(color: AppColors.textMuted))),
           Expanded(
-            child: SelectableText(value,
-                style: big
-                    ? const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: 8, color: AppColors.primary)
-                    : const TextStyle(fontWeight: FontWeight.w600)),
+            child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600)),
           ),
         ]),
       );
@@ -58,7 +53,6 @@ Future<void> showInviteCreated(BuildContext context, {required String name, requ
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           line(t.signInName, name),
           line(t.mobile, phone),
-          line(t.pin, pin, big: true),
           const SizedBox(height: 8),
           Text(t.nameExactHelp, style: Theme.of(context).textTheme.bodySmall),
         ]),

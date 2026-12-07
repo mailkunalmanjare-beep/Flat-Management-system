@@ -219,11 +219,18 @@
 - **Consequences:** The first bill is made for every new lease (dialog or "Add occupant"), even on plans without automatic invoices. If the API dies between commit and billing, the bill comes with the next nightly run.
 
 ### ADR-033 — Residents sign in with full name + mobile number + a 4-digit PIN from the owner
-- **Date:** 2026-12-08 · **Status:** Accepted · replaces ADR-026 and the resident part of ADR-031 (owners keep Google / email / phone code)
+- **Date:** 2026-12-08 · **Status:** PIN part superseded by ADR-034 · replaces ADR-026 and the resident part of ADR-031 (owners keep Google / email / phone code)
 - **Context:** The owner wants residents to sign in without Google, email or SMS codes: the owner types the tenant's flat, full name and mobile number, and the tenant signs in with those. Name and mobile alone are known to neighbours, so the owner chose a PIN on top. Sessions must still be Supabase sessions (RLS, Realtime).
 - **Decision:** Invites store the name as typed (spaces collapsed, capitals kept) and the mobile; Spring makes a random 4-digit PIN (`SecureRandom`), shows it once and keeps only its BCrypt hash in `resident_invite_pins` (RLS on, no policies: no app user, not even the owner, can read it — a 4-digit PIN falls to its hash in seconds). `POST /api/v1/resident/login {name, phone, pin}` (public) matches open PIN invites of that mobile whose occupant is active, exact name, BCrypt PIN. Every wrong answer gets the same `WRONG_LOGIN` message; each 5th wrong try in a row locks the number 15 minutes, the 20th until **Reset PIN** (`locked_until = 'infinity'`), counted in the database. On success Spring finds the resident user by mobile (or creates a Supabase user through the Admin API with an internal email `r-<uuid>@residents.flatdesk.app`), links the flats (`user_flats`, occupant `user_id`), sets the password to HMAC-SHA256(`RESIDENT_LOGIN_SECRET`, user id) and signs in with the password grant; the app gets the refresh token and calls `auth.setSession`. The password is never stored nor sent to the app. Invites no longer expire. Family members are added by the main tenant with name + mobile and get their own PIN. Old resident logins were switched off once (`supabase/oneoff/20261209_resident_start_fresh.sql`).
 - **Alternatives:** Name + mobile only (anyone who knows them gets the account, bills and ID documents); SMS code (owner asked to drop it); Supabase phone + password (the PIN would be the Supabase password: no exact-name check, and 4 digits is below Supabase's minimum).
 - **Consequences:** A PIN is as safe as the channel the owner shares it on; Reset PIN is the recovery path (no self-service). Typing the name differently from the owner (capitals) fails, by design. Sign-in costs four Auth API calls (~1 s). A mobile number used by an owner/admin account cannot be a resident (`OTHER_ACCOUNT`). Render needs `RESIDENT_LOGIN_SECRET`.
+
+### ADR-034 — Residents sign in with full name + mobile only (PIN removed)
+- **Date:** 2026-12-08 · **Status:** Accepted · supersedes the PIN part of ADR-033 (the Supabase session flow stays)
+- **Context:** The owner found the PIN step too much for tenants and asked for name + mobile only, accepting that anyone who knows both can open the account.
+- **Decision:** `POST /api/v1/resident/login {name, phone}` matches open invites of that mobile (active occupant) with the exact name (capitals kept, spaces collapsed). Every 5th wrong try in a row locks the number 15 minutes; no permanent lock. The invite, Reset PIN and family dialogs show no PIN; `POST /invites/{id}/reset-pin` is removed. `resident_invite_pins` stays in the schema, unused (migrations are additive).
+- **Alternatives:** Keep the PIN (ADR-033); SMS code (owner asked to drop it).
+- **Consequences:** A neighbour who knows a tenant's exact name and mobile can see their bills and documents. The 15-minute lock only slows guessing. Adding a second factor later means a new ADR.
 
 ---
 

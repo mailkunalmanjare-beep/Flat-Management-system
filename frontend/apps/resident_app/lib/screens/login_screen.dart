@@ -4,7 +4,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
-/// P2-RES-02 sign-in (ADR-033): full name (capitals must match) + mobile number + the 4-digit PIN from the owner.
+/// P2-RES-02 sign-in (ADR-034): full name (capitals must match) + mobile number.
 /// Spring checks them and answers with a Supabase session; no Google, email or SMS code for residents.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.session});
@@ -18,7 +18,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _pin = TextEditingController();
   final _form = GlobalKey<FormState>();
   bool _busy = false;
   String? _error;
@@ -33,7 +32,6 @@ class _LoginScreenState extends State<LoginScreen> {
       final r = await widget.session.api.post('/resident/login', {
         'name': _name.text.trim(),
         'phone': '+91${_phone.text.replaceAll(RegExp(r'\s'), '')}',
-        'pin': _pin.text.trim(),
       });
       await widget.session.app.auth.setSession(r['refreshToken'] as String);
     } catch (e) {
@@ -74,16 +72,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 autofillHints: const [AutofillHints.telephoneNumberNational],
                 decoration: InputDecoration(labelText: t.mobile, prefixText: '+91 '),
                 validator: (v) => RegExp(r'^[6-9]\d{9}$').hasMatch((v ?? '').replaceAll(RegExp(r'\s'), '')) ? null : t.invalidMobile,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                key: const ValueKey('loginPin'),
-                controller: _pin,
-                keyboardType: TextInputType.number,
-                obscureText: true,
-                maxLength: 4,
-                decoration: InputDecoration(labelText: t.pin, counterText: ''),
-                validator: (v) => RegExp(r'^\d{4}$').hasMatch(v?.trim() ?? '') ? null : t.pinRule,
                 onFieldSubmitted: (_) => _busy ? null : _signIn(),
               ),
               const SizedBox(height: 20),
@@ -94,8 +82,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : Text(t.signInTitle),
               ),
-              const SizedBox(height: 12),
-              Text(t.forgotPin, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
         ),

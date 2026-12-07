@@ -575,7 +575,7 @@
   "tabDocReview": "Documents to review",
   "inviteTenant": "Invite tenant",
   "phone": "Mobile (+91…)",
-  "inviteHelp": "The tenant signs in to the resident app with their full name, mobile number and a 4-digit PIN you give them. Forgot the PIN or locked out? Use Reset PIN.",
+  "inviteHelp": "The tenant signs in to the resident app with their full name and mobile number, exactly as you save them here.",
   "inviteCreated": "Invite ready. Give the tenant these sign-in details:",
   "shareWhatsapp": "Share on WhatsApp",
   "copyLink": "Copy link",
@@ -585,7 +585,7 @@
   "removeAccess": "Remove access",
   "approve": "Approve",
   "reject": "Reject",
-  "inviteState": "{s, select, SENT{Not signed in yet} JOINED{Joined} LOCKED{Locked} REVOKED{Revoked} other{{s}}}",
+  "inviteState": "{s, select, SENT{Not signed in yet} JOINED{Joined} LOCKED{Locked for 15 min} REVOKED{Revoked} other{{s}}}",
   "@inviteState": {
     "placeholders": {
       "s": {
@@ -616,7 +616,7 @@
       }
     }
   },
-  "inviteMessage": "Hello {name}, you are invited to the resident app: {url}\nSign in with\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType your name exactly like this. You can see your bills, pay and raise complaints.",
+  "inviteMessage": "Hello {name}, you are invited to the resident app: {url}\nSign in with\nName: {name}\nMobile: {phone}\nType your name exactly like this. You can see your bills, pay and raise complaints.",
   "@inviteMessage": {
     "placeholders": {
       "name": {
@@ -626,9 +626,6 @@
         "type": "String"
       },
       "phone": {
-        "type": "String"
-      },
-      "pin": {
         "type": "String"
       }
     }
@@ -691,10 +688,8 @@
   "roleOwnerCaption": "Manage flats and rent",
   "roleResident": "Resident",
   "roleResidentCaption": "Pay rent, raise requests",
-  "residentSignInHint": "Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.",
+  "residentSignInHint": "Use your full name exactly as your owner saved it and your mobile number.",
   "nameCaseHint": "Capitals must match, e.g. Rahul Sharma",
-  "pinRule": "Enter the 4 digits from your owner",
-  "forgotPinAskOwner": "Forgot the PIN or locked out? Ask your owner for a new one.",
   "loginAsResident": "Sign in as resident",
   "residentNoAccount": "No account needed. Your owner adds you when your lease starts.",
   "orWithEmail": "or with email",
@@ -807,7 +802,7 @@
   "occupantShortHelp": "Only the basics here. The tenant fills in address, ID, emergency contact, police verification and documents through KYC in the resident app; you see them on their profile.",
   "tenDigitMobile": "Enter a 10-digit mobile number",
   "sendResidentInvite": "Invite to the resident app",
-  "sendResidentInviteHelp": "They sign in with this name, mobile and a PIN you will see next, then complete their KYC.",
+  "sendResidentInviteHelp": "They sign in with this name and mobile, then complete their KYC.",
   "leaseStartDate": "Lease start",
   "rentRequired": "Enter the monthly rent (more than ₹0)",
   "noVacantFlats": "No vacant flat. Add a flat or move the current occupant out first.",
@@ -885,68 +880,175 @@
   "howManyFloors": "How many floors?",
   "hasGroundFloor": "Has a ground floor",
   "floorN": "Floor {n}",
-  "@floorN": { "placeholders": { "n": { "type": "int" } } },
+  "@floorN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "basementN": "Basement {n}",
-  "@basementN": { "placeholders": { "n": { "type": "int" } } },
+  "@basementN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "groundFloor": "Ground",
   "otherFloor": "Other",
   "shop": "Shop",
   "fewerOf": "Fewer {type}, {floor}",
-  "@fewerOf": { "placeholders": { "type": { "type": "String" }, "floor": { "type": "String" } } },
+  "@fewerOf": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "floor": {
+        "type": "String"
+      }
+    }
+  },
   "moreOf": "More {type}, {floor}",
-  "@moreOf": { "placeholders": { "type": { "type": "String" }, "floor": { "type": "String" } } },
+  "@moreOf": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "floor": {
+        "type": "String"
+      }
+    }
+  },
   "maxFlatsAtOnce": "At most {max} flats at a time",
-  "@maxFlatsAtOnce": { "placeholders": { "max": { "type": "int" } } },
+  "@maxFlatsAtOnce": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "planLimitWarning": "You will have {total} flats; your plan allows {max}. Upgrade your plan to add more.",
-  "@planLimitWarning": { "placeholders": { "total": { "type": "int" }, "max": { "type": "int" } } },
+  "@planLimitWarning": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "createFlats": "{count, plural, =0{Create flats} =1{Create 1 flat} other{Create {count} flats}}",
-  "@createFlats": { "placeholders": { "count": { "type": "int" } } },
+  "@createFlats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "blockSummary": "{flats, plural, =1{1 flat} other{{flats} flats}} · {occupied} occupied · {vacant} vacant",
-  "@blockSummary": { "placeholders": { "flats": { "type": "int" }, "occupied": { "type": "int" }, "vacant": { "type": "int" } } },
+  "@blockSummary": {
+    "placeholders": {
+      "flats": {
+        "type": "int"
+      },
+      "occupied": {
+        "type": "int"
+      },
+      "vacant": {
+        "type": "int"
+      }
+    }
+  },
   "filterDue": "Due",
   "allTypes": "All types",
   "duePaid": "Paid",
   "dueAmount": "{amount} due",
-  "@dueAmount": { "placeholders": { "amount": { "type": "String" } } },
+  "@dueAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "overdueAmount": "{amount} overdue",
-  "@overdueAmount": { "placeholders": { "amount": { "type": "String" } } },
+  "@overdueAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "flatsOnEachFloor": "Flats on each floor",
   "flatsOnEachFloorHelp": "Every floor gets the same flats. To change one floor, press the pencil next to it in the preview.",
   "previewFlats": "{count, plural, =0{Preview} =1{Preview · 1 flat} other{Preview · {count} flats}}",
-  "@previewFlats": { "placeholders": { "count": { "type": "int" } } },
+  "@previewFlats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "addFlatsEmpty": "Enter the floors and how many flats of each type to see the building here.",
   "editFloor": "Change {floor}",
-  "@editFloor": { "placeholders": { "floor": { "type": "String" } } },
+  "@editFloor": {
+    "placeholders": {
+      "floor": {
+        "type": "String"
+      }
+    }
+  },
   "ownLayout": "Own layout",
   "sameAsOtherFloors": "Same as other floors",
   "usedNumbersSkipped": "Numbers already used in this block are skipped.",
   "renameBlock": "Rename block",
   "deleteBlock": "Delete block",
   "deleteBlockConfirm": "Delete block {name}?",
-  "@deleteBlockConfirm": { "placeholders": { "name": { "type": "String" } } },
-  "deleteBlockAndFlatsConfirm": "Delete block {name} and its {count, plural, =1{1 flat} other{{count} flats}}? Their bills and history are kept.",
-  "@deleteBlockAndFlatsConfirm": { "placeholders": { "name": { "type": "String" }, "count": { "type": "int" } } },
-  "blockHasTenants": "{name} can't be deleted: these flats have tenants ({flats}). End their leases first.",
-  "@blockHasTenants": { "placeholders": { "name": { "type": "String" }, "flats": { "type": "String" } } },
-  "delete": "Delete",
-  "deleteFlatConfirm": "Delete flat {number}? Its bills and history are kept, and the number can be used again.",
-  "@deleteFlatConfirm": { "placeholders": { "number": { "type": "String" } } },
-  "endLeaseFirst": "End the lease before deleting this flat",
-  "blockOptions": "Block options",
-  "flatOptions": "Flat options",
-  "chooseProperty": "Choose a property",
-  "nameExactHelp": "The tenant must type the name exactly like this, capitals included.",
-  "resetPin": "Reset PIN",
-  "resetPinConfirm": "Make a new PIN for {name}? The old PIN stops working.",
-  "@resetPinConfirm": {
+  "@deleteBlockConfirm": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
+  "deleteBlockAndFlatsConfirm": "Delete block {name} and its {count, plural, =1{1 flat} other{{count} flats}}? Their bills and history are kept.",
+  "@deleteBlockAndFlatsConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "blockHasTenants": "{name} can't be deleted: these flats have tenants ({flats}). End their leases first.",
+  "@blockHasTenants": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "flats": {
+        "type": "String"
+      }
+    }
+  },
+  "delete": "Delete",
+  "deleteFlatConfirm": "Delete flat {number}? Its bills and history are kept, and the number can be used again.",
+  "@deleteFlatConfirm": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "endLeaseFirst": "End the lease before deleting this flat",
+  "blockOptions": "Block options",
+  "flatOptions": "Flat options",
+  "chooseProperty": "Choose a property",
+  "nameExactHelp": "The tenant must type the name exactly like this, capitals included.",
   "signInName": "Name",
-  "pin": "PIN",
   "copyDetails": "Copy details",
   "detailsCopied": "Copied",
   "branding": "Branding",
@@ -956,5 +1058,14 @@
   "logo": "Logo",
   "uploadLogo": "Upload logo",
   "logoRule": "PNG or JPG, up to 2 MB. Square logos look best.",
-  "logoTooLarge": "The logo is larger than 2 MB. Choose a smaller file."
+  "logoTooLarge": "The logo is larger than 2 MB. Choose a smaller file.",
+  "signedInAs": "Signed in as {who}",
+  "@signedInAs": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "useAnotherAccount": "Use another account"
 }

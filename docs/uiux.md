@@ -245,7 +245,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | App | Screen | PRD IDs | Stage |
 |---|---|---|---|
 | Admin | Sign up / Verify email / Login / Reset | P1-AUTH-01..03 | ⏳ |
-| Admin | Onboarding | P1-AUTH-04 | ⏳ org name, your name, mobile only; invoice details moved to Settings → Billing rules (2026-12-06); first-property step pending |
+| Admin | Onboarding | P1-AUTH-04 | ⏳ org name, your name, mobile only; invoice details moved to Settings → Billing rules (2026-12-06); first-property step pending; "Signed in as … · Use another account" (2026-12-08) |
 | Admin | Dashboard | P1-RPT-01..02 | ⏳ built, full-window responsive layout (2026-12-06), needs live data check |
 | Admin | Properties + form | P1-PROP-01..03 | ⏳ 2026-12-07: property page = building view per block; ⋮ on a block (Rename / Delete with its flats, refused while a flat has a tenant) and on each flat (Edit / Delete, occupied flats say "End the lease first") |
 | Admin | Flats grid + form + import | P1-PROP-04..07, 09 | ⏳ (no table view yet); 2026-12-07 Add flats: block · floors · ground floor, one row of type counters (1RK…Shop) for every floor, live preview with flat numbers, pencil to give one floor its own layout |
@@ -259,8 +259,8 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | Admin | Notices + messages log | P1-NOT-01..06 | ⏳ built |
 | Admin | Reports | P1-RPT-03..04 | ⏳ built |
 | Admin | Settings + subscription + audit | P1-SET-01..04 | ⏳ built (upgrade via operator) |
-| Admin | Login → Resident option (ADR-033): Full name (capitals must match) · Mobile · PIN · "Sign in as resident" → opens the resident app signed in; no Google | P2-RES-02 | ⏳ built (2026-12-08) |
-| Resident | Sign in (ADR-033): Full name (capitals must match) · Mobile (+91) · 4-digit PIN · Sign in; "Forgot the PIN? Ask your owner". Family: name, relation, mobile → PIN dialog (Copy / WhatsApp) | P2-RES-02, 04 | ⏳ built (2026-12-08) |
+| Admin | Login → Resident option (ADR-034): Full name (capitals must match) · Mobile · "Sign in as resident" → opens the resident app signed in; no Google | P2-RES-02 | ⏳ built (2026-12-08) |
+| Resident | Sign in (ADR-034): Full name (capitals must match) · Mobile (+91) · Sign in. Family: name, relation, mobile → sign-in details dialog (Copy / WhatsApp) | P2-RES-02, 04 | ⏳ built (2026-12-08) |
 | Admin | Resident app → Invites: Invite tenant (flat, full name + "type exactly like this" note, mobile) → PIN dialog (name, mobile, big PIN, Copy details / WhatsApp); list status Not signed in yet / Joined / Locked / Revoked; Reset PIN, Revoke | P2-RES-01, 05 | ⏳ built (2026-12-08) |
 | Admin + Resident | Branding: Settings → Organization → Branding card (owner only: brand name, logo preview, Upload logo / Remove); `AppShell` shows the logo (38 px, falls back to the house mark) and the brand name (2 lines max) | P1-SET-05 | ⏳ built (2026-12-08) |
 | Admin | Super Admin | P1-OPS-01..04 | ⏳ built |

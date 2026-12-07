@@ -56,7 +56,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInHint =>
-      'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.';
+      'Use your full name exactly as your owner saved it and your mobile number.';
 
   @override
   String get continueWithGoogle => 'Continue with Google';
@@ -1252,16 +1252,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nameCaseHint => 'Capital letters must match, e.g. Rahul Sharma';
 
   @override
-  String get pin => '4-digit PIN';
-
-  @override
-  String get pinRule => 'Enter the 4 digits from your owner';
-
-  @override
-  String get forgotPin =>
-      'Forgot the PIN or locked out? Ask your owner for a new one.';
-
-  @override
   String familyPinTitle(String name) {
     return 'Sign-in details for $name';
   }
@@ -1273,7 +1263,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copied => 'Copied';
 
   @override
-  String familyMessage(String url, String name, String phone, String pin) {
-    return 'You can now use our flat in the resident app: $url\nName: $name\nMobile: $phone\nPIN: $pin\nType the name exactly like this.';
+  String familyMessage(String url, String name, String phone) {
+    return 'You can now use our flat in the resident app: $url\nName: $name\nMobile: $phone\nType the name exactly like this.';
   }
 }

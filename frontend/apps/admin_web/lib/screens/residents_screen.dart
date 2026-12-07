@@ -48,10 +48,10 @@ class _Invites extends StatelessWidget {
 
   final AppSession session;
 
-  /// ADR-033: invites don't expire; LOCKED = 20 wrong PINs in a row, until Reset PIN.
+  /// ADR-034: invites don't expire; LOCKED = 15 minutes after every 5th wrong try.
   static String state(Rec i) => i['revoked_at'] != null
       ? 'REVOKED'
-      : i['locked_until'] == 'infinity'
+      : DateTime.tryParse(i['locked_until'] as String? ?? '')?.isAfter(DateTime.now()) == true
           ? 'LOCKED'
           : i['accepted_at'] != null
               ? 'JOINED'
@@ -98,18 +98,6 @@ class _Invites extends StatelessWidget {
                   'LOCKED' => ChipTone.danger,
                   _ => ChipTone.neutral,
                 }),
-                if (state(i) != 'REVOKED' && i['phone'] != null)
-                  TextButton(
-                    onPressed: () async {
-                      final name = i['name'] as String;
-                      if (!await confirm(context, t.resetPinConfirm(name), t.resetPin) || !context.mounted) return;
-                      Rec? r;
-                      if (!await runWrite(context, () async => r = await api.post('/invites/${i['id']}/reset-pin', const {}))) return;
-                      if (context.mounted) await showInviteCreated(context, name: name, phone: i['phone'] as String, invite: r!);
-                      reload();
-                    },
-                    child: Text(t.resetPin),
-                  ),
                 if (state(i) != 'REVOKED')
                   TextButton(
                     onPressed: () async {
@@ -127,7 +115,7 @@ class _Invites extends StatelessWidget {
 
   /// P2-RES-01 / ADR-033: invite by the tenant's flat, full name (case-sensitive: what they will type) and mobile.
   /// An active occupant of that flat with the same mobile or name is reused; otherwise the occupant is added
-  /// (details come later through KYC). Ends with the PIN to give the tenant.
+  /// (details come later through KYC). Ends with the sign-in details to share.
   Future<bool> _invite(BuildContext context) async {
     final t = AppLocalizations.of(context);
     final flats = await allFlats();

@@ -2233,7 +2233,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteHelp.
   ///
   /// In en, this message translates to:
-  /// **'The tenant signs in to the resident app with their full name, mobile number and a 4-digit PIN you give them. Forgot the PIN or locked out? Use Reset PIN.'**
+  /// **'The tenant signs in to the resident app with their full name and mobile number, exactly as you save them here.'**
   String get inviteHelp;
 
   /// No description provided for @inviteCreated.
@@ -2293,7 +2293,7 @@ abstract class AppLocalizations {
   /// No description provided for @inviteState.
   ///
   /// In en, this message translates to:
-  /// **'{s, select, SENT{Not signed in yet} JOINED{Joined} LOCKED{Locked} REVOKED{Revoked} other{{s}}}'**
+  /// **'{s, select, SENT{Not signed in yet} JOINED{Joined} LOCKED{Locked for 15 min} REVOKED{Revoked} other{{s}}}'**
   String inviteState(String s);
 
   /// No description provided for @sentCount.
@@ -2335,8 +2335,8 @@ abstract class AppLocalizations {
   /// No description provided for @inviteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Hello {name}, you are invited to the resident app: {url}\nSign in with\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType your name exactly like this. You can see your bills, pay and raise complaints.'**
-  String inviteMessage(String name, String url, String phone, String pin);
+  /// **'Hello {name}, you are invited to the resident app: {url}\nSign in with\nName: {name}\nMobile: {phone}\nType your name exactly like this. You can see your bills, pay and raise complaints.'**
+  String inviteMessage(String name, String url, String phone);
 
   /// No description provided for @familyOf.
   ///
@@ -2545,7 +2545,7 @@ abstract class AppLocalizations {
   /// No description provided for @residentSignInHint.
   ///
   /// In en, this message translates to:
-  /// **'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.'**
+  /// **'Use your full name exactly as your owner saved it and your mobile number.'**
   String get residentSignInHint;
 
   /// No description provided for @nameCaseHint.
@@ -2553,18 +2553,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Capitals must match, e.g. Rahul Sharma'**
   String get nameCaseHint;
-
-  /// No description provided for @pinRule.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the 4 digits from your owner'**
-  String get pinRule;
-
-  /// No description provided for @forgotPinAskOwner.
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot the PIN or locked out? Ask your owner for a new one.'**
-  String get forgotPinAskOwner;
 
   /// No description provided for @loginAsResident.
   ///
@@ -2911,7 +2899,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendResidentInviteHelp.
   ///
   /// In en, this message translates to:
-  /// **'They sign in with this name, mobile and a PIN you will see next, then complete their KYC.'**
+  /// **'They sign in with this name and mobile, then complete their KYC.'**
   String get sendResidentInviteHelp;
 
   /// No description provided for @leaseStartDate.
@@ -3370,29 +3358,11 @@ abstract class AppLocalizations {
   /// **'The tenant must type the name exactly like this, capitals included.'**
   String get nameExactHelp;
 
-  /// No description provided for @resetPin.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset PIN'**
-  String get resetPin;
-
-  /// No description provided for @resetPinConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Make a new PIN for {name}? The old PIN stops working.'**
-  String resetPinConfirm(String name);
-
   /// No description provided for @signInName.
   ///
   /// In en, this message translates to:
   /// **'Name'**
   String get signInName;
-
-  /// No description provided for @pin.
-  ///
-  /// In en, this message translates to:
-  /// **'PIN'**
-  String get pin;
 
   /// No description provided for @copyDetails.
   ///
@@ -3453,6 +3423,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The logo is larger than 2 MB. Choose a smaller file.'**
   String get logoTooLarge;
+
+  /// No description provided for @signedInAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {who}'**
+  String signedInAs(String who);
+
+  /// No description provided for @useAnotherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another account'**
+  String get useAnotherAccount;
 }
 
 class _AppLocalizationsDelegate

@@ -193,7 +193,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInHint.
   ///
   /// In en, this message translates to:
-  /// **'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.'**
+  /// **'Use your full name exactly as your owner saved it and your mobile number.'**
   String get signInHint;
 
   /// No description provided for @continueWithGoogle.
@@ -2074,24 +2074,6 @@ abstract class AppLocalizations {
   /// **'Capital letters must match, e.g. Rahul Sharma'**
   String get nameCaseHint;
 
-  /// No description provided for @pin.
-  ///
-  /// In en, this message translates to:
-  /// **'4-digit PIN'**
-  String get pin;
-
-  /// No description provided for @pinRule.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the 4 digits from your owner'**
-  String get pinRule;
-
-  /// No description provided for @forgotPin.
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot the PIN or locked out? Ask your owner for a new one.'**
-  String get forgotPin;
-
   /// No description provided for @familyPinTitle.
   ///
   /// In en, this message translates to:
@@ -2113,8 +2095,8 @@ abstract class AppLocalizations {
   /// No description provided for @familyMessage.
   ///
   /// In en, this message translates to:
-  /// **'You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nPIN: {pin}\nType the name exactly like this.'**
-  String familyMessage(String url, String name, String phone, String pin);
+  /// **'You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nType the name exactly like this.'**
+  String familyMessage(String url, String name, String phone);
 }
 
 class _AppLocalizationsDelegate

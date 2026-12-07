@@ -262,11 +262,11 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number; gets a 4-digit PIN to share (SMS / WhatsApp) — ADR-033 | Must |
-| P2-RES-02 | Resident signs in with full name (exact capitals, extra spaces ignored) + mobile number + PIN; no Google, email or SMS code for residents (ADR-033). 5 wrong tries lock the number 15 min, 20 until the owner resets the PIN. Owners keep Google / email / phone code | Must |
+| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number; shares the sign-in details (SMS / WhatsApp) — ADR-034 | Must |
+| P2-RES-02 | Resident signs in with full name (exact capitals, extra spaces ignored) + mobile number; no PIN, Google, email or SMS code for residents (ADR-034). Every 5th wrong try locks the number 15 min. Owners keep Google / email / phone code | Must |
 | P2-RES-03 | One resident can be linked to more than one flat; a flat switcher appears | Must |
-| P2-RES-04 | Primary resident adds family members (name, relation, mobile); each gets their own PIN and signs in the same way | Should |
-| P2-RES-05 | Admin sees invite status: not signed in yet, joined, locked, revoked; Reset PIN makes a new PIN (invites never expire) | Must |
+| P2-RES-04 | Primary resident adds family members (name, relation, mobile); each signs in the same way with their own name + mobile | Should |
+| P2-RES-05 | Admin sees invite status: not signed in yet, joined, locked (15 min), revoked (invites never expire) | Must |
 | P2-RES-06 | Moving out removes app access to that flat immediately | Must |
 
 **AC**

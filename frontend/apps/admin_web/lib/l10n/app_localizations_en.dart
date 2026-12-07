@@ -1303,7 +1303,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteHelp =>
-      'The tenant signs in to the resident app with their full name, mobile number and a 4-digit PIN you give them. Forgot the PIN or locked out? Use Reset PIN.';
+      'The tenant signs in to the resident app with their full name and mobile number, exactly as you save them here.';
 
   @override
   String get inviteCreated =>
@@ -1338,7 +1338,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(s, {
       'SENT': 'Not signed in yet',
       'JOINED': 'Joined',
-      'LOCKED': 'Locked',
+      'LOCKED': 'Locked for 15 min',
       'REVOKED': 'Revoked',
       'other': '$s',
     });
@@ -1380,8 +1380,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String inviteMessage(String name, String url, String phone, String pin) {
-    return 'Hello $name, you are invited to the resident app: $url\nSign in with\nName: $name\nMobile: $phone\nPIN: $pin\nType your name exactly like this. You can see your bills, pay and raise complaints.';
+  String inviteMessage(String name, String url, String phone) {
+    return 'Hello $name, you are invited to the resident app: $url\nSign in with\nName: $name\nMobile: $phone\nType your name exactly like this. You can see your bills, pay and raise complaints.';
   }
 
   @override
@@ -1499,17 +1499,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get residentSignInHint =>
-      'Use your full name exactly as your owner saved it, your mobile number and the 4-digit PIN your owner gave you.';
+      'Use your full name exactly as your owner saved it and your mobile number.';
 
   @override
   String get nameCaseHint => 'Capitals must match, e.g. Rahul Sharma';
-
-  @override
-  String get pinRule => 'Enter the 4 digits from your owner';
-
-  @override
-  String get forgotPinAskOwner =>
-      'Forgot the PIN or locked out? Ask your owner for a new one.';
 
   @override
   String get loginAsResident => 'Sign in as resident';
@@ -1706,7 +1699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendResidentInviteHelp =>
-      'They sign in with this name, mobile and a PIN you will see next, then complete their KYC.';
+      'They sign in with this name and mobile, then complete their KYC.';
 
   @override
   String get leaseStartDate => 'Lease start';
@@ -2006,18 +1999,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The tenant must type the name exactly like this, capitals included.';
 
   @override
-  String get resetPin => 'Reset PIN';
-
-  @override
-  String resetPinConfirm(String name) {
-    return 'Make a new PIN for $name? The old PIN stops working.';
-  }
-
-  @override
   String get signInName => 'Name';
-
-  @override
-  String get pin => 'PIN';
 
   @override
   String get copyDetails => 'Copy details';
@@ -2050,4 +2032,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get logoTooLarge =>
       'The logo is larger than 2 MB. Choose a smaller file.';
+
+  @override
+  String signedInAs(String who) {
+    return 'Signed in as $who';
+  }
+
+  @override
+  String get useAnotherAccount => 'Use another account';
 }

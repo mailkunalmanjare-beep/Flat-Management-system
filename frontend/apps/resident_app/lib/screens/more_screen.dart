@@ -99,7 +99,7 @@ class MoreScreen extends StatelessWidget {
   }
 }
 
-/// P2-RES-04 / ADR-033: the main tenant adds family members, who sign in with their name, mobile and their own PIN.
+/// P2-RES-04 / ADR-033: the main tenant adds family members, who sign in with their name and mobile (ADR-034).
 class FamilyScreen extends StatelessWidget {
   const FamilyScreen({super.key, required this.session});
 
@@ -176,11 +176,10 @@ class FamilyScreen extends StatelessWidget {
     if (context.mounted) context.pushReplacement('/more/family');
   }
 
-  /// The new member's PIN, shown once (only its hash is kept).
+  /// The new member's sign-in details, to share.
   Future<void> _signInDetails(BuildContext context, String name, String phone, Rec invite) {
     final t = l10n(context);
-    final pin = invite['pin'] as String;
-    final message = t.familyMessage(invite['appUrl'] as String? ?? '', name, phone, pin);
+    final message = t.familyMessage(invite['appUrl'] as String? ?? '', name, phone);
     return showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(
@@ -190,8 +189,6 @@ class FamilyScreen extends StatelessWidget {
           Text(t.familyInvited),
           const SizedBox(height: 12),
           SelectableText('${t.fullName}: $name\n${t.mobile}: $phone'),
-          const SizedBox(height: 8),
-          SelectableText(pin, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: 8, color: AppColors.primary)),
         ]),
         actions: [
           TextButton.icon(

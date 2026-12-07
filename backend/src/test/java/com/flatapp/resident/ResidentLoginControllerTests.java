@@ -34,17 +34,17 @@ class ResidentLoginControllerTests {
 
 	@Test
 	void signInIsPublicAndReturnsTheSession() throws Exception {
-		given(invites.login("Rahul Sharma", "+919876543210", "4821")).willReturn(new ResidentLogin.Session("access", "refresh"));
+		given(invites.login("Rahul Sharma", "+919876543210")).willReturn(new ResidentLogin.Session("access", "refresh"));
 		mvc.perform(post("/api/v1/resident/login").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"name\":\"Rahul Sharma\",\"phone\":\"+919876543210\",\"pin\":\"4821\"}"))
+				.content("{\"name\":\"Rahul Sharma\",\"phone\":\"+919876543210\"}"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.refreshToken").value("refresh"));
 	}
 
 	@Test
 	void badShapesAreRefusedBeforeAnyLookup() throws Exception {
-		for (String body : new String[] { "{\"name\":\"Rahul\",\"phone\":\"+919876543210\",\"pin\":\"48\"}",
-				"{\"name\":\"Rahul\",\"phone\":\"98765\",\"pin\":\"4821\"}", "{\"name\":\"\",\"phone\":\"+919876543210\",\"pin\":\"4821\"}" }) {
+		for (String body : new String[] { "{\"name\":\"Rahul\"}",
+				"{\"name\":\"Rahul\",\"phone\":\"98765\"}", "{\"name\":\"\",\"phone\":\"+919876543210\"}" }) {
 			mvc.perform(post("/api/v1/resident/login").contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isBadRequest());
 		}
@@ -53,9 +53,9 @@ class ResidentLoginControllerTests {
 
 	@Test
 	void aWrongAnswerSaysNothingAboutWhichPart() throws Exception {
-		given(invites.login("Rahul Sharma", "+919876543210", "0000")).willThrow(InviteService.WRONG);
+		given(invites.login("Rahul Sharma", "+919876543210")).willThrow(InviteService.WRONG);
 		mvc.perform(post("/api/v1/resident/login").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"name\":\"Rahul Sharma\",\"phone\":\"+919876543210\",\"pin\":\"0000\"}"))
+				.content("{\"name\":\"Rahul Sharma\",\"phone\":\"+919876543210\"}"))
 			.andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.code").value("WRONG_LOGIN"));
 	}

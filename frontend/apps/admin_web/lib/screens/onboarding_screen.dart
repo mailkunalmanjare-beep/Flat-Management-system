@@ -102,6 +102,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(height: 16),
                     ],
                     FilledButton(onPressed: _busy ? null : _submit, child: Text(t.finishSetup)),
+                    const SizedBox(height: 16),
+                    // Someone who signed in earlier lands here on their next visit: show who, and a way out.
+                    Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      Text(t.signedInAs(widget.session.auth.currentUser?.email ?? widget.session.auth.currentUser?.phone ?? ''),
+                          style: Theme.of(context).textTheme.bodySmall),
+                      TextButton(
+                        key: const ValueKey('useAnotherAccount'),
+                        onPressed: _busy ? null : widget.session.signOut,
+                        child: Text(t.useAnotherAccount),
+                      ),
+                    ]),
                   ],
                 ),
               ),

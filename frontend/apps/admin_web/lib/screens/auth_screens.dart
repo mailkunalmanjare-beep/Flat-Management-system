@@ -302,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// ADR-033: a resident signs in here with full name (capitals must match) + mobile + PIN. The API answers with a
+/// ADR-033: a resident signs in here with full name (capitals must match) + mobile (ADR-034). The API answers with a
 /// session; the resident app (another site) gets its refresh token in the URL fragment (never sent to a server),
 /// uses it once and removes it from the address bar.
 class _ResidentSignIn extends StatefulWidget {
@@ -318,7 +318,6 @@ class _ResidentSignInState extends State<_ResidentSignIn> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _pin = TextEditingController();
   bool _busy = false;
   String? _error;
 
@@ -332,7 +331,6 @@ class _ResidentSignInState extends State<_ResidentSignIn> {
       final r = await widget.api.post('/resident/login', {
         'name': _name.text.trim(),
         'phone': '+91${_phone.text.replaceAll(RegExp(r'\s'), '')}',
-        'pin': _pin.text.trim(),
       });
       openUrl('${AppConfig.residentAppUrl}/#rt=${Uri.encodeComponent(r['refreshToken'] as String)}', sameTab: true);
     } on ApiFailure catch (e) {
@@ -372,27 +370,12 @@ class _ResidentSignInState extends State<_ResidentSignIn> {
             keyboardType: TextInputType.phone,
             decoration: const InputDecoration(prefixText: '+91 ', hintText: '9876543210'),
             validator: (v) => RegExp(r'^[6-9]\d{9}$').hasMatch((v ?? '').replaceAll(RegExp(r'\s'), '')) ? null : t.invalidMobile,
-          ),
-        ),
-        const SizedBox(height: 12),
-        LabeledField(
-          label: t.pin,
-          child: TextFormField(
-            key: const ValueKey('residentPin'),
-            controller: _pin,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            maxLength: 4,
-            decoration: const InputDecoration(hintText: '••••', counterText: ''),
-            validator: (v) => RegExp(r'^\d{4}$').hasMatch(v?.trim() ?? '') ? null : t.pinRule,
             onFieldSubmitted: (_) => _busy ? null : _signIn(),
           ),
         ),
         const SizedBox(height: 16),
         if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
         FilledButton(key: const ValueKey('residentSignIn'), onPressed: _busy ? null : _signIn, child: Text(t.loginAsResident)),
-        const SizedBox(height: 12),
-        Text(t.forgotPinAskOwner, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
       ]),
     );
   }

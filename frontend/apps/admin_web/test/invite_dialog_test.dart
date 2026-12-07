@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// ADR-033: after an invite the owner sees the exact name, the mobile and the PIN to pass on.
+/// ADR-034: after an invite the owner sees the exact name and the mobile to pass on (no PIN).
 void main() {
-  testWidgets('the invite dialog shows name, mobile and PIN', (tester) async {
+  testWidgets('the invite dialog shows name and mobile, no PIN', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -18,7 +18,7 @@ void main() {
         body: Builder(
           builder: (context) => TextButton(
             onPressed: () => showInviteCreated(context,
-                name: 'Rahul Sharma', phone: '+919876543210', invite: {'id': 'i1', 'appUrl': 'https://app.test', 'pin': '4821'}),
+                name: 'Rahul Sharma', phone: '+919876543210', invite: {'id': 'i1', 'appUrl': 'https://app.test'}),
             child: const Text('open'),
           ),
         ),
@@ -29,7 +29,7 @@ void main() {
 
     expect(find.text('Rahul Sharma'), findsOneWidget);
     expect(find.text('+919876543210'), findsOneWidget);
-    expect(find.text('4821'), findsOneWidget);
+    expect(find.textContaining('PIN'), findsNothing);
     expect(find.textContaining('exactly like this'), findsOneWidget);
   });
 }

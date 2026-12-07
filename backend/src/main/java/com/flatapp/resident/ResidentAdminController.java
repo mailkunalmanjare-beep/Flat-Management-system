@@ -39,18 +39,12 @@ class ResidentAdminController {
 		this.residents = residents;
 	}
 
-	/** P2-RES-01: returns the PIN to give the tenant (shown once). */
+	/** P2-RES-01: the tenant then signs in with this name and mobile (ADR-034). */
 	@PostMapping("/occupants/{occupantId}/invite")
 	@ResponseStatus(HttpStatus.CREATED)
 	InviteService.InviteLink invite(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID occupantId,
 			@Valid @RequestBody(required = false) InviteRequest r) {
 		return invites.invite(Tenant.admin(jwt), occupantId, r == null ? null : r.name(), r == null ? null : r.phone());
-	}
-
-	/** P2-RES-05: a new PIN for a tenant who forgot theirs or got locked out. */
-	@PostMapping("/invites/{id}/reset-pin")
-	InviteService.InviteLink resetPin(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-		return invites.resetPin(Tenant.admin(jwt), id);
 	}
 
 	@PostMapping("/invites/{id}/revoke")
