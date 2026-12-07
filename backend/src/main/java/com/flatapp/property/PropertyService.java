@@ -73,6 +73,27 @@ public class PropertyService {
 		return saveUnique(() -> blocks.saveAndFlush(new Block(t.orgId(), propertyId, name)).id, "BLOCK_NAME_TAKEN", "name");
 	}
 
+	@Transactional
+	public void renameBlock(Tenant t, UUID id, String name) {
+		Block b = block(t, id);
+		String trimmed = name.trim();
+		if (blocks.existsLiveOther(b.propertyId, trimmed, id)) {
+			throw new ApiException(HttpStatus.CONFLICT, "BLOCK_NAME_TAKEN", "This property already has a block with that name", "name");
+		}
+		b.name = trimmed;
+		saveUnique(() -> blocks.saveAndFlush(b).id, "BLOCK_NAME_TAKEN", "name");
+	}
+
+	/** Only an empty block: its flats must be moved or archived first. */
+	@Transactional
+	public void deleteBlock(Tenant t, UUID id) {
+		Block b = block(t, id);
+		if (flats.countLiveInBlock(t.orgId(), id) > 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "BLOCK_HAS_FLATS", "Move or delete this block's flats first");
+		}
+		b.deletedAt = Instant.now();
+	}
+
 	/** Import helper: the live block with this name, created if missing. */
 	@Transactional
 	public UUID blockIdFor(Tenant t, UUID propertyId, String name) {
@@ -243,6 +264,10 @@ public class PropertyService {
 		return properties.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Property"));
 	}
 
+	private Block block(Tenant t, UUID id) {
+		return blocks.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Block"));
+	}
+
 	private Flat flat(Tenant t, UUID id) {
 		return flats.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Flat"));
 	}
@@ -274,6 +299,14 @@ interface BlockRepository extends JpaRepository<Block, UUID> {
 	@Query("select b.id from Block b where b.propertyId = :propertyId and b.name = :name and b.deletedAt is null")
 	Optional<UUID> findLiveId(UUID propertyId, String name);
 
+	@Query("select b from Block b where b.id = :id and b.orgId = :orgId and b.deletedAt is null")
+	Optional<Block> findLive(UUID id, UUID orgId);
+
+	@Query("""
+			select count(b) > 0 from Block b
+			where b.propertyId = :propertyId and b.name = :name and b.id <> :selfId and b.deletedAt is null""")
+	boolean existsLiveOther(UUID propertyId, String name, UUID selfId);
+
 	@Query("""
 			select count(b) > 0 from Block b
 			where b.id = :blockId and b.propertyId = :propertyId and b.orgId = :orgId and b.deletedAt is null""")
@@ -291,6 +324,9 @@ interface FlatRepository extends JpaRepository<Flat, UUID> {
 
 	@Query("select count(f) from Flat f where f.orgId = :orgId and f.deletedAt is null")
 	long countLiveInOrg(UUID orgId);
+
+	@Query("select count(f) from Flat f where f.orgId = :orgId and f.blockId = :blockId and f.deletedAt is null")
+	long countLiveInBlock(UUID orgId, UUID blockId);
 
 	@Query("select f.id from Flat f where f.orgId = :orgId and f.deletedAt is null and (:propertyId is null or f.propertyId = :propertyId)")
 	java.util.List<UUID> liveIds(UUID orgId, UUID propertyId);

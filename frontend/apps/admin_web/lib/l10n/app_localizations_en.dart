@@ -1816,23 +1816,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newBlock => 'New block or wing…';
 
   @override
-  String get howManyFlats => 'How many flats?';
-
-  @override
   String get howManyFloors => 'How many floors?';
 
   @override
   String get hasGroundFloor => 'Has a ground floor';
-
-  @override
-  String get flatsPerFloorHelp =>
-      'Set how many flats of each type are on each floor.';
-
-  @override
-  String get addFlatsStart => 'Enter the number of flats and floors to begin.';
-
-  @override
-  String get copyToFloorsAbove => 'Copy to floors above';
 
   @override
   String floorN(int n) {
@@ -1864,23 +1851,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String flatsPlaced(int placed, int total) {
-    return '$placed of $total flats placed';
-  }
-
-  @override
-  String flatsToPlace(int placed, int total, int left) {
-    return '$placed of $total flats placed · $left more to place';
-  }
-
-  @override
-  String flatsTooMany(int placed, int total, int over) {
-    return '$placed of $total flats placed · $over too many';
-  }
-
-  @override
   String maxFlatsAtOnce(int max) {
-    return 'At most $max at a time';
+    return 'At most $max flats at a time';
   }
 
   @override
@@ -1929,6 +1901,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String overdueAmount(String amount) {
     return '$amount overdue';
   }
+
+  @override
+  String get flatsOnEachFloor => 'Flats on each floor';
+
+  @override
+  String get flatsOnEachFloorHelp =>
+      'Every floor gets the same flats. To change one floor, press the pencil next to it in the preview.';
+
+  @override
+  String previewFlats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Preview · $count flats',
+      one: 'Preview · 1 flat',
+      zero: 'Preview',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addFlatsEmpty =>
+      'Enter the floors and how many flats of each type to see the building here.';
+
+  @override
+  String editFloor(String floor) {
+    return 'Change $floor';
+  }
+
+  @override
+  String get ownLayout => 'Own layout';
+
+  @override
+  String get sameAsOtherFloors => 'Same as other floors';
+
+  @override
+  String get usedNumbersSkipped =>
+      'Numbers already used in this block are skipped.';
+
+  @override
+  String get renameBlock => 'Rename block';
+
+  @override
+  String get deleteBlock => 'Delete block';
+
+  @override
+  String deleteBlockConfirm(String name) {
+    return 'Delete block $name?';
+  }
+
+  @override
+  String blockHasFlats(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count flats',
+      one: '1 flat',
+    );
+    return '$name has $_temp0. Move them to another block (Edit → Block) or delete them first.';
+  }
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String deleteFlatConfirm(String number) {
+    return 'Delete flat $number? Its bills and history are kept, and the number can be used again.';
+  }
+
+  @override
+  String get endLeaseFirst => 'End the lease before deleting this flat';
+
+  @override
+  String get blockOptions => 'Block options';
+
+  @override
+  String get flatOptions => 'Flat options';
 
   @override
   String get chooseProperty => 'Choose a property';

@@ -111,6 +111,20 @@ class PropertyController {
 		return new Created(service.createBlock(Tenant.admin(jwt), id, req.name()));
 	}
 
+	/** P1-PROP-03. */
+	@PutMapping("/blocks/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void renameBlock(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody BlockRequest req) {
+		service.renameBlock(Tenant.admin(jwt), id, req.name());
+	}
+
+	/** P1-PROP-03: only an empty block. */
+	@DeleteMapping("/blocks/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void deleteBlock(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		service.deleteBlock(Tenant.admin(jwt), id);
+	}
+
 	@PostMapping("/flats")
 	@ResponseStatus(HttpStatus.CREATED)
 	Created createFlat(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody FlatRequest req) {

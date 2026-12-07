@@ -102,15 +102,24 @@ class _PropertyScreenState extends State<PropertyScreen> {
     if (added == true) _reload();
   }
 
-  Future<void> _addBlock() async {
+  /// The block name typed in a small dialog, trimmed; null when cancelled or left empty.
+  Future<String?> _blockName(String title, [String initial = '']) async {
     final t = AppLocalizations.of(context);
-    final c = TextEditingController();
+    final c = TextEditingController(text: initial);
     final name = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(t.addBlock),
-        content: TextField(controller: c, autofocus: true, decoration: InputDecoration(labelText: t.blockName),
-            onSubmitted: (v) => Navigator.pop(d, v)),
+        title: Text(title),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: c,
+            autofocus: true,
+            maxLength: 40,
+            decoration: InputDecoration(labelText: t.blockName, counterText: ''),
+            onSubmitted: (v) => Navigator.pop(d, v),
+          ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: Text(t.cancel)),
           FilledButton(
@@ -121,8 +130,47 @@ class _PropertyScreenState extends State<PropertyScreen> {
         ],
       ),
     );
-    if (name == null || name.trim().isEmpty || !mounted) return;
-    if (await runWrite(context, () => widget.repo.addBlock(widget.propertyId, name.trim()))) _reload();
+    c.dispose();
+    final trimmed = name?.trim() ?? '';
+    return trimmed.isEmpty || trimmed == initial || !mounted ? null : trimmed;
+  }
+
+  Future<void> _addBlock() async {
+    final name = await _blockName(AppLocalizations.of(context).addBlock);
+    if (name != null && mounted && await runWrite(context, () => widget.repo.addBlock(widget.propertyId, name))) _reload();
+  }
+
+  Future<void> _renameBlock(BlockRow b) async {
+    final name = await _blockName(AppLocalizations.of(context).renameBlock, b.name);
+    if (name != null && mounted && await runWrite(context, () => widget.repo.renameBlock(b.id, name))) _reload();
+  }
+
+  /// Only an empty block can go; with flats, say how to empty it instead of calling the API.
+  Future<void> _deleteBlock(BlockRow b, List<FlatRow> flats) async {
+    final t = AppLocalizations.of(context);
+    final inside = flats.where((f) => f.blockId == b.id).length;
+    if (inside > 0) {
+      await showDialog<void>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(t.deleteBlock),
+          content: Text(t.blockHasFlats(b.name, inside)),
+          actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(t.ok))],
+        ),
+      );
+      return;
+    }
+    if (!await confirm(context, t.deleteBlockConfirm(b.name), t.delete) || !mounted) return;
+    if (await runWrite(context, () => widget.repo.deleteBlock(b.id))) {
+      if (_block == b.id) _block = null;
+      _reload();
+    }
+  }
+
+  Future<void> _deleteFlat(FlatRow f) async {
+    final t = AppLocalizations.of(context);
+    if (!await confirm(context, t.deleteFlatConfirm(f.number), t.delete) || !mounted) return;
+    if (await runWrite(context, () => widget.repo.archiveFlat(f.id))) _reload();
   }
 
   @override
@@ -158,15 +206,19 @@ class _PropertyScreenState extends State<PropertyScreen> {
               ],
             ),
           ];
-          Widget building(String? blockId, String title) => Padding(
+          Widget building(BlockRow? block, String title) => Padding(
                 padding: const EdgeInsets.only(bottom: 16),
                 child: BuildingView(
                   title: title,
-                  flats: flats.where((f) => f.blockId == blockId).toList(),
+                  flats: flats.where((f) => f.blockId == block?.id).toList(),
                   matches: _matches,
                   onOpen: (f) => context.push('/flats/${f.id}').then((_) {
                     if (mounted) _reload();
                   }),
+                  onRenameBlock: block == null ? null : () => _renameBlock(block),
+                  onDeleteBlock: block == null ? null : () => _deleteBlock(block, flats),
+                  onEditFlat: (f) => _editFlat(blocks, f),
+                  onDeleteFlat: _deleteFlat,
                 ),
               );
           body = flats.isEmpty && blocks.isEmpty
@@ -197,7 +249,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
                   ]),
                   const SizedBox(height: 16),
                   for (final b in blocks)
-                    if (_block == null || _block == b.id) building(b.id, b.name),
+                    if (_block == null || _block == b.id) building(b, b.name),
                   if (_block == null && flats.any((f) => f.blockId == null))
                     building(null, blocks.isEmpty ? property.name : t.noBlock),
                 ]);

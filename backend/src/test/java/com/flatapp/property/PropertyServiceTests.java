@@ -159,4 +159,45 @@ class PropertyServiceTests {
 		bulkFails(bulk(UUID.randomUUID(), "B", "101"), "BLOCK_AMBIGUOUS");
 	}
 
+	// --- P1-PROP-03: rename and delete a block ---
+
+	@Test
+	void blockIsRenamedUnlessTheNameIsTaken() {
+		Block wing = new Block(ORG, PROPERTY, "Wing A");
+		given(blocks.findLive(wing.id, ORG)).willReturn(Optional.of(wing));
+		given(blocks.saveAndFlush(any())).willAnswer(i -> i.getArgument(0));
+
+		service.renameBlock(owner, wing.id, "  Wing B ");
+		assertThat(wing.name).isEqualTo("Wing B");
+
+		given(blocks.existsLiveOther(PROPERTY, "Wing C", wing.id)).willReturn(true);
+		assertThatThrownBy(() -> service.renameBlock(owner, wing.id, "Wing C"))
+			.satisfies(e -> assertThat(code(e)).isEqualTo("BLOCK_NAME_TAKEN"));
+		assertThat(wing.name).isEqualTo("Wing B");
+	}
+
+	@Test
+	void otherOrgsBlockIsNotFound() {
+		UUID id = UUID.randomUUID();
+		given(blocks.findLive(id, ORG)).willReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.renameBlock(owner, id, "X")).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+		assertThatThrownBy(() -> service.deleteBlock(owner, id)).satisfies(e -> assertThat(code(e)).isEqualTo("NOT_FOUND"));
+	}
+
+	@Test
+	void onlyAnEmptyBlockIsDeleted() {
+		Block wing = new Block(ORG, PROPERTY, "Wing A");
+		given(blocks.findLive(wing.id, ORG)).willReturn(Optional.of(wing));
+		given(flats.countLiveInBlock(ORG, wing.id)).willReturn(3L);
+
+		assertThatThrownBy(() -> service.deleteBlock(owner, wing.id))
+			.satisfies(e -> assertThat(code(e)).isEqualTo("BLOCK_HAS_FLATS"));
+		assertThat(wing.deletedAt).isNull();
+
+		given(flats.countLiveInBlock(ORG, wing.id)).willReturn(0L);
+		service.deleteBlock(owner, wing.id);
+		assertThat(wing.deletedAt).isNotNull();
+	}
+
 }

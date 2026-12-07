@@ -58,9 +58,11 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
   static const _new = '+'; // dropdown value for "New block"
   final _newName = TextEditingController();
   late String? _block = widget.blockId;
-  int _total = 0, _floors = 0;
+  int _floors = 0;
   bool _ground = false, _busy = false;
-  final _counts = <int, List<int>>{};
+  final _each = List.filled(bulkTypes.length, 0); // flats of each type on every floor
+  final _own = <int, List<int>>{}; // floors laid out differently from [_each]
+  int? _editing; // floor whose own steppers are open
   ({int used, int? max})? _room;
   ApiFailure? _error;
 
@@ -80,8 +82,6 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
   }
 
   List<int> get _shownFloors => [for (var f = _floors; f >= 1; f--) f, if (_ground) 0];
-
-  List<int> _row(int floor) => _counts[floor] ??= List.filled(bulkTypes.length, 0);
 
   /// Numbers used in the chosen block; a typed name of an existing block means that block.
   Set<String> get _taken {
@@ -118,34 +118,27 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= 1000;
+    final theme = Theme.of(context).textTheme;
+    final wide = MediaQuery.sizeOf(context).width >= 800;
     final floors = _shownFloors;
-    final flats = planFlats({for (final f in floors) f: _row(f)}, _taken);
-    final placed = flats.length;
+    final taken = _taken;
+    final flats = planFlats({for (final f in floors) f: _own[f] ?? _each}, taken);
+    final count = flats.length;
     final max = _room?.max;
-    final overPlan = max != null && _room!.used + placed > max;
-    final matches = placed > 0 && placed == _total && placed <= _maxFlats;
-    final ok = matches && !overPlan && !_busy && (_block != _new || _newName.text.trim().isNotEmpty);
-
-    Widget number(String label, int limit, ValueChanged<int> set) => SizedBox(
-          width: 180,
-          child: TextField(
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
-            decoration: InputDecoration(labelText: label, helperText: t.maxFlatsAtOnce(limit)),
-            onChanged: (v) => setState(() => set((int.tryParse(v) ?? 0).clamp(0, limit))),
-          ),
-        );
+    final overPlan = max != null && _room!.used + count > max;
+    final tooMany = count > _maxFlats;
+    final ok = count > 0 && !tooMany && !overPlan && !_busy && (_block != _new || _newName.text.trim().isNotEmpty);
 
     return AlertDialog(
       insetPadding: EdgeInsets.symmetric(horizontal: wide ? 40 : 12, vertical: 24),
       title: Text('${t.addFlats} · ${widget.propertyName}'),
       content: SizedBox(
-        width: wide ? 940 : 520,
+        width: wide ? 760 : 520,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SizedBox(height: 8),
-            Wrap(spacing: 16, runSpacing: 16, crossAxisAlignment: WrapCrossAlignment.start, children: [
+            // 1 · where and how tall
+            Wrap(spacing: 16, runSpacing: 16, crossAxisAlignment: WrapCrossAlignment.center, children: [
               SizedBox(
                 width: 220,
                 child: DropdownButtonFormField<String?>(
@@ -171,23 +164,39 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
-              number(t.howManyFlats, _maxFlats, (v) => _total = v),
-              number(t.howManyFloors, _maxFloors, (v) => _floors = v),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: FilterChip(label: Text(t.hasGroundFloor), selected: _ground, onSelected: (v) => setState(() => _ground = v)),
+              SizedBox(
+                width: 150,
+                child: TextField(
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
+                  decoration: InputDecoration(labelText: t.howManyFloors),
+                  onChanged: (v) => setState(() {
+                    _floors = (int.tryParse(v) ?? 0).clamp(0, _maxFloors);
+                    _own.removeWhere((f, _) => f > _floors);
+                    if ((_editing ?? 0) > _floors) _editing = null;
+                  }),
+                ),
+              ),
+              FilterChip(
+                label: Text(t.hasGroundFloor),
+                selected: _ground,
+                onSelected: (v) => setState(() {
+                  _ground = v;
+                  if (!v) _own.remove(0);
+                  if (!v && _editing == 0) _editing = null;
+                }),
               ),
             ]),
-            const SizedBox(height: 16),
-            Text(floors.isEmpty || _total == 0 ? t.addFlatsStart : t.flatsPerFloorHelp, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 8),
-            if (wide && floors.isNotEmpty)
-              Row(children: [
-                const SizedBox(width: 84),
-                for (final type in bulkTypes)
-                  SizedBox(width: 100, child: Text(typeLabel(t, type), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-              ]),
-            for (final f in floors) _floorRow(t, f, flats.where((x) => x.floor == f).toList(), wide),
+            const SizedBox(height: 24),
+            // 2 · what is on each floor
+            Text(t.flatsOnEachFloor, style: theme.titleSmall),
+            const SizedBox(height: 2),
+            Text(t.flatsOnEachFloorHelp, style: theme.bodySmall),
+            const SizedBox(height: 10),
+            _typeSteppers(t, _each, t.flatsOnEachFloor),
+            const SizedBox(height: 24),
+            // 3 · what will be created
+            _preview(t, floors, flats),
           ]),
         ),
       ),
@@ -195,25 +204,13 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
       actionsOverflowButtonSpacing: 8,
       actions: [
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
+          constraints: const BoxConstraints(maxWidth: 420),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (_total > 0)
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(matches ? Icons.check_circle : Icons.info_outline, size: 18, color: matches ? AppColors.success : AppColors.warning),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    placed == _total
-                        ? t.flatsPlaced(placed, _total)
-                        : placed < _total
-                            ? t.flatsToPlace(placed, _total, _total - placed)
-                            : t.flatsTooMany(placed, _total, placed - _total),
-                    style: TextStyle(fontSize: 13, color: matches ? AppColors.success : AppColors.warning),
-                  ),
-                ),
-              ]),
+            if (taken.isNotEmpty && count > 0)
+              Text(t.usedNumbersSkipped, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            if (tooMany) Text(t.maxFlatsAtOnce(_maxFlats), style: const TextStyle(fontSize: 13, color: AppColors.danger)),
             if (overPlan)
-              Text(t.planLimitWarning(_room!.used + placed, max), style: const TextStyle(fontSize: 13, color: AppColors.danger)),
+              Text(t.planLimitWarning(_room!.used + count, max), style: const TextStyle(fontSize: 13, color: AppColors.danger)),
             if (_error != null) ErrorBanner(_error!.message, traceId: _error!.traceId),
           ]),
         ),
@@ -225,65 +222,115 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
             onPressed: ok ? () => _save(flats) : null,
             child: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(t.createFlats(placed)),
+                : Text(t.createFlats(count)),
           ),
         ]),
       ],
     );
   }
 
-  Widget _floorRow(AppLocalizations t, int floor, List<NewFlat> flats, bool wide) {
-    final label = Text(floorLabel(t, floor), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500));
-    final preview = Text(
-      flats.isEmpty ? '—' : flats.length == 1 ? flats.first.number : '${flats.first.number}–${flats.last.number}',
-      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-    );
-    final copy = floor < _floors
-        ? IconButton(
-            key: ValueKey('copy$floor'),
-            tooltip: t.copyToFloorsAbove,
-            icon: const Icon(Icons.keyboard_double_arrow_up, size: 20),
-            onPressed: flats.isEmpty
-                ? null
-                : () => setState(() {
-                      for (var f = floor + 1; f <= _floors; f++) {
-                        _counts[f] = [..._row(floor)];
-                      }
-                    }),
-          )
-        : const SizedBox(width: 40);
-    if (wide) {
-      return Row(children: [
-        SizedBox(width: 84, child: label),
-        for (var i = 0; i < bulkTypes.length; i++) SizedBox(width: 100, child: _stepper(t, floor, i)),
-        const SizedBox(width: 12),
-        Expanded(child: preview),
-        copy,
-      ]);
-    }
+  /// The building as it will be: top floor first, each flat's number; ✎ gives one floor its own layout.
+  Widget _preview(AppLocalizations t, List<int> floors, List<NewFlat> flats) {
+    final theme = Theme.of(context).textTheme;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(AppShape.md)),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppShape.md),
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [label, const SizedBox(width: 12), Expanded(child: preview), copy]),
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (var i = 0; i < bulkTypes.length; i++)
-            SizedBox(
-              width: 100,
-              child: Column(children: [
-                Text(typeLabel(t, bulkTypes[i]), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                _stepper(t, floor, i),
-              ]),
-            ),
-        ]),
+        Text(t.previewFlats(flats.length), style: theme.titleSmall),
+        const SizedBox(height: 8),
+        if (floors.isEmpty || flats.isEmpty && _own.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(t.addFlatsEmpty, style: theme.bodySmall),
+          )
+        else
+          for (final f in floors) _floorLine(t, f, flats.where((x) => x.floor == f).toList()),
       ]),
     );
   }
 
-  Widget _stepper(AppLocalizations t, int floor, int i) {
-    final row = _row(floor);
-    final type = typeLabel(t, bulkTypes[i]), name = floorLabel(t, floor);
+  Widget _floorLine(AppLocalizations t, int floor, List<NewFlat> flats) {
+    final own = _own.containsKey(floor);
+    final editing = _editing == floor;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Divider(height: 1, color: AppColors.divider),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          SizedBox(
+            width: 72,
+            child: Text(floorLabel(t, floor),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+          ),
+          Expanded(
+            child: flats.isEmpty
+                ? const Text('—', style: TextStyle(color: AppColors.textMuted))
+                : Wrap(spacing: 6, runSpacing: 6, children: [
+                    for (final f in flats)
+                      Tooltip(
+                        message: typeLabel(t, f.type),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppShape.sm)),
+                          child: Text(f.number, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                        ),
+                      ),
+                  ]),
+          ),
+          if (own) Padding(padding: const EdgeInsets.only(left: 8), child: Text(t.ownLayout, style: const TextStyle(fontSize: 12, color: AppColors.warning))),
+          IconButton(
+            key: ValueKey('edit$floor'),
+            tooltip: t.editFloor(floorLabel(t, floor)),
+            icon: Icon(editing ? Icons.expand_less : Icons.edit_outlined, size: 18),
+            onPressed: () => setState(() {
+              _editing = editing ? null : floor;
+              if (!editing) _own[floor] ??= [..._each];
+            }),
+          ),
+        ]),
+      ),
+      if (editing)
+        Padding(
+          padding: const EdgeInsets.only(left: 72, bottom: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _typeSteppers(t, _own[floor]!, floorLabel(t, floor)),
+            TextButton.icon(
+              onPressed: () => setState(() {
+                _own.remove(floor);
+                _editing = null;
+              }),
+              icon: const Icon(Icons.restart_alt, size: 18),
+              label: Text(t.sameAsOtherFloors),
+            ),
+          ]),
+        ),
+    ]);
+  }
+
+  /// One stepper per flat type, e.g. "1BHK  − 2 +". [scope] names the floor(s) for screen readers.
+  Widget _typeSteppers(AppLocalizations t, List<int> row, String scope) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (var i = 0; i < bulkTypes.length; i++)
+          Container(
+            width: 100,
+            padding: const EdgeInsets.only(top: 6),
+            decoration: BoxDecoration(
+              color: row[i] > 0 ? AppColors.primarySoft : null,
+              border: Border.all(color: row[i] > 0 ? AppColors.primary : AppColors.border),
+              borderRadius: BorderRadius.circular(AppShape.md),
+            ),
+            child: Column(children: [
+              Text(typeLabel(t, bulkTypes[i]), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              _stepper(t, row, i, scope),
+            ]),
+          ),
+      ]);
+
+  Widget _stepper(AppLocalizations t, List<int> row, int i, String scope) {
+    final type = typeLabel(t, bulkTypes[i]);
     void add(int d) => setState(() => row[i] += d);
     Widget button(IconData icon, String tip, VoidCallback? onPressed) => IconButton(
           tooltip: tip,
@@ -294,14 +341,14 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
           onPressed: onPressed,
         );
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      button(Icons.remove, t.fewerOf(type, name), row[i] == 0 ? null : () => add(-1)),
+      button(Icons.remove, t.fewerOf(type, scope), row[i] == 0 ? null : () => add(-1)),
       SizedBox(
         width: 24,
         child: Text('${row[i]}',
             textAlign: TextAlign.center,
             style: TextStyle(fontWeight: FontWeight.w600, color: row[i] == 0 ? AppColors.textMuted : AppColors.primary)),
       ),
-      button(Icons.add, t.moreOf(type, name), row.reduce((a, b) => a + b) >= 50 ? null : () => add(1)),
+      button(Icons.add, t.moreOf(type, scope), row.reduce((a, b) => a + b) >= 50 ? null : () => add(1)),
     ]);
   }
 }

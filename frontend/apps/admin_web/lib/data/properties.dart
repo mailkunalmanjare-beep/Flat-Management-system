@@ -143,6 +143,11 @@ class PropertyRepo {
 
   Future<void> addBlock(String propertyId, String name) => api.post('/properties/$propertyId/blocks', {'name': name});
 
+  Future<void> renameBlock(String id, String name) => api.put('/blocks/$id', {'name': name});
+
+  /// Only an empty block (the API answers BLOCK_HAS_FLATS otherwise).
+  Future<void> deleteBlock(String id) => api.delete('/blocks/$id');
+
   Future<void> saveFlat(String? id, Map<String, dynamic> body) =>
       id == null ? api.post('/flats', body) : api.put('/flats/$id', body);
 

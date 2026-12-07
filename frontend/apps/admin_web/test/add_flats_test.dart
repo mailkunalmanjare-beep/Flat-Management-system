@@ -56,54 +56,93 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> fill(WidgetTester tester, {required String total, required String floors}) async {
-    await tester.enterText(find.widgetWithText(TextField, 'How many flats?'), total);
-    await tester.enterText(find.widgetWithText(TextField, 'How many floors?'), floors);
+  Future<void> floors(WidgetTester tester, String n, {bool ground = false}) async {
+    await tester.enterText(find.widgetWithText(TextField, 'How many floors?'), n);
+    if (ground) await tester.tap(find.text('Has a ground floor'));
     await tester.pump();
   }
 
   bool createEnabled(WidgetTester tester) => tester.widget<FilledButton>(find.byType(FilledButton)).enabled;
+  const each = 'Flats on each floor';
 
   for (final size in const [Size(1400, 900), Size(390, 800)]) {
-    testWidgets('Create unlocks when the total matches; copy fills floors above (${size.width})', (tester) async {
+    testWidgets('one row of types fills every floor; one floor can differ (${size.width})', (tester) async {
       final saved = await open(tester, size);
-      await fill(tester, total: '4', floors: '2');
-      await tapVisible(tester, find.byTooltip('More 1BHK, Floor 1'));
-      await tapVisible(tester, find.byTooltip('More 2BHK, Floor 1'));
-      expect(find.textContaining('2 more to place'), findsOneWidget);
       expect(createEnabled(tester), isFalse);
+      await floors(tester, '2', ground: true);
+      await tapVisible(tester, find.byTooltip('More 1BHK, $each'));
+      await tapVisible(tester, find.byTooltip('More 2BHK, $each'));
+      expect(find.text('Create 6 flats'), findsOneWidget);
+      expect(find.text('Preview · 6 flats'), findsOneWidget);
 
-      await tapVisible(tester, find.byKey(const ValueKey('copy1')));
-      expect(find.text('4 of 4 flats placed'), findsOneWidget);
-      await tapVisible(tester, find.byTooltip('More 1RK, Floor 2'));
-      expect(find.textContaining('1 too many'), findsOneWidget);
-      expect(createEnabled(tester), isFalse);
-      await tapVisible(tester, find.byTooltip('Fewer 1RK, Floor 2'));
+      // Floor 2 gets one shop more; "Same as other floors" undoes it
+      await tapVisible(tester, find.byKey(const ValueKey('edit2')));
+      await tapVisible(tester, find.byTooltip('More Shop, Floor 2'));
+      expect(find.text('Create 7 flats'), findsOneWidget);
+      expect(find.text('Own layout'), findsOneWidget);
+      await tapVisible(tester, find.text('Same as other floors'));
+      expect(find.text('Create 6 flats'), findsOneWidget);
 
-      expect(createEnabled(tester), isTrue);
-      await tester.tap(find.text('Create 4 flats'));
-      await tester.pump();
-      expect([for (final f in saved()!) '${f.number} ${f.type}'], ['101 1BHK', '102 2BHK', '201 1BHK', '202 2BHK']);
+      await tapVisible(tester, find.byKey(const ValueKey('edit2')));
+      await tapVisible(tester, find.byTooltip('More Shop, Floor 2'));
+      await tapVisible(tester, find.text('Create 7 flats'));
+      expect([for (final f in saved()!) '${f.number} ${f.type}'],
+          ['001 1BHK', '002 2BHK', '101 1BHK', '102 2BHK', '201 1BHK', '202 2BHK', '203 SHOP']);
     });
   }
 
   testWidgets('warns and stays locked past the plan limit', (tester) async {
     await open(tester, const Size(1400, 900), max: 1);
-    await fill(tester, total: '2', floors: '1');
-    await tapVisible(tester, find.byTooltip('More 1BHK, Floor 1'));
-    await tapVisible(tester, find.byTooltip('More 1BHK, Floor 1'));
+    await floors(tester, '1');
+    await tapVisible(tester, find.byTooltip('More 1BHK, $each'));
+    await tapVisible(tester, find.byTooltip('More 1BHK, $each'));
     expect(find.textContaining('your plan allows 1'), findsOneWidget);
     expect(createEnabled(tester), isFalse);
   });
 
   testWidgets('a number used in another block is still free here', (tester) async {
     final saved = await open(tester, const Size(1400, 900), flats: [flat('101', 1), flat('102', 1, block: 'b1')], blockId: 'b1');
-    await fill(tester, total: '2', floors: '1');
-    await tapVisible(tester, find.byTooltip('More 1BHK, Floor 1'));
-    await tapVisible(tester, find.byTooltip('More 1BHK, Floor 1'));
+    await floors(tester, '1');
+    await tapVisible(tester, find.byTooltip('More 1BHK, $each'));
+    await tapVisible(tester, find.byTooltip('More 1BHK, $each'));
+    expect(find.text('Numbers already used in this block are skipped.'), findsOneWidget);
     await tester.tap(find.text('Create 2 flats'));
     await tester.pump();
     expect([for (final f in saved()!) f.number], ['101', '103']);
+  });
+
+  testWidgets('building view menus: rename/delete block, edit flat, occupied flat cannot be deleted', (tester) async {
+    final calls = <String>[];
+    await tester.pumpWidget(app(SingleChildScrollView(
+      child: BuildingView(
+        title: 'A',
+        flats: [flat('101', 1), flat('102', 1, status: 'OCCUPIED')],
+        matches: (_) => true,
+        onOpen: (f) => calls.add('open ${f.number}'),
+        onRenameBlock: () => calls.add('rename'),
+        onDeleteBlock: () => calls.add('delete block'),
+        onEditFlat: (f) => calls.add('edit ${f.number}'),
+        onDeleteFlat: (f) => calls.add('delete ${f.number}'),
+      ),
+    )));
+    await tester.tap(find.byTooltip('Block options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename block'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('flatMenu101')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('flatMenu102')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End the lease before deleting this flat'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+
+    expect(calls, ['rename', 'delete 101', 'edit 102']);
   });
 
   testWidgets('building view: top floor first, no-floor flats last, taps open the flat', (tester) async {

@@ -4,7 +4,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -108,6 +110,24 @@ class PropertyControllerTests {
 		verifyNoInteractions(service);
 		mvc.perform(post(url).with(as("OWNER_ADMIN", true)).contentType(MediaType.APPLICATION_JSON).content(ok))
 			.andExpect(status().isCreated());
+	}
+
+	@Test
+	void blockRenameNeedsANameAndAnAdmin() throws Exception {
+		String url = "/api/v1/blocks/" + UUID.randomUUID();
+		for (String name : new String[] { "", " ", "x".repeat(41) }) {
+			mvc.perform(put(url).with(as("OWNER_ADMIN", true)).contentType(MediaType.APPLICATION_JSON)
+					.content("{\"name\":\"" + name + "\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.field").value("name"));
+		}
+		mvc.perform(put(url).with(as("RESIDENT", true)).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Wing B\"}"))
+			.andExpect(status().isForbidden());
+		mvc.perform(delete(url).with(as("RESIDENT", true))).andExpect(status().isForbidden());
+		verifyNoInteractions(service);
+		mvc.perform(put(url).with(as("OWNER_ADMIN", true)).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Wing B\"}"))
+			.andExpect(status().isNoContent());
+		mvc.perform(delete(url).with(as("OWNER_ADMIN", true))).andExpect(status().isNoContent());
 	}
 
 }

@@ -3118,12 +3118,6 @@ abstract class AppLocalizations {
   /// **'New block or wing…'**
   String get newBlock;
 
-  /// No description provided for @howManyFlats.
-  ///
-  /// In en, this message translates to:
-  /// **'How many flats?'**
-  String get howManyFlats;
-
   /// No description provided for @howManyFloors.
   ///
   /// In en, this message translates to:
@@ -3135,24 +3129,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Has a ground floor'**
   String get hasGroundFloor;
-
-  /// No description provided for @flatsPerFloorHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Set how many flats of each type are on each floor.'**
-  String get flatsPerFloorHelp;
-
-  /// No description provided for @addFlatsStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the number of flats and floors to begin.'**
-  String get addFlatsStart;
-
-  /// No description provided for @copyToFloorsAbove.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy to floors above'**
-  String get copyToFloorsAbove;
 
   /// No description provided for @floorN.
   ///
@@ -3196,28 +3172,10 @@ abstract class AppLocalizations {
   /// **'More {type}, {floor}'**
   String moreOf(String type, String floor);
 
-  /// No description provided for @flatsPlaced.
-  ///
-  /// In en, this message translates to:
-  /// **'{placed} of {total} flats placed'**
-  String flatsPlaced(int placed, int total);
-
-  /// No description provided for @flatsToPlace.
-  ///
-  /// In en, this message translates to:
-  /// **'{placed} of {total} flats placed · {left} more to place'**
-  String flatsToPlace(int placed, int total, int left);
-
-  /// No description provided for @flatsTooMany.
-  ///
-  /// In en, this message translates to:
-  /// **'{placed} of {total} flats placed · {over} too many'**
-  String flatsTooMany(int placed, int total, int over);
-
   /// No description provided for @maxFlatsAtOnce.
   ///
   /// In en, this message translates to:
-  /// **'At most {max} at a time'**
+  /// **'At most {max} flats at a time'**
   String maxFlatsAtOnce(int max);
 
   /// No description provided for @planLimitWarning.
@@ -3267,6 +3225,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} overdue'**
   String overdueAmount(String amount);
+
+  /// No description provided for @flatsOnEachFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Flats on each floor'**
+  String get flatsOnEachFloor;
+
+  /// No description provided for @flatsOnEachFloorHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every floor gets the same flats. To change one floor, press the pencil next to it in the preview.'**
+  String get flatsOnEachFloorHelp;
+
+  /// No description provided for @previewFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Preview} =1{Preview · 1 flat} other{Preview · {count} flats}}'**
+  String previewFlats(int count);
+
+  /// No description provided for @addFlatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the floors and how many flats of each type to see the building here.'**
+  String get addFlatsEmpty;
+
+  /// No description provided for @editFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Change {floor}'**
+  String editFloor(String floor);
+
+  /// No description provided for @ownLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Own layout'**
+  String get ownLayout;
+
+  /// No description provided for @sameAsOtherFloors.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as other floors'**
+  String get sameAsOtherFloors;
+
+  /// No description provided for @usedNumbersSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers already used in this block are skipped.'**
+  String get usedNumbersSkipped;
+
+  /// No description provided for @renameBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename block'**
+  String get renameBlock;
+
+  /// No description provided for @deleteBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete block'**
+  String get deleteBlock;
+
+  /// No description provided for @deleteBlockConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete block {name}?'**
+  String deleteBlockConfirm(String name);
+
+  /// No description provided for @blockHasFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has {count, plural, =1{1 flat} other{{count} flats}}. Move them to another block (Edit → Block) or delete them first.'**
+  String blockHasFlats(String name, int count);
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @deleteFlatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete flat {number}? Its bills and history are kept, and the number can be used again.'**
+  String deleteFlatConfirm(String number);
+
+  /// No description provided for @endLeaseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'End the lease before deleting this flat'**
+  String get endLeaseFirst;
+
+  /// No description provided for @blockOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Block options'**
+  String get blockOptions;
+
+  /// No description provided for @flatOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat options'**
+  String get flatOptions;
 
   /// No description provided for @chooseProperty.
   ///
