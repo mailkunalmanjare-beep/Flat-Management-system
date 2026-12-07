@@ -31,9 +31,6 @@ class Notice {
 	@Column(nullable = false)
 	String audience;
 
-	@Column(nullable = false)
-	String category = "GENERAL";
-
 	@Column(name = "property_id")
 	UUID propertyId;
 

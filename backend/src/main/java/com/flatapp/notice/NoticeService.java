@@ -78,7 +78,6 @@ public class NoticeService {
 		n.title = req.title().trim();
 		n.body = req.body().trim();
 		n.audience = req.audience();
-		if (req.category() != null) n.category = req.category();
 		n.propertyId = "PROPERTY".equals(req.audience()) ? req.propertyId() : null;
 		n.channels = req.channels().stream().distinct().toArray(String[]::new);
 		n.publishedAt = Instant.now();

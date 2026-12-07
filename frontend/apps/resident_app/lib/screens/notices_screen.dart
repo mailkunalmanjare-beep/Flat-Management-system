@@ -7,8 +7,8 @@ import '../l10n/app_localizations.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
-/// P2-RNT-01 Notices (RWNotices): All / Maintenance / Meeting / Billing tabs and a grid of notice cards (category chip,
-/// when, title, text, "<owner>, owner"); unread cards have a blue border. Opening one shows it in full and marks it read.
+/// P2-RNT-01 Notices (RWNotices): All / Unread tabs and a grid of notice cards (New / Read chip, when, title, text,
+/// "<owner>, owner"); unread cards have a blue border. Opening one shows it in full and marks it read.
 class NoticesScreen extends StatefulWidget {
   const NoticesScreen({super.key, required this.session});
 
@@ -20,7 +20,6 @@ class NoticesScreen extends StatefulWidget {
 
 class _NoticesScreenState extends State<NoticesScreen> {
   int _tab = 0;
-  static const _cats = [null, 'MAINTENANCE', 'MEETING', 'BILLING'];
 
   ResidentSession get session => widget.session;
 
@@ -54,20 +53,20 @@ class _NoticesScreenState extends State<NoticesScreen> {
       cacheKey: 'notices',
       load: () async => (await db
               .from('notices')
-              .select('id, title, body, category, published_at, notice_reads(user_id)')
+              .select('id, title, body, published_at, notice_reads(user_id)')
               .order('published_at', ascending: false)
               .limit(100))
           .cast<Rec>(),
       builder: (context, all, reload) {
         final unread = all.where(_unread).toList();
-        final list = _cats[_tab] == null ? all : all.where((n) => n['category'] == _cats[_tab]).toList();
+        final list = _tab == 0 ? all : unread;
         return ResidentShell(
           session: session,
           title: t.navNotices,
           subtitle: t.unreadCount(unread.length),
           wide: true,
           actions: [
-            PillTabs(labels: [t.tabAll, t.catMAINTENANCE, t.catMEETING, t.catBILLING], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+            PillTabs(labels: [t.tabAll, t.tabUnread], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
             if (unread.isNotEmpty)
               TextButton.icon(
                 style: TextButton.styleFrom(backgroundColor: AppColors.surfaceAlt),
@@ -117,19 +116,6 @@ String noticeWhen(AppLocalizations t, String iso) {
   return DateFormat(at.year == now.year ? 'dd MMM' : 'dd MMM yyyy').format(at);
 }
 
-String categoryLabel(AppLocalizations t, String? c) => switch (c) {
-      'MAINTENANCE' => t.catMAINTENANCE,
-      'MEETING' => t.catMEETING,
-      'BILLING' => t.catBILLING,
-      _ => t.catGENERAL,
-    };
-
-ChipTone categoryTone(String? c) => switch (c) {
-      'MAINTENANCE' => ChipTone.warning,
-      'MEETING' => ChipTone.primary,
-      _ => ChipTone.neutral,
-    };
-
 class _NoticeCard extends StatelessWidget {
   const _NoticeCard({required this.session, required this.n, required this.onTap});
 
@@ -154,7 +140,7 @@ class _NoticeCard extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              StatusChip(categoryLabel(t, n['category'] as String?), categoryTone(n['category'] as String?)),
+              StatusChip(unread ? t.newBadge : t.read, unread ? ChipTone.primary : ChipTone.neutral),
               const Spacer(),
               Text(noticeWhen(t, n['published_at'] as String), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
             ]),
