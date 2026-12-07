@@ -36,6 +36,7 @@ class AppShell extends StatelessWidget {
     this.promo,
     this.largeTitle = false,
     this.generalLabel = 'GENERAL',
+    this.back,
   });
 
   final String productName;
@@ -51,6 +52,9 @@ class AppShell extends StatelessWidget {
   final Widget? promo;
   final bool largeTitle; // the dashboard H1 is 34 px, other pages 32 px
   final String generalLabel; // second sidebar section ("MY ACCOUNT" in the resident app)
+
+  /// Small link above the title ("← Back to bills").
+  final (String, VoidCallback)? back;
 
   bool _active(NavItem i) => i.path == '/' ? currentPath == '/' : currentPath == i.path || currentPath.startsWith('${i.path}/');
 
@@ -183,6 +187,14 @@ class AppShell extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (back != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: InkWell(
+                      onTap: back!.$2,
+                      child: Text(back!.$1, style: const TextStyle(fontSize: 13, color: AppColors.link, fontWeight: FontWeight.w500)),
+                    ),
+                  ),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

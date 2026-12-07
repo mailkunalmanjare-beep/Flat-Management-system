@@ -9,6 +9,7 @@ import 'screens/login_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/notices_screen.dart';
+import 'screens/pay_screens.dart';
 
 GoRouter buildRouter(ResidentSession s) => GoRouter(
       initialLocation: '/loading',
@@ -21,6 +22,8 @@ GoRouter buildRouter(ResidentSession s) => GoRouter(
         GoRoute(path: '/', builder: (_, _) => HomeScreen(session: s)),
         GoRoute(path: '/bills', builder: (_, _) => BillsScreen(session: s)),
         GoRoute(path: '/payments', builder: (_, _) => PaymentsScreen(session: s)),
+        GoRoute(path: '/payments/:id', builder: (_, st) => ReceiptScreen(session: s, paymentId: st.pathParameters['id']!)),
+        GoRoute(path: '/pay', builder: (_, st) => PayScreen(session: s, invoiceId: st.uri.queryParameters['invoice'])),
         GoRoute(path: '/bills/:id', builder: (_, st) => BillScreen(session: s, invoiceId: st.pathParameters['id']!)),
         GoRoute(path: '/complaints', builder: (_, _) => ComplaintsScreen(session: s)),
         GoRoute(path: '/complaints/new', builder: (_, _) => NewComplaintScreen(session: s)),

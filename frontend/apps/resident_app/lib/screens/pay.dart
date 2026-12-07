@@ -1,9 +1,10 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:ui_kit/web_io.dart';
 
-import '../razorpay_checkout.dart';
+import '../razorpay_checkout_stub.dart' if (dart.library.js_interop) '../razorpay_checkout.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
@@ -15,7 +16,10 @@ const minPart = 500;
 /// Without the owner's Razorpay, the owner's UPI ID is shown instead (the owner records that payment).
 /// [depositLeaseId]: pay the unpaid security deposit of that lease instead (full amount, recorded as a DEPOSIT payment).
 /// Returns true when money was recorded.
-Future<bool> payFlow(BuildContext context, ResidentSession session, {String? invoiceId, String? depositLeaseId, required num balance}) async {
+/// [exact]: pay exactly [balance] (the Pay page already chose the amount); [method]: Razorpay prefill (upi, card, netbanking).
+/// After a verified payment the app opens the receipt page.
+Future<bool> payFlow(BuildContext context, ResidentSession session,
+    {String? invoiceId, String? depositLeaseId, required num balance, bool exact = false, String? method}) async {
   final t = l10n(context);
   final settings = await db.from('org_settings').select('upi_id, allow_partial_payments, razorpay_key_id').maybeSingle();
   if (!context.mounted) return false;
@@ -31,7 +35,7 @@ Future<bool> payFlow(BuildContext context, ResidentSession session, {String? inv
   }
   num amount = balance;
   // P2-RBL-04: part payment when the organization allows it (at least ₹500).
-  if (depositLeaseId == null && settings?['allow_partial_payments'] == true && balance > minPart) {
+  if (!exact && depositLeaseId == null && settings?['allow_partial_payments'] == true && balance > minPart) {
     final c = TextEditingController(text: balance.toStringAsFixed(2));
     num? chosen;
     await formDialog(
@@ -71,12 +75,20 @@ Future<bool> payFlow(BuildContext context, ResidentSession session, {String? inv
       description: order['description'] as String,
       email: session.me?.email,
       phone: session.me?.phone,
+      method: method,
     );
     if (result == null) return false;
     // Verify right away so the bill shows PAID within seconds; the webhook covers a closed app (P2-RBL AC).
     final receipt = await session.api.post('$path/verify',
         {'orderId': result.orderId, 'paymentId': result.paymentId, 'signature': result.signature});
-    if (context.mounted) await showReceipt(context, session, receipt);
+    final paid = (receipt['payments'] as List?) ?? const [];
+    if (context.mounted) {
+      if (paid.isEmpty) {
+        await showReceipt(context, session, receipt);
+      } else {
+        context.go('/payments/${(paid.first as Map)['id']}');
+      }
+    }
     return true;
   } on ApiFailure catch (e) {
     if (!context.mounted) return false;

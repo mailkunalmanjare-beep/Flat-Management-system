@@ -175,6 +175,12 @@ class ResidentController {
 		return pdf(residents.receiptPdf(Tenant.resident(jwt), id));
 	}
 
+	@GetMapping("/resident/flats/{flatId}/receipts.zip")
+	ResponseEntity<byte[]> receipts(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID flatId) {
+		return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
+			.body(residents.receiptsZip(Tenant.resident(jwt), flatId));
+	}
+
 	@PostMapping("/resident/lease-requests")
 	@ResponseStatus(HttpStatus.CREATED)
 	Created leaseRequest(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody LeaseChangeRequest r) {
@@ -193,6 +199,11 @@ class ResidentController {
 		residents.updateProfile(Tenant.resident(jwt), r.flatId(), new OccupantService.ResidentProfile(r.name(), r.phone(), r.email(),
 				r.permanentAddress(), r.occupation(), r.membersCount(), r.emergencyName(), r.emergencyPhone(), r.dateOfBirth(), r.gender(),
 				r.policeStation(), r.policeVerificationRef()));
+	}
+
+	@GetMapping("/resident/owner")
+	ResidentService.Owner owner(@AuthenticationPrincipal Jwt jwt) {
+		return residents.owner(Tenant.resident(jwt));
 	}
 
 	@GetMapping("/resident/files")

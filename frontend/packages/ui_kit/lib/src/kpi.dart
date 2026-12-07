@@ -18,6 +18,7 @@ class KpiCard extends StatelessWidget {
     this.suffix,
     this.hero = false,
     this.danger = false,
+    this.positive = false,
     this.large = false,
     this.onTap,
   });
@@ -31,13 +32,16 @@ class KpiCard extends StatelessWidget {
   final String? suffix; // "/ 40" after the value
   final bool hero;
   final bool danger;
+
+  /// Green value (money received, e.g. "Paid this year").
+  final bool positive;
   final bool large;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final fg = hero ? Colors.white : AppColors.text;
-    final valueColor = hero ? Colors.white : (danger ? AppColors.danger : AppColors.text);
+    final valueColor = hero ? Colors.white : (danger ? AppColors.danger : (positive ? AppColors.success : AppColors.text));
     final (tagFg, tagBg) = hero ? (Colors.white, Colors.white.withValues(alpha: 0.18)) : StatusChip.colors(tagTone);
     final num = TextStyle(
       fontSize: large ? 36 : 28,

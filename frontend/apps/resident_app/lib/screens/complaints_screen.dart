@@ -218,7 +218,10 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
                     });
                     if (!context.mounted) return;
                     setState(() => _busy = false);
-                    if (ok) context.pushReplacement('/complaints/$id');
+                    if (ok) {
+                      widget.session.refreshCounts();
+                      context.pushReplacement('/complaints/$id');
+                    }
                   },
             child: Text(t.submit),
           ),

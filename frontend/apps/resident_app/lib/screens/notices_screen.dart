@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import '../l10n/app_localizations.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
-/// P2-RNT-01 Notices (RWNotices): All / Unread tabs and a grid of notice cards; opening one shows it in full and
-/// marks it read. "Mark all read" marks every unread notice.
+/// P2-RNT-01 Notices (RWNotices): All / Maintenance / Meeting / Billing tabs and a grid of notice cards (category chip,
+/// when, title, text, "<owner>, owner"); unread cards have a blue border. Opening one shows it in full and marks it read.
 class NoticesScreen extends StatefulWidget {
   const NoticesScreen({super.key, required this.session});
 
@@ -18,12 +20,13 @@ class NoticesScreen extends StatefulWidget {
 
 class _NoticesScreenState extends State<NoticesScreen> {
   int _tab = 0;
+  static const _cats = [null, 'MAINTENANCE', 'MEETING', 'BILLING'];
 
   ResidentSession get session => widget.session;
 
   static bool _unread(Rec n) => (n['notice_reads'] as List).isEmpty;
 
-  Future<void> _read(Rec n) => session.api.post('/resident/notices/${n['id']}/read', const {});
+  Future<void> _read(Rec n) => session.api.post('/resident/notices/${n['id']}/read', const {}).then((_) => session.refreshCounts());
 
   Future<void> _open(BuildContext context, Rec n, VoidCallback reload) async {
     if (_unread(n)) _read(n).then((_) => reload(), onError: (_) {});
@@ -51,20 +54,20 @@ class _NoticesScreenState extends State<NoticesScreen> {
       cacheKey: 'notices',
       load: () async => (await db
               .from('notices')
-              .select('id, title, body, published_at, notice_reads(user_id)')
+              .select('id, title, body, category, published_at, notice_reads(user_id)')
               .order('published_at', ascending: false)
               .limit(100))
           .cast<Rec>(),
       builder: (context, all, reload) {
         final unread = all.where(_unread).toList();
-        final list = _tab == 0 ? all : unread;
+        final list = _cats[_tab] == null ? all : all.where((n) => n['category'] == _cats[_tab]).toList();
         return ResidentShell(
           session: session,
           title: t.navNotices,
           subtitle: t.unreadCount(unread.length),
           wide: true,
           actions: [
-            PillTabs(labels: [t.tabAll, t.tabUnread], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+            PillTabs(labels: [t.tabAll, t.catMAINTENANCE, t.catMEETING, t.catBILLING], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
             if (unread.isNotEmpty)
               TextButton.icon(
                 style: TextButton.styleFrom(backgroundColor: AppColors.surfaceAlt),
@@ -88,7 +91,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             for (var j = i; j < i + cols; j++) ...[
                               if (j > i) const SizedBox(width: 16),
-                              Expanded(child: j < list.length ? _NoticeCard(n: list[j], onTap: () => _open(context, list[j], reload)) : const SizedBox()),
+                              Expanded(child: j < list.length ? _NoticeCard(session: session, n: list[j], onTap: () => _open(context, list[j], reload)) : const SizedBox()),
                             ],
                           ]),
                         ),
@@ -101,9 +104,36 @@ class _NoticesScreenState extends State<NoticesScreen> {
   }
 }
 
-class _NoticeCard extends StatelessWidget {
-  const _NoticeCard({required this.n, required this.onTap});
+/// "2 hours ago", "Yesterday", else "28 Nov".
+String noticeWhen(AppLocalizations t, String iso) {
+  final at = DateTime.parse(iso).toLocal();
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
+  if (days == 0) {
+    final h = now.difference(at).inHours;
+    return h < 1 ? t.minutesAgo : t.hoursAgo(h);
+  }
+  if (days == 1) return t.yesterday;
+  return DateFormat(at.year == now.year ? 'dd MMM' : 'dd MMM yyyy').format(at);
+}
 
+String categoryLabel(AppLocalizations t, String? c) => switch (c) {
+      'MAINTENANCE' => t.catMAINTENANCE,
+      'MEETING' => t.catMEETING,
+      'BILLING' => t.catBILLING,
+      _ => t.catGENERAL,
+    };
+
+ChipTone categoryTone(String? c) => switch (c) {
+      'MAINTENANCE' => ChipTone.warning,
+      'MEETING' => ChipTone.primary,
+      _ => ChipTone.neutral,
+    };
+
+class _NoticeCard extends StatelessWidget {
+  const _NoticeCard({required this.session, required this.n, required this.onTap});
+
+  final ResidentSession session;
   final Rec n;
   final VoidCallback onTap;
 
@@ -124,14 +154,28 @@ class _NoticeCard extends StatelessWidget {
           padding: const EdgeInsets.all(22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              StatusChip(unread ? t.newBadge : t.read, unread ? ChipTone.primary : ChipTone.neutral),
+              StatusChip(categoryLabel(t, n['category'] as String?), categoryTone(n['category'] as String?)),
               const Spacer(),
-              Text(fmtDate(n['published_at']), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+              Text(noticeWhen(t, n['published_at'] as String), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
             ]),
             const SizedBox(height: 14),
             Text(n['title'] as String, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
             Text(n['body'] as String, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(height: 1.5)),
+            const Spacer(),
+            const SizedBox(height: 14),
+            FutureBuilder<Rec?>(
+              future: session.owner(),
+              builder: (_, o) {
+                final name = (o.data?['name'] ?? o.data?['organization']) as String?;
+                if (name == null) return const SizedBox();
+                return Row(children: [
+                  Initials(name, size: 26, tone: ChipTone.neutral),
+                  const SizedBox(width: 8),
+                  Text(t.noticeAuthor(name), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                ]);
+              },
+            ),
           ]),
         ),
       ),

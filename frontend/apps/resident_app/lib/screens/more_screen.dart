@@ -180,6 +180,8 @@ class FamilyScreen extends StatelessWidget {
 }
 
 /// P2-RNT-05: lease dates, rent, deposit; request renewal or give notice to vacate.
+int _months(DateTime a, DateTime b) => (b.year - a.year) * 12 + b.month - a.month;
+
 class LeaseScreen extends StatelessWidget {
   const LeaseScreen({super.key, required this.session});
 
@@ -188,6 +190,8 @@ class LeaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
+    num maintenance = 0;
+    Rec? agreement;
     return Loaded(
       key: ValueKey(session.flatId),
       load: () async {
@@ -204,7 +208,27 @@ class LeaseScreen extends StatelessWidget {
               .eq('flat_id', session.flatId!)
               .order('created_at', ascending: false)
               .limit(10),
+          // maintenance on the latest monthly bill, and the signed agreement if the owner uploaded one
+          db
+              .from('invoices')
+              .select('invoice_items(charge_type, amount)')
+              .eq('occupant_id', session.occupantId!)
+              .neq('kind', 'ADHOC')
+              .neq('status', 'CANCELLED')
+              .order('due_date', ascending: false)
+              .limit(1),
+          db
+              .from('occupant_documents')
+              .select('file_key, file_name')
+              .eq('occupant_id', session.occupantId!)
+              .eq('doc_type', 'AGREEMENT')
+              .isFilter('deleted_at', null)
+              .order('created_at', ascending: false)
+              .limit(1),
         ]);
+        final items = (r[2] as List).isEmpty ? const [] : ((r[2] as List).first['invoice_items'] as List? ?? const []);
+        maintenance = items.where((x) => x['charge_type'] == 'MAINTENANCE').fold<num>(0, (s, x) => s + num2(x['amount']));
+        agreement = (r[3] as List).isEmpty ? null : (r[3] as List).first as Rec;
         return (r[0] as Rec?, (r[1] as List).cast<Rec>());
       },
       builder: (context, data, reload) {
@@ -244,7 +268,10 @@ class LeaseScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(t.daysLeft(end.difference(now).inDays.clamp(0, 99999)), style: const TextStyle(color: Colors.white, fontSize: 13)),
+              Text(
+                  '${t.monthsOf(_months(start, now).clamp(0, _months(start, end.add(const Duration(days: 1)))), _months(start, end.add(const Duration(days: 1))))} · '
+                  '${t.daysLeft(end.difference(now).inDays.clamp(0, 99999))}',
+                  style: const TextStyle(color: Colors.white, fontSize: 13)),
             ],
           ]),
         );
@@ -258,10 +285,11 @@ class LeaseScreen extends StatelessWidget {
             );
         final terms = [
           term(t.monthlyRent, inr(lease['monthly_rent'])),
+          term(t.maintenance, maintenance > 0 ? t.perMonth(inr(maintenance)) : '—'),
           term(t.securityDeposit, held == null ? inr(lease['deposit_amount']) : '${inr(held)} · ${t.held.toLowerCase()}'),
           term(t.rentDueOn, lease['due_day'] == null ? '—' : t.everyMonth(ordinal(lease['due_day'] as int))),
           term(t.gracePeriod, t.daysCount((lease['grace_days'] as int?) ?? 0)),
-          term(t.yearlyIncrease, lease['rent_increase_pct'] == null ? '—' : '${lease['rent_increase_pct']}%'),
+          term(t.yearlyIncrease, num2(lease['rent_increase_pct']) > 0 ? t.onRenewal('${num2(lease['rent_increase_pct'])}') : '—'),
           term(t.leaseStart, fmtDate(start)),
         ];
         final termsCard = AppCard(
@@ -298,7 +326,14 @@ class LeaseScreen extends StatelessWidget {
             const SizedBox(height: 6),
             person(session.me?.name ?? session.signedInAs, session.isPrimary ? t.primaryTenant : t.familyMember),
             const Divider(height: 1),
-            FutureBuilder<String?>(future: ResidentShell.orgName(), builder: (_, o) => person(o.data ?? t.owner, t.owner, dark: true)),
+            FutureBuilder<Rec?>(
+              future: session.owner(),
+              builder: (_, o) => person(
+                (o.data?['name'] ?? o.data?['organization'] ?? t.owner) as String,
+                o.data?['name'] == null ? t.owner : '${t.owner} · ${o.data!['organization']}',
+                dark: true,
+              ),
+            ),
           ]),
         );
         final moving = AppCard(
@@ -330,6 +365,12 @@ class LeaseScreen extends StatelessWidget {
           subtitle: flat,
           wide: true,
           actions: [
+            if (agreement != null)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(t.rentAgreement),
+                onPressed: () => openStored(context, session.api, agreement!['file_key'] as String),
+              ),
             if (session.isPrimary)
               FilledButton(onPressed: () => _request(context, 'RENEW', t.newEndDate, reload), child: Text(t.requestRenewal)),
           ],

@@ -14,6 +14,12 @@ AppLocalizations l10n(BuildContext context) => AppLocalizations.of(context);
 /// Page frame from RWSidebar / Topbar (Resident - UI): sidebar (Menu + My account + "Your owner" card) beside a
 /// top bar (search, flat switcher, notifications, avatar) and the white page panel with the title row.
 /// Below 1024 px the sidebar becomes a drawer.
+/// +919822010001 → 98220 10001 (Indian mobiles); anything else as stored.
+String phoneLabel(String p) {
+  final d = p.replaceFirst(RegExp(r'^\+91'), '');
+  return RegExp(r'^\d{10}$').hasMatch(d) ? '${d.substring(0, 5)} ${d.substring(5)}' : p;
+}
+
 class ResidentShell extends StatelessWidget {
   const ResidentShell({
     super.key,
@@ -25,6 +31,7 @@ class ResidentShell extends StatelessWidget {
     this.tab,
     this.fab,
     this.wide = false,
+    this.back,
   });
 
   final ResidentSession session;
@@ -42,15 +49,8 @@ class ResidentShell extends StatelessWidget {
   /// Dashboard-style pages use the whole panel width; others cap at 900 px.
   final bool wide;
 
-  static Future<String?>? _org;
-
-  /// The landlord's organisation name for the "Your owner" card (RLS: own org only).
-  static Future<String?> orgName() => _org ??= db
-      .from('organizations')
-      .select('name')
-      .maybeSingle()
-      .then((r) => r?['name'] as String?)
-      .catchError((Object _) => null);
+  /// Link above the title ("← Back to bills").
+  final (String, VoidCallback)? back;
 
   Future<void> _search(BuildContext context, String q) async {
     final t = l10n(context);
@@ -74,9 +74,12 @@ class ResidentShell extends StatelessWidget {
     final t = l10n(context);
     return ListenableBuilder(
       listenable: session,
-      builder: (context, _) => FutureBuilder<String?>(
-        future: orgName(),
-        builder: (context, org) {
+      builder: (context, _) => FutureBuilder<Rec?>(
+        future: session.owner(),
+        builder: (context, owner) {
+          final o = owner.data;
+          final c = session.counts;
+          String? n(int v) => v > 0 ? '$v' : null;
           final flat = session.flat == null ? null : session.flatLabel(session.flat).split(' · ').first;
           final body = wide ? child : Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: child));
           return AppShell(
@@ -86,25 +89,30 @@ class ResidentShell extends StatelessWidget {
             title: title,
             subtitle: subtitle,
             largeTitle: wide,
+            back: back,
             generalLabel: t.myAccount.toUpperCase(),
             menu: [
               NavItem(DIcons.dashboard, t.dashboard, '/'),
-              NavItem(DIcons.invoices, t.navBills, '/bills'),
+              NavItem(DIcons.invoices, t.navBills, '/bills', badge: n(c.bills)),
               NavItem(DIcons.payments, t.navPayments, '/payments'),
-              NavItem(DIcons.complaints, t.navComplaints, '/complaints'),
-              NavItem(DIcons.notices, t.navNotices, '/notices', badge: session.unread > 0 ? '${session.unread}' : null),
+              NavItem(DIcons.complaints, t.navComplaints, '/complaints', badge: n(c.complaints)),
+              NavItem(DIcons.notices, t.navNotices, '/notices', badge: n(c.notices)),
             ],
             general: [
               NavItem(DIcons.file, t.myLease, '/more/lease'),
               NavItem(DIcons.file, t.documents, '/more/documents'),
-              NavItem(DIcons.occupants, t.family, '/more/family'),
+              NavItem(DIcons.occupants, t.navFamily, '/more/family'),
               NavItem(DIcons.settings, t.profileSettings, '/more/profile'),
-              NavItem(DIcons.logout, t.signOut, '#logout', onTap: session.signOut),
+              NavItem(DIcons.logout, t.logout, '#logout', onTap: session.signOut),
             ],
             promo: PromoCard(
               eyebrow: t.yourOwner,
-              title: org.data ?? t.owner,
-              body: flat ?? '',
+              title: (o?['name'] ?? o?['organization'] ?? t.owner) as String,
+              body: o == null
+                  ? (flat ?? '')
+                  : o['phone'] == null || o['name'] == null
+                      ? (o['name'] == null ? (flat ?? '') : o['organization'] as String)
+                      : t.ownerPhoneLine(o['organization'] as String, phoneLabel(o['phone'] as String)),
               action: t.raiseComplaint,
               onAction: () => context.go('/complaints/new'),
             ),

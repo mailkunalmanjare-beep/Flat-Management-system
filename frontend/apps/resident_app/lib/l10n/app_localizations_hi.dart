@@ -9,7 +9,7 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
-  String get appName => 'मेरा फ़्लैट';
+  String get appName => 'FlatDesk';
 
   @override
   String get tagline =>
@@ -662,7 +662,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get paymentsLast12 => 'भुगतान — पिछले 12 महीने';
+  String get paymentsLast12 => 'किराया भुगतान · पिछले 12 महीने';
 
   @override
   String get leaseAndDeposit => 'लीज़ और जमा राशि';
@@ -829,10 +829,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get paidOnTime => 'भुगतान हुआ';
+  String get paidOnTime => 'समय पर भुगतान';
 
   @override
-  String get partOrLate => 'आंशिक';
+  String get partOrLate => 'आंशिक / देर से';
 
   @override
   String get unpaidBills => 'बकाया बिल';
@@ -1052,5 +1052,184 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String payAll(String amount) {
     return 'सब चुकाएँ $amount';
+  }
+
+  @override
+  String get navFamily => 'परिवार';
+
+  @override
+  String get logout => 'लॉग आउट';
+
+  @override
+  String ownerPhoneLine(Object org, Object phone) {
+    return '$org · $phone';
+  }
+
+  @override
+  String noticeAuthor(Object name) {
+    return '$name, मालिक';
+  }
+
+  @override
+  String hoursAgo(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count घंटे पहले',
+      one: '1 घंटा पहले',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get minutesAgo => 'अभी';
+
+  @override
+  String get yesterday => 'कल';
+
+  @override
+  String get catGENERAL => 'सामान्य';
+
+  @override
+  String get catMAINTENANCE => 'रखरखाव';
+
+  @override
+  String get catMEETING => 'बैठक';
+
+  @override
+  String get catBILLING => 'बिलिंग';
+
+  @override
+  String overdueAmount(Object amount) {
+    return '$amount बकाया';
+  }
+
+  @override
+  String billsPaidOnTime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बिल समय पर भरे',
+      one: '1 बिल समय पर भरा',
+      zero: 'अभी तक कोई बिल समय पर नहीं',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payTitle => 'भुगतान';
+
+  @override
+  String get backToBills => '← बिलों पर वापस';
+
+  @override
+  String get howMuch => 'कितना?';
+
+  @override
+  String get everythingDue => 'पूरा बकाया';
+
+  @override
+  String billBalanceOption(Object bill) {
+    return '$bill बकाया';
+  }
+
+  @override
+  String get otherAmount => 'अन्य राशि';
+
+  @override
+  String otherAmountHint(Object amount) {
+    return 'आंशिक भुगतान, न्यूनतम $amount';
+  }
+
+  @override
+  String get payWith => 'भुगतान का तरीका';
+
+  @override
+  String get payUpiSub => 'GPay, PhonePe, Paytm';
+
+  @override
+  String get payCard => 'कार्ड';
+
+  @override
+  String get payCardSub => 'डेबिट या क्रेडिट';
+
+  @override
+  String get payNetbanking => 'नेट बैंकिंग';
+
+  @override
+  String get payNetbankingSub => 'सभी प्रमुख बैंक';
+
+  @override
+  String get summary => 'सारांश';
+
+  @override
+  String get flatLabel => 'फ़्लैट';
+
+  @override
+  String get payingFor => 'किसके लिए';
+
+  @override
+  String get convenienceFee => 'सुविधा शुल्क';
+
+  @override
+  String get youPay => 'आप भरेंगे';
+
+  @override
+  String get securePayment => 'Razorpay द्वारा सुरक्षित भुगतान';
+
+  @override
+  String get allPayments => '← सभी भुगतान';
+
+  @override
+  String get paymentReceipt => 'भुगतान रसीद';
+
+  @override
+  String get backToDashboard => 'डैशबोर्ड पर वापस';
+
+  @override
+  String get paymentSuccessful => 'भुगतान सफल';
+
+  @override
+  String stillDueLine(Object amount, Object date) {
+    return 'अभी बाकी: $amount, $date तक।';
+  }
+
+  @override
+  String get paidBy => 'भुगतानकर्ता';
+
+  @override
+  String get forBill => 'बिल';
+
+  @override
+  String get billMonth => 'बिल का महीना';
+
+  @override
+  String get balanceBefore => 'पहले बिल बकाया';
+
+  @override
+  String get balanceNow => 'अब बिल बकाया';
+
+  @override
+  String get downloadAllReceipts => 'सभी रसीदें डाउनलोड करें';
+
+  @override
+  String get maintenance => 'रखरखाव';
+
+  @override
+  String perMonth(Object amount) {
+    return '$amount / माह';
+  }
+
+  @override
+  String get rentAgreement => 'किराया अनुबंध';
+
+  @override
+  String monthsOf(Object done, Object total) {
+    return '$total में से $done महीने';
+  }
+
+  @override
+  String onRenewal(Object pct) {
+    return 'नवीनीकरण पर $pct%';
   }
 }

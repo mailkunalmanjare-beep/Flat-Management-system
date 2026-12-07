@@ -1,6 +1,6 @@
 {
-  "name": "My Flat — Resident app",
-  "short_name": "My Flat",
+  "name": "FlatDesk — Resident app",
+  "short_name": "FlatDesk",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#EEF2FA",

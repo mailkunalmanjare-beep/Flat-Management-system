@@ -1,9 +1,14 @@
 package com.flatapp.resident;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -121,6 +126,20 @@ public class ResidentService {
 		return receipt(t, paid, paymentId);
 	}
 
+	/** The landlord on the resident's "Your owner" card, lease and notices: first active owner admin of the org. */
+	public record Owner(String name, String phone, String organization) {
+	}
+
+	public Owner owner(Tenant t) {
+		return db.sql("""
+				select u.name, u.phone, o.name as organization
+				  from organizations o
+				  left join users u on u.org_id = o.id and u.role = 'OWNER_ADMIN' and u.active and u.deleted_at is null
+				 where o.id = ?
+				 order by u.created_at
+				 limit 1""").params(t.orgId()).query(Owner.class).single();
+	}
+
 	private void requireOwnLease(Tenant t, UUID leaseId) {
 		if (db.sql("""
 				select count(*) from leases where id = ? and org_id = ? and deleted_at is null
@@ -147,6 +166,32 @@ public class ResidentService {
 	public byte[] receiptPdf(Tenant t, UUID paymentId) {
 		requireOwn(t, "payments", paymentId);
 		return payments.receiptPdf(t.orgId(), paymentId);
+	}
+
+	/** RWPayments "Download all receipts": every issued receipt of the caller's tenancy in this flat, as one ZIP. */
+	public byte[] receiptsZip(Tenant t, UUID flatId) {
+		UUID occupant = occupantOf(t, flatId);
+		record Row(UUID id, String receiptNo) {
+		}
+		List<Row> rows = db.sql("""
+				select id, receipt_no from payments
+				 where org_id = ? and occupant_id = ? and receipt_no is not null order by paid_at""")
+			.params(t.orgId(), occupant).query(Row.class).list();
+		if (rows.isEmpty()) {
+			throw ApiException.notFound("Receipt");
+		}
+		var out = new ByteArrayOutputStream();
+		try (var zip = new ZipOutputStream(out)) {
+			for (Row r : rows) {
+				zip.putNextEntry(new ZipEntry(r.receiptNo().replaceAll("[^A-Za-z0-9-]", "_") + ".pdf"));
+				zip.write(payments.receiptPdf(t.orgId(), r.id()));
+				zip.closeEntry();
+			}
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		return out.toByteArray();
 	}
 
 	// --- complaints (P2-RCM) -----------------------------------------------------------------

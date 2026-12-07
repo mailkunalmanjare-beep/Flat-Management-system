@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "My Flat",
+  "appName": "FlatDesk",
   "tagline": "Bills, payments, complaints and notices for your flat — in one place.",
   "genericError": "Something went wrong. Please try again.",
   "retry": "Retry",
@@ -347,7 +347,7 @@
   "depositGiven": "Deposit given",
   "noDeposit": "No deposit",
   "ofAmount": "of {amount} agreed",
-  "paymentsLast12": "Payments — last 12 months",
+  "paymentsLast12": "Rent paid · last 12 months",
   "leaseAndDeposit": "Lease & deposit",
   "depositAgreed": "Deposit agreed",
   "depositRefunded": "Deposit refunded",
@@ -514,8 +514,8 @@
       }
     }
   },
-  "paidOnTime": "Paid",
-  "partOrLate": "Part paid",
+  "paidOnTime": "Paid on time",
+  "partOrLate": "Part / late",
   "unpaidBills": "Unpaid bills",
   "allBills": "All bills",
   "balanceDueOn": "Balance · due {date}",
@@ -680,6 +680,114 @@
       "amount": {
         "type": "String"
       }
+    }
+  },
+  "navFamily": "Family",
+  "logout": "Logout",
+  "ownerPhoneLine": "{org} · {phone}",
+  "noticeAuthor": "{name}, owner",
+  "hoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "minutesAgo": "Just now",
+  "yesterday": "Yesterday",
+  "catGENERAL": "General",
+  "catMAINTENANCE": "Maintenance",
+  "catMEETING": "Meeting",
+  "catBILLING": "Billing",
+  "@ownerPhoneLine": {
+    "placeholders": {
+      "org": {},
+      "phone": {}
+    }
+  },
+  "@noticeAuthor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "overdueAmount": "{amount} overdue",
+  "billsPaidOnTime": "{count, plural, =0{No bills paid on time yet} =1{1 bill paid on time} other{{count} bills paid on time}}",
+  "@overdueAmount": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "@billsPaidOnTime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "payTitle": "Pay",
+  "backToBills": "← Back to bills",
+  "howMuch": "How much?",
+  "everythingDue": "Everything due",
+  "billBalanceOption": "{bill} balance",
+  "@billBalanceOption": {
+    "placeholders": {
+      "bill": {}
+    }
+  },
+  "otherAmount": "Other amount",
+  "otherAmountHint": "Part payment, min {amount}",
+  "@otherAmountHint": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "payWith": "Pay with",
+  "payUpiSub": "GPay, PhonePe, Paytm",
+  "payCard": "Card",
+  "payCardSub": "Debit or credit",
+  "payNetbanking": "Net banking",
+  "payNetbankingSub": "All major banks",
+  "summary": "Summary",
+  "flatLabel": "Flat",
+  "payingFor": "Paying for",
+  "convenienceFee": "Convenience fee",
+  "youPay": "You pay",
+  "securePayment": "Secure payment by Razorpay",
+  "allPayments": "← All payments",
+  "paymentReceipt": "Payment receipt",
+  "backToDashboard": "Back to dashboard",
+  "paymentSuccessful": "Payment successful",
+  "stillDueLine": "Still due: {amount}, by {date}.",
+  "@stillDueLine": {
+    "placeholders": {
+      "amount": {},
+      "date": {}
+    }
+  },
+  "paidBy": "Paid by",
+  "forBill": "For bill",
+  "billMonth": "Bill month",
+  "balanceBefore": "Bill balance before",
+  "balanceNow": "Bill balance now",
+  "downloadAllReceipts": "Download all receipts",
+  "maintenance": "Maintenance",
+  "perMonth": "{amount} / month",
+  "@perMonth": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "rentAgreement": "Rent agreement",
+  "monthsOf": "{done} of {total} months",
+  "@monthsOf": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "onRenewal": "{pct}% on renewal",
+  "@onRenewal": {
+    "placeholders": {
+      "pct": {}
     }
   }
 }

@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'My Flat'**
+  /// **'FlatDesk'**
   String get appName;
 
   /// No description provided for @tagline.
@@ -1147,7 +1147,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentsLast12.
   ///
   /// In en, this message translates to:
-  /// **'Payments — last 12 months'**
+  /// **'Rent paid · last 12 months'**
   String get paymentsLast12;
 
   /// No description provided for @leaseAndDeposit.
@@ -1405,13 +1405,13 @@ abstract class AppLocalizations {
   /// No description provided for @paidOnTime.
   ///
   /// In en, this message translates to:
-  /// **'Paid'**
+  /// **'Paid on time'**
   String get paidOnTime;
 
   /// No description provided for @partOrLate.
   ///
   /// In en, this message translates to:
-  /// **'Part paid'**
+  /// **'Part / late'**
   String get partOrLate;
 
   /// No description provided for @unpaidBills.
@@ -1773,6 +1773,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pay all {amount}'**
   String payAll(String amount);
+
+  /// No description provided for @navFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get navFamily;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout'**
+  String get logout;
+
+  /// No description provided for @ownerPhoneLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{org} · {phone}'**
+  String ownerPhoneLine(Object org, Object phone);
+
+  /// No description provided for @noticeAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, owner'**
+  String noticeAuthor(Object name);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String hoursAgo(num count);
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get minutesAgo;
+
+  /// No description provided for @yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// No description provided for @catGENERAL.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get catGENERAL;
+
+  /// No description provided for @catMAINTENANCE.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get catMAINTENANCE;
+
+  /// No description provided for @catMEETING.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting'**
+  String get catMEETING;
+
+  /// No description provided for @catBILLING.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing'**
+  String get catBILLING;
+
+  /// No description provided for @overdueAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} overdue'**
+  String overdueAmount(Object amount);
+
+  /// No description provided for @billsPaidOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No bills paid on time yet} =1{1 bill paid on time} other{{count} bills paid on time}}'**
+  String billsPaidOnTime(int count);
+
+  /// No description provided for @payTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay'**
+  String get payTitle;
+
+  /// No description provided for @backToBills.
+  ///
+  /// In en, this message translates to:
+  /// **'← Back to bills'**
+  String get backToBills;
+
+  /// No description provided for @howMuch.
+  ///
+  /// In en, this message translates to:
+  /// **'How much?'**
+  String get howMuch;
+
+  /// No description provided for @everythingDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything due'**
+  String get everythingDue;
+
+  /// No description provided for @billBalanceOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{bill} balance'**
+  String billBalanceOption(Object bill);
+
+  /// No description provided for @otherAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Other amount'**
+  String get otherAmount;
+
+  /// No description provided for @otherAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Part payment, min {amount}'**
+  String otherAmountHint(Object amount);
+
+  /// No description provided for @payWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with'**
+  String get payWith;
+
+  /// No description provided for @payUpiSub.
+  ///
+  /// In en, this message translates to:
+  /// **'GPay, PhonePe, Paytm'**
+  String get payUpiSub;
+
+  /// No description provided for @payCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get payCard;
+
+  /// No description provided for @payCardSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Debit or credit'**
+  String get payCardSub;
+
+  /// No description provided for @payNetbanking.
+  ///
+  /// In en, this message translates to:
+  /// **'Net banking'**
+  String get payNetbanking;
+
+  /// No description provided for @payNetbankingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'All major banks'**
+  String get payNetbankingSub;
+
+  /// No description provided for @summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get summary;
+
+  /// No description provided for @flatLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get flatLabel;
+
+  /// No description provided for @payingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying for'**
+  String get payingFor;
+
+  /// No description provided for @convenienceFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Convenience fee'**
+  String get convenienceFee;
+
+  /// No description provided for @youPay.
+  ///
+  /// In en, this message translates to:
+  /// **'You pay'**
+  String get youPay;
+
+  /// No description provided for @securePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment by Razorpay'**
+  String get securePayment;
+
+  /// No description provided for @allPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'← All payments'**
+  String get allPayments;
+
+  /// No description provided for @paymentReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment receipt'**
+  String get paymentReceipt;
+
+  /// No description provided for @backToDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to dashboard'**
+  String get backToDashboard;
+
+  /// No description provided for @paymentSuccessful.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment successful'**
+  String get paymentSuccessful;
+
+  /// No description provided for @stillDueLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Still due: {amount}, by {date}.'**
+  String stillDueLine(Object amount, Object date);
+
+  /// No description provided for @paidBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by'**
+  String get paidBy;
+
+  /// No description provided for @forBill.
+  ///
+  /// In en, this message translates to:
+  /// **'For bill'**
+  String get forBill;
+
+  /// No description provided for @billMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill month'**
+  String get billMonth;
+
+  /// No description provided for @balanceBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill balance before'**
+  String get balanceBefore;
+
+  /// No description provided for @balanceNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill balance now'**
+  String get balanceNow;
+
+  /// No description provided for @downloadAllReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all receipts'**
+  String get downloadAllReceipts;
+
+  /// No description provided for @maintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get maintenance;
+
+  /// No description provided for @perMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / month'**
+  String perMonth(Object amount);
+
+  /// No description provided for @rentAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent agreement'**
+  String get rentAgreement;
+
+  /// No description provided for @monthsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} months'**
+  String monthsOf(Object done, Object total);
+
+  /// No description provided for @onRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% on renewal'**
+  String onRenewal(Object pct);
 }
 
 class _AppLocalizationsDelegate

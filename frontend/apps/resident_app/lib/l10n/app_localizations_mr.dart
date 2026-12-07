@@ -9,7 +9,7 @@ class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
   @override
-  String get appName => 'माझा फ्लॅट';
+  String get appName => 'FlatDesk';
 
   @override
   String get tagline =>
@@ -662,7 +662,7 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-  String get paymentsLast12 => 'भरणा — मागील 12 महिने';
+  String get paymentsLast12 => 'भाडे भरणा · मागील 12 महिने';
 
   @override
   String get leaseAndDeposit => 'भाडेकरार आणि अनामत';
@@ -829,10 +829,10 @@ class AppLocalizationsMr extends AppLocalizations {
   }
 
   @override
-  String get paidOnTime => 'भरले';
+  String get paidOnTime => 'वेळेवर भरले';
 
   @override
-  String get partOrLate => 'अंशतः';
+  String get partOrLate => 'अंशतः / उशिरा';
 
   @override
   String get unpaidBills => 'न भरलेली बिले';
@@ -1052,5 +1052,184 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String payAll(String amount) {
     return 'सर्व भरा $amount';
+  }
+
+  @override
+  String get navFamily => 'कुटुंब';
+
+  @override
+  String get logout => 'लॉग आउट';
+
+  @override
+  String ownerPhoneLine(Object org, Object phone) {
+    return '$org · $phone';
+  }
+
+  @override
+  String noticeAuthor(Object name) {
+    return '$name, मालक';
+  }
+
+  @override
+  String hoursAgo(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count तासांपूर्वी',
+      one: '1 तासापूर्वी',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get minutesAgo => 'आत्ताच';
+
+  @override
+  String get yesterday => 'काल';
+
+  @override
+  String get catGENERAL => 'सामान्य';
+
+  @override
+  String get catMAINTENANCE => 'देखभाल';
+
+  @override
+  String get catMEETING => 'बैठक';
+
+  @override
+  String get catBILLING => 'बिलिंग';
+
+  @override
+  String overdueAmount(Object amount) {
+    return '$amount थकीत';
+  }
+
+  @override
+  String billsPaidOnTime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बिले वेळेवर भरली',
+      one: '1 बिल वेळेवर भरले',
+      zero: 'अद्याप एकही बिल वेळेवर नाही',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payTitle => 'भरणा';
+
+  @override
+  String get backToBills => '← बिलांकडे परत';
+
+  @override
+  String get howMuch => 'किती?';
+
+  @override
+  String get everythingDue => 'सर्व थकबाकी';
+
+  @override
+  String billBalanceOption(Object bill) {
+    return '$bill शिल्लक';
+  }
+
+  @override
+  String get otherAmount => 'इतर रक्कम';
+
+  @override
+  String otherAmountHint(Object amount) {
+    return 'अंशतः भरणा, किमान $amount';
+  }
+
+  @override
+  String get payWith => 'भरण्याची पद्धत';
+
+  @override
+  String get payUpiSub => 'GPay, PhonePe, Paytm';
+
+  @override
+  String get payCard => 'कार्ड';
+
+  @override
+  String get payCardSub => 'डेबिट किंवा क्रेडिट';
+
+  @override
+  String get payNetbanking => 'नेट बँकिंग';
+
+  @override
+  String get payNetbankingSub => 'सर्व प्रमुख बँका';
+
+  @override
+  String get summary => 'सारांश';
+
+  @override
+  String get flatLabel => 'फ्लॅट';
+
+  @override
+  String get payingFor => 'कशासाठी';
+
+  @override
+  String get convenienceFee => 'सुविधा शुल्क';
+
+  @override
+  String get youPay => 'तुम्ही भराल';
+
+  @override
+  String get securePayment => 'Razorpay द्वारे सुरक्षित भरणा';
+
+  @override
+  String get allPayments => '← सर्व भरणे';
+
+  @override
+  String get paymentReceipt => 'भरणा पावती';
+
+  @override
+  String get backToDashboard => 'डॅशबोर्डवर परत';
+
+  @override
+  String get paymentSuccessful => 'भरणा यशस्वी';
+
+  @override
+  String stillDueLine(Object amount, Object date) {
+    return 'अजून बाकी: $amount, $date पर्यंत.';
+  }
+
+  @override
+  String get paidBy => 'भरणारे';
+
+  @override
+  String get forBill => 'बिल';
+
+  @override
+  String get billMonth => 'बिलाचा महिना';
+
+  @override
+  String get balanceBefore => 'आधीची बिल शिल्लक';
+
+  @override
+  String get balanceNow => 'आताची बिल शिल्लक';
+
+  @override
+  String get downloadAllReceipts => 'सर्व पावत्या डाउनलोड करा';
+
+  @override
+  String get maintenance => 'देखभाल';
+
+  @override
+  String perMonth(Object amount) {
+    return '$amount / महिना';
+  }
+
+  @override
+  String get rentAgreement => 'भाडे करार';
+
+  @override
+  String monthsOf(Object done, Object total) {
+    return '$total पैकी $done महिने';
+  }
+
+  @override
+  String onRenewal(Object pct) {
+    return 'नूतनीकरणावर $pct%';
   }
 }

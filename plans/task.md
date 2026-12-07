@@ -118,6 +118,10 @@
 - [ ] End-to-end in Razorpay test mode on staging: add occupant → resident sees bill → pays → Paid both sides → owner adds charge → resident pays (needs staging + rzp_test keys)
 - [ ] Bills page: hide per-bill Pay now when the owner has no Razorpay (today it shows the message on tap; the dashboard already hides it)
 - [ ] Hindi + Marathi for the admin website (only the resident app is translated)
+- [x] 2026-12-07 Resident web matched to `frontend/updated resident ui` (P2-RES/RBL/RNT): shell, dashboard, Pay + Receipt pages, receipts ZIP, notice categories, lease extras
+- [ ] Apply migration 0018 (notice category) before deploying the backend
+- [ ] Complaint number (CMP-0231) and assigned worker card on resident Complaints (design shows them; no column / staff table yet)
+- [ ] Lease notice period and agreement-signed date (design shows them; not in `leases`)
 
 ## Backlog — M4 Phase 3
 

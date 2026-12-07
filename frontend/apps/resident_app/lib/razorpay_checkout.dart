@@ -21,6 +21,7 @@ Future<CheckoutResult?> openRazorpayCheckout({
   required String description,
   String? email,
   String? phone,
+  String? method,
 }) {
   final done = Completer<CheckoutResult?>();
   JSObject obj(Map<String, Object?> m) {
@@ -38,7 +39,7 @@ Future<CheckoutResult?> openRazorpayCheckout({
     'currency': 'INR',
     'name': name,
     'description': description,
-    'prefill': obj({'email': email, 'contact': phone}),
+    'prefill': obj({'email': email, 'contact': phone, 'method': method}),
     'theme': obj({'color': '#3D7BF7'}),
     'handler': ((JSObject r) {
       String s(String k) => (r.getProperty<JSString?>(k.toJS))?.toDart ?? '';

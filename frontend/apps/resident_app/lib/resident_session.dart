@@ -48,7 +48,37 @@ class ResidentSession extends ChangeNotifier {
   void selectFlat(String id) {
     flatId = id;
     notifyListeners();
+    refreshCounts();
   }
+
+  /// Sidebar badges (RWSidebar): unpaid bills, open complaints, unread notices for the selected flat.
+  ({int bills, int complaints, int notices}) counts = (bills: 0, complaints: 0, notices: 0);
+
+  Future<void> refreshCounts() async {
+    final occupant = occupantId, flat = flatId;
+    if (occupant == null || flat == null) return;
+    try {
+      final r = await Future.wait<List<dynamic>>([
+        db.from('invoices').select('id').eq('occupant_id', occupant).inFilter('status', const ['UNPAID', 'PARTIAL', 'OVERDUE']),
+        db.from('complaints').select('id').eq('flat_id', flat).inFilter('status', const ['OPEN', 'IN_PROGRESS', 'REOPENED']),
+        db.from('notices').select('id, notice_reads(user_id)').limit(200),
+      ]);
+      counts = (
+        bills: r[0].length,
+        complaints: r[1].length,
+        notices: r[2].where((n) => (n['notice_reads'] as List).isEmpty).length,
+      );
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>?>? _owner;
+
+  /// The landlord: name, phone, organization (GET /resident/owner). Loaded once per sign-in.
+  Future<Map<String, dynamic>?> owner() => _owner ??= api
+      .get('/resident/owner')
+      .then((v) => (v as Map).cast<String, dynamic>())
+      .then<Map<String, dynamic>?>((v) => v, onError: (Object _) => null);
 
   Future<void> _sync() async {
     if (_busy) return;
@@ -62,6 +92,7 @@ class ResidentSession extends ChangeNotifier {
           flats = const [];
           flatId = null;
           _joinedThisSession = false;
+          _owner = null;
           await _unsubscribe();
         case SessionStatus.needsMfa:
           status = ResidentStatus.notResident;
@@ -116,6 +147,7 @@ class ResidentSession extends ChangeNotifier {
       if (flat == null) flatId = flats.first['flat_id'] as String;
       status = ResidentStatus.ready;
       await refreshUnread();
+      refreshCounts();
       _subscribe();
     } catch (e) {
       status = ResidentStatus.error;
@@ -146,6 +178,7 @@ class ResidentSession extends ChangeNotifier {
             unread++;
             // a new bill, charge or payment: money screens reload on their own
             if (const ['BILL', 'PAYMENT'].contains(change.newRecord['type'])) moneyTick.value++;
+            refreshCounts();
             notifyListeners();
           },
         )

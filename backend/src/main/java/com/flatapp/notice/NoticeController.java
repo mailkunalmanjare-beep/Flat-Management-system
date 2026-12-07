@@ -33,7 +33,8 @@ class NoticeController {
 			@NotNull @Pattern(regexp = "ALL|PROPERTY|FLATS") String audience,
 			UUID propertyId,
 			@Size(max = 2000) List<UUID> flatIds,
-			@NotNull List<@Pattern(regexp = "SMS|WHATSAPP|PUSH") String> channels) {
+			@NotNull List<@Pattern(regexp = "SMS|WHATSAPP|PUSH") String> channels,
+			@Pattern(regexp = "GENERAL|MAINTENANCE|MEETING|BILLING") String category) {
 	}
 
 	record Created(UUID id) {

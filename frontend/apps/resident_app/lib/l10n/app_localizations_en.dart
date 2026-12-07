@@ -9,7 +9,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'My Flat';
+  String get appName => 'FlatDesk';
 
   @override
   String get tagline =>
@@ -662,7 +662,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get paymentsLast12 => 'Payments — last 12 months';
+  String get paymentsLast12 => 'Rent paid · last 12 months';
 
   @override
   String get leaseAndDeposit => 'Lease & deposit';
@@ -829,10 +829,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get paidOnTime => 'Paid';
+  String get paidOnTime => 'Paid on time';
 
   @override
-  String get partOrLate => 'Part paid';
+  String get partOrLate => 'Part / late';
 
   @override
   String get unpaidBills => 'Unpaid bills';
@@ -1064,5 +1064,184 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String payAll(String amount) {
     return 'Pay all $amount';
+  }
+
+  @override
+  String get navFamily => 'Family';
+
+  @override
+  String get logout => 'Logout';
+
+  @override
+  String ownerPhoneLine(Object org, Object phone) {
+    return '$org · $phone';
+  }
+
+  @override
+  String noticeAuthor(Object name) {
+    return '$name, owner';
+  }
+
+  @override
+  String hoursAgo(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get minutesAgo => 'Just now';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get catGENERAL => 'General';
+
+  @override
+  String get catMAINTENANCE => 'Maintenance';
+
+  @override
+  String get catMEETING => 'Meeting';
+
+  @override
+  String get catBILLING => 'Billing';
+
+  @override
+  String overdueAmount(Object amount) {
+    return '$amount overdue';
+  }
+
+  @override
+  String billsPaidOnTime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills paid on time',
+      one: '1 bill paid on time',
+      zero: 'No bills paid on time yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get payTitle => 'Pay';
+
+  @override
+  String get backToBills => '← Back to bills';
+
+  @override
+  String get howMuch => 'How much?';
+
+  @override
+  String get everythingDue => 'Everything due';
+
+  @override
+  String billBalanceOption(Object bill) {
+    return '$bill balance';
+  }
+
+  @override
+  String get otherAmount => 'Other amount';
+
+  @override
+  String otherAmountHint(Object amount) {
+    return 'Part payment, min $amount';
+  }
+
+  @override
+  String get payWith => 'Pay with';
+
+  @override
+  String get payUpiSub => 'GPay, PhonePe, Paytm';
+
+  @override
+  String get payCard => 'Card';
+
+  @override
+  String get payCardSub => 'Debit or credit';
+
+  @override
+  String get payNetbanking => 'Net banking';
+
+  @override
+  String get payNetbankingSub => 'All major banks';
+
+  @override
+  String get summary => 'Summary';
+
+  @override
+  String get flatLabel => 'Flat';
+
+  @override
+  String get payingFor => 'Paying for';
+
+  @override
+  String get convenienceFee => 'Convenience fee';
+
+  @override
+  String get youPay => 'You pay';
+
+  @override
+  String get securePayment => 'Secure payment by Razorpay';
+
+  @override
+  String get allPayments => '← All payments';
+
+  @override
+  String get paymentReceipt => 'Payment receipt';
+
+  @override
+  String get backToDashboard => 'Back to dashboard';
+
+  @override
+  String get paymentSuccessful => 'Payment successful';
+
+  @override
+  String stillDueLine(Object amount, Object date) {
+    return 'Still due: $amount, by $date.';
+  }
+
+  @override
+  String get paidBy => 'Paid by';
+
+  @override
+  String get forBill => 'For bill';
+
+  @override
+  String get billMonth => 'Bill month';
+
+  @override
+  String get balanceBefore => 'Bill balance before';
+
+  @override
+  String get balanceNow => 'Bill balance now';
+
+  @override
+  String get downloadAllReceipts => 'Download all receipts';
+
+  @override
+  String get maintenance => 'Maintenance';
+
+  @override
+  String perMonth(Object amount) {
+    return '$amount / month';
+  }
+
+  @override
+  String get rentAgreement => 'Rent agreement';
+
+  @override
+  String monthsOf(Object done, Object total) {
+    return '$done of $total months';
+  }
+
+  @override
+  String onRenewal(Object pct) {
+    return '$pct% on renewal';
   }
 }

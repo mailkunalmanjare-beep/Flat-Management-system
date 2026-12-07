@@ -265,6 +265,7 @@ class NoticesScreen extends StatelessWidget {
     final title = TextEditingController();
     final body = TextEditingController();
     String? audience = 'ALL';
+    String? category = 'GENERAL';
     String? property;
     final picked = <String>{};
     final channels = <String>{'PUSH'};
@@ -276,6 +277,7 @@ class NoticesScreen extends StatelessWidget {
       fields: (set) => [
         textField(title, t.title, validator: (v) => requiredText(context, v)),
         textField(body, t.message, maxLines: 5, validator: (v) => requiredText(context, v)),
+        enumField(context, t.category, category, const ['GENERAL', 'MAINTENANCE', 'MEETING', 'BILLING'], (v) => set(() => category = v)),
         enumField(context, t.audience, audience, const ['ALL', 'PROPERTY', 'FLATS'], (v) => set(() => audience = v)),
         if (audience == 'PROPERTY')
           DropdownButtonFormField<String>(
@@ -318,6 +320,7 @@ class NoticesScreen extends StatelessWidget {
         'propertyId': property,
         'flatIds': picked.toList(),
         'channels': channels.toList(),
+        'category': category,
       }),
     );
   }

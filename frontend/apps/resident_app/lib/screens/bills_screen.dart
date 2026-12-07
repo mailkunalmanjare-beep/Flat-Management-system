@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../resident_session.dart';
-import 'pay.dart';
+import 'package:ui_kit/web_io.dart';
 import 'widgets.dart';
 
 /// P2-RBL-02 Bills (RWBills): All / Unpaid / Paid tabs, a table of bills and, from 1100 px, the selected bill's
@@ -92,10 +92,7 @@ class _BillsScreenState extends State<BillsScreen> {
                                   alignment: Alignment.centerRight,
                                   child: FilledButton(
                                     style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-                                    onPressed: () async {
-                                      final balance = num2(b['total']) - num2(b['amount_paid']);
-                                      if (await payFlow(context, session, invoiceId: b['id'] as String, balance: balance)) reload();
-                                    },
+                                    onPressed: () => context.go('/pay?invoice=${b['id']}'),
                                     child: Text(t.payNow),
                                   ),
                                 )
@@ -221,12 +218,7 @@ class BillDetail extends StatelessWidget {
                 Expanded(
                   flex: 3,
                   child: FilledButton(
-                    onPressed: () async {
-                      if (await payFlow(context, session, invoiceId: invoiceId, balance: balance)) {
-                        reload();
-                        onPaid?.call();
-                      }
-                    },
+                    onPressed: () => context.go('/pay?invoice=$invoiceId'),
                     child: Text(t.payAmount(inr(balance, detail: true))),
                   ),
                 ),
@@ -297,8 +289,9 @@ class PaymentsScreen extends StatelessWidget {
             : TableCard(
                 columns: [t.receiptLabel, t.dateColumn, t.forColumn, t.methodLabel, t.amountLabel, ''],
                 numeric: const {4},
-                flex: const [4, 3, 3, 2, 3, 2],
-                minWidth: 680,
+                flex: const [4, 3, 3, 2, 3, 3],
+                minWidth: 640,
+                onTap: (r) => context.go('/payments/${receipts[r]['id']}'),
                 rows: [
                   for (final p in receipts)
                     [
@@ -364,9 +357,7 @@ class PaymentsScreen extends StatelessWidget {
             if (due > 0) ...[
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: () async {
-                  if (await payFlow(context, session, balance: due)) reload();
-                },
+                onPressed: () => context.go('/pay'),
                 child: Text(t.payAmount(inr(due))),
               ),
             ],
@@ -378,14 +369,25 @@ class PaymentsScreen extends StatelessWidget {
           title: t.paymentsTitle,
           subtitle: t.paidThisYearReceipts(inr(paidYear), thisYear.length),
           wide: true,
+          actions: [
+            if (receipts.any((p) => p['receipt_no'] != null))
+              OutlinedButton.icon(
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(t.downloadAllReceipts),
+                onPressed: () => runWrite(
+                  context,
+                  () async => saveBytes('receipts.zip', await session.api.getBytes('/resident/flats/${session.flatId}/receipts.zip'), 'application/zip'),
+                ),
+              ),
+          ],
           child: LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 1100
                 ? Padding(
                     padding: panelPadding,
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(flex: 3, child: SingleChildScrollView(child: table)),
+                      Expanded(flex: 5, child: SingleChildScrollView(child: table)),
                       const SizedBox(width: 20),
-                      Expanded(flex: 2, child: SingleChildScrollView(child: Column(children: [depositCard, const SizedBox(height: 16), yearCard]))),
+                      Expanded(flex: 3, child: SingleChildScrollView(child: Column(children: [depositCard, const SizedBox(height: 16), yearCard]))),
                     ]),
                   )
                 : ListView(padding: panelPadding, children: [depositCard, const SizedBox(height: 16), yearCard, const SizedBox(height: 20), table]),
