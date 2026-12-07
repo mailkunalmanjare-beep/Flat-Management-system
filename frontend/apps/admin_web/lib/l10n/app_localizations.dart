@@ -3447,6 +3447,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete all {count, plural, =1{1 flat} other{{count} flats}}? Their bills and history are kept.'**
   String deleteAllFlatsConfirm(int count);
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
 }
 
 class _AppLocalizationsDelegate

@@ -2054,4 +2054,7 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Delete all $_temp0? Their bills and history are kept.';
   }
+
+  @override
+  String get back => 'Back';
 }

@@ -62,6 +62,7 @@
 - `docs/decisions.md`: ADR-023 (OpenPDF 3.0.7, idempotency column, plain HTTP clients for gateways).
 
 ### Changed
+- **P1-OCC-01** Occupants: a full-width list (name + mobile, flat + property, rent + payment day, status chips, call button) with no profile open by default; a row opens the tenant's own page `/occupants/:id` with Back, Call, Open flat and the full profile.
 - **P1-PROP-06** Flats outside any block get a ⋮ on their card with **Delete all flats** (refused while a flat has a tenant); before, only real blocks had a delete.
 - **P2-RES-02** Residents sign in with full name + mobile only (ADR-034): PIN removed from the invite, the invite dialog, both login pages and family members; Reset PIN and `POST /invites/{id}/reset-pin` removed; wrong tries lock the number 15 minutes (no permanent lock).
 - **P1-AUTH-04** Onboarding shows who is signed in and a "Use another account" button: someone left signed in but not set up saw onboarding on their next visit with no way back to the login page.

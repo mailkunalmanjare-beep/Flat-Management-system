@@ -2,6 +2,7 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:ui_kit/web_io.dart';
 
 import '../l10n/app_localizations.dart';
 import 'billing_dialogs.dart';
@@ -35,12 +36,11 @@ class OccupantsScreen extends StatefulWidget {
   State<OccupantsScreen> createState() => _OccupantsScreenState();
 }
 
-/// P1-OCC Occupants: a compact list (name, flat, rent, this month, deposit, KYC) with search and status filter, and the
-/// selected tenant's full profile beside it (first tenant open by default). Narrow screens open the profile in a dialog.
+/// P1-OCC Occupants: a full-width list (name + mobile, flat, rent and payment day, this month, deposit, KYC, call) with
+/// search and status filter. A row opens the tenant's own page (`/occupants/:id`); Back returns here with the filter kept.
 class _OccupantsScreenState extends State<OccupantsScreen> {
   String? _status = 'ACTIVE';
   String _q = '';
-  String? _selected;
   late Future<List<Rec>> Function() _load = _query;
 
   Future<List<Rec>> _query() async {
@@ -80,149 +80,117 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                   return [o['name'], o['phone'], o['email'], flatLabel(f), (f['properties'] as Map)['name']]
                       .any((s) => '${s ?? ''}'.toLowerCase().contains(q));
                 }).toList();
-          final selected = rows.where((o) => o['id'] == _selected).firstOrNull ?? rows.firstOrNull;
-          return LayoutBuilder(builder: (context, box) {
-            final side = box.maxWidth >= 900;
-            final list = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchOccupantsHint, isDense: true),
-                    onChanged: (v) => setState(() => _q = v),
-                  ),
+          return ListView(padding: pagePadding, children: [
+            Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              SizedBox(
+                width: 420,
+                child: TextField(
+                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchOccupantsHint, isDense: true),
+                  onChanged: (v) => setState(() => _q = v),
                 ),
-                const SizedBox(width: 12),
-                filterChips(context, const ['ACTIVE', 'MOVED_OUT', null], _status, (v) => setState(() {
-                      _status = v;
-                      _selected = null;
-                      _load = () => _query();
-                    })),
-              ]),
-              const SizedBox(height: 12),
-              Expanded(
-                child: rows.isEmpty
-                    ? EmptyState(icon: Icons.people_outline, message: t.noOccupants)
-                    : AppCard(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: ListView.separated(
-                          itemCount: rows.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.divider),
-                          itemBuilder: (context, i) => _OccupantRow(
-                            o: rows[i],
-                            selected: side && rows[i]['id'] == selected?['id'],
-                            onTap: () => side
-                                ? setState(() => _selected = rows[i]['id'] as String)
-                                : showKycDialog(context, api, rows[i]['id'] as String).then((_) => reload()),
-                          ),
-                        ),
-                      ),
               ),
-            ]);
-            return Padding(
-              padding: pagePadding,
-              child: !side || selected == null
-                  ? list
-                  : Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Expanded(flex: 5, child: list),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        flex: 4,
-                        child: AppCard(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Row(children: [
-                              CircleAvatar(
-                                backgroundColor: AppColors.primarySoft,
-                                child: Text((selected['name'] as String).characters.first.toUpperCase(),
-                                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(t.tenantProfile, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
-                                  Text(selected['name'] as String, style: Theme.of(context).textTheme.titleMedium),
-                                ]),
-                              ),
-                              TextButton.icon(
-                                onPressed: () => context.push('/flats/${selected['flat_id']}').then((_) => reload()),
-                                icon: const Icon(Icons.door_front_door_outlined, size: 18),
-                                label: Text(t.openFlat),
-                              ),
-                            ]),
-                            const Divider(height: 24),
-                            Expanded(child: TenantProfile(key: ValueKey(selected['id']), api: api, occupantId: selected['id'] as String)),
-                          ]),
-                        ),
-                      ),
-                    ]),
-            );
-          });
+              filterChips(context, const ['ACTIVE', 'MOVED_OUT', null], _status, (v) => setState(() {
+                    _status = v;
+                    _load = () => _query();
+                  })),
+            ]),
+            const SizedBox(height: 16),
+            if (rows.isEmpty)
+              EmptyState(icon: Icons.people_outline, message: t.noOccupants)
+            else
+              AppCard(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(children: [
+                  for (final (i, o) in rows.indexed) ...[
+                    if (i > 0) const Divider(height: 1, color: AppColors.divider),
+                    OccupantRow(o: o, onTap: () => context.push('/occupants/${o['id']}').then((_) => reload())),
+                  ],
+                ]),
+              ),
+          ]);
         },
       ),
     );
   }
 }
 
-/// One compact occupant line: avatar · name + phone · flat · rent and payment day · this month · deposit · KYC.
-class _OccupantRow extends StatelessWidget {
-  const _OccupantRow({required this.o, required this.selected, required this.onTap});
+/// One occupant line: avatar · name + mobile · flat + property · rent and payment day · chips · call · open.
+class OccupantRow extends StatelessWidget {
+  const OccupantRow({super.key, required this.o, required this.onTap});
 
   final Rec o;
-  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final f = o['flats'] as Rec;
-    final lease = (o['leases'] as List).cast<Rec>().where((l) => l['status'] == 'ACTIVE').firstOrNull;
+    final phone = o['phone'] as String?;
+    final lease = (o['leases'] as List? ?? const []).cast<Rec>().where((l) => l['status'] == 'ACTIVE').firstOrNull;
     final now = DateTime.now();
     final dep = lease?['deposits'];
     final deposit = dep is List ? dep.firstOrNull as Rec? : dep as Rec?;
-    final month = lease == null ? null : monthTracker(now.year, (o['invoices'] as List).cast<Rec>(), const [], now)[now.month - 1].state;
+    final month =
+        lease == null ? null : monthTracker(now.year, (o['invoices'] as List? ?? const []).cast<Rec>(), const [], now)[now.month - 1].state;
+    final narrow = MediaQuery.sizeOf(context).width < 900;
     const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
-    return Material(
-      color: selected ? AppColors.primarySoft : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 17,
-              backgroundColor: selected ? AppColors.surface : AppColors.primarySoft,
-              child: Text((o['name'] as String).characters.first.toUpperCase(),
-                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 13)),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 4,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(o['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text('${flatLabel(f)} · ${(f['properties'] as Map)['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
-              ]),
-            ),
+    final flat = '${flatLabel(f)} · ${(f['properties'] as Map)['name']}';
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(children: [
+          CircleAvatar(
+            radius: 18,
+            backgroundColor: AppColors.primarySoft,
+            child: Text((o['name'] as String).characters.first.toUpperCase(),
+                style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600, fontSize: 13)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 4,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(o['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(narrow ? '${phone ?? '—'} · $flat' : phone ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+            ]),
+          ),
+          if (!narrow)
             Expanded(
               flex: 3,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(lease == null ? '—' : inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w500)),
-                Text(lease == null ? (o['phone'] as String? ?? '—') : '${t.paymentDayShort} ${ordinal(lease['due_day'] as int)}', style: muted),
-              ]),
+              child: Text(flat, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
             ),
-            Expanded(
-              flex: 4,
-              child: Wrap(spacing: 4, runSpacing: 4, children: [
-                if (o['status'] == 'MOVED_OUT')
-                  StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
-                else if (month != null)
-                  StatusChip(monthStateLabel(t, month), monthTone(month)),
-                if (deposit != null && num2(deposit['amount']) > 0 && num2(deposit['received']) < num2(deposit['amount']))
-                  StatusChip(t.depositDueChip, ChipTone.warning),
-                if (o['kind'] != 'FAMILY') kycChip(t, o),
-              ]),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
-          ]),
-        ),
+          Expanded(
+            flex: 3,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(lease == null ? '—' : inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w500)),
+              if (lease != null) Text('${t.paymentDayShort} ${ordinal(lease['due_day'] as int)}', style: muted),
+            ]),
+          ),
+          Expanded(
+            flex: 4,
+            child: Wrap(spacing: 4, runSpacing: 4, children: [
+              if (o['status'] == 'MOVED_OUT')
+                StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
+              else if (month != null)
+                StatusChip(monthStateLabel(t, month), monthTone(month)),
+              if (deposit != null && num2(deposit['amount']) > 0 && num2(deposit['received']) < num2(deposit['amount']))
+                StatusChip(t.depositDueChip, ChipTone.warning),
+              if (o['kind'] != 'FAMILY') kycChip(t, o),
+            ]),
+          ),
+          SizedBox(
+            width: 44,
+            child: phone == null || phone.isEmpty
+                ? null
+                : IconButton(
+                    key: ValueKey('call${o['id']}'),
+                    tooltip: t.callTip,
+                    icon: const Icon(Icons.call_outlined, color: AppColors.success),
+                    onPressed: () => openUrl('tel:$phone', sameTab: true),
+                  ),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
+        ]),
       ),
     );
   }

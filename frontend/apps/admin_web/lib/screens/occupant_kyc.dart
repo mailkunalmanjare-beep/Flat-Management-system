@@ -183,6 +183,55 @@ class TenantProfile extends StatelessWidget {
   }
 }
 
+/// P1-OCC-01: one tenant's page, opened from the Occupants list: Back, Open flat, Call, and the full [TenantProfile].
+class OccupantScreen extends StatelessWidget {
+  const OccupantScreen({super.key, required this.session, required this.occupantId});
+
+  final AppSession session;
+  final String occupantId;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Loaded<Rec>(
+      load: () async => await db.from('occupants').select('name,phone,flat_id').eq('id', occupantId).single(),
+      builder: (context, o, _) {
+        final phone = o['phone'] as String?;
+        return AdminShell(
+          session: session,
+          title: o['name'] as String,
+          actions: [
+            if (phone != null && phone.isNotEmpty)
+              OutlinedButton.icon(
+                onPressed: () => openUrl('tel:$phone', sameTab: true),
+                icon: const Icon(Icons.call_outlined, color: AppColors.success),
+                label: Text(t.callTip),
+              ),
+            FilledButton.icon(
+              onPressed: () => context.push('/flats/${o['flat_id']}'),
+              icon: const Icon(Icons.door_front_door_outlined),
+              label: Text(t.openFlat),
+            ),
+          ],
+          child: ListView(padding: pagePadding, children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('occupantBack'),
+                onPressed: () => context.canPop() ? context.pop() : context.go('/occupants'),
+                icon: const Icon(Icons.arrow_back),
+                label: Text(t.back),
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppCard(child: TenantProfile(api: session.api, occupantId: occupantId, shrinkWrap: true)),
+          ]),
+        );
+      },
+    );
+  }
+}
+
 Future<void> showKycDialog(BuildContext context, ApiClient api, String occupantId) => showDialog(
   context: context,
   builder: (context) {

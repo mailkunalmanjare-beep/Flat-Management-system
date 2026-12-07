@@ -7,6 +7,7 @@ import 'screens/auth_screens.dart';
 import 'screens/flat_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/money_screens.dart';
+import 'screens/occupant_kyc.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/properties_screen.dart';
 import 'screens/property_screen.dart';
@@ -75,6 +76,7 @@ GoRouter buildRouter(AppSession session) {
         builder: (_, s) => FlatScreen(session: session, repo: repo, flatId: s.pathParameters['id']!),
       ),
       GoRoute(path: '/occupants', builder: (_, _) => OccupantsScreen(session: session)),
+      GoRoute(path: '/occupants/:id', builder: (_, s) => OccupantScreen(session: session, occupantId: s.pathParameters['id']!)),
       GoRoute(path: '/invoices', builder: (_, _) => InvoicesScreen(session: session)),
       GoRoute(path: '/invoices/:id', builder: (_, s) => InvoiceScreen(session: session, invoiceId: s.pathParameters['id']!)),
       GoRoute(path: '/payments', builder: (_, _) => PaymentsScreen(session: session)),
