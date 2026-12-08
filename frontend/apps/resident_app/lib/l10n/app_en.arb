@@ -875,5 +875,9 @@
         "type": "String"
       }
     }
+  },
+  "accessEnded": "Your access to the flat has ended. If this is a mistake, ask your owner to invite you again.",
+  "@accessEnded": {
+    "description": "Login page banner after a moved-out resident was signed out (ADR-039)"
   }
 }

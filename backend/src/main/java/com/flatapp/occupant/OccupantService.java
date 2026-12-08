@@ -54,6 +54,10 @@ public class OccupantService {
 	public record LeaseCreated(UUID orgId, UUID leaseId, UUID createdBy) {
 	}
 
+	/** ADR-039: published inside the move-out transaction; the resident module closes these occupants' invites. */
+	public record MovedOut(UUID orgId, List<UUID> occupantIds) {
+	}
+
 	public record Onboarded(UUID occupantId, UUID leaseId) {
 	}
 
@@ -325,11 +329,14 @@ public class OccupantService {
 		}
 		l.status = "ENDED";
 		l.endedOn = endedOn;
+		List<UUID> gone = new java.util.ArrayList<>();
 		for (Occupant o : occupants.current(orgId, l.flatId)) {
 			o.status = "MOVED_OUT";
 			o.movedOutOn = endedOn;
+			gone.add(o.id);
 		}
 		properties.setOccupied(orgId, l.flatId, false);
+		events.publishEvent(new MovedOut(orgId, gone));
 		return l.info();
 	}
 

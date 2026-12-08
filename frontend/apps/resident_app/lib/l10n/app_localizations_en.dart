@@ -1375,4 +1375,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readNotSuccess =>
       'This screenshot shows the payment as failed or pending. Send it only if the money left your account.';
+
+  @override
+  String get accessEnded =>
+      'Your access to the flat has ended. If this is a mistake, ask your owner to invite you again.';
 }

@@ -135,6 +135,8 @@ Future<bool> occupantDialog(BuildContext context, ApiClient api, {String? flatId
         'email': email.text.trim().isEmpty ? null : email.text.trim(),
         'kind': occupant?['kind'] ?? 'TENANT',
       };
+      // ADR-039: a number that belongs to someone else stops the save here, before the tenant exists
+      if (invite && occupant == null) await api.post('/invites/check', {'name': body['name'], 'phone': body['phone']});
       final r = occupant == null ? await api.post('/occupants', body) : await api.put('/occupants/${occupant['id']}', body);
       if (invite && occupant == null) {
         invited = await api.post('/occupants/${r['id']}/invite', {'name': body['name'], 'phone': body['phone']});
@@ -514,6 +516,8 @@ Future<bool> onboardDialog(BuildContext context, ApiClient api, {String? flatId}
     onSave: () async {
       final mobile = '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
       final mail = email.text.trim().isEmpty ? null : email.text.trim();
+      // ADR-039: a number that belongs to someone else stops the save here (it used to fail silently after it)
+      if (invite) await api.post('/invites/check', {'name': name.text.trim(), 'phone': mobile});
       final made = await api.post('/occupants/onboard', {
         'flatId': flat,
         'name': name.text.trim(),

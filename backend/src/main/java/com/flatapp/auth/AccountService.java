@@ -36,9 +36,9 @@ public class AccountService {
 		if (users.existsById(authUserId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_ONBOARDED", "This account is already set up");
 		}
-		if (phone != null && users.existsByPhone(phone)) {
-			throw new ApiException(HttpStatus.CONFLICT, "PHONE_TAKEN", "This phone number is used by another account",
-					"phone");
+		if (phone != null && users.findByPhoneAndDeletedAtIsNull(phone).isPresent()) {
+			throw new ApiException(HttpStatus.CONFLICT, "PHONE_TAKEN",
+					"This mobile number already has an account (for example as a tenant). Use a different number.", "phone");
 		}
 		Organization org = organizations.create(orgName, invoice);
 		try {
@@ -95,9 +95,9 @@ public class AccountService {
 	public AppUser updateProfile(UUID authUserId, String name, String phone) {
 		AppUser user = find(authUserId)
 			.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_ONBOARDED", "Finish setting up your account first"));
-		if (phone != null && !phone.equals(user.getPhone()) && users.existsByPhone(phone)) {
-			throw new ApiException(HttpStatus.CONFLICT, "PHONE_TAKEN", "This phone number is used by another account",
-					"phone");
+		if (phone != null && users.findByPhoneAndDeletedAtIsNull(phone).filter(u -> !u.getId().equals(authUserId)).isPresent()) {
+			throw new ApiException(HttpStatus.CONFLICT, "PHONE_TAKEN",
+					"This mobile number already has an account (for example as a tenant). Use a different number.", "phone");
 		}
 		user.updateProfile(name.trim(), phone);
 		return user;
@@ -106,8 +106,6 @@ public class AccountService {
 }
 
 interface UserRepository extends JpaRepository<AppUser, UUID> {
-
-	boolean existsByPhone(String phone);
 
 	java.util.Optional<AppUser> findByPhoneAndDeletedAtIsNull(String phone);
 

@@ -34,6 +34,9 @@ class ResidentSession extends ChangeNotifier {
   bool _busy = false;
   bool _joinedThisSession = false;
 
+  /// ADR-039: set when a signed-in resident lost every flat (moved out / removed) and was signed out; the login page says so.
+  bool accessEnded = false;
+
   ApiClient get api => app.api;
   Me? get me => app.me;
   String get userId => app.auth.currentUser!.id;
@@ -142,9 +145,14 @@ class ResidentSession extends ChangeNotifier {
           .order('created_at');
       flats = rows.cast<Rec>();
       if (flats.isEmpty) {
-        status = ResidentStatus.noInvite; // e.g. moved out (P2-RES-06)
+        // ADR-039: moved out or removed (P2-RES-06): sign out everywhere here; the login page explains why.
+        // After _sync returns (it ignores calls while busy), so the signed-out state is handled the normal way.
+        accessEnded = true;
+        status = ResidentStatus.loading;
+        Future.microtask(app.signOut);
         return;
       }
+      accessEnded = false;
       if (flat == null) flatId = flats.first['flat_id'] as String;
       status = ResidentStatus.ready;
       await refreshUnread();

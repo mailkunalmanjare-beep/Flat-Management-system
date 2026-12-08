@@ -152,6 +152,7 @@ class _Invites extends StatelessWidget {
             .cast<Rec>()
             .where((o) => o['phone'] == mobile() || (o['name'] as String).trim().toLowerCase() == who().toLowerCase())
             .firstOrNull;
+        await session.api.post('/invites/check', {'occupantId': ?existing?['id'], 'name': who(), 'phone': mobile()}); // ADR-039
         final id = existing?['id'] as String? ??
             (await session.api.post('/occupants', {'flatId': flat, 'name': who(), 'phone': mobile(), 'kind': 'TENANT'}))['id'] as String;
         created = await session.api.post('/occupants/$id/invite', {'name': who(), 'phone': mobile()});

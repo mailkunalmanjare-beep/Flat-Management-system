@@ -2289,6 +2289,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This screenshot shows the payment as failed or pending. Send it only if the money left your account.'**
   String get readNotSuccess;
+
+  /// Login page banner after a moved-out resident was signed out (ADR-039)
+  ///
+  /// In en, this message translates to:
+  /// **'Your access to the flat has ended. If this is a mistake, ask your owner to invite you again.'**
+  String get accessEnded;
 }
 
 class _AppLocalizationsDelegate

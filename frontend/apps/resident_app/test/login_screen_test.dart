@@ -45,4 +45,20 @@ void main() {
     expect(sent, {'name': 'Rahul  Sharma', 'phone': '+919876543210'});
     expect(find.text('Name or mobile number is not right.'), findsOneWidget);
   });
+
+  testWidgets('ADR-039: a resident signed out after move-out sees why', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final auth = GoTrueClient(url: 'http://auth.test', autoRefreshToken: false);
+    final session = ResidentSession(AppSession(api: ApiClient(dio: Dio(), auth: auth), auth: auth))..accessEnded = true;
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: LoginScreen(session: session),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Your access to the flat has ended'), findsOneWidget);
+  });
 }

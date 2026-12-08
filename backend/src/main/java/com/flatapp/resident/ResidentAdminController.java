@@ -51,6 +51,17 @@ class ResidentAdminController {
 		return invites.invite(Tenant.admin(jwt), occupantId, r == null ? null : r.name(), r == null ? null : r.phone());
 	}
 
+	record InviteCheck(UUID occupantId, @Size(max = 100) String name,
+			@jakarta.validation.constraints.NotBlank @Pattern(regexp = ResidentController.PHONE, message = "Enter a 10-digit Indian mobile number") String phone) {
+	}
+
+	/** ADR-039: the admin's forms ask before saving a tenant: 204, or 409 PHONE_IN_USE with the reason. */
+	@PostMapping("/invites/check")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void check(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody InviteCheck r) {
+		invites.requireFreeNumber(Tenant.admin(jwt), r.occupantId(), InviteService.normalizeName(r.name()), r.phone());
+	}
+
 	@PostMapping("/invites/{id}/revoke")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {

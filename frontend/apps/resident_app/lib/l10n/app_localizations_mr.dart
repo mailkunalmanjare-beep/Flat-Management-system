@@ -1362,4 +1362,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get readNotSuccess =>
       'हा स्क्रीनशॉट पेमेंट अयशस्वी किंवा प्रलंबित दाखवतो. पैसे खात्यातून गेले असतील तरच पाठवा.';
+
+  @override
+  String get accessEnded =>
+      'फ्लॅटचा तुमचा प्रवेश संपला आहे. ही चूक असल्यास, तुमच्या मालकाला पुन्हा आमंत्रण पाठवायला सांगा.';
 }

@@ -55,6 +55,10 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 8),
               Text(t.signInHint, style: const TextStyle(color: AppColors.textMuted)),
               const SizedBox(height: 24),
+              if (widget.session.accessEnded && _error == null) ...[
+                ErrorBanner(t.accessEnded, key: const ValueKey('accessEnded')),
+                const SizedBox(height: 12),
+              ],
               if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 12)],
               TextFormField(
                 key: const ValueKey('loginName'),

@@ -1363,4 +1363,8 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get readNotSuccess =>
       'यह स्क्रीनशॉट भुगतान को असफल या लंबित दिखाता है। तभी भेजें जब पैसे आपके खाते से कट गए हों।';
+
+  @override
+  String get accessEnded =>
+      'फ्लैट तक आपकी पहुँच समाप्त हो गई है। अगर यह गलती है, तो अपने मालिक से दोबारा आमंत्रण भेजने को कहें।';
 }

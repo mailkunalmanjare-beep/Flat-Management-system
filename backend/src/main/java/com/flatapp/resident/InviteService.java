@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -35,6 +36,55 @@ public class InviteService {
 
 	/** An invite that may sign in with this mobile number. */
 	record Candidate(UUID id, UUID orgId, UUID occupantId, UUID flatId, String relation, String name, boolean locked) {
+	}
+
+	/** The live account that has a mobile number: its role, organization and the invite names it signed in with. */
+	record PhoneUser(String role, UUID orgId, List<String> names) {
+	}
+
+	/** Why a name + mobile can't be invited: OWNER_NUMBER, OTHER_OWNER or SAME_NUMBER_OTHER_PERSON (+ that person's name). */
+	record Conflict(String code, String otherName) {
+	}
+
+	/**
+	 * ADR-039: one mobile number is one person's account. Refused: an owner/admin/guard number, a resident of another
+	 * organization, or a different person (name) using it in this organization, as an account or an open invite
+	 * ([otherInvites]). The same name with other capitals is the same person.
+	 */
+	static Conflict phoneConflict(PhoneUser existing, UUID orgId, String name, List<String> otherInvites) {
+		if (existing != null) {
+			if (!"RESIDENT".equals(existing.role())) {
+				return new Conflict("OWNER_NUMBER", null);
+			}
+			if (!orgId.equals(existing.orgId())) {
+				return new Conflict("OTHER_OWNER", null);
+			}
+			if (!mayUse(existing, name)) {
+				return new Conflict("SAME_NUMBER_OTHER_PERSON", existing.names().isEmpty() ? null : existing.names().get(0));
+			}
+		}
+		return otherInvites.stream().filter(n -> !samePerson(n, name)).findFirst()
+			.map(n -> new Conflict("SAME_NUMBER_OTHER_PERSON", n)).orElse(null);
+	}
+
+	/** True when [name] is the person who owns the account [existing] (no account: anyone may create it). */
+	static boolean mayUse(PhoneUser existing, String name) {
+		return existing == null || existing.names().stream().anyMatch(n -> samePerson(n, name));
+	}
+
+	static boolean samePerson(String a, String b) {
+		return normalizeName(a).equalsIgnoreCase(normalizeName(b));
+	}
+
+	static ApiException inUse(Conflict c) {
+		String msg = switch (c.code()) {
+			case "OWNER_NUMBER" -> "This mobile number belongs to an owner/admin account. Use the tenant's own number.";
+			case "OTHER_OWNER" -> "This mobile number already has a resident account with another owner. "
+					+ "One number can have only one account. Ask the tenant for another number.";
+			default -> "This mobile number is already used by " + (c.otherName() == null ? "another person" : c.otherName())
+					+ " in your properties. Each person needs their own number.";
+		};
+		return new ApiException(HttpStatus.CONFLICT, "PHONE_IN_USE", msg, "phone");
 	}
 
 	static final ApiException WRONG = new ApiException(HttpStatus.UNAUTHORIZED, "WRONG_LOGIN",
@@ -77,6 +127,7 @@ public class InviteService {
 		if (mobile == null) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "CONTACT_REQUIRED", "Add the tenant's mobile number", "phone");
 		}
+		requireFreeNumber(t, occupantId, who, mobile);
 		db.sql("update resident_invites set revoked_at = now() where org_id = ? and occupant_id = ? and relation = 'PRIMARY' and revoked_at is null")
 			.params(t.orgId(), occupantId).update();
 		db.sql("delete from user_flats where occupant_id = ? and org_id = ? and relation = 'PRIMARY'").params(occupantId, t.orgId()).update();
@@ -100,7 +151,14 @@ public class InviteService {
 		UUID org = mine.get(0).orgId();
 		UUID userId = accounts.findByPhone(phone).map(u -> {
 			if (!"RESIDENT".equals(u.getRole()) || !org.equals(u.getOrgId())) {
-				throw new ApiException(HttpStatus.CONFLICT, "OTHER_ACCOUNT", "This mobile number is used by another account. Ask your owner.");
+				throw new ApiException(HttpStatus.CONFLICT, "OTHER_ACCOUNT",
+						"This mobile number is already used by another account. Ask your owner to check the number they saved for you.");
+			}
+			// ADR-039: this account belongs to the person who signed in with it. Another name invited with the same number
+			// must never get it (same answer as a wrong name, and it counts as a wrong try).
+			if (!mayUse(phoneUser(phone), name)) {
+				wrongTry(phone);
+				throw WRONG;
 			}
 			return u.getId();
 		}).orElseGet(login::create);
@@ -199,6 +257,9 @@ public class InviteService {
 	public InviteLink addFamily(Tenant t, UUID flatId, String name, String familyRelation, String phone) {
 		UUID occupantId = primaryOccupant(t, flatId);
 		String who = normalizeName(name);
+		if (blankToNull(phone) != null) {
+			requireFreeNumber(t, null, who, phone);
+		}
 		UUID id = db.sql("""
 				insert into resident_invites (org_id, occupant_id, flat_id, relation, name, family_relation, phone, created_by)
 				values (?, ?, ?, 'FAMILY', ?, ?, ?, ?) returning id""")
@@ -233,6 +294,41 @@ public class InviteService {
 				"Hello " + name + ", you are invited to the resident app for flat " + flat + ": " + appUrl
 						+ " Sign in with your name and this mobile number.",
 				"INVITE", inviteId));
+	}
+
+	/** The live account with this number, with the invite names it signed in with (a later profile name edit doesn't count). */
+	private PhoneUser phoneUser(String phone) {
+		return accounts.findByPhone(phone).map(u -> {
+			List<String> names = new java.util.ArrayList<>(db.sql("select name from resident_invites where accepted_by = ?")
+				.param(u.getId()).query(String.class).list());
+			if (names.isEmpty() && u.getName() != null) {
+				names.add(u.getName());
+			}
+			return new PhoneUser(u.getRole(), u.getOrgId(), names);
+		}).orElse(null);
+	}
+
+	/** ADR-039: refuses an invite whose number belongs to someone else, before anything is saved. [occupantId]: re-invite of this tenant. */
+	@Transactional(readOnly = true)
+	public void requireFreeNumber(Tenant t, UUID occupantId, String name, String phone) {
+		List<String> others = db.sql("""
+				select i.name from resident_invites i join occupants o on o.id = i.occupant_id
+				where i.org_id = ? and i.phone = ? and i.revoked_at is null and o.status = 'ACTIVE' and o.deleted_at is null
+				  and not (i.relation = 'PRIMARY' and i.occupant_id is not distinct from cast(? as uuid))""")
+			.params(t.orgId(), phone, occupantId).query(String.class).list();
+		Conflict c = phoneConflict(phoneUser(phone), t.orgId(), name, others);
+		if (c != null) {
+			throw inUse(c);
+		}
+	}
+
+	/** ADR-039: a moved-out tenant's invites close with the move-out (inside its transaction; the trigger already unlinked the flats). */
+	@EventListener
+	void onMovedOut(OccupantService.MovedOut e) {
+		for (UUID id : e.occupantIds()) {
+			db.sql("update resident_invites set revoked_at = now() where org_id = ? and occupant_id = ? and revoked_at is null")
+				.params(e.orgId(), id).update();
+		}
 	}
 
 	private static String blankToNull(String s) {

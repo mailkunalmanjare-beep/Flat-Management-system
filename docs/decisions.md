@@ -260,6 +260,13 @@
 - **Alternatives:** On-device OCR (no structure, poor on app screenshots); auto-approve on a clean read (a fake screenshot would pass — the owner must still check the bank).
 - **Consequences:** Payment screenshots (names, UPI IDs, amounts) are sent to OpenAI — mention it in the privacy notice. About two API calls per payment (cents per month). A clean read is not proof of money received.
 
+### ADR-039 — One mobile number = one person's account; conflicts refused at invite; move-out signs out
+- **Date:** 2026-12-08 · **Status:** Accepted · extends ADR-034
+- **Context:** `users.phone` is unique platform-wide. Inviting a number that already had an account (another owner's tenant, an owner, or a different person in the same org) only failed later, at the resident's login ("number already used"). Worse, `login` handed the existing account to *any* invite with that number: a second person invited with Ganesh's number signed in **as Ganesh** (his flat, bills, KYC). Moved-out residents stayed signed in on a "no invite" page.
+- **Decision:** (1) `InviteService.phoneConflict` decides who may use a number: refused when it belongs to an owner/admin/guard (`OWNER_NUMBER`), a resident of another organization (`OTHER_OWNER`, org not named), or a different name in this org — account or open invite (`SAME_NUMBER_OTHER_PERSON`, names that person). Same name with other capitals = same person. Invite, family invite and the new `POST /invites/check` (called by the admin forms **before** saving the tenant) answer 409 `PHONE_IN_USE`. (2) At login, an existing account is used only when the typed name matches a name it already signed in with (`resident_invites.accepted_by`); otherwise the generic `WRONG_LOGIN` and a counted wrong try. (3) Move-out publishes `OccupantService.MovedOut`; the resident module revokes those invites in the same transaction. The resident app signs out a resident with no flats and the login page says "Your access to the flat has ended…".
+- **Alternatives:** Per-org accounts for one number (bigger auth change; owner chose one account per number). SMS code at login (owner chose name + mobile only).
+- **Consequences:** A tenant moving to another owner needs a new number or the old account removed. Supabase can't revoke a user's sessions by id from here: an ended resident's token still refreshes but RLS shows nothing and the app signs out on next load (ponytail: ban the auth user if instant sign-out is ever needed).
+
 ---
 
 ## Template
