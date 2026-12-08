@@ -4,6 +4,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import '../resident_session.dart';
 import 'package:ui_kit/web_io.dart';
+import 'upi_pay.dart';
 import 'widgets.dart';
 
 /// P2-RBL-02 Bills (RWBills): All / Unpaid / Paid tabs, a table of bills and, from 1100 px, the selected bill's
@@ -44,14 +45,18 @@ class _BillsScreenState extends State<BillsScreen> {
     return Loaded(
       key: ValueKey('${session.flatId}:${session.moneyTick.value}'),
       cacheKey: 'bills:${session.flatId}',
-      load: () async => (await db
-              .from('invoices')
-              .select('id, invoice_no, kind, period, total, amount_paid, due_date, status, invoice_items(description)')
-              .eq('occupant_id', session.occupantId!)
-              .neq('status', 'CANCELLED')
-              .order('due_date', ascending: false))
-          .cast<Rec>(),
-      builder: (context, all, reload) {
+      load: () async => (
+        (await db
+                .from('invoices')
+                .select('id, invoice_no, kind, period, total, amount_paid, due_date, status, invoice_items(description)')
+                .eq('occupant_id', session.occupantId!)
+                .neq('status', 'CANCELLED')
+                .order('due_date', ascending: false))
+            .cast<Rec>(),
+        await loadProofs(session.occupantId!),
+      ),
+      builder: (context, data, reload) {
+        final (all, proofs) = data;
         bool open(Rec b) => b['status'] != 'PAID';
         final dues = all.where(open).toList();
         final due = dues.fold<num>(0, (s, b) => s + num2(b['total']) - num2(b['amount_paid']));
@@ -90,10 +95,13 @@ class _BillsScreenState extends State<BillsScreen> {
                           open(b)
                               ? Align(
                                   alignment: Alignment.centerRight,
-                                  child: FilledButton(
-                                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-                                    onPressed: () => context.go('/pay?invoice=${b['id']}'),
-                                    child: Text(t.payNow),
+                                  child: ProofGate(
+                                    proof: proofs[b['id']],
+                                    child: FilledButton(
+                                      style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                                      onPressed: () => context.go('/pay?invoice=${b['id']}'),
+                                      child: Text(t.payNow),
+                                    ),
                                   ),
                                 )
                               : const SizedBox(),
@@ -140,12 +148,23 @@ class BillDetail extends StatelessWidget {
     final t = l10n(context);
     return Loaded(
       cacheKey: 'bill:$invoiceId',
-      load: () async => (await db
-          .from('invoices')
-          .select('*, invoice_items(description, charge_type, qty, rate, amount), payments(id, amount, mode, paid_at, receipt_no, type)')
-          .eq('id', invoiceId)
-          .single()),
-      builder: (context, inv, reload) {
+      load: () async => (
+        await db
+            .from('invoices')
+            .select('*, invoice_items(description, charge_type, qty, rate, amount), payments(id, amount, mode, paid_at, receipt_no, type)')
+            .eq('id', invoiceId)
+            .single(),
+        (await db
+                .from('payment_proofs')
+                .select('amount, status, reject_reason')
+                .eq('invoice_id', invoiceId)
+                .order('created_at', ascending: false)
+                .limit(1))
+            .cast<Rec>()
+            .firstOrNull,
+      ),
+      builder: (context, data, reload) {
+        final (inv, proof) = data;
         final balance = num2(inv['total']) - num2(inv['amount_paid']);
         final payable = balance > 0 && inv['status'] != 'CANCELLED';
         final payments = (inv['payments'] as List).cast<Rec>()..sort((a, b) => (b['paid_at'] as String).compareTo(a['paid_at'] as String));
@@ -218,9 +237,15 @@ class BillDetail extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 3,
-                  child: FilledButton(
-                    onPressed: () => context.go('/pay?invoice=$invoiceId'),
-                    child: Text(t.payAmount(inr(balance, detail: true))),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: ProofGate(
+                      proof: proof,
+                      child: FilledButton(
+                        onPressed: () => context.go('/pay?invoice=$invoiceId'),
+                        child: Text(t.payAmount(inr(balance, detail: true))),
+                      ),
+                    ),
                   ),
                 ),
               ],

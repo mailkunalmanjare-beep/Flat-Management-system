@@ -173,7 +173,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P1-PAY-01 | Record offline payment: amount, mode (CASH/UPI/CHEQUE/BANK), reference, date, note | Must |
+| P1-PAY-01 | Record offline payment: amount, mode (CASH/UPI/CHEQUE/BANK), reference, date, note. Residents' UPI screenshots wait in Payments → "To approve" and on the flat page; Approve records a UPI payment (reference = UTR), Reject needs a reason (ADR-037). Settings → Billing holds the UPI ID and QR image | Must |
 | P1-PAY-02 | Partial payments allowed; balance carried on the same invoice | Must |
 | P1-PAY-03 | Receipt with its own number and PDF, created on every payment | Must |
 | P1-PAY-04 | Razorpay payment link for an invoice, sent by SMS/WhatsApp | Must |
@@ -279,7 +279,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 |---|---|---|
 | P2-RBL-01 | Home: hero card "₹total due · due by <date>" with Pay now (whole balance, oldest bill first); overdue → "₹X overdue since <date>" in the danger style; nothing due → "All paid ✓", last receipt and "Next rent ₹X on <date>"; "Rent ₹X · due on the Nth"; latest notices, open complaints | Must |
 | P2-RBL-02 | Bills list (Unpaid / Paid / Overdue tabs), bill detail, PDF download | Must |
-| P2-RBL-03 | Pay in app with Razorpay (UPI, card, net banking) into the owner’s own Razorpay account (ADR-030); each bill in Bills has Pay now; without the owner’s Razorpay, the owner’s UPI ID with a UPI-app link (owner records the payment) | Must |
+| P2-RBL-03 | Pay in app with Razorpay (UPI, card, net banking) into the owner’s own Razorpay account (ADR-030); each bill in Bills has Pay now; without the owner’s Razorpay (ADR-037): Pay now on each bill and the deposit opens the owner’s UPI ID + QR; the resident uploads the screenshot with the 12-digit UTR and amount (one bill per screenshot); the bill shows "Paid ₹X · waiting for owner" until the owner approves (payment + receipt recorded) or rejects with a reason (resident sees it and can upload again) | Must |
 | P2-RBL-04 | Partial payment if the organization allows it (at least ₹500, unless it clears the balance); the server reads the amount due from the database | Should |
 | P2-RBL-05 | Receipt shown and downloadable right after payment | Must |
 | P2-RBL-06 | Payment history; deposit status | Must |

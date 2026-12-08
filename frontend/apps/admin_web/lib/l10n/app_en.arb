@@ -1108,5 +1108,38 @@
       }
     }
   },
-  "kycToReviewFilter": "KYC to review"
+  "kycToReviewFilter": "KYC to review",
+  "allPayments": "All payments",
+  "toApprove": "To approve ({count})",
+  "@toApprove": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewScreenshot": "View screenshot",
+  "approvePayment": "Approve payment",
+  "approvePaymentConfirm": "{amount} from {name}, UTR {utr}. Did you receive it in your account? The bill will be marked paid and a receipt made.",
+  "@approvePaymentConfirm": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "utr": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectPayment": "Reject payment",
+  "rejectPaymentHint": "e.g. Amount not received in my account",
+  "noProofs": "No payment screenshots waiting for approval",
+  "upiQr": "UPI QR code",
+  "upiQrHint": "Residents scan this to pay. Save the QR image from your PhonePe / GPay / bank app and upload it here.",
+  "uploadQr": "Upload QR image",
+  "replaceQr": "Replace QR image",
+  "removeQr": "Remove"
 }

@@ -722,7 +722,7 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get upiPendingNote =>
-      'कोणत्याही UPI ॲपने या UPI ID वर भरा. मालकाने खात्री केल्यावर बिल भरलेले दिसेल.';
+      'पैसे भरल्यानंतर इथे स्क्रीनशॉट अपलोड करा. मालकाने मंजूर केल्यावर बिल भरलेले दिसेल.';
 
   @override
   String get receiptLabel => 'पावती क्र.';
@@ -1291,4 +1291,59 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get reapprovalWarning =>
       'तुमचे KYC मंजूर आहे. हे बदलल्यास मालकाची मंजुरी पुन्हा लागेल.';
+
+  @override
+  String get copyUpi => 'कॉपी';
+
+  @override
+  String get upiCopied => 'UPI ID कॉपी झाला';
+
+  @override
+  String get scanToPay =>
+      'QR स्कॅन करा किंवा कोणत्याही UPI ॲपमधून या UPI ID वर पैसे भरा';
+
+  @override
+  String get iHavePaid => 'मी पैसे भरले — स्क्रीनशॉट पाठवा';
+
+  @override
+  String get uploadScreenshot => 'पेमेंटचा स्क्रीनशॉट अपलोड करा';
+
+  @override
+  String get uploadScreenshotFirst => 'आधी पेमेंटचा स्क्रीनशॉट अपलोड करा';
+
+  @override
+  String get utrLabel => 'UTR / UPI संदर्भ क्रमांक';
+
+  @override
+  String get utrHint => 'तुमच्या UPI ॲपच्या पेमेंट स्क्रीनवरील 12 अंकी क्रमांक';
+
+  @override
+  String get utrInvalid => '12 अंकी UTR लिहा';
+
+  @override
+  String get amountPaid => 'भरलेली रक्कम';
+
+  @override
+  String get sendForApproval => 'मालकाकडे मंजुरीसाठी पाठवा';
+
+  @override
+  String get proofSent => 'मालकाकडे मंजुरीसाठी पाठवले';
+
+  @override
+  String waitingForOwner(String amount) {
+    return '$amount भरले · मालकाची मंजुरी बाकी';
+  }
+
+  @override
+  String proofRejected(String reason) {
+    return 'स्वीकारले नाही: $reason';
+  }
+
+  @override
+  String get pickOneBill => 'UPI ने भरण्यासाठी एक बिल निवडा';
+
+  @override
+  String payByUpiAmount(String amount) {
+    return 'UPI ने $amount भरा';
+  }
 }

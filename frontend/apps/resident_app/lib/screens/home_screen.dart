@@ -8,6 +8,7 @@ import '../resident_session.dart';
 import 'dash_data.dart';
 import 'pay.dart';
 import 'profile_screen.dart';
+import 'upi_pay.dart';
 import 'widgets.dart';
 
 /// P2-RBL-01 resident dashboard (RWHome): greeting + Pay / Raise complaint, four KPI tiles (total due, monthly rent,
@@ -30,7 +31,7 @@ class HomeScreen extends StatelessWidget {
       db.from('payments').select('id, invoice_id, amount, type, paid_at, receipt_no, reverses_payment_id').eq('occupant_id', occupant),
       db
           .from('leases')
-          .select('id, monthly_rent, due_day, start_date, end_date, deposits(amount, received, refunded, status)')
+          .select('id, monthly_rent, due_day, start_date, end_date, deposits(id, amount, received, refunded, status)')
           .eq('occupant_id', occupant)
           .eq('status', 'ACTIVE'),
       db.from('notices').select('id, title, body, published_at, notice_reads(user_id)').order('published_at', ascending: false).limit(3),
@@ -41,8 +42,9 @@ class HomeScreen extends StatelessWidget {
           .neq('status', 'CLOSED')
           .order('created_at', ascending: false)
           .limit(3),
-      db.from('org_settings').select('razorpay_key_id').maybeSingle().then((v) => [v]),
+      db.from('org_settings').select('razorpay_key_id, upi_id').maybeSingle().then((v) => [v]),
     ]);
+    final proofs = await loadProofs(occupant);
     final invoices = r[0].cast<Rec>();
     final (occ, docs) = await kyc;
     return DashData(
@@ -54,7 +56,8 @@ class HomeScreen extends StatelessWidget {
       r[4].cast<Rec>(),
       occ['kyc_status'] as String? ?? 'NOT_SUBMITTED',
       kycReason: occ['kyc_reject_reason'] as String?,
-      online: r[5].first?['razorpay_key_id'] != null,
+      online: r[5].first?['razorpay_key_id'] != null || r[5].first?['upi_id'] != null,
+      proofs: proofs,
     );
   }
 
@@ -83,7 +86,9 @@ class HomeScreen extends StatelessWidget {
         void pay() => context.go('/pay');
 
         Future<void> payDeposit() async {
-          if (await payFlow(context, session, depositLeaseId: d.lease!['id'] as String, balance: d.depositDue)) reload();
+          if (await payFlow(context, session, depositLeaseId: d.lease!['id'] as String, balance: d.depositDue, title: t.securityDeposit)) {
+            reload();
+          }
         }
 
         return ResidentShell(
@@ -395,7 +400,13 @@ class _UnpaidBills extends StatelessWidget {
             sub: b['status'] == 'OVERDUE' ? t.balanceDueOn(DateFormat('dd MMM').format(DateTime.parse(b['due_date'] as String)))
                 : t.graceTill(DateFormat('dd MMM').format(graceEnd(b))),
             amount: num2(b['total']) - num2(b['amount_paid']),
-            chip: StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
+            chip: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              StatusChip(t.invoiceStatus(b['status'] as String), invoiceTone(b['status'] as String)),
+              if (d.online) ...[
+                const SizedBox(height: 6),
+                ProofGate(proof: d.proofs[b['id']], child: _PayNow(() => context.go('/pay?invoice=${b['id']}'))),
+              ],
+            ]),
             onTap: () => context.go('/bills/${b['id']}'),
           ),
         if (d.depositDue > 0)
@@ -403,8 +414,18 @@ class _UnpaidBills extends StatelessWidget {
             title: t.securityDeposit,
             sub: t.depositLine(inr(d.deposit!['received']), inr(d.deposit!['amount']), inr(d.deposit!['refunded'])),
             amount: d.depositDue,
-            chip: StatusChip(t.invoiceStatus(num2(d.deposit!['received']) > 0 ? 'PARTIAL' : 'UNPAID'), ChipTone.warning),
-            onTap: d.online ? onPayDeposit : () => toast(context, t.onlineNotSetUp),
+            chip: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              StatusChip(t.invoiceStatus(num2(d.deposit!['received']) > 0 ? 'PARTIAL' : 'UNPAID'), ChipTone.warning),
+              if (d.online) ...[
+                const SizedBox(height: 6),
+                ProofGate(proof: d.proofs[d.deposit!['id']], child: _PayNow(onPayDeposit)),
+              ],
+            ]),
+            onTap: !d.online
+                ? () => toast(context, t.onlineNotSetUp)
+                : proofWaiting(d.proofs[d.deposit!['id']])
+                    ? () {}
+                    : onPayDeposit,
           ),
         if (!nothing && !d.online)
           Text(t.onlineNotSetUp, style: const TextStyle(color: AppColors.textMuted))
@@ -622,5 +643,19 @@ class _Row extends StatelessWidget {
             if (trailing != null) ...[const SizedBox(width: 8), trailing!],
           ]),
         ),
+      );
+}
+
+/// Compact Pay now on a dashboard row (ADR-037: hidden by [ProofGate] while the owner checks a screenshot).
+class _PayNow extends StatelessWidget {
+  const _PayNow(this.onPressed);
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+        style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+        onPressed: onPressed,
+        child: Text(l10n(context).payNow),
       );
 }

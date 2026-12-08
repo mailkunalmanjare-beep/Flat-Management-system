@@ -5,6 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import '../validators.dart';
 import 'common.dart';
+import 'payment_proofs.dart';
 import 'shell.dart';
 
 /// P1-SET-01..04 + P1-BILL-02: organization, billing rules, reminders, subscription, audit log.
@@ -339,6 +340,8 @@ class _RulesTabState extends State<_RulesTab> {
             row([textField(_bank['ifsc']!, t.ifsc), textField(_bank['bankName']!, t.bankName), textField(_bank['branch']!, t.branch)]),
           ]),
         ),
+        const SizedBox(height: 16),
+        UpiQrCard(api: widget.api, qrKey: s['upi_qr_key'] as String?),
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerLeft,

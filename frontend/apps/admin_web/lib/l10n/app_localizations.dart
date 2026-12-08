@@ -3513,6 +3513,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KYC to review'**
   String get kycToReviewFilter;
+
+  /// No description provided for @allPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'All payments'**
+  String get allPayments;
+
+  /// No description provided for @toApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'To approve ({count})'**
+  String toApprove(int count);
+
+  /// No description provided for @viewScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'View screenshot'**
+  String get viewScreenshot;
+
+  /// No description provided for @approvePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve payment'**
+  String get approvePayment;
+
+  /// No description provided for @approvePaymentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} from {name}, UTR {utr}. Did you receive it in your account? The bill will be marked paid and a receipt made.'**
+  String approvePaymentConfirm(String amount, String name, String utr);
+
+  /// No description provided for @rejectPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject payment'**
+  String get rejectPayment;
+
+  /// No description provided for @rejectPaymentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Amount not received in my account'**
+  String get rejectPaymentHint;
+
+  /// No description provided for @noProofs.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment screenshots waiting for approval'**
+  String get noProofs;
+
+  /// No description provided for @upiQr.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI QR code'**
+  String get upiQr;
+
+  /// No description provided for @upiQrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Residents scan this to pay. Save the QR image from your PhonePe / GPay / bank app and upload it here.'**
+  String get upiQrHint;
+
+  /// No description provided for @uploadQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload QR image'**
+  String get uploadQr;
+
+  /// No description provided for @replaceQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace QR image'**
+  String get replaceQr;
+
+  /// No description provided for @removeQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeQr;
 }
 
 class _AppLocalizationsDelegate

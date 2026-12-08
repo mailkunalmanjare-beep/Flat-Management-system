@@ -1243,7 +1243,7 @@ abstract class AppLocalizations {
   /// No description provided for @upiPendingNote.
   ///
   /// In en, this message translates to:
-  /// **'Pay this UPI ID from any UPI app. Your bill shows as paid once the owner confirms the payment.'**
+  /// **'After paying, upload the screenshot here. Your bill shows as paid once the owner approves it.'**
   String get upiPendingNote;
 
   /// No description provided for @receiptLabel.
@@ -2169,6 +2169,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your KYC is approved. Changing this will need your owner\'s approval again.'**
   String get reapprovalWarning;
+
+  /// No description provided for @copyUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyUpi;
+
+  /// No description provided for @upiCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID copied'**
+  String get upiCopied;
+
+  /// No description provided for @scanToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR or pay this UPI ID from any UPI app'**
+  String get scanToPay;
+
+  /// No description provided for @iHavePaid.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve paid — send the screenshot'**
+  String get iHavePaid;
+
+  /// No description provided for @uploadScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload payment screenshot'**
+  String get uploadScreenshot;
+
+  /// No description provided for @uploadScreenshotFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload the payment screenshot first'**
+  String get uploadScreenshotFirst;
+
+  /// No description provided for @utrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'UTR / UPI reference number'**
+  String get utrLabel;
+
+  /// No description provided for @utrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The 12-digit number on the payment screen of your UPI app'**
+  String get utrHint;
+
+  /// No description provided for @utrInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 12-digit UTR'**
+  String get utrInvalid;
+
+  /// No description provided for @amountPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid'**
+  String get amountPaid;
+
+  /// No description provided for @sendForApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to owner for approval'**
+  String get sendForApproval;
+
+  /// No description provided for @proofSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to your owner for approval'**
+  String get proofSent;
+
+  /// No description provided for @waitingForOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {amount} · waiting for owner'**
+  String waitingForOwner(String amount);
+
+  /// No description provided for @proofRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted: {reason}'**
+  String proofRejected(String reason);
+
+  /// No description provided for @pickOneBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one bill to pay by UPI'**
+  String get pickOneBill;
+
+  /// No description provided for @payByUpiAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} by UPI'**
+  String payByUpiAmount(String amount);
 }
 
 class _AppLocalizationsDelegate

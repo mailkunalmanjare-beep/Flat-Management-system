@@ -246,6 +246,13 @@
 - **Alternatives:** Per-document review (the old way; the resident gets no single answer); locking approved KYC completely (the tenant could not fix a changed address or phone).
 - **Consequences:** Admin: banner + Approve/Reject on the tenant page, "KYC to review" chip on Occupants and the KYC tab on Residents. Resident: Complete your KYC (orange) / KYC under review (blue) / KYC rejected + reason + Fix now (red) / small green "KYC verified ✓".
 
+### ADR-037 — Rent, charges and deposit paid by UPI + screenshot, approved by the owner (no gateway)
+- **Date:** 2026-12-08 · **Status:** Accepted
+- **Context:** The owner doesn't want a payment gateway. Without Razorpay the resident app had no working Pay now (a UPI link only, the deposit not payable) and the owner re-typed every payment by hand.
+- **Decision:** Settings → Billing holds the UPI ID and an uploaded QR image (`org_settings.upi_qr_key`, Storage kind `qr`). Pay now (bills, one-time/monthly charges, the deposit) opens the UPI ID + QR + "Open UPI app"; the resident then uploads the screenshot (kind `proofs`) with the 12-digit UTR and the amount (≤ balance; the whole balance when partial payments are off) for **one** bill or the deposit: `POST /resident/payment-proofs` → `payment_proofs` PENDING (one waiting per bill, a UTR used once per org unless rejected). The owner sees them in Payments → "To approve (N)" and on the flat's Payments tab: **Approve** (`POST /payment-proofs/{id}/approve`) records a normal UPI payment through `PaymentService.recordInvoicePayment`/`recordDeposit` (reference = UTR, Idempotency-Key `proof:<id>`, receipt, bill/deposit updated, existing payment notification); **Reject** (`/reject {reason}`) stores the reason and notifies the resident (type PAYMENT), who can upload again. Until approved the bill shows "Paid ₹X · waiting for owner" and still counts as due. Razorpay, when configured, keeps working as before.
+- **Alternatives:** Razorpay (owner said no); screenshot only (hard to verify); pay-all with one screenshot (owner chose one bill per proof).
+- **Consequences:** The owner must check their bank app before approving; a fake screenshot is caught only by that check. The owner isn't notified of new screenshots (they see the count); add it if asked.
+
 ---
 
 ## Template

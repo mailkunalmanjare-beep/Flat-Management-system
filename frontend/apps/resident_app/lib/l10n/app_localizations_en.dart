@@ -723,7 +723,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get upiPendingNote =>
-      'Pay this UPI ID from any UPI app. Your bill shows as paid once the owner confirms the payment.';
+      'After paying, upload the screenshot here. Your bill shows as paid once the owner approves it.';
 
   @override
   String get receiptLabel => 'Receipt no.';
@@ -1304,4 +1304,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get reapprovalWarning =>
       'Your KYC is approved. Changing this will need your owner\'s approval again.';
+
+  @override
+  String get copyUpi => 'Copy';
+
+  @override
+  String get upiCopied => 'UPI ID copied';
+
+  @override
+  String get scanToPay => 'Scan the QR or pay this UPI ID from any UPI app';
+
+  @override
+  String get iHavePaid => 'I\'ve paid — send the screenshot';
+
+  @override
+  String get uploadScreenshot => 'Upload payment screenshot';
+
+  @override
+  String get uploadScreenshotFirst => 'Upload the payment screenshot first';
+
+  @override
+  String get utrLabel => 'UTR / UPI reference number';
+
+  @override
+  String get utrHint =>
+      'The 12-digit number on the payment screen of your UPI app';
+
+  @override
+  String get utrInvalid => 'Enter the 12-digit UTR';
+
+  @override
+  String get amountPaid => 'Amount paid';
+
+  @override
+  String get sendForApproval => 'Send to owner for approval';
+
+  @override
+  String get proofSent => 'Sent to your owner for approval';
+
+  @override
+  String waitingForOwner(String amount) {
+    return 'Paid $amount · waiting for owner';
+  }
+
+  @override
+  String proofRejected(String reason) {
+    return 'Not accepted: $reason';
+  }
+
+  @override
+  String get pickOneBill => 'Pick one bill to pay by UPI';
+
+  @override
+  String payByUpiAmount(String amount) {
+    return 'Pay $amount by UPI';
+  }
 }

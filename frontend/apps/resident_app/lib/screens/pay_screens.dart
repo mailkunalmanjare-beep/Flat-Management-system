@@ -6,6 +6,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../resident_session.dart';
 import 'home_screen.dart' show graceEnd;
 import 'pay.dart';
+import 'upi_pay.dart';
 import 'widgets.dart';
 
 /// P2-RBL-03..05 Pay page (RWPay): How much? (everything due · one bill's balance · other amount, min ₹500),
@@ -47,8 +48,14 @@ class _PayScreenState extends State<PayScreen> {
           .inFilter('status', const ['UNPAID', 'PARTIAL', 'OVERDUE'])
           .order('due_date'),
       db.from('org_settings').select('upi_id, allow_partial_payments, razorpay_key_id').maybeSingle(),
+      loadProofs(session.occupantId!),
     ]);
-    return ((r[0] as List).cast<Rec>(), r[1] as Rec?);
+    final waiting = r[2] as Map<String, Rec>;
+    final settings = r[1] as Rec?;
+    // ADR-037: with UPI screenshots each bill is paid on its own; one already sent waits for the owner
+    final upiMode = settings?['razorpay_key_id'] == null;
+    final dues = (r[0] as List).cast<Rec>().where((b) => !upiMode || !proofWaiting(waiting[b['id']])).toList();
+    return (dues, settings);
   }
 
   @override
@@ -63,7 +70,11 @@ class _PayScreenState extends State<PayScreen> {
         final total = dues.fold<num>(0, (s, b) => s + open(b));
         final partial = settings?['allow_partial_payments'] == true;
         final online = settings?['razorpay_key_id'] != null;
-        final choice = _choice ?? (dues.any((b) => b['id'] == widget.invoiceId) ? widget.invoiceId! : (dues.length == 1 ? dues.first['id'] as String : 'all'));
+        final upiMode = !online && settings?['upi_id'] != null;
+        final choice = _choice ??
+            (dues.any((b) => b['id'] == widget.invoiceId)
+                ? widget.invoiceId!
+                : (dues.length == 1 || (upiMode && dues.isNotEmpty) ? dues.first['id'] as String : 'all'));
         final bill = dues.where((b) => b['id'] == choice).firstOrNull;
         final other = num.tryParse(_other.text.trim());
         final amount = choice == 'all' ? total : (bill != null ? open(bill) : (other ?? 0));
@@ -120,7 +131,7 @@ class _PayScreenState extends State<PayScreen> {
             Text(t.howMuch, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 14),
             if (dues.isEmpty) Text(t.allPaidCheck, style: const TextStyle(color: AppColors.textMuted)),
-            if (dues.length > 1) option('all', t.everythingDue, dues.map((b) => billTitle(b)).join(' + '), total),
+            if (dues.length > 1 && !upiMode) option('all', t.everythingDue, dues.map((b) => billTitle(b)).join(' + '), total),
             for (final b in dues)
               option(
                 b['id'] as String,
@@ -128,7 +139,7 @@ class _PayScreenState extends State<PayScreen> {
                 '${t.invoiceStatus(b['status'] as String)} · ${b['invoice_no'] ?? ''}',
                 open(b),
               ),
-            if (partial && total > minPart) ...[
+            if (partial && total > minPart && !upiMode) ...[
               option('other', t.otherAmount, t.otherAmountHint(inr(minPart)), null),
               if (choice == 'other')
                 Padding(
@@ -192,7 +203,7 @@ class _PayScreenState extends State<PayScreen> {
             const SizedBox(height: 6),
             line(t.flatLabel, session.flatLabel(session.flat)),
             line(t.payingFor, payingFor),
-            line(t.methodLabel, methods.firstWhere((m) => m.$1 == _method).$3),
+            line(t.methodLabel, upiMode ? 'UPI' : methods.firstWhere((m) => m.$1 == _method).$3),
             line(t.convenienceFee, inr(0, detail: true)),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
@@ -205,8 +216,16 @@ class _PayScreenState extends State<PayScreen> {
               FilledButton(onPressed: canPay ? pay : null, child: Text(t.payAmount(inr(amount))))
             else if (settings?['upi_id'] != null)
               FilledButton(
-                onPressed: amount > 0 ? () => payFlow(context, session, balance: amount, exact: true) : null,
-                child: Text(t.payAmount(inr(amount))),
+                key: const ValueKey('payByUpi'),
+                onPressed: amount > 0 && bill != null
+                    ? () async {
+                        if (await payFlow(context, session, invoiceId: bill['id'] as String, balance: amount, title: billTitle(bill)) &&
+                            context.mounted) {
+                          context.go('/bills');
+                        }
+                      }
+                    : null,
+                child: Text(t.payByUpiAmount(inr(amount))),
               )
             else
               Text(t.onlineNotSetUp, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
@@ -231,12 +250,12 @@ class _PayScreenState extends State<PayScreen> {
                 ? SingleChildScrollView(
                     padding: panelPadding,
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(flex: 5, child: Column(children: [howMuch, const SizedBox(height: 16), payWith])),
+                      Expanded(flex: 5, child: Column(children: [howMuch, if (!upiMode) ...[const SizedBox(height: 16), payWith]])),
                       const SizedBox(width: 16),
                       Expanded(flex: 3, child: summary),
                     ]),
                   )
-                : ListView(padding: panelPadding, children: [howMuch, const SizedBox(height: 16), payWith, const SizedBox(height: 16), summary]),
+                : ListView(padding: panelPadding, children: [howMuch, if (!upiMode) ...[const SizedBox(height: 16), payWith], const SizedBox(height: 16), summary]),
           ),
         );
       },

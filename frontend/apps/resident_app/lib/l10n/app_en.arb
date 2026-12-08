@@ -421,7 +421,7 @@
   },
   "payByUpi": "Pay by UPI",
   "openUpiApp": "Open UPI app",
-  "upiPendingNote": "Pay this UPI ID from any UPI app. Your bill shows as paid once the owner confirms the payment.",
+  "upiPendingNote": "After paying, upload the screenshot here. Your bill shows as paid once the owner approves it.",
   "receiptLabel": "Receipt no.",
   "amountLabel": "Amount",
   "methodLabel": "Method",
@@ -827,5 +827,42 @@
   "fixNow": "Fix now",
   "start": "Start",
   "continueLabel": "Continue",
-  "reapprovalWarning": "Your KYC is approved. Changing this will need your owner's approval again."
+  "reapprovalWarning": "Your KYC is approved. Changing this will need your owner's approval again.",
+  "copyUpi": "Copy",
+  "upiCopied": "UPI ID copied",
+  "scanToPay": "Scan the QR or pay this UPI ID from any UPI app",
+  "iHavePaid": "I've paid — send the screenshot",
+  "uploadScreenshot": "Upload payment screenshot",
+  "uploadScreenshotFirst": "Upload the payment screenshot first",
+  "utrLabel": "UTR / UPI reference number",
+  "utrHint": "The 12-digit number on the payment screen of your UPI app",
+  "utrInvalid": "Enter the 12-digit UTR",
+  "amountPaid": "Amount paid",
+  "sendForApproval": "Send to owner for approval",
+  "proofSent": "Sent to your owner for approval",
+  "waitingForOwner": "Paid {amount} · waiting for owner",
+  "@waitingForOwner": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "proofRejected": "Not accepted: {reason}",
+  "@proofRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "pickOneBill": "Pick one bill to pay by UPI",
+  "payByUpiAmount": "Pay {amount} by UPI",
+  "@payByUpiAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

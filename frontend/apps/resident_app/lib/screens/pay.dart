@@ -2,10 +2,10 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
-import 'package:ui_kit/web_io.dart';
 
 import '../razorpay_checkout_stub.dart' if (dart.library.js_interop) '../razorpay_checkout.dart';
 import '../resident_session.dart';
+import 'upi_pay.dart';
 import 'widgets.dart';
 
 /// Part payments below this are refused by the server too (unless they clear the whole balance).
@@ -19,19 +19,17 @@ const minPart = 500;
 /// [exact]: pay exactly [balance] (the Pay page already chose the amount); [method]: Razorpay prefill (upi, card, netbanking).
 /// After a verified payment the app opens the receipt page.
 Future<bool> payFlow(BuildContext context, ResidentSession session,
-    {String? invoiceId, String? depositLeaseId, required num balance, bool exact = false, String? method}) async {
+    {String? invoiceId, String? depositLeaseId, required num balance, bool exact = false, String? method, String? title}) async {
   final t = l10n(context);
   final settings = await db.from('org_settings').select('upi_id, allow_partial_payments, razorpay_key_id').maybeSingle();
   if (!context.mounted) return false;
   if (settings?['razorpay_key_id'] == null) {
     // no Razorpay on the owner's side: the owner's UPI ID if there is one, else "Online payment isn't set up"
-    final upi = settings?['upi_id'] as String?;
-    if (upi != null) {
-      await _payByUpi(context, upi, balance);
-    } else {
+    if (settings?['upi_id'] == null) {
       toast(context, t.onlineNotSetUp);
+      return false;
     }
-    return false;
+    return _upiProof(context, session, invoiceId, depositLeaseId, balance, title);
   }
   num amount = balance;
   // P2-RBL-04: part payment when the organization allows it (at least ₹500).
@@ -95,7 +93,7 @@ Future<bool> payFlow(BuildContext context, ResidentSession session,
     if (!context.mounted) return false;
     final upi = settings?['upi_id'] as String?;
     if (e.code == 'PAYMENTS_NOT_CONFIGURED' && upi != null) {
-      await _payByUpi(context, upi, amount);
+      return _upiProof(context, session, invoiceId, depositLeaseId, balance, title);
     } else {
       toast(context, e.code == 'PAYMENTS_NOT_CONFIGURED' ? t.payOfflineNoUpi : e.message);
     }
@@ -103,33 +101,17 @@ Future<bool> payFlow(BuildContext context, ResidentSession session,
   }
 }
 
-/// Owner without Razorpay: pay their UPI ID from any UPI app. The bill stays unpaid until the owner records it.
-Future<void> _payByUpi(BuildContext context, String upi, num amount) {
+/// ADR-037: no Razorpay, the owner's UPI ID / QR + a screenshot for ONE bill or the deposit (the owner approves it).
+/// "Pay all" has no single bill, so it opens Bills to pick one.
+Future<bool> _upiProof(BuildContext context, ResidentSession session, String? invoiceId, String? leaseId, num balance, String? title) {
   final t = l10n(context);
-  final link = Uri(scheme: 'upi', host: 'pay', queryParameters: {
-    'pa': upi,
-    'pn': 'Owner',
-    'am': amount.toStringAsFixed(2),
-    'cu': 'INR',
-    'tn': 'Rent',
-  }).toString();
-  return showDialog<void>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(t.payByUpi),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(inr(amount, detail: true), style: Theme.of(c).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        SelectableText(upi, style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 12),
-        Text(t.upiPendingNote, style: const TextStyle(color: AppColors.textMuted)),
-      ]),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: Text(t.close)),
-        FilledButton.icon(icon: const Icon(Icons.open_in_new), label: Text(t.openUpiApp), onPressed: () => openUrl(link, sameTab: true)),
-      ],
-    ),
-  );
+  if (invoiceId == null && leaseId == null) {
+    toast(context, t.pickOneBill);
+    context.go('/bills');
+    return Future.value(false);
+  }
+  return showUpiPay(context, session,
+      invoiceId: invoiceId, leaseId: leaseId, title: title ?? (leaseId != null ? t.securityDeposit : t.payNow), balance: balance);
 }
 
 /// After paying: receipt number(s), amount, method, reference, new balance, and the PDF of each receipt.

@@ -281,7 +281,7 @@ public class ResidentService {
 		}
 	}
 
-	/** Signed download for a file the resident can see: their documents or photos on their complaints. */
+	/** Signed download for a file the resident can see: their documents, complaint photos, payment screenshots, the owner's UPI QR. */
 	public String fileUrl(Tenant t, String key) {
 		int visible = db.sql("""
 				select count(*) from (
@@ -294,6 +294,10 @@ public class ResidentService {
 				  select unnest(m.file_keys) from complaint_comments m join complaints c on c.id = m.complaint_id
 				   where m.org_id = :org and not m.internal
 				     and (c.raised_by = :user or c.flat_id in (select flat_id from user_flats where user_id = :user))
+				  union all
+				  select file_key from payment_proofs where org_id = :org and occupant_id in (select occupant_id from user_flats where user_id = :user)
+				  union all
+				  select upi_qr_key from org_settings where org_id = :org
 				) f where f.file_key = :key""")
 			.param("org", t.orgId()).param("user", t.userId()).param("key", key).query(Integer.class).single();
 		if (visible == 0) {

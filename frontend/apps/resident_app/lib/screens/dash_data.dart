@@ -3,7 +3,7 @@ import '../resident_session.dart';
 
 /// Everything the dashboard shows, worked out from the resident's own rows (RLS: own occupancy only).
 class DashData {
-  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycStatus, {this.kycReason, this.online = true});
+  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycStatus, {this.kycReason, this.online = true, this.proofs = const {}});
 
   final List<Rec> dues, invoices, payments, notices, complaints;
   final Rec? lease;
@@ -11,8 +11,11 @@ class DashData {
   final String kycStatus;
   final String? kycReason;
 
-  /// The owner connected Razorpay (org_settings.razorpay_key_id); otherwise there is no Pay now.
+  /// The resident can pay: the owner connected Razorpay or set a UPI ID (ADR-037 screenshot flow).
   final bool online;
+
+  /// ADR-037: latest UPI screenshot per invoice_id / deposit_id.
+  final Map<String, Rec> proofs;
 
   /// Deposit still to pay (agreed − received), 0 when paid or settled.
   num get depositDue {

@@ -7,6 +7,7 @@ import 'package:ui_kit/web_io.dart';
 import '../l10n/app_localizations.dart';
 import 'billing_dialogs.dart';
 import 'common.dart';
+import 'payment_proofs.dart';
 import 'occupant_kyc.dart';
 import 'flat_screen.dart';
 import 'occupant_dialogs.dart';
@@ -392,22 +393,60 @@ class InvoiceScreen extends StatelessWidget {
 }
 
 /// P1-PAY-06 payment history for the org.
-class PaymentsScreen extends StatelessWidget {
+class PaymentsScreen extends StatefulWidget {
   const PaymentsScreen({super.key, required this.session});
 
   final AppSession session;
 
   @override
+  State<PaymentsScreen> createState() => _PaymentsScreenState();
+}
+
+/// All payments, or (ADR-037) the residents' UPI screenshots waiting for approval.
+class _PaymentsScreenState extends State<PaymentsScreen> {
+  bool _toApprove = false;
+  int _tick = 0;
+
+  @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final session = widget.session;
     return AdminShell(
       session: session,
       title: t.navPayments,
-      child: Loaded<List<Rec>>(
+      child: Loaded<(List<Rec>, int)>(
+        key: ValueKey(_tick),
         cacheKey: 'payments',
-        load: () async => (await db.from('payments').select('*,$_flatJoin').order('paid_at', ascending: false).limit(300)).cast<Rec>(),
-        builder: (context, rows, reload) =>
-            Padding(padding: pagePadding, child: paymentTable(context, session.api, rows, reload, showFlat: true)),
+        load: () async {
+          final r = await Future.wait<List>([
+            db.from('payments').select('*,$_flatJoin').order('paid_at', ascending: false).limit(300),
+            db.from('payment_proofs').select('id').eq('status', 'PENDING'),
+          ]);
+          return (r[0].cast<Rec>(), r[1].length);
+        },
+        builder: (context, data, reload) {
+          final (rows, waiting) = data;
+          return Padding(
+            padding: pagePadding,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(spacing: 8, children: [
+                ChoiceChip(label: Text(t.allPayments), selected: !_toApprove, onSelected: (_) => setState(() => _toApprove = false)),
+                ChoiceChip(
+                  key: const ValueKey('toApprove'),
+                  label: Text(t.toApprove(waiting)),
+                  selected: _toApprove,
+                  onSelected: (_) => setState(() => _toApprove = true),
+                ),
+              ]),
+              const SizedBox(height: 16),
+              Expanded(
+                child: _toApprove
+                    ? SingleChildScrollView(child: ProofList(api: session.api, onDone: () => setState(() => _tick++)))
+                    : paymentTable(context, session.api, rows, reload, showFlat: true),
+              ),
+            ]),
+          );
+        },
       ),
     );
   }

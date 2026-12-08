@@ -2092,4 +2092,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kycToReviewFilter => 'KYC to review';
+
+  @override
+  String get allPayments => 'All payments';
+
+  @override
+  String toApprove(int count) {
+    return 'To approve ($count)';
+  }
+
+  @override
+  String get viewScreenshot => 'View screenshot';
+
+  @override
+  String get approvePayment => 'Approve payment';
+
+  @override
+  String approvePaymentConfirm(String amount, String name, String utr) {
+    return '$amount from $name, UTR $utr. Did you receive it in your account? The bill will be marked paid and a receipt made.';
+  }
+
+  @override
+  String get rejectPayment => 'Reject payment';
+
+  @override
+  String get rejectPaymentHint => 'e.g. Amount not received in my account';
+
+  @override
+  String get noProofs => 'No payment screenshots waiting for approval';
+
+  @override
+  String get upiQr => 'UPI QR code';
+
+  @override
+  String get upiQrHint =>
+      'Residents scan this to pay. Save the QR image from your PhonePe / GPay / bank app and upload it here.';
+
+  @override
+  String get uploadQr => 'Upload QR image';
+
+  @override
+  String get replaceQr => 'Replace QR image';
+
+  @override
+  String get removeQr => 'Remove';
 }

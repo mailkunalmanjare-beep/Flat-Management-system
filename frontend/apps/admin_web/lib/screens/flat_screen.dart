@@ -7,6 +7,7 @@ import '../data/properties.dart';
 import '../l10n/app_localizations.dart';
 import 'billing_dialogs.dart';
 import 'common.dart';
+import 'payment_proofs.dart';
 import 'occupant_kyc.dart';
 import 'occupant_dialogs.dart';
 import 'property_screen.dart';
@@ -140,7 +141,10 @@ class _FlatScreenState extends State<FlatScreen> {
                     _lease(context, d, reload),
                     _charges(context, d, reload),
                     invoiceTable(context, api, d.invoices, reload, flatLevel: true),
-                    paymentTable(context, api, d.payments, reload),
+                    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      ProofList(api: api, flatId: widget.flatId, hideEmpty: true, onDone: reload),
+                      Expanded(child: paymentTable(context, api, d.payments, reload)),
+                    ]),
                     _complaints(context, d),
                   ]),
                 ),
