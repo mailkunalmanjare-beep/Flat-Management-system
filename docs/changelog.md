@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- Fixed P1-OCC-04: Approve/Reject KYC showed "Something went wrong": the notification used type `KYC`, which `notifications_type_check` refuses, so the whole decision rolled back. It now uses `DOCUMENT`; `NotificationTypeTests` checks every `notifyUser` type against the migration.
 - P2-RNT-04 / P1-OCC-04 (ADR-036): one KYC decision per tenant. Admin: Approve KYC / Reject KYC (reason required) on the tenant page, "KYC to review" filter on Occupants, KYC tab lists tenants waiting; per-document review removed. Resident: dashboard + profile show Complete your KYC / under review / rejected + reason + Fix now / KYC verified ✓; changing an approved KYC warns first and sends it back to review; in-app notification on the decision. Database: migration 0020 `kyc_review`.
 - Ops (owner decision 2026-12-08): production data wiped to start from zero: all organizations, logins, properties, flats, tenants, invites, logs and files (`supabase/oneoff/20261209_wipe_all_data.sql` + Storage API). Plans and pricing kept.
 - P2-RES-02 (ADR-033): the admin login page's **Resident** option now signs in with full name + mobile + PIN (no Google). On success the resident app opens already signed in (refresh token handed over once in the URL fragment, removed at once). Test: resident_login_tab_test.

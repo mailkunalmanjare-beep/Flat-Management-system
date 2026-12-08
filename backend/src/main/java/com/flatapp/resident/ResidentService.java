@@ -276,7 +276,7 @@ public class ResidentService {
 	public void reviewKyc(Tenant admin, UUID occupantId, boolean approve, String reason) {
 		UUID user = occupants.reviewKyc(admin, occupantId, approve, reason);
 		if (user != null) {
-			notifyUser(admin.orgId(), user, "KYC", approve ? "KYC approved" : "KYC rejected: " + reason.trim(),
+			notifyUser(admin.orgId(), user, "DOCUMENT", approve ? "KYC approved" : "KYC rejected: " + reason.trim(),
 					approve ? null : "Open your profile, fix it and save again.", "{}");
 		}
 	}
