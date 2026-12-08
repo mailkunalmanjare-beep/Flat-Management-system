@@ -1141,5 +1141,42 @@
   "upiQrHint": "Residents scan this to pay. Save the QR image from your PhonePe / GPay / bank app and upload it here.",
   "uploadQr": "Upload QR image",
   "replaceQr": "Replace QR image",
-  "removeQr": "Remove"
+  "removeQr": "Remove",
+  "aiVerified": "Screenshot verified ✓",
+  "aiReadFailed": "Couldn't verify screenshot",
+  "aiNotSuccess": "Payment not successful on screenshot",
+  "aiUtrChanged": "UTR changed by resident (screenshot: {utr})",
+  "@aiUtrChanged": {
+    "placeholders": {
+      "utr": {
+        "type": "String"
+      }
+    }
+  },
+  "aiAmountChanged": "Amount changed by resident (screenshot: {amount})",
+  "@aiAmountChanged": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPayeeMismatch": "Paid to another UPI ID ({upi})",
+  "@aiPayeeMismatch": {
+    "placeholders": {
+      "upi": {
+        "type": "String"
+      }
+    }
+  },
+  "aiAmountNotBill": "Screenshot amount ≠ bill",
+  "aiDateOld": "Payment older than 7 days",
+  "aiWarnings": "AI warnings: {count}. Check your bank app before approving.",
+  "@aiWarnings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -35,6 +35,9 @@ class PaymentProofController {
 			@NotBlank @Size(max = 200) String fileKey) {
 	}
 
+	record ReadRequest(@NotBlank @Size(max = 200) String fileKey) {
+	}
+
 	record RejectRequest(@NotBlank @Size(max = 300) String reason) {
 	}
 
@@ -54,6 +57,12 @@ class PaymentProofController {
 	@ResponseStatus(HttpStatus.CREATED)
 	Created submit(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ProofRequest r) {
 		return new Created(proofs.submit(Tenant.resident(jwt), r.invoiceId(), r.leaseId(), r.amount(), r.utr(), r.fileKey()));
+	}
+
+	/** ADR-038: what the screenshot shows, to fill the form (advisory; ok=false when it can't be read). */
+	@PostMapping("/resident/payment-proofs/read")
+	ScreenshotReader.Read read(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ReadRequest r) {
+		return proofs.readScreenshot(Tenant.resident(jwt), r.fileKey());
 	}
 
 	@PostMapping("/payment-proofs/{id}/approve")

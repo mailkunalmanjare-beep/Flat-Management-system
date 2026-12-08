@@ -3591,6 +3591,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get removeQr;
+
+  /// No description provided for @aiVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot verified ✓'**
+  String get aiVerified;
+
+  /// No description provided for @aiReadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t verify screenshot'**
+  String get aiReadFailed;
+
+  /// No description provided for @aiNotSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not successful on screenshot'**
+  String get aiNotSuccess;
+
+  /// No description provided for @aiUtrChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'UTR changed by resident (screenshot: {utr})'**
+  String aiUtrChanged(String utr);
+
+  /// No description provided for @aiAmountChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount changed by resident (screenshot: {amount})'**
+  String aiAmountChanged(String amount);
+
+  /// No description provided for @aiPayeeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to another UPI ID ({upi})'**
+  String aiPayeeMismatch(String upi);
+
+  /// No description provided for @aiAmountNotBill.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot amount ≠ bill'**
+  String get aiAmountNotBill;
+
+  /// No description provided for @aiDateOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment older than 7 days'**
+  String get aiDateOld;
+
+  /// No description provided for @aiWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'AI warnings: {count}. Check your bank app before approving.'**
+  String aiWarnings(int count);
 }
 
 class _AppLocalizationsDelegate

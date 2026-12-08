@@ -2265,6 +2265,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pay {amount} by UPI'**
   String payByUpiAmount(String amount);
+
+  /// No description provided for @readingScreenshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading your screenshot…'**
+  String get readingScreenshot;
+
+  /// No description provided for @readOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from screenshot: {details}. Check and correct if needed.'**
+  String readOk(String details);
+
+  /// No description provided for @readFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the screenshot — type the UTR and amount yourself.'**
+  String get readFailed;
+
+  /// No description provided for @readNotSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'This screenshot shows the payment as failed or pending. Send it only if the money left your account.'**
+  String get readNotSuccess;
 }
 
 class _AppLocalizationsDelegate

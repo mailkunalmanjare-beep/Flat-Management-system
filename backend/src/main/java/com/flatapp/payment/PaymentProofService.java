@@ -2,8 +2,12 @@ package com.flatapp.payment;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -17,6 +21,8 @@ import com.flatapp.common.Tenant;
 import com.flatapp.file.FileService;
 import com.flatapp.platform.OrganizationService;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * ADR-037: no gateway. A resident pays the owner's UPI ID / QR, then sends the screenshot + UTR + amount for one bill
  * or the deposit. The owner approves (a normal UPI payment is recorded, reference = UTR) or rejects with a reason.
@@ -27,11 +33,89 @@ public class PaymentProofService {
 	private final JdbcClient db;
 	private final PaymentService payments;
 	private final OrganizationService organizations;
+	private final FileService files;
+	private final ScreenshotReader reader;
+	private final JsonMapper json;
 
-	PaymentProofService(JdbcClient db, PaymentService payments, OrganizationService organizations) {
+	/** ponytail: per-instance counter (one Render instance); move to the database if the API ever runs on several. */
+	private final Map<UUID, List<Long>> reads = new ConcurrentHashMap<>();
+
+	PaymentProofService(JdbcClient db, PaymentService payments, OrganizationService organizations, FileService files,
+			ScreenshotReader reader, JsonMapper json) {
 		this.db = db;
 		this.payments = payments;
 		this.organizations = organizations;
+		this.files = files;
+		this.reader = reader;
+		this.json = json;
+	}
+
+	private static void requireProofKey(Tenant t, String fileKey) {
+		if (fileKey == null || !fileKey.startsWith("proofs/") || !FileService.belongsTo(t.orgId(), fileKey)) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Upload the payment screenshot", "fileKey");
+		}
+	}
+
+	private ScreenshotReader.Read readKey(Tenant t, String fileKey) {
+		if (!reader.enabled()) {
+			return ScreenshotReader.Read.failed();
+		}
+		String type = fileKey.endsWith(".png") ? "image/png" : "image/jpeg";
+		try {
+			return reader.read(files.read(t.orgId(), fileKey), type);
+		}
+		catch (ApiException e) {
+			return ScreenshotReader.Read.failed();
+		}
+	}
+
+	/** ADR-038: fill the resident's form from the screenshot. At most 10 reads per resident per hour (OpenAI cost). */
+	public ScreenshotReader.Read readScreenshot(Tenant t, String fileKey) {
+		requireProofKey(t, fileKey);
+		long now = System.currentTimeMillis();
+		var mine = reads.computeIfAbsent(t.userId(), k -> new ArrayList<>());
+		synchronized (mine) {
+			mine.removeIf(at -> now - at > 3_600_000);
+			if (mine.size() >= 10) {
+				return ScreenshotReader.Read.failed();
+			}
+			mine.add(now);
+		}
+		return readKey(t, fileKey);
+	}
+
+	/** ADR-038 warnings for the owner: what the screenshot shows against what the resident sent and the bill. */
+	static List<String> flags(ScreenshotReader.Read r, String utr, BigDecimal amount, String ownerUpi, LocalDate today) {
+		List<String> f = new ArrayList<>();
+		if (!r.ok()) {
+			f.add("READ_FAILED");
+			return f;
+		}
+		if (!"SUCCESS".equals(r.status())) {
+			f.add("NOT_SUCCESS");
+		}
+		if (r.utr() != null && !r.utr().equals(utr)) {
+			f.add("UTR_CHANGED");
+		}
+		if (r.amount() != null && r.amount().compareTo(amount) != 0) {
+			f.add("AMOUNT_CHANGED");
+		}
+		if (r.payeeUpi() != null && ownerUpi != null && !r.payeeUpi().equalsIgnoreCase(ownerUpi.trim())) {
+			f.add("PAYEE_MISMATCH");
+		}
+		if (r.paidAt() != null) {
+			try {
+				LocalDate paid = r.paidAt().length() >= 16 ? LocalDateTime.parse(r.paidAt().substring(0, 16)).toLocalDate()
+						: LocalDate.parse(r.paidAt().substring(0, 10));
+				if (paid.isBefore(today.minusDays(7))) {
+					f.add("DATE_OLD");
+				}
+			}
+			catch (RuntimeException e) {
+				// unreadable date: no flag, the owner sees the raw text
+			}
+		}
+		return f;
 	}
 
 	/** What the proof pays: one bill or one deposit, its flat/occupant and what is still open on it. */
@@ -56,9 +140,7 @@ public class PaymentProofService {
 		if ((invoiceId == null) == (leaseId == null)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Choose one bill or the deposit");
 		}
-		if (fileKey == null || !fileKey.startsWith("proofs/") || !FileService.belongsTo(t.orgId(), fileKey)) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Upload the payment screenshot", "fileKey");
-		}
+		requireProofKey(t, fileKey);
 		String mine = "occupant_id in (select occupant_id from user_flats where user_id = :user)";
 		UUID depositId = null;
 		Target target;
@@ -80,12 +162,17 @@ public class PaymentProofService {
 			target = row.getValue();
 		}
 		BigDecimal amt = Money.round(amount);
-		checkAmount(amt, target.balance(), organizations.settings(t.orgId()).allowPartialPayments());
+		var settings = organizations.settings(t.orgId());
+		checkAmount(amt, target.balance(), settings.allowPartialPayments());
+		// read again here: the owner's warnings never depend on what the app says it read
+		var read = readKey(t, fileKey);
+		var aiFlags = flags(read, utr, amt, settings.upiId(), Money.today());
 		try {
 			return db.sql("""
-					insert into payment_proofs (org_id, flat_id, occupant_id, invoice_id, deposit_id, amount, utr, file_key, submitted_by)
-					values (?, ?, ?, ?, ?, ?, ?, ?, ?) returning id""")
-				.params(t.orgId(), target.flatId(), target.occupantId(), invoiceId, depositId, amt, utr, fileKey, t.userId())
+					insert into payment_proofs (org_id, flat_id, occupant_id, invoice_id, deposit_id, amount, utr, file_key, submitted_by, ai_read, ai_flags)
+					values (?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as text[])) returning id""")
+				.params(t.orgId(), target.flatId(), target.occupantId(), invoiceId, depositId, amt, utr, fileKey, t.userId(),
+						json.writeValueAsString(read), "{" + String.join(",", aiFlags) + "}")
 				.query(UUID.class).single();
 		}
 		catch (DataIntegrityViolationException e) {

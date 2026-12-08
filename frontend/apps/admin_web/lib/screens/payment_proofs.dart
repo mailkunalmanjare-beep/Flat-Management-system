@@ -7,7 +7,7 @@ import 'common.dart';
 import 'shell.dart';
 
 /// What a waiting proof row shows: tenant, flat, which bill (or the deposit).
-const proofSelect = 'id, amount, utr, file_key, created_at, invoice_id, deposit_id, occupants(name, phone), '
+const proofSelect = 'id, amount, utr, file_key, created_at, invoice_id, deposit_id, ai_read, ai_flags, occupants(name, phone), '
     'flats(number, blocks(name), properties(name)), invoices(invoice_no, period, kind)';
 
 /// ADR-037: UPI screenshots waiting for the owner (all, or one flat's). Hidden when [hideEmpty] and none wait.
@@ -49,7 +49,10 @@ class ProofCards extends StatelessWidget {
 
   Future<void> _approve(BuildContext context, Rec p, String who) async {
     final t = AppLocalizations.of(context);
-    if (!await confirm(context, t.approvePaymentConfirm(inr(p['amount'], detail: true), who, p['utr'] as String), t.approvePayment)) return;
+    final warnings = ((p['ai_flags'] as List?) ?? const []).length;
+    final text = t.approvePaymentConfirm(inr(p['amount'], detail: true), who, p['utr'] as String) +
+        (warnings > 0 ? '\n\n${t.aiWarnings(warnings)}' : '');
+    if (!await confirm(context, text, t.approvePayment)) return;
     if (context.mounted && await runWrite(context, () => api.post('/payment-proofs/${p['id']}/approve', const <String, dynamic>{}))) {
       onDone();
     }
@@ -113,6 +116,7 @@ class ProofCards extends StatelessWidget {
                 ]),
               ),
               Text(inr(p['amount'], detail: true), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              AiCheck(read: p['ai_read'] as Map?, flags: ((p['ai_flags'] as List?) ?? const []).cast<String>()),
               OutlinedButton.icon(
                 icon: const Icon(Icons.image_outlined, size: 18),
                 label: Text(t.viewScreenshot),
@@ -135,6 +139,42 @@ class ProofCards extends StatelessWidget {
             ]),
           );
         }),
+    ]);
+  }
+}
+
+/// ADR-038: what OpenAI read from the screenshot, checked against what the resident sent. Advisory: the owner decides.
+class AiCheck extends StatelessWidget {
+  const AiCheck({super.key, required this.read, required this.flags});
+
+  final Map? read;
+  final List<String> flags;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final r = read ?? const {};
+    if (flags.isEmpty) {
+      final seen = [
+        if (r['utr'] != null) 'UTR ${r['utr']}',
+        if (r['paidAt'] != null) '${r['paidAt']}'.replaceFirst('T', ' '),
+        if (r['payeeUpi'] != null || r['payeeName'] != null) '→ ${r['payeeUpi'] ?? r['payeeName']}',
+      ].join(' · ');
+      return Tooltip(message: seen, child: StatusChip(t.aiVerified, ChipTone.success));
+    }
+    String label(String f) => switch (f) {
+          'READ_FAILED' => t.aiReadFailed,
+          'NOT_SUCCESS' => t.aiNotSuccess,
+          'UTR_CHANGED' => t.aiUtrChanged('${r['utr']}'),
+          'AMOUNT_CHANGED' => t.aiAmountChanged(r['amount'] is num ? inr(r['amount'], detail: true) : '?'),
+          'PAYEE_MISMATCH' => t.aiPayeeMismatch('${r['payeeUpi']}'),
+          'AMOUNT_NOT_BILL' => t.aiAmountNotBill,
+          'DATE_OLD' => t.aiDateOld,
+          _ => f,
+        };
+    const red = {'READ_FAILED', 'NOT_SUCCESS', 'PAYEE_MISMATCH'};
+    return Wrap(spacing: 6, runSpacing: 6, children: [
+      for (final f in flags) StatusChip(label(f), red.contains(f) ? ChipTone.danger : ChipTone.warning),
     ]);
   }
 }

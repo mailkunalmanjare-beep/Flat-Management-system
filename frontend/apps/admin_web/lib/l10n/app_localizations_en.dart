@@ -2136,4 +2136,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removeQr => 'Remove';
+
+  @override
+  String get aiVerified => 'Screenshot verified ✓';
+
+  @override
+  String get aiReadFailed => 'Couldn\'t verify screenshot';
+
+  @override
+  String get aiNotSuccess => 'Payment not successful on screenshot';
+
+  @override
+  String aiUtrChanged(String utr) {
+    return 'UTR changed by resident (screenshot: $utr)';
+  }
+
+  @override
+  String aiAmountChanged(String amount) {
+    return 'Amount changed by resident (screenshot: $amount)';
+  }
+
+  @override
+  String aiPayeeMismatch(String upi) {
+    return 'Paid to another UPI ID ($upi)';
+  }
+
+  @override
+  String get aiAmountNotBill => 'Screenshot amount ≠ bill';
+
+  @override
+  String get aiDateOld => 'Payment older than 7 days';
+
+  @override
+  String aiWarnings(int count) {
+    return 'AI warnings: $count. Check your bank app before approving.';
+  }
 }

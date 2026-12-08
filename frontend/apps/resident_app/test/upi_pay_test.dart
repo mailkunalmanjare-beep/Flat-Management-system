@@ -11,11 +11,17 @@ import 'package:ui_kit/ui_kit.dart';
 void main() {
   late List<(String, Map<String, dynamic>)> sent;
   late ResidentSession session;
+  late Map<String, dynamic> readAnswer;
 
   setUp(() {
     sent = [];
+    readAnswer = {'ok': false, 'status': 'UNKNOWN'};
     final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
       ..interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
+        if (o.path.endsWith('/read')) {
+          h.resolve(Response(requestOptions: o, statusCode: 200, data: readAnswer));
+          return;
+        }
         sent.add((o.path, Map<String, dynamic>.from(o.data as Map)));
         h.resolve(Response(requestOptions: o, statusCode: 201, data: {'id': 'p1'}));
       }));
@@ -74,5 +80,44 @@ void main() {
         body: ProofGate(proof: const {'status': 'REJECTED', 'amount': 100, 'reject_reason': 'Amount not received'}, child: pay))));
     expect(find.text('Not accepted: Amount not received'), findsOneWidget);
     expect(find.text('Pay now'), findsOneWidget);
+  });
+
+  testWidgets('ADR-038: a read screenshot fills the UTR', (tester) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    readAnswer = {'ok': true, 'status': 'SUCCESS', 'utr': '412356789012', 'amount': 3870.97, 'paidAt': '2026-12-08T10:15', 'payeeUpi': 'owner@okaxis'};
+    await tester.pumpWidget(app(UpiPayScreen(
+      session: session,
+      invoiceId: 'inv1',
+      title: 'December rent',
+      balance: 3870.97,
+      upiId: 'owner@okaxis',
+      pick: () async => 'proofs/org/shot.png',
+    )));
+    await tester.tap(find.byKey(const ValueKey('uploadScreenshot')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Read from screenshot'), findsOneWidget);
+    expect(find.text('412356789012'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sendProof')));
+    await tester.pumpAndSettle();
+    expect(sent.single.$2['utr'], '412356789012');
+  });
+
+  testWidgets('ADR-038: an unreadable screenshot asks to type the details', (tester) async {
+    tester.view.physicalSize = const Size(900, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(UpiPayScreen(
+      session: session,
+      invoiceId: 'inv1',
+      title: 'December rent',
+      balance: 3870.97,
+      upiId: 'owner@okaxis',
+      pick: () async => 'proofs/org/blurry.png',
+    )));
+    await tester.tap(find.byKey(const ValueKey('uploadScreenshot')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("Couldn't read the screenshot"), findsOneWidget);
   });
 }

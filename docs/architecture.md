@@ -73,6 +73,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 | Files | Supabase Storage REST API (signed upload/download URLs, JDK HttpClient) — ADR-024 |
 | Auth email | Custom SMTP (Resend or SES) |
 | OTP / SMS | Supabase Auth phone OTP + Send SMS hook → `POST /api/v1/webhooks/supabase/send-sms` → SMS Gateway for Android cloud server; all other SMS through the same gateway (ADR-031) |
+| Payment screenshot reading | OpenAI Chat Completions (vision, strict JSON) called by Spring `payment/ScreenshotReader` with `OPENAI_API_KEY`; advisory only, the owner approves (ADR-038) |
 | WhatsApp | Meta WhatsApp Cloud API |
 | Payments | Razorpay (links, orders, webhooks, Route, AutoPay) |
 | Push | Firebase Cloud Messaging |

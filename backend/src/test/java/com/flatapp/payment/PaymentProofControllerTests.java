@@ -75,6 +75,19 @@ class PaymentProofControllerTests {
 	}
 
 	@Test
+	void onlyResidentsReadScreenshots() throws Exception {
+		mvc.perform(post("/api/v1/resident/payment-proofs/read").contentType(MediaType.APPLICATION_JSON).content("{\"fileKey\":\"proofs/o/x.png\"}"))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(post("/api/v1/resident/payment-proofs/read").with(as("OWNER_ADMIN")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"fileKey\":\"proofs/o/x.png\"}"))
+			.andExpect(status().isForbidden());
+		mvc.perform(post("/api/v1/resident/payment-proofs/read").with(as("RESIDENT")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"fileKey\":\"proofs/o/x.png\"}"))
+			.andExpect(status().isOk());
+		verify(proofs).readScreenshot(any(), eq("proofs/o/x.png"));
+	}
+
+	@Test
 	void amountRules() {
 		var due = new BigDecimal("3870.97");
 		assertThatCode(() -> PaymentProofService.checkAmount(due, due, false)).doesNotThrowAnyException();

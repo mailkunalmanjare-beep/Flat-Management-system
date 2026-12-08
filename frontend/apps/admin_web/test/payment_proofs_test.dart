@@ -77,4 +77,22 @@ void main() {
     expect(sent.single.$1, '/payment-proofs/p1/approve');
     expect(done, isTrue);
   });
+
+  testWidgets('ADR-038: AI warnings show as chips; a clean read shows verified', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const Scaffold(
+        body: Column(children: [
+          AiCheck(read: {'ok': true, 'utr': '123456789012'}, flags: []),
+          AiCheck(read: {'ok': true, 'utr': '999999999999', 'payeeUpi': 'x@ybl'}, flags: ['UTR_CHANGED', 'PAYEE_MISMATCH']),
+          AiCheck(read: null, flags: ['READ_FAILED']),
+        ]),
+      ),
+    ));
+    expect(find.text('Screenshot verified ✓'), findsOneWidget);
+    expect(find.text('UTR changed by resident (screenshot: 999999999999)'), findsOneWidget);
+    expect(find.text('Paid to another UPI ID (x@ybl)'), findsOneWidget);
+    expect(find.text("Couldn't verify screenshot"), findsOneWidget);
+  });
 }

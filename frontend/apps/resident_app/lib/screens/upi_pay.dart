@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:ui_kit/web_io.dart';
 
+import '../l10n/app_localizations.dart';
 import '../resident_session.dart';
 import 'widgets.dart';
 
@@ -112,6 +113,10 @@ class _UpiPayScreenState extends State<UpiPayScreen> {
   String? _fileKey, _fileName;
   bool _busy = false;
 
+  /// ADR-038: what the AI read from the screenshot (null while none uploaded); [_reading] while it reads.
+  Rec? _read;
+  bool _reading = false;
+
   @override
   void dispose() {
     _utr.dispose();
@@ -120,23 +125,70 @@ class _UpiPayScreenState extends State<UpiPayScreen> {
   }
 
   Future<void> _upload() async {
+    String? key, name;
     if (widget.pick != null) {
-      final k = await widget.pick!();
-      if (k != null) {
-        setState(() {
-          _fileKey = k;
-          _fileName = k.split('/').last;
-        });
+      key = await widget.pick!();
+      name = key?.split('/').last;
+    } else {
+      final f = await pickAndUpload(context, widget.session.api, 'proofs', imagesOnly: true);
+      (key, name) = (f?.key, f?.name);
+    }
+    if (key == null || !mounted) return;
+    setState(() {
+      _fileKey = key;
+      _fileName = name;
+      _read = null;
+      _reading = true;
+    });
+    // ADR-038: the server asks OpenAI to read it; the fields stay editable (the owner sees any change)
+    Rec read;
+    try {
+      read = Map<String, dynamic>.from(await widget.session.api.post('/resident/payment-proofs/read', {'fileKey': key}) as Map);
+    } on ApiFailure {
+      read = const {'ok': false};
+    }
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _read = read;
+      if (read['ok'] == true) {
+        if (read['utr'] is String) _utr.text = read['utr'] as String;
+        if (widget.partial && read['amount'] is num) _amount.text = (read['amount'] as num).toStringAsFixed(2);
       }
-      return;
+    });
+  }
+
+  /// The line under the upload button: reading…, what was read, or why it couldn't be.
+  Widget _readLine(AppLocalizations t) {
+    if (_reading) {
+      return Row(children: [
+        const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 8),
+        Text(t.readingScreenshot),
+      ]);
     }
-    final f = await pickAndUpload(context, widget.session.api, 'proofs', imagesOnly: true);
-    if (f != null && mounted) {
-      setState(() {
-        _fileKey = f.key;
-        _fileName = f.name;
-      });
-    }
+    final r = _read;
+    if (r == null) return const SizedBox();
+    final (Color fg, Color bg, String text) = r['ok'] != true
+        ? (AppColors.warning, AppColors.warningSoft, t.readFailed)
+        : r['status'] != 'SUCCESS'
+            ? (AppColors.danger, AppColors.dangerSoft, t.readNotSuccess)
+            : (
+                AppColors.success,
+                AppColors.successSoft,
+                t.readOk([
+                  if (r['amount'] is num) inr(r['amount'], detail: true),
+                  if (r['utr'] != null) 'UTR ${r['utr']}',
+                  if (r['paidAt'] != null) '${r['paidAt']}'.replaceFirst('T', ' '),
+                  if (r['payeeUpi'] != null || r['payeeName'] != null) '→ ${r['payeeUpi'] ?? r['payeeName']}',
+                ].join(' · ')),
+              );
+    return Container(
+      key: const ValueKey('readLine'),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppShape.md)),
+      child: Text(text, style: TextStyle(color: fg, fontSize: 13)),
+    );
   }
 
   Future<void> _submit() async {
@@ -229,8 +281,10 @@ class _UpiPayScreenState extends State<UpiPayScreen> {
                     icon: Icon(_fileKey == null ? Icons.upload_outlined : Icons.check_circle, size: 18,
                         color: _fileKey == null ? null : AppColors.success),
                     label: Text(_fileName ?? t.uploadScreenshot, overflow: TextOverflow.ellipsis),
-                    onPressed: _busy ? null : _upload,
+                    onPressed: _busy || _reading ? null : _upload,
                   ),
+                  const SizedBox(height: 8),
+                  _readLine(t),
                   const SizedBox(height: 12),
                   TextFormField(
                     key: const ValueKey('utr'),
@@ -255,7 +309,7 @@ class _UpiPayScreenState extends State<UpiPayScreen> {
                   const SizedBox(height: 16),
                   FilledButton(
                     key: const ValueKey('sendProof'),
-                    onPressed: _busy ? null : _submit,
+                    onPressed: _busy || _reading ? null : _submit,
                     child: _busy
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : Text(t.sendForApproval),

@@ -16,6 +16,8 @@ create table public.payment_proofs (
   status text not null default 'PENDING' check (status in ('PENDING', 'APPROVED', 'REJECTED')),
   reject_reason text check (char_length(reject_reason) <= 300),
   payment_id uuid references public.payments (id),
+  ai_read jsonb,   -- ADR-038: what OpenAI read from the screenshot {ok, status, utr, amount, paidAt, payeeUpi, payeeName, app}
+  ai_flags text[] not null default '{}',   -- READ_FAILED, NOT_SUCCESS, UTR_CHANGED, AMOUNT_CHANGED, PAYEE_MISMATCH, AMOUNT_NOT_BILL, DATE_OLD
   submitted_by uuid not null references public.users (id),
   reviewed_by uuid references public.users (id),
   reviewed_at timestamptz,

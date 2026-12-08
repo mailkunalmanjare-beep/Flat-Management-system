@@ -864,5 +864,16 @@
         "type": "String"
       }
     }
+  },
+  "readingScreenshot": "Reading your screenshot…",
+  "readOk": "Read from screenshot: {details}. Check and correct if needed.",
+  "readFailed": "Couldn't read the screenshot — type the UTR and amount yourself.",
+  "readNotSuccess": "This screenshot shows the payment as failed or pending. Send it only if the money left your account.",
+  "@readOk": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
   }
 }

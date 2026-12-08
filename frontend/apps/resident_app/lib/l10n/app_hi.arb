@@ -374,5 +374,9 @@
   "waitingForOwner": "{amount} भुगतान · मालिक की स्वीकृति बाकी",
   "proofRejected": "स्वीकार नहीं: {reason}",
   "pickOneBill": "UPI से भुगतान के लिए एक बिल चुनें",
-  "payByUpiAmount": "UPI से {amount} भुगतान करें"
+  "payByUpiAmount": "UPI से {amount} भुगतान करें",
+  "readingScreenshot": "आपका स्क्रीनशॉट पढ़ा जा रहा है…",
+  "readOk": "स्क्रीनशॉट से पढ़ा: {details}. जाँचें और ज़रूरत हो तो सुधारें।",
+  "readFailed": "स्क्रीनशॉट पढ़ा नहीं जा सका — UTR और राशि खुद लिखें।",
+  "readNotSuccess": "यह स्क्रीनशॉट भुगतान को असफल या लंबित दिखाता है। तभी भेजें जब पैसे आपके खाते से कट गए हों।"
 }

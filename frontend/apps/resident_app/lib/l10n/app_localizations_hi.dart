@@ -1347,4 +1347,20 @@ class AppLocalizationsHi extends AppLocalizations {
   String payByUpiAmount(String amount) {
     return 'UPI से $amount भुगतान करें';
   }
+
+  @override
+  String get readingScreenshot => 'आपका स्क्रीनशॉट पढ़ा जा रहा है…';
+
+  @override
+  String readOk(String details) {
+    return 'स्क्रीनशॉट से पढ़ा: $details. जाँचें और ज़रूरत हो तो सुधारें।';
+  }
+
+  @override
+  String get readFailed =>
+      'स्क्रीनशॉट पढ़ा नहीं जा सका — UTR और राशि खुद लिखें।';
+
+  @override
+  String get readNotSuccess =>
+      'यह स्क्रीनशॉट भुगतान को असफल या लंबित दिखाता है। तभी भेजें जब पैसे आपके खाते से कट गए हों।';
 }

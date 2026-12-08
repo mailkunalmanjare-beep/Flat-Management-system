@@ -1359,4 +1359,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String payByUpiAmount(String amount) {
     return 'Pay $amount by UPI';
   }
+
+  @override
+  String get readingScreenshot => 'Reading your screenshot…';
+
+  @override
+  String readOk(String details) {
+    return 'Read from screenshot: $details. Check and correct if needed.';
+  }
+
+  @override
+  String get readFailed =>
+      'Couldn\'t read the screenshot — type the UTR and amount yourself.';
+
+  @override
+  String get readNotSuccess =>
+      'This screenshot shows the payment as failed or pending. Send it only if the money left your account.';
 }

@@ -253,6 +253,13 @@
 - **Alternatives:** Razorpay (owner said no); screenshot only (hard to verify); pay-all with one screenshot (owner chose one bill per proof).
 - **Consequences:** The owner must check their bank app before approving; a fake screenshot is caught only by that check. The owner isn't notified of new screenshots (they see the count); add it if asked.
 
+### ADR-038 — OpenAI reads UPI payment screenshots (server-side, advisory)
+- **Date:** 2026-12-08 · **Status:** Accepted · extends ADR-037
+- **Context:** Typing the 12-digit UTR is error-prone for residents and the owner has to compare every screenshot by eye.
+- **Decision:** Spring sends the uploaded screenshot to the OpenAI Chat Completions API (`OPENAI_MODEL`, default `gpt-4o-mini`, strict JSON schema, temperature 0) from `payment/ScreenshotReader` with plain `java.net.http` (no SDK). `POST /resident/payment-proofs/read` fills the form (status, UTR, amount, date, payee); the values stay editable. On submit Spring reads the screenshot again (never trusting the app) and stores `payment_proofs.ai_read` + `ai_flags` (READ_FAILED, NOT_SUCCESS, UTR_CHANGED, AMOUNT_CHANGED, PAYEE_MISMATCH vs the owner's UPI ID, DATE_OLD > 7 days). The owner's card shows "Screenshot verified ✓" or a chip per warning; Approve/Reject are unchanged. The key lives only in Render's `OPENAI_API_KEY`; without it everything works with manual typing and every proof is flagged READ_FAILED. At most 10 reads per resident per hour (in memory).
+- **Alternatives:** On-device OCR (no structure, poor on app screenshots); auto-approve on a clean read (a fake screenshot would pass — the owner must still check the bank).
+- **Consequences:** Payment screenshots (names, UPI IDs, amounts) are sent to OpenAI — mention it in the privacy notice. About two API calls per payment (cents per month). A clean read is not proof of money received.
+
 ---
 
 ## Template
