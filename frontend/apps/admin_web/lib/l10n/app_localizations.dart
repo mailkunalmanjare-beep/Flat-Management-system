@@ -2215,7 +2215,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabDocReview.
   ///
   /// In en, this message translates to:
-  /// **'Documents to review'**
+  /// **'KYC to review'**
   String get tabDocReview;
 
   /// No description provided for @inviteTenant.
@@ -2317,7 +2317,7 @@ abstract class AppLocalizations {
   /// No description provided for @noDocsToReview.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to review'**
+  /// **'No KYC waiting for review'**
   String get noDocsToReview;
 
   /// No description provided for @decisionNote.
@@ -2377,7 +2377,7 @@ abstract class AppLocalizations {
   /// No description provided for @kycNotSubmitted.
   ///
   /// In en, this message translates to:
-  /// **'The tenant has not submitted their profile from the resident app yet.'**
+  /// **'KYC not submitted yet'**
   String get kycNotSubmitted;
 
   /// No description provided for @permanentAddress.
@@ -3453,6 +3453,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get back;
+
+  /// No description provided for @kycRejectedChip.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC rejected'**
+  String get kycRejectedChip;
+
+  /// No description provided for @approveKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve KYC'**
+  String get approveKyc;
+
+  /// No description provided for @rejectKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject KYC'**
+  String get rejectKyc;
+
+  /// No description provided for @approveKycConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the KYC of {name}? Their details and all four documents are marked approved.'**
+  String approveKycConfirm(String name);
+
+  /// No description provided for @rejectReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What must the tenant fix?'**
+  String get rejectReasonLabel;
+
+  /// No description provided for @rejectReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. PAN photo is blurry, upload a clear one'**
+  String get rejectReasonHint;
+
+  /// No description provided for @kycWaitingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC submitted — waiting for your review'**
+  String get kycWaitingReview;
+
+  /// No description provided for @kycApprovedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC approved on {date}'**
+  String kycApprovedOn(String date);
+
+  /// No description provided for @kycRejectedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC rejected: {reason}'**
+  String kycRejectedWith(String reason);
+
+  /// No description provided for @kycToReviewFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC to review'**
+  String get kycToReviewFilter;
 }
 
 class _AppLocalizationsDelegate

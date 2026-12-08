@@ -273,11 +273,12 @@ public class ResidentService {
 	}
 
 	@Transactional
-	public void reviewDocument(Tenant admin, UUID id, boolean approve) {
-		occupants.reviewDocument(admin, id, approve);
-		db.sql("select o.user_id from occupant_documents d join occupants o on o.id = d.occupant_id where d.id = ? and d.org_id = ?")
-			.params(id, admin.orgId()).query(UUID.class).optional().ifPresent(user -> notifyUser(admin.orgId(), user, "DOCUMENT",
-					approve ? "Document approved" : "Document rejected — please upload it again", null, "{}"));
+	public void reviewKyc(Tenant admin, UUID occupantId, boolean approve, String reason) {
+		UUID user = occupants.reviewKyc(admin, occupantId, approve, reason);
+		if (user != null) {
+			notifyUser(admin.orgId(), user, "KYC", approve ? "KYC approved" : "KYC rejected: " + reason.trim(),
+					approve ? null : "Open your profile, fix it and save again.", "{}");
+		}
 	}
 
 	/** Signed download for a file the resident can see: their documents or photos on their complaints. */

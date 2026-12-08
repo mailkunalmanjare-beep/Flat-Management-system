@@ -349,5 +349,14 @@
   "familyMessage": "आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: {url}\nनाव: {name}\nमोबाइल: {phone}\nनाव अगदी असेच लिहा.",
   "detailsSaved": "तपशील सेव्ह झाले",
   "fixHighlighted": "कृपया लाल केलेली फील्ड दुरुस्त करा",
-  "editDetails": "तपशील बदला"
+  "editDetails": "तपशील बदला",
+  "completeKyc": "तुमचे KYC पूर्ण करा",
+  "kycUnderReview": "KYC ची तपासणी सुरू आहे",
+  "kycUnderReviewBody": "तुमचे मालक तुमची माहिती आणि कागदपत्रे तपासत आहेत.",
+  "kycRejected": "KYC नाकारले",
+  "kycVerified": "KYC पडताळले ✓",
+  "fixNow": "आता दुरुस्त करा",
+  "start": "सुरू करा",
+  "continueLabel": "पुढे जा",
+  "reapprovalWarning": "तुमचे KYC मंजूर आहे. हे बदलल्यास मालकाची मंजुरी पुन्हा लागेल."
 }

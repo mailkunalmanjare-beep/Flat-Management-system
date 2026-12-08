@@ -239,6 +239,13 @@
 - **Alternatives:** Render Starter ($7/month); moving Supabase to Mumbai (5–10x faster reads; owner said no for now); WASM renderer (needs cross-origin isolation, which breaks OAuth popups).
 - **Consequences:** The first visit after a deploy still downloads ~1.2 MB of app code plus CanvasKit (from Google's CDN, usually cached). The first open of each page still waits for Sydney; moving the database to Mumbai stays the biggest remaining win.
 
+### ADR-036 — One KYC decision per tenant, shown to the resident in 4 stages
+- **Date:** 2026-12-08 · **Status:** Accepted
+- **Context:** The owner approved or rejected each document on its own, and the resident never saw whether the owner had approved. The owner wants one decision for the whole KYC, a reason when rejecting, and the stage on the resident's dashboard.
+- **Decision:** `occupants.kyc_status` NOT_SUBMITTED → SUBMITTED (profile saved + the 4 KYC documents AADHAAR, PAN, PHOTO, SIGNATURE live and not rejected) → APPROVED or REJECTED (reason 1–300 characters), plus `kyc_reviewed_at/by`, `kyc_reject_reason`. Spring recomputes it after saving the profile and after adding/removing a KYC document: complete → SUBMITTED (also from APPROVED or REJECTED, so a change after approval goes back to review), incomplete → NOT_SUBMITTED (a rejection stays until fixed). `POST /occupants/{id}/kyc/review {approve, reason}` (admin, only from SUBMITTED, else 409 `KYC_NOT_SUBMITTED`); approve also marks the 4 documents APPROVED; the resident gets an in-app notification. `POST /documents/{id}/review` is removed. The resident app warns before editing details or replacing a document of an approved KYC.
+- **Alternatives:** Per-document review (the old way; the resident gets no single answer); locking approved KYC completely (the tenant could not fix a changed address or phone).
+- **Consequences:** Admin: banner + Approve/Reject on the tenant page, "KYC to review" chip on Occupants and the KYC tab on Residents. Resident: Complete your KYC (orange) / KYC under review (blue) / KYC rejected + reason + Fix now (red) / small green "KYC verified ✓".
+
 ---
 
 ## Template

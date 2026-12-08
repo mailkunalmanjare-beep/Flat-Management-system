@@ -3,11 +3,13 @@ import '../resident_session.dart';
 
 /// Everything the dashboard shows, worked out from the resident's own rows (RLS: own occupancy only).
 class DashData {
-  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycDone, {this.online = true});
+  DashData(this.dues, this.invoices, this.payments, this.lease, this.notices, this.complaints, this.kycStatus, {this.kycReason, this.online = true});
 
   final List<Rec> dues, invoices, payments, notices, complaints;
   final Rec? lease;
-  final bool kycDone;
+  /// ADR-036: NOT_SUBMITTED, SUBMITTED, APPROVED or REJECTED (with [kycReason]).
+  final String kycStatus;
+  final String? kycReason;
 
   /// The owner connected Razorpay (org_settings.razorpay_key_id); otherwise there is no Pay now.
   final bool online;

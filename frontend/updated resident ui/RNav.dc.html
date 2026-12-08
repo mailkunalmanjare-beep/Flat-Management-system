@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resident bottom nav</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Main" style="display: flex; justify-content: space-around; align-items: center; background: #FFFFFF; border-radius: 24px; padding: 10px 6px; box-shadow: 0 12px 32px rgba(30,39,56,.12); font-family: Poppins, system-ui, sans-serif; box-sizing: border-box; width: 100%">
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="5">
+<a href="{{ it.href }}" aria-current="{{ it.cur }}" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; font-size: 11px; color: {{ it.fg }}; font-weight: {{ it.w }}; position: relative">
+<span style="width: 44px; height: 34px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: {{ it.bg }}; color: {{ it.ic }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.d }}"></path></svg></span>
+{{ it.label }}
+<sc-if value="{{ it.badge }}" hint-placeholder-val="{{ false }}"><span aria-label="{{ it.badge }} unread" style="position: absolute; top: -4px; right: 50%; margin-right: -24px; background: #B42828; color: #fff; font-size: 10px; font-weight: 600; min-width: 18px; height: 18px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff">{{ it.badge }}</span></sc-if>
+</a>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","bills","complaints","notices","more"],"default":"home"},"$preview":{"width":390,"height":76}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'home';
+    const mk = (key, label, href, d, badge) => {
+      const on = key === active;
+      return { label, href, d, badge: badge || '', cur: on ? 'page' : 'false',
+        bg: on ? '#1F6FEB' : 'transparent', ic: on ? '#fff' : '#5E6270', fg: on ? '#1450B8' : '#5E6270', w: on ? 600 : 400 };
+    };
+    return { items: [
+      mk('home', 'Home', 'RHome.dc.html', 'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6'),
+      mk('bills', 'Bills', 'RBills.dc.html', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'),
+      mk('complaints', 'Complaints', 'RComplaints.dc.html', 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'),
+      mk('notices', 'Notices', 'RNotices.dc.html', 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 010 6', '2'),
+      mk('more', 'More', 'RMore.dc.html', 'M5 12h.01M12 12h.01M19 12h.01')
+    ] };
+  }
+}
+</script>
+</body>
+</html>

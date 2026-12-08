@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family members</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; max-width: 480px; margin: 0 auto; background: #F6F6F8; font-family: Poppins, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div class="rtop"><a href="RMore.dc.html" class="back" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a><h1>Family members</h1></div>
+<div class="sm mut" style="margin: 0 2px">Family members can see bills, notices and complaints for A-203. Those with an email can log in with Google.</div>
+<div class="rc" style="padding: 4px 18px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="3">
+<div class="li"><span class="av" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.ini }}</span><div style="flex: 1; min-width: 0"><div style="font-size: 14px; font-weight: 500">{{ p.name }}</div><div class="sm mut">{{ p.rel }} · {{ p.contact }}</div></div><span class="chip" style="background: {{ p.c.bg }}; color: {{ p.c.fg }}">{{ p.c.label }}</span></div>
+</sc-for>
+</div>
+<div class="sec">Add a member</div>
+<div class="rc" style="display: flex; flex-direction: column; gap: 14px">
+<div><label class="lbl" for="fn">Full name</label><input id="fn" class="in" placeholder="Name as on ID"></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px"><div><label class="lbl" for="fr">Relation</label><select id="fr" class="in"><option>Spouse</option><option>Parent</option><option>Child</option><option>Sibling</option><option>Other</option></select></div><div><label class="lbl" for="fp">Phone</label><input id="fp" class="in" type="tel" placeholder="98xxx xxxxx"></div></div>
+<div><label class="lbl" for="fe">Email (optional, for Google login)</label><input id="fe" class="in" type="email" placeholder="name@gmail.com"></div>
+<button type="button" class="btn" style="width: 100%"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add member</button>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":940}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const c = (s, label) => ({ ...this.chip(s), label });
+return { people: [
+  { ini: 'AK', name: 'Arjun Kulkarni', rel: 'You · main tenant', contact: 'arjun.k@gmail.com', bg: '#1F6FEB', fg: '#fff', c: c('ACTIVE', 'Can log in') },
+  { ini: 'SK', name: 'Sneha Kulkarni', rel: 'Spouse', contact: 'sneha.k@gmail.com', bg: '#A6D2FF', fg: '#1E2738', c: c('ACTIVE', 'Can log in') },
+  { ini: 'AK', name: 'Aarav Kulkarni', rel: 'Son · 9 yrs', contact: 'no login', bg: '#F3F2F5', fg: '#3B3F4A', c: c('CLOSED', 'No login') }
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -41,18 +41,25 @@ class OccupantsScreen extends StatefulWidget {
 class _OccupantsScreenState extends State<OccupantsScreen> {
   String? _status = 'ACTIVE';
   String _q = '';
+
+  /// ADR-036: only active tenants whose KYC waits for the owner.
+  bool _kycReview = false;
   late Future<List<Rec>> Function() _load = _query;
 
   Future<List<Rec>> _query() async {
     final now = DateTime.now();
     var q = db
         .from('occupants')
-        .select('*,$_flatJoin,leases(end_date,status,monthly_rent,due_day,deposits(status,amount,received)),$kycSelect,'
+        .select('*,$_flatJoin,leases(end_date,status,monthly_rent,due_day,deposits(status,amount,received)),'
             'invoices(id,kind,period,total,amount_paid,status,due_date,grace_days)')
         .isFilter('deleted_at', null)
         // only bills that can belong to this month (period this month, or a one-time bill due from last month on)
         .gte('invoices.due_date', isoDate(DateTime(now.year, now.month - 1)));
-    if (_status != null) q = q.eq('status', _status!);
+    if (_kycReview) {
+      q = q.eq('status', 'ACTIVE').eq('kyc_status', 'SUBMITTED');
+    } else if (_status != null) {
+      q = q.eq('status', _status!);
+    }
     return (await q.order('name')).cast<Rec>();
   }
 
@@ -69,7 +76,7 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
         }),
       ],
       child: Loaded<List<Rec>>(
-        cacheKey: 'occupants:$_status',
+        cacheKey: 'occupants:$_status:$_kycReview',
         load: _load,
         builder: (context, all, reload) {
           final q = _q.trim().toLowerCase();
@@ -89,10 +96,21 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                   onChanged: (v) => setState(() => _q = v),
                 ),
               ),
-              filterChips(context, const ['ACTIVE', 'MOVED_OUT', null], _status, (v) => setState(() {
+              filterChips(context, const ['ACTIVE', 'MOVED_OUT', null], _kycReview ? '' : _status, (v) => setState(() {
                     _status = v;
+                    _kycReview = false;
                     _load = () => _query();
                   })),
+              ChoiceChip(
+                key: const ValueKey('kycReviewFilter'),
+                avatar: const Icon(Icons.verified_user_outlined, size: 18),
+                label: Text(t.kycToReviewFilter),
+                selected: _kycReview,
+                onSelected: (on) => setState(() {
+                  _kycReview = on;
+                  _load = () => _query();
+                }),
+              ),
             ]),
             const SizedBox(height: 16),
             if (rows.isEmpty)

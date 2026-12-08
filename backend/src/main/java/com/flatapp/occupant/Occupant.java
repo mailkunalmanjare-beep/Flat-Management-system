@@ -68,6 +68,19 @@ class Occupant {
 	@Column(name = "profile_submitted_at")
 	Instant profileSubmittedAt;
 
+	/** ADR-036: NOT_SUBMITTED → SUBMITTED → APPROVED | REJECTED, one decision by the owner for the whole KYC. */
+	@Column(name = "kyc_status", nullable = false)
+	String kycStatus = "NOT_SUBMITTED";
+
+	@Column(name = "kyc_reviewed_at")
+	Instant kycReviewedAt;
+
+	@Column(name = "kyc_reviewed_by")
+	UUID kycReviewedBy;
+
+	@Column(name = "kyc_reject_reason")
+	String kycRejectReason;
+
 	@Column(name = "date_of_birth")
 	LocalDate dateOfBirth;
 
@@ -173,6 +186,37 @@ class Occupant {
 			policeVerificationStatus = "APPLIED"; // the tenant has applied; the owner marks it verified
 		}
 		profileSubmittedAt = Instant.now();
+	}
+
+	/**
+	 * ADR-036: the tenant changed their details or a KYC document. Complete → waiting for the owner again (also after
+	 * an approval). Incomplete → not submitted, except a rejection stays so its reason remains visible until fixed.
+	 */
+	void kycChanged(boolean complete) {
+		if (complete) {
+			if (!"SUBMITTED".equals(kycStatus)) {
+				kycStatus = "SUBMITTED";
+				kycRejectReason = null;
+			}
+		} else if (!"REJECTED".equals(kycStatus)) {
+			kycStatus = "NOT_SUBMITTED";
+		}
+	}
+
+	/** ADR-036: the owner's one decision; only a submitted KYC can be decided, a rejection needs a reason. */
+	void reviewKyc(boolean approve, String reason, UUID by) {
+		if (!"SUBMITTED".equals(kycStatus)) {
+			throw new com.flatapp.common.ApiException(org.springframework.http.HttpStatus.CONFLICT, "KYC_NOT_SUBMITTED",
+					"This KYC is not waiting for review");
+		}
+		if (!approve && blank(reason) == null) {
+			throw new com.flatapp.common.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "REASON_REQUIRED",
+					"Say what the tenant must fix", "reason");
+		}
+		kycStatus = approve ? "APPROVED" : "REJECTED";
+		kycRejectReason = approve ? null : reason.trim();
+		kycReviewedAt = Instant.now();
+		kycReviewedBy = by;
 	}
 
 	static String blank(String s) {

@@ -572,7 +572,7 @@
   "navResidents": "Resident app",
   "tabInvites": "Invites",
   "tabLeaseRequests": "Lease requests",
-  "tabDocReview": "Documents to review",
+  "tabDocReview": "KYC to review",
   "inviteTenant": "Invite tenant",
   "phone": "Mobile (+91…)",
   "inviteHelp": "The tenant signs in to the resident app with their full name and mobile number, exactly as you save them here.",
@@ -603,7 +603,7 @@
   },
   "noInvites": "No invites yet. Invite a tenant so they can see bills, pay online and raise complaints from their phone.",
   "noLeaseRequests": "No lease requests",
-  "noDocsToReview": "Nothing to review",
+  "noDocsToReview": "No KYC waiting for review",
   "decisionNote": "Note to the resident (optional)",
   "leaseRequestLine": "{type, select, RENEW{Renew until} VACATE{Move out on} other{{type}}} {date}",
   "@leaseRequestLine": {
@@ -653,7 +653,7 @@
   "kycVerified": "KYC verified",
   "kycToReview": "KYC to review",
   "kycTitle": "Tenant profile & KYC",
-  "kycNotSubmitted": "The tenant has not submitted their profile from the resident app yet.",
+  "kycNotSubmitted": "KYC not submitted yet",
   "permanentAddress": "Permanent address",
   "occupation": "Occupation",
   "submittedOn": "Submitted on",
@@ -1077,5 +1077,36 @@
       }
     }
   },
-  "back": "Back"
+  "back": "Back",
+  "kycRejectedChip": "KYC rejected",
+  "approveKyc": "Approve KYC",
+  "rejectKyc": "Reject KYC",
+  "approveKycConfirm": "Approve the KYC of {name}? Their details and all four documents are marked approved.",
+  "@approveKycConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectReasonLabel": "What must the tenant fix?",
+  "rejectReasonHint": "e.g. PAN photo is blurry, upload a clear one",
+  "kycWaitingReview": "KYC submitted — waiting for your review",
+  "kycApprovedOn": "KYC approved on {date}",
+  "@kycApprovedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kycRejectedWith": "KYC rejected: {reason}",
+  "@kycRejectedWith": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "kycToReviewFilter": "KYC to review"
 }

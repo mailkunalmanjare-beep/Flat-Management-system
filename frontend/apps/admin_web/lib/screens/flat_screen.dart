@@ -56,7 +56,7 @@ class _FlatScreenState extends State<FlatScreen> {
     final (flat, propertyId, blocks) = await widget.repo.flat(id);
     final extra = await Future.wait<dynamic>([
       db.from('flats').select('reminders_enabled, reminder_offsets').eq('id', id).single(),
-      db.from('occupants').select('*,$kycSelect').eq('flat_id', id).isFilter('deleted_at', null).order('created_at'),
+      db.from('occupants').select().eq('flat_id', id).isFilter('deleted_at', null).order('created_at'),
       db.from('leases').select('*,occupants(name),deposits(*)').eq('flat_id', id).isFilter('deleted_at', null).order('start_date', ascending: false),
       db.from('flat_charges').select().eq('flat_id', id).isFilter('deleted_at', null).order('active_from'),
       db.from('invoices').select().eq('flat_id', id).order('issue_date', ascending: false).limit(100),

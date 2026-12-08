@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../resident_session.dart';
+import 'home_screen.dart' show KycBanner;
 import 'widgets.dart';
 
 /// The four KYC documents a tenant uploads; the owner reviews them on the flat page.
@@ -14,7 +15,7 @@ const optionalDocs = ['PASSPORT', 'POLICE_VERIFICATION'];
 Future<(Rec, Map<String, Rec>)> loadKyc(ResidentSession s) async {
   final occ = await db.from('occupants')
       .select('name, phone, email, permanent_address, occupation, members_count, emergency_contact, profile_submitted_at, '
-          'date_of_birth, gender, police_station, police_verification_ref, police_verification_status')
+          'date_of_birth, gender, police_station, police_verification_ref, police_verification_status, kyc_status, kyc_reject_reason')
       .eq('id', s.occupantId!).single();
   final docs = await db.from('occupant_documents').select('id, doc_type, file_key, file_name, id_last4, status')
       .eq('occupant_id', s.occupantId!).isFilter('deleted_at', null).inFilter('doc_type', [...kycDocs, ...optionalDocs]);
@@ -62,14 +63,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             });
           }
           return ListView(padding: listPadding, children: [
-            if (!kycComplete(occ, docs)) Card(color: AppColors.warningSoft, child: ListTile(leading: const Icon(Icons.info_outline), title: Text(t.kycIntro))),
+            KycBanner(status: occ['kyc_status'] as String? ?? 'NOT_SUBMITTED', reason: occ['kyc_reject_reason'] as String?),
+            if (occ['kyc_status'] == 'NOT_SUBMITTED') Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(t.kycIntro, style: Theme.of(context).textTheme.bodySmall),
+            ),
             sectionTitle(context, t.yourDetails),
             _DetailsForm(session: session, occ: occ, onSaved: reload, onDetailsSaved: () {
               _scrollToDocs = true;
               reload();
             }),
             KeyedSubtree(key: _docsKey, child: sectionTitle(context, t.kycDocuments)),
-            for (final type in kycDocs) _DocCard(session: session, type: type, doc: docs[type], onSaved: reload),
+            for (final type in kycDocs)
+              _DocCard(session: session, type: type, doc: docs[type], onSaved: reload, approved: occ['kyc_status'] == 'APPROVED'),
             sectionTitle(context, t.optionalDocuments),
             for (final type in optionalDocs) _DocCard(session: session, type: type, doc: docs[type], onSaved: reload),
           ]);
@@ -174,7 +180,16 @@ class _DetailsFormState extends State<_DetailsForm> {
   Widget build(BuildContext context) {
     final t = l10n(context);
     String? phoneCheck(String? v) => v == null || v.isEmpty || RegExp(r'^[6-9]\d{9}$').hasMatch(v) ? null : t.phoneInvalid;
-    if (!_editing) return DetailsSummary(occ: widget.occ, onEdit: () => setState(() => _editing = true));
+    if (!_editing) {
+      return DetailsSummary(
+        occ: widget.occ,
+        onEdit: () async {
+          // ADR-036: changing an approved KYC sends it back to the owner
+          if (widget.occ['kyc_status'] == 'APPROVED' && !await askReapproval(context)) return;
+          if (mounted) setState(() => _editing = true);
+        },
+      );
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -248,6 +263,23 @@ class _DetailsFormState extends State<_DetailsForm> {
   }
 }
 
+/// ADR-036: warn before a change that sends an approved KYC back to the owner.
+Future<bool> askReapproval(BuildContext context) async {
+  final t = l10n(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(t.kycVerified),
+          content: Text(t.reapprovalWarning),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(t.cancel)),
+            FilledButton(key: const ValueKey('reapprovalOk'), onPressed: () => Navigator.pop(d, true), child: Text(t.continueLabel)),
+          ],
+        ),
+      ) ??
+      false;
+}
+
 /// The saved details, read-only, with an Edit button (P2-RES KYC).
 class DetailsSummary extends StatelessWidget {
   const DetailsSummary({super.key, required this.occ, required this.onEdit});
@@ -312,12 +344,15 @@ extension on String {
 
 /// One KYC document: status, open, and upload / replace (Aadhaar and PAN also ask for the last 4 characters).
 class _DocCard extends StatelessWidget {
-  const _DocCard({required this.session, required this.type, required this.doc, required this.onSaved});
+  const _DocCard({required this.session, required this.type, required this.doc, required this.onSaved, this.approved = false});
 
   final ResidentSession session;
   final String type;
   final Rec? doc;
   final VoidCallback onSaved;
+
+  /// The KYC is approved: replacing a document needs the owner's approval again.
+  final bool approved;
 
   bool get _hasNumber => type == 'AADHAAR' || type == 'PAN' || type == 'PASSPORT';
 
@@ -357,6 +392,8 @@ class _DocCard extends StatelessWidget {
 
   Future<void> _upload(BuildContext context) async {
     final t = l10n(context);
+    if (approved && !await askReapproval(context)) return;
+    if (!context.mounted) return;
     final last4 = TextEditingController();
     if (_hasNumber) {
       var ok = false;

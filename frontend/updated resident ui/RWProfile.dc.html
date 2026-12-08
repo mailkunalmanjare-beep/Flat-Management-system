@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile & settings</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1400px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; box-shadow: 0 20px 60px rgba(46,62,92,0.08)">
+<div style="flex: 1 1 232px; max-width: 260px; min-width: 220px; background: #FFFFFF; border-radius: 24px">
+<dc-import name="RWSidebar" active="profile" hint-size="100%,980px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<dc-import name="Topbar" property="A-203 · Green Park Residency" user="Arjun Kulkarni" role="Resident · A-203" ini="AK" search="Search bills, receipts or notices" hint-size="100%,72px"></dc-import>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="ph"><div><h1 class="h1">Profile &amp; settings</h1><div class="mut" style="font-size: 14px; margin-top: 4px">Main tenant · A-203 since 01 Apr 2026</div></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<form class="card" style="flex: 3 1 460px; display: flex; flex-direction: column; gap: 14px" onSubmit="{{ save }}">
+<div class="row"><span class="av" style="width: 64px; height: 64px; font-size: 20px; background: #1F6FEB; color: #fff">AK</span><div><div style="font-size: 18px; font-weight: 600">Arjun Kulkarni</div><div class="sm mut">Signed in with Google</div></div></div>
+<h2 class="h2" style="margin-top: 6px">Personal details</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<div><label class="lbl" for="n">Full name</label><input id="n" class="in" value="Arjun Kulkarni"></div>
+<div><label class="lbl" for="e">Email</label><input id="e" class="in" value="arjun.k@gmail.com" readonly="" style="background: #F6F6F8; color: #5E6270"><div class="sm mut" style="margin-top: 4px">From your Google account</div></div>
+<div><label class="lbl" for="p">Phone</label><input id="p" class="in" value="+91 98765 43210"></div>
+<div><label class="lbl" for="ec">Emergency contact</label><input id="ec" class="in" value="Sneha Kulkarni · +91 98765 11122"></div>
+</div>
+<div><label class="lbl" for="a">Permanent address</label><input id="a" class="in" value="12, Shivaji Nagar, Kolhapur 416003"></div>
+<h2 class="h2" style="margin-top: 6px">Notifications</h2>
+<sc-for list="{{ prefs }}" as="p" hint-placeholder-count="3">
+<div class="li" style="justify-content: space-between"><span style="font-size: 14px">{{ p.label }}</span><button type="button" role="switch" aria-checked="{{ p.on }}" aria-label="{{ p.label }}" onClick="{{ p.flip }}" style="width: 44px; height: 26px; border-radius: 999px; border: 0; padding: 3px; cursor: pointer; background: {{ p.bg }}; display: flex; justify-content: {{ p.jc }}"><span style="width: 20px; height: 20px; border-radius: 50%; background: #fff"></span></button></div>
+</sc-for>
+<div class="row" style="justify-content: flex-end"><span class="sm" style="color: #1E7A4C">{{ savedText }}</span><button type="submit" class="btn">Save changes</button></div>
+</form>
+<aside style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 4px">
+<div class="row" style="justify-content: space-between"><h2 class="h2">KYC</h2><span class="sm mut">3 of 4 done</span></div>
+<div style="height: 8px; border-radius: 999px; background: #F0EFF3; margin: 6px 0"><div style="width: 75%; height: 100%; border-radius: 999px; background: #1F6FEB"></div></div>
+<sc-for list="{{ kyc }}" as="k" hint-placeholder-count="4"><div class="li"><div style="flex: 1"><div style="font-size: 14px; font-weight: 500">{{ k.name }}</div><div class="sm mut">{{ k.meta }}</div></div><span class="chip" style="background: {{ k.c.bg }}; color: {{ k.c.fg }}">{{ k.c.label }}</span></div></sc-for>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 10px"><h2 class="h2">Language</h2>
+<div role="radiogroup" aria-label="Language" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ langs }}" as="o" hint-placeholder-count="4">
+<button type="button" role="radio" aria-checked="{{ o.on }}" onClick="{{ o.pick }}" style="font: inherit; font-size: 13px; padding: 9px 16px; border-radius: 999px; cursor: pointer; background: {{ o.bg }}; color: {{ o.fg }}; border: 1.5px solid {{ o.border }}">{{ o.label }}</button>
+</sc-for>
+</div></section>
+<a href="Login.dc.html" class="btn2" style="border-color: #E3E2E7"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>Log out</a>
+</aside>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const chips = (list, cur, key) => list.map((label) => { const on = label === cur; return { label, on: String(on), pick: () => this.setState({ [key]: label }), bg: on ? '#1F6FEB' : '#fff', fg: on ? '#fff' : '#16181D', border: on ? '#1F6FEB' : '#E3E2E7' }; });
+const lang = this.state?.lang ?? 'English';
+const p = this.state?.p ?? { 'Bill reminders on WhatsApp': true, 'Notices by email': true, 'Complaint updates in the app': true };
+const k = (name, meta, s, label) => ({ name, meta, c: { ...this.chip(s), label } });
+return {
+  langs: chips(['English', 'हिन्दी', 'मराठी'], lang, 'lang'),
+  prefs: Object.keys(p).map((label) => ({ label, on: String(p[label]), bg: p[label] ? '#1F6FEB' : '#D4D3D9', jc: p[label] ? 'flex-end' : 'flex-start', flip: () => this.setState({ p: { ...p, [label]: !p[label] } }) })),
+  savedText: this.state?.saved ? 'Saved' : '',
+  save: (e) => { e.preventDefault(); this.setState({ saved: true }); },
+  kyc: [k('Aadhaar', '•••• •••• 4821 · verified 06 Apr', 'VERIFIED', 'Verified'), k('PAN', 'ABCPK••••K · verified 06 Apr', 'VERIFIED', 'Verified'), k('Photo', 'Uploaded 05 Apr', 'VERIFIED', 'Done'), k('Signature', 'Needed for lease renewal', 'PENDING', 'Add now')]
+};
+}
+}
+</script>
+</body>
+</html>

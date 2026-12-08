@@ -31,6 +31,10 @@ class ResidentAdminController {
 	record Decision(boolean approve, @Size(max = 1000) String note) {
 	}
 
+	/** ADR-036: one decision for a tenant's whole KYC; a rejection carries the reason the tenant sees. */
+	record KycDecision(boolean approve, @Size(max = 300) String reason) {
+	}
+
 	private final InviteService invites;
 	private final ResidentService residents;
 
@@ -59,10 +63,10 @@ class ResidentAdminController {
 		residents.decideLeaseRequest(Tenant.admin(jwt), id, d.approve(), d.note());
 	}
 
-	@PostMapping("/documents/{id}/review")
+	@PostMapping("/occupants/{id}/kyc/review")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void review(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody Decision d) {
-		residents.reviewDocument(Tenant.admin(jwt), id, d.approve());
+	void reviewKyc(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody KycDecision d) {
+		residents.reviewKyc(Tenant.admin(jwt), id, d.approve(), d.reason());
 	}
 
 }

@@ -23,7 +23,7 @@ void main() {
       {'deposits': [{'amount': '50000', 'received': '50000', 'refunded': '0'}]},
       [],
       [],
-      true,
+      'APPROVED',
     );
     expect(d.rentPaid, 17000);
     expect(d.totalPaid, 20000);
@@ -50,7 +50,7 @@ void main() {
       {'monthly_rent': '14400', 'due_day': 5, 'deposits': []},
       [],
       [],
-      true,
+      'APPROVED',
     );
     expect(d.totalDue, 21600);
     expect(d.overdueAmount, 7200);

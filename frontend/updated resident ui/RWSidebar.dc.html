@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Resident sidebar</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<nav aria-label="Main" style="width: 100%; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 4px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<a href="RWHome.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 0 8px 22px; color: #16181D; text-decoration: none">
+<span style="width: 38px; height: 38px; border-radius: 12px; background: #1F6FEB; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"></path></svg></span>
+<span style="font-size: 20px; font-weight: 600; letter-spacing: -0.3px">FlatDesk</span>
+</a>
+<div style="font-size: 11px; font-weight: 500; letter-spacing: 1px; color: #6A6E7B; padding: 0 14px 6px">MENU</div>
+<sc-for list="{{ menu }}" as="it" hint-placeholder-count="10">
+<a href="{{ it.href }}" style="position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; text-decoration: none; background: {{ it.bg }}; color: {{ it.fg }}; font-weight: {{ it.weight }}">
+<sc-if value="{{ it.on }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: -16px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: #1F6FEB"></span></sc-if>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ it.icon }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.d }}"></path></svg>
+<span style="flex: 1">{{ it.label }}</span>
+<sc-if value="{{ it.badge }}" hint-placeholder-val="{{ false }}"><span style="background: #1E2738; color: #fff; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 999px">{{ it.badge }}</span></sc-if>
+</a>
+</sc-for>
+<div style="font-size: 11px; font-weight: 500; letter-spacing: 1px; color: #6A6E7B; padding: 18px 14px 6px">MY ACCOUNT</div>
+<sc-for list="{{ general }}" as="it" hint-placeholder-count="3">
+<a href="{{ it.href }}" style="position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; text-decoration: none; background: {{ it.bg }}; color: {{ it.fg }}; font-weight: {{ it.weight }}">
+<sc-if value="{{ it.on }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: -16px; top: 8px; bottom: 8px; width: 4px; border-radius: 0 4px 4px 0; background: #1F6FEB"></span></sc-if>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ it.icon }}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.d }}"></path></svg>
+<span style="flex: 1">{{ it.label }}</span>
+</a>
+</sc-for>
+<div style="height: 24px"></div>
+<div style="background: #1E2738; border-radius: 20px; padding: 20px; color: #fff; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; color: #C3CAD8">Your owner</div>
+<div style="font-size: 16px; font-weight: 600">Ramesh Patil</div>
+<div style="font-size: 12px; color: #C3CAD8">Patil Rentals · 98220 10001</div>
+<a href="RWComplaintNew.dc.html" style="margin-top: 10px; background: #A6D2FF; color: #1E2738; text-align: center; padding: 10px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none">Raise a complaint</a>
+</div>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["home","bills","payments","complaints","notices","lease","documents","family","profile"],"default":"home"},"$preview":{"width":260,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'home';
+    const mk = (key, label, href, d, badge) => {
+      const on = key === active;
+      return { key, label, href, d, badge: badge || '', on,
+        bg: on ? '#EAF3FF' : 'transparent', fg: on ? '#16181D' : '#5E6270',
+        weight: on ? 500 : 400, icon: on ? '#1F6FEB' : 'currentColor' };
+    };
+    return {
+      menu: [
+        mk('home', 'Dashboard', 'RWHome.dc.html', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'),
+        mk('bills', 'Bills', 'RWBills.dc.html', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', '2'),
+        mk('payments', 'Payments', 'RWPayments.dc.html', 'M3 6h18v13H3zM3 10h18M7 15h3'),
+        mk('complaints', 'Complaints', 'RWComplaints.dc.html', 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z', '2'),
+        mk('notices', 'Notices', 'RWNotices.dc.html', 'M4 10v4h3l6 4V6L7 10zM17 9a4 4 0 010 6', '2')
+      ],
+      general: [
+        mk('lease', 'My lease', 'RWLease.dc.html', 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3'),
+        mk('documents', 'Documents', 'RWDocuments.dc.html', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'),
+        mk('family', 'Family', 'RWFamily.dc.html', 'M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6'),
+        mk('profile', 'Profile & settings', 'RWProfile.dc.html', 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1'),
+        mk('logout', 'Logout', 'Login.dc.html', 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

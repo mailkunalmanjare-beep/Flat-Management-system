@@ -127,7 +127,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OCC-01 | Add an occupant to a flat: name, phone, email, kind (TENANT / FAMILY / SELF), members count, ID proof type + last 4 digits, emergency contact | Must |
 | P1-OCC-02 | Create a lease: start date, end date, monthly rent (> 0), deposit amount, yearly increase %, payment day of month (1–28) and grace days (0–15) — both default from Settings → Billing rules; optional fixed monthly maintenance / water (flat charges, P1-BILL-01). Changing rent, day or grace applies from the next bill and is in the audit log. Flat detail and Occupants show "Rent ₹X due on the Nth" | Must |
 | P1-OCC-03 | Only one ACTIVE lease per flat | Must |
-| P1-OCC-04 | Upload documents per occupant: rent agreement, ID proof, police verification, photo (PDF/JPG/PNG) | Must |
+| P1-OCC-04 | Upload documents per occupant: rent agreement, ID proof, police verification, photo (PDF/JPG/PNG). The admin approves or rejects the whole KYC once (reason required to reject); Occupants filter "KYC to review" (ADR-036) | Must |
 | P1-OCC-05 | Deposit tracking: amount due, received, refunded, deductions | Must |
 | P1-OCC-06 | Move-out: end date → final pro-rated invoice → deposit settlement (deposit − dues − deductions) → refund entry → settlement PDF | Must |
 | P1-OCC-07 | Occupant history per flat (past occupants and leases, read-only) | Must |
@@ -303,7 +303,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P2-RNT-01 | Notices feed with read status | Must |
 | P2-RNT-02 | Push notifications: new bill, payment received, due reminder, notice, complaint update | Must |
 | P2-RNT-03 | In-app notification centre with unread badge (live) | Must |
-| P2-RNT-04 | View agreement, receipts, notices; upload own ID/police verification for admin review | Should |
+| P2-RNT-04 | View agreement, receipts, notices; upload own ID/police verification for admin review. The dashboard shows the KYC stage: not done / under review / rejected + reason / verified; changing an approved KYC warns and goes back to review (ADR-036) | Should |
 | P2-RNT-05 | Lease info: dates, rent, deposit; request renewal or give notice to vacate | Should |
 | P2-RNT-06 | Language: English, Hindi, Marathi | Should |
 | P2-RNT-07 | Delete account (soft delete, anonymised after 30 days) | Must |

@@ -475,6 +475,7 @@ create policy resident_read on invoices for select
 
 | # | File | Phase | What it does | Status |
 |---|---|---|---|---|
+| 0020 | `20261210090000_kyc_review.sql` | 2 | `occupants.kyc_status` (NOT_SUBMITTED/SUBMITTED/APPROVED/REJECTED), `kyc_reviewed_at`, `kyc_reviewed_by` → users, `kyc_reject_reason` (≤ 300); backfill SUBMITTED; partial index `occupants_kyc_review`; test `0020_kyc_review.test.sql` (ADR-036) | ✅ prod 2026-12-08 |
 | 0019 | `20261209090000_resident_pin_login.sql` | 2 | `resident_invites.failed_logins/locked_until`; `resident_invite_pins` (no app access); test `0019_resident_pin_login.test.sql`. One-off after it: `supabase/oneoff/20261209_resident_start_fresh.sql` | ⏳ |
 | 0018 | `20261208090000_branding.sql` | 1 | `org_settings.brand_name` (P1-SET-05 white-label; null = organization name) | ✅ prod 2026-12-08 |
 | 0008 | `20261205090000_storage_bucket.sql` | 1 | Supabase Storage bucket `files` (private, 10 MB, PDF/JPG/PNG); replaces R2 (ADR-024) | ⏳ |

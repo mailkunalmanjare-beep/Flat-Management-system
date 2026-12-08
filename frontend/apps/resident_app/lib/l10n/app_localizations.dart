@@ -2115,6 +2115,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit details'**
   String get editDetails;
+
+  /// No description provided for @completeKyc.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your KYC'**
+  String get completeKyc;
+
+  /// No description provided for @kycUnderReview.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC under review'**
+  String get kycUnderReview;
+
+  /// No description provided for @kycUnderReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your owner is checking your details and documents.'**
+  String get kycUnderReviewBody;
+
+  /// No description provided for @kycRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC rejected'**
+  String get kycRejected;
+
+  /// No description provided for @kycVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'KYC verified ✓'**
+  String get kycVerified;
+
+  /// No description provided for @fixNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix now'**
+  String get fixNow;
+
+  /// No description provided for @start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get start;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueLabel;
+
+  /// No description provided for @reapprovalWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your KYC is approved. Changing this will need your owner\'s approval again.'**
+  String get reapprovalWarning;
 }
 
 class _AppLocalizationsDelegate

@@ -1293,7 +1293,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabLeaseRequests => 'Lease requests';
 
   @override
-  String get tabDocReview => 'Documents to review';
+  String get tabDocReview => 'KYC to review';
 
   @override
   String get inviteTenant => 'Invite tenant';
@@ -1364,7 +1364,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noLeaseRequests => 'No lease requests';
 
   @override
-  String get noDocsToReview => 'Nothing to review';
+  String get noDocsToReview => 'No KYC waiting for review';
 
   @override
   String get decisionNote => 'Note to the resident (optional)';
@@ -1407,8 +1407,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kycTitle => 'Tenant profile & KYC';
 
   @override
-  String get kycNotSubmitted =>
-      'The tenant has not submitted their profile from the resident app yet.';
+  String get kycNotSubmitted => 'KYC not submitted yet';
 
   @override
   String get permanentAddress => 'Permanent address';
@@ -2057,4 +2056,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get back => 'Back';
+
+  @override
+  String get kycRejectedChip => 'KYC rejected';
+
+  @override
+  String get approveKyc => 'Approve KYC';
+
+  @override
+  String get rejectKyc => 'Reject KYC';
+
+  @override
+  String approveKycConfirm(String name) {
+    return 'Approve the KYC of $name? Their details and all four documents are marked approved.';
+  }
+
+  @override
+  String get rejectReasonLabel => 'What must the tenant fix?';
+
+  @override
+  String get rejectReasonHint => 'e.g. PAN photo is blurry, upload a clear one';
+
+  @override
+  String get kycWaitingReview => 'KYC submitted — waiting for your review';
+
+  @override
+  String kycApprovedOn(String date) {
+    return 'KYC approved on $date';
+  }
+
+  @override
+  String kycRejectedWith(String reason) {
+    return 'KYC rejected: $reason';
+  }
+
+  @override
+  String get kycToReviewFilter => 'KYC to review';
 }

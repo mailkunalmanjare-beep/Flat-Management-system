@@ -349,5 +349,14 @@
   "familyMessage": "अब आप रेज़िडेंट ऐप में हमारा फ़्लैट देख सकते हैं: {url}\nनाम: {name}\nमोबाइल: {phone}\nनाम ठीक ऐसे ही लिखें।",
   "detailsSaved": "विवरण सेव हो गया",
   "fixHighlighted": "कृपया लाल रंग वाले फ़ील्ड ठीक करें",
-  "editDetails": "विवरण बदलें"
+  "editDetails": "विवरण बदलें",
+  "completeKyc": "अपना KYC पूरा करें",
+  "kycUnderReview": "KYC की जाँच हो रही है",
+  "kycUnderReviewBody": "आपके मालिक आपकी जानकारी और दस्तावेज़ जाँच रहे हैं।",
+  "kycRejected": "KYC अस्वीकार",
+  "kycVerified": "KYC सत्यापित ✓",
+  "fixNow": "अभी ठीक करें",
+  "start": "शुरू करें",
+  "continueLabel": "आगे बढ़ें",
+  "reapprovalWarning": "आपका KYC स्वीकृत है। इसे बदलने पर मालिक की स्वीकृति फिर से लगेगी।"
 }

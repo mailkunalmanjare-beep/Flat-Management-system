@@ -52,7 +52,8 @@ class HomeScreen extends StatelessWidget {
       r[2].isEmpty ? null : r[2].first,
       r[3].cast<Rec>(),
       r[4].cast<Rec>(),
-      kycComplete(occ, docs),
+      occ['kyc_status'] as String? ?? 'NOT_SUBMITTED',
+      kycReason: occ['kyc_reject_reason'] as String?,
       online: r[5].first?['razorpay_key_id'] != null,
     );
   }
@@ -101,7 +102,8 @@ class HomeScreen extends StatelessWidget {
           child: RefreshIndicator(
             onRefresh: () async => reload(),
             child: ListView(padding: panelPadding, children: [
-              if (!d.kycDone) ...[_KycBanner(onTap: () => context.go('/more/profile')), const SizedBox(height: 16)],
+              KycBanner(status: d.kycStatus, reason: d.kycReason, onTap: () => context.go('/more/profile')),
+              const SizedBox(height: 16),
               _Kpis(d: d, onPay: pay),
               const SizedBox(height: 20),
               _Responsive(
@@ -150,23 +152,47 @@ class _Responsive extends StatelessWidget {
       );
 }
 
-class _KycBanner extends StatelessWidget {
-  const _KycBanner({required this.onTap});
+/// ADR-036: the resident's KYC stage. Not done → complete it; submitted → under review; rejected → the owner's reason
+/// and Fix now; approved → a small green "KYC verified".
+class KycBanner extends StatelessWidget {
+  const KycBanner({super.key, required this.status, this.reason, this.onTap});
 
-  final VoidCallback onTap;
+  final String status;
+  final String? reason;
+
+  /// Opens the profile; null on the profile page itself.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
+    if (status == 'APPROVED') {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Chip(
+          avatar: const Icon(Icons.verified, color: AppColors.success, size: 18),
+          label: Text(t.kycVerified, style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w600)),
+          backgroundColor: AppColors.successSoft,
+          side: BorderSide.none,
+        ),
+      );
+    }
+    final (Color bg, Color fg, IconData icon, String title, String body) = switch (status) {
+      'SUBMITTED' => (AppColors.primarySoft, AppColors.primary, Icons.hourglass_top, t.kycUnderReview, t.kycUnderReviewBody),
+      'REJECTED' => (AppColors.dangerSoft, AppColors.danger, Icons.error_outline, t.kycRejected, reason ?? ''),
+      _ => (AppColors.warningSoft, AppColors.warning, Icons.verified_user_outlined, t.completeKyc, t.completeProfileBody),
+    };
     return Material(
-      color: AppColors.warningSoft,
+      color: bg,
       borderRadius: BorderRadius.circular(AppShape.lg),
       child: ListTile(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppShape.lg)),
-        leading: const Icon(Icons.verified_user_outlined, color: AppColors.warning),
-        title: Text(t.completeProfile, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(t.completeProfileBody),
-        trailing: const Icon(Icons.chevron_right),
+        leading: Icon(icon, color: fg),
+        title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: status == 'REJECTED' ? fg : null)),
+        subtitle: body.isEmpty ? null : Text(body),
+        trailing: onTap == null || status == 'SUBMITTED'
+            ? null
+            : Text(status == 'REJECTED' ? t.fixNow : t.start, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
         onTap: onTap,
       ),
     );

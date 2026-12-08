@@ -1262,4 +1262,33 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get editDetails => 'तपशील बदला';
+
+  @override
+  String get completeKyc => 'तुमचे KYC पूर्ण करा';
+
+  @override
+  String get kycUnderReview => 'KYC ची तपासणी सुरू आहे';
+
+  @override
+  String get kycUnderReviewBody =>
+      'तुमचे मालक तुमची माहिती आणि कागदपत्रे तपासत आहेत.';
+
+  @override
+  String get kycRejected => 'KYC नाकारले';
+
+  @override
+  String get kycVerified => 'KYC पडताळले ✓';
+
+  @override
+  String get fixNow => 'आता दुरुस्त करा';
+
+  @override
+  String get start => 'सुरू करा';
+
+  @override
+  String get continueLabel => 'पुढे जा';
+
+  @override
+  String get reapprovalWarning =>
+      'तुमचे KYC मंजूर आहे. हे बदलल्यास मालकाची मंजुरी पुन्हा लागेल.';
 }

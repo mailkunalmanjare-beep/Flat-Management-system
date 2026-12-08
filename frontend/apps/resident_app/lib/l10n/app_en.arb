@@ -818,5 +818,14 @@
   },
   "detailsSaved": "Details saved",
   "fixHighlighted": "Please fix the highlighted fields",
-  "editDetails": "Edit details"
+  "editDetails": "Edit details",
+  "completeKyc": "Complete your KYC",
+  "kycUnderReview": "KYC under review",
+  "kycUnderReviewBody": "Your owner is checking your details and documents.",
+  "kycRejected": "KYC rejected",
+  "kycVerified": "KYC verified ✓",
+  "fixNow": "Fix now",
+  "start": "Start",
+  "continueLabel": "Continue",
+  "reapprovalWarning": "Your KYC is approved. Changing this will need your owner's approval again."
 }

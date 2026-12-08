@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>More</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; max-width: 480px; margin: 0 auto; background: #F6F6F8; font-family: Poppins, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 0 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div class="rtop"><h1>More</h1></div>
+<a href="RProfile.dc.html" class="rc row" style="color: #16181D"><span class="av" style="width: 48px; height: 48px; background: #A6D2FF; color: #1E2738; font-size: 16px">AK</span><div style="flex: 1; min-width: 0"><div style="font-size: 16px; font-weight: 600">Arjun Kulkarni</div><div class="sm mut">arjun.k@gmail.com · Google</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9DA8" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<div class="sec">My flats</div>
+<div class="rc" style="padding: 4px 18px" role="radiogroup" aria-label="Current flat">
+<sc-for list="{{ flats }}" as="f" hint-placeholder-count="2">
+<button type="button" role="radio" aria-checked="{{ f.on }}" onClick="{{ f.pick }}" class="li" style="width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; font: inherit; text-align: left; cursor: pointer">
+<span class="tile" style="background: {{ f.tileBg }}; color: {{ f.tileFg }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5l8-2v18M12 8l8 2v11M3 21h18"></path></svg></span>
+<span style="flex: 1"><span style="display: block; font-size: 14px; font-weight: 500">{{ f.name }}</span><span style="display: block; font-size: 12px; color: #6A6E7B">{{ f.role }}</span></span>
+<span style="width: 22px; height: 22px; border-radius: 50%; background: {{ f.dot }}; color: #fff; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+</button>
+</sc-for>
+</div>
+<div class="rc" style="padding: 4px 18px">
+<a href="RProfile.dc.html" class="li" style="color: #16181D"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"></path></svg></span><span style="flex: 1; font-size: 14px">My profile &amp; KYC</span><span class="chip" style="background: #FFF1DA; color: #8A5A0B">1 pending</span></a>
+<a href="RLease.dc.html" class="li" style="color: #16181D"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"></path></svg></span><span style="flex: 1; font-size: 14px">My lease</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9DA8" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<a href="RFamily.dc.html" class="li" style="color: #16181D"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"></path></svg></span><span style="flex: 1; font-size: 14px">Family members</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9DA8" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<a href="RDocuments.dc.html" class="li" style="color: #16181D"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"></path></svg></span><span style="flex: 1; font-size: 14px">Documents</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9DA8" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<a href="RPayments.dc.html" class="li" style="color: #16181D"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h16v12H3zM3 7l12-3v3M16 13h.01"></path></svg></span><span style="flex: 1; font-size: 14px">Payments &amp; deposit</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9DA8" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<div class="li"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg></span><span style="flex: 1; font-size: 14px">Language</span>
+<div role="group" aria-label="Language" style="display: flex; background: #F3F2F5; border-radius: 999px; padding: 3px; font-size: 12px">
+<sc-for list="{{ langs }}" as="l" hint-placeholder-count="3"><button type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}" style="border: 0; font: inherit; padding: 5px 10px; border-radius: 999px; cursor: pointer; background: {{ l.bg }}; color: {{ l.fg }}; font-weight: {{ l.w }}">{{ l.label }}</button></sc-for>
+</div></div>
+</div>
+<div class="rc" style="padding: 4px 18px">
+<a href="Login.dc.html" class="li" style="color: #16181D"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg></span><span style="flex: 1; font-size: 14px">Sign out</span> </a>
+<a href="#" class="li" style="color: #B42828"><span style="width: 24px; display: flex; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></span><span style="flex: 1; font-size: 14px">Delete account</span> </a>
+</div>
+<div class="sm mut" style="text-align: center">FlatDesk resident · v1.0</div>
+</div>
+<div style="position: sticky; bottom: 0; padding: 0 12px 14px; margin-top: auto"><dc-import name="RNav" active="more" hint-size="100%,76px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const flat = this.state?.flat ?? 0;
+const lang = this.state?.lang ?? 'English';
+return {
+  flats: [['A-203 · Green Park Residency', 'Main tenant · Pune'], ['C-12 · Lotus Heights', 'Family member · Pune']].map(([name, role], i) => { const on = i === flat; return { name, role, on: String(on),
+    pick: () => this.setState({ flat: i }), tileBg: on ? '#1F6FEB' : '#F3F2F5', tileFg: on ? '#fff' : '#5E6270', dot: on ? '#1F6FEB' : '#E3E2E7' }; }),
+  langs: [['English', 'EN'], ['हिंदी', 'हि'], ['मराठी', 'म']].map(([name, label]) => { const on = name === lang; return { label, on: String(on), pick: () => this.setState({ lang: name }),
+    bg: on ? '#fff' : 'transparent', fg: on ? '#16181D' : '#5E6270', w: on ? 600 : 400 }; })
+};
+}
+}
+</script>
+</body>
+</html>

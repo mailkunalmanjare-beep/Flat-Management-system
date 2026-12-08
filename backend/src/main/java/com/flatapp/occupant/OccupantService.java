@@ -225,18 +225,20 @@ public class OccupantService {
 		}
 		OccupantDocument d = new OccupantDocument(t.orgId(), occupantId, docType, fileKey, fileName, t.userId(), status);
 		d.idLast4 = idLast4 == null || idLast4.isBlank() ? null : idLast4.trim().toUpperCase();
-		return documents.save(d).id;
+		UUID id = documents.save(d).id;
+		if (KYC_TYPES.contains(docType)) {
+			kycRecheck(t.orgId(), occupantId);
+		}
+		return id;
 	}
 
 	@Transactional
 	public void removeDocument(Tenant t, UUID id) {
-		documents.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Document")).deletedAt = Instant.now();
-	}
-
-	/** P2-ADM-03: approve or reject a document a resident uploaded. */
-	@Transactional
-	public void reviewDocument(Tenant t, UUID id, boolean approve) {
-		documents.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Document")).status = approve ? "APPROVED" : "REJECTED";
+		OccupantDocument d = documents.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Document"));
+		d.deletedAt = Instant.now();
+		if (KYC_TYPES.contains(d.docType)) {
+			kycRecheck(t.orgId(), d.occupantId);
+		}
 	}
 
 	// --- public API for billing / payment / resident ---------------------------------------
@@ -280,6 +282,29 @@ public class OccupantService {
 	@Transactional
 	public void updateResidentProfile(UUID orgId, UUID occupantId, ResidentProfile p) {
 		occupant(orgId, occupantId).applyResidentProfile(p);
+		kycRecheck(orgId, occupantId);
+	}
+
+	/** The four documents that make a KYC complete (with the saved profile). */
+	static final java.util.Set<String> KYC_TYPES = java.util.Set.of("AADHAAR", "PAN", "PHOTO", "SIGNATURE");
+
+	/** ADR-036: after any change to the profile or a KYC document, move the KYC status on. */
+	private void kycRecheck(UUID orgId, UUID occupantId) {
+		Occupant o = occupant(orgId, occupantId);
+		o.kycChanged(o.profileSubmittedAt != null && documents.countKyc(occupantId, orgId, KYC_TYPES) == KYC_TYPES.size());
+	}
+
+	/** ADR-036: the owner approves (all four documents become approved) or rejects with a reason. */
+	@Transactional
+	public UUID reviewKyc(Tenant t, UUID occupantId, boolean approve, String reason) {
+		Occupant o = occupant(t.orgId(), occupantId);
+		o.reviewKyc(approve, reason, t.userId());
+		if (approve) {
+			for (String type : KYC_TYPES) {
+				documents.findByOccupantIdAndOrgIdAndDocTypeAndDeletedAtIsNull(occupantId, t.orgId(), type).forEach(d -> d.status = "APPROVED");
+			}
+		}
+		return o.userId;
 	}
 
 	/** P2-RES-02: link a signed-in resident to the occupant they were invited as. */
@@ -407,5 +432,10 @@ interface DocumentRepository extends JpaRepository<OccupantDocument, UUID> {
 	Optional<OccupantDocument> findLive(UUID id, UUID orgId);
 
 	List<OccupantDocument> findByOccupantIdAndOrgIdAndDocTypeAndDeletedAtIsNull(UUID occupantId, UUID orgId, String docType);
+
+	@Query("""
+			select count(distinct d.docType) from OccupantDocument d where d.occupantId = :occupantId and d.orgId = :orgId
+			and d.deletedAt is null and d.status <> 'REJECTED' and d.docType in :types""")
+	long countKyc(UUID occupantId, UUID orgId, java.util.Collection<String> types);
 
 }

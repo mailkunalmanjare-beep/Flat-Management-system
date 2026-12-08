@@ -1,5 +1,6 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../l10n/app_localizations.dart';
@@ -222,6 +223,7 @@ class _LeaseRequests extends StatelessWidget {
   }
 }
 
+/// ADR-036: tenants whose whole KYC waits for the owner; a row opens the tenant page to approve or reject.
 class _DocReview extends StatelessWidget {
   const _DocReview({required this.session});
 
@@ -231,34 +233,29 @@ class _DocReview extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return Loaded(
-      cacheKey: 'docReview',
+      cacheKey: 'kycReview',
       load: () async => (await db
-              .from('occupant_documents')
-              .select('*, occupants(name, flats(number, blocks(name), properties(name)))')
-              .eq('status', 'PENDING')
+              .from('occupants')
+              .select('id, name, phone, profile_submitted_at, flats(number, blocks(name), properties(name))')
+              .eq('kyc_status', 'SUBMITTED')
+              .eq('status', 'ACTIVE')
               .isFilter('deleted_at', null)
-              .order('created_at'))
+              .order('profile_submitted_at'))
           .cast<Rec>(),
       builder: (context, list, reload) => list.isEmpty
           ? EmptyState(icon: Icons.task_alt, message: t.noDocsToReview)
           : ListView(padding: pagePadding, children: [
-              for (final d in list)
+              for (final o in list)
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.insert_drive_file_outlined, color: AppColors.primary),
-                    title: Text('${t.enumLabel(d['doc_type'] as String)} · ${(d['occupants'] as Rec?)?['name'] ?? ''}'),
-                    subtitle: Text('${_flat((d['occupants'] as Rec?)?['flats'] as Rec?)} · ${d['file_name'] ?? ''} · ${fmtDate(d['created_at'])}'),
-                    onTap: () => openStored(context, session.api, d['file_key'] as String),
-                    trailing: Wrap(spacing: 8, children: [
-                      secondary(t.reject, Icons.close, () async {
-                        if (await runWrite(context, () => session.api.post('/documents/${d['id']}/review', {'approve': false}))) reload();
-                      }),
-                      primary(t.approve, Icons.check, () async {
-                        if (await runWrite(context, () => session.api.post('/documents/${d['id']}/review', {'approve': true}))) reload();
-                      }),
-                    ]),
+                    leading: const Icon(Icons.verified_user_outlined, color: AppColors.warning),
+                    title: Text('${o['name']} · ${_flat(o['flats'] as Rec?)}'),
+                    subtitle: Text([o['phone'] ?? '', if (o['profile_submitted_at'] != null) fmtDate(o['profile_submitted_at'])]
+                        .where((s) => s != '').join(' · ')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/occupants/${o['id']}').then((_) => reload()),
                   ),
                 ),
             ]),

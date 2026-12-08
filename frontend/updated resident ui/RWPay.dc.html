@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pay</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9E8EC}
+a{color:#1A5FD6;text-decoration:none}a:hover{color:#1450B8}
+.card{background:#fff;border:1px solid #ECEBEF;border-radius:22px;padding:22px;box-sizing:border-box;min-width:0}
+.h1{margin:0;font-size:32px;font-weight:600;letter-spacing:-.6px}.h2{margin:0;font-size:18px;font-weight:600}
+.mut{color:#6A6E7B}.sm{font-size:12px}.num{font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:12px}.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:999px;border:0;background:#1F6FEB;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;box-shadow:0 10px 24px rgba(31,111,235,.28);white-space:nowrap}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:999px;border:1.5px solid #16181D;background:#fff;color:#16181D;font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn3{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:#F3F2F5;color:#16181D;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.tw{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
+.tbl th{text-align:left;font-weight:500;color:#5E6270;background:#F6F6F8;padding:12px 14px;font-size:12px;white-space:nowrap}
+.tbl th:first-child{border-radius:12px 0 0 12px}.tbl th:last-child{border-radius:0 12px 12px 0}
+.tbl td{padding:14px;border-bottom:1px solid #F0EFF3;vertical-align:middle}
+.lbl{display:block;font-size:12px;font-weight:500;color:#3B3F4A;margin-bottom:6px}
+.in{width:100%;height:46px;box-sizing:border-box;border:1px solid #E3E2E7;border-radius:14px;padding:0 14px;font:inherit;font-size:14px;color:#16181D;background:#fff}
+.tile{width:40px;height:40px;flex:none;border-radius:12px;background:#EAF3FF;color:#1A5FD6;display:flex;align-items:center;justify-content:center}
+.hatch{background:repeating-linear-gradient(135deg,#D4D3D9 0 3px,#fff 3px 8px);border:1.5px solid #D4D3D9;box-sizing:border-box}
+.rtop{display:flex;align-items:center;gap:12px;padding:18px 0 4px}.rtop h1{margin:0;font-size:22px;font-weight:600;flex:1;letter-spacing:-.3px}
+.back{width:40px;height:40px;flex:none;border-radius:50%;background:#fff;border:1px solid #ECEBEF;display:flex;align-items:center;justify-content:center;color:#16181D}
+.rc{background:#fff;border-radius:22px;padding:18px;box-sizing:border-box}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F0EFF3;color:#16181D}.li:last-child{border-bottom:0}
+.sec{font-size:15px;font-weight:600;margin:6px 2px 0;display:flex;justify-content:space-between;align-items:center}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; padding: 24px; font-family: Poppins, system-ui, sans-serif; color: #16181D">
+<div style="max-width: 1400px; margin: 0 auto; background: #F6F6F8; border-radius: 32px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; box-shadow: 0 20px 60px rgba(46,62,92,0.08)">
+<div style="flex: 1 1 232px; max-width: 260px; min-width: 220px; background: #FFFFFF; border-radius: 24px">
+<dc-import name="RWSidebar" active="bills" hint-size="100%,980px"></dc-import>
+</div>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<dc-import name="Topbar" property="A-203 · Green Park Residency" user="Arjun Kulkarni" role="Resident · A-203" ini="AK" search="Search bills, receipts or notices" hint-size="100%,72px"></dc-import>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div class="ph"><div><a href="RWBills.dc.html" class="sm">← Back to bills</a><h1 class="h1" style="margin-top: 6px">Pay</h1></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 3 1 460px; display: flex; flex-direction: column; gap: 16px">
+<section class="card" style="display: flex; flex-direction: column; gap: 10px" role="radiogroup" aria-label="Amount">
+<h2 class="h2">How much?</h2>
+<sc-for list="{{ amounts }}" as="a" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{ a.on }}" onClick="{{ a.pick }}" class="row" style="width: 100%; font: inherit; color: #16181D; text-align: left; cursor: pointer; border: 1.5px solid {{ a.border }}; background: {{ a.bg }}; border-radius: 16px; padding: 14px 16px">
+<span style="width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid {{ a.ring }}; box-sizing: border-box; display: flex; align-items: center; justify-content: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{ a.dot }}"></span></span>
+<span style="flex: 1"><span style="display: block; font-size: 14px; font-weight: 500">{{ a.label }}</span><span style="display: block; font-size: 12px; color: #6A6E7B">{{ a.cap }}</span></span><span class="num" style="font-weight: 600">{{ a.amt }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ custom }}" hint-placeholder-val="{{ false }}"><div style="max-width: 280px"><label class="lbl" for="amt">Amount (₹)</label><input id="amt" class="in num" inputmode="decimal" value="{{ raw }}" onInput="{{ setRaw }}" style="border-color: {{ inBorder }}"><div class="sm" style="margin-top: 6px; color: {{ hintColor }}">{{ hint }}</div></div></sc-if>
+</section>
+<section class="card" style="display: flex; flex-direction: column; gap: 10px">
+<h2 class="h2">Pay with</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px" role="radiogroup" aria-label="Payment method">
+<sc-for list="{{ methods }}" as="m" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{ m.on }}" onClick="{{ m.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font: inherit; text-align: left; padding: 16px; border-radius: 18px; cursor: pointer; color: #16181D; background: {{ m.bg }}; border: 1.5px solid {{ m.border }}"><span class="tile" style="background: {{ m.tileBg }}; color: {{ m.tileFg }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ m.d }}"></path></svg></span><span><span style="display: block; font-size: 14px; font-weight: 600">{{ m.label }}</span><span style="display: block; font-size: 12px; color: #6A6E7B">{{ m.cap }}</span></span></button>
+</sc-for>
+</div>
+</section>
+</div>
+<aside class="card" style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="h2">Summary</h2>
+<div class="li" style="justify-content: space-between"><span class="sm mut">Flat</span><span style="font-size: 13px">A-203 · Green Park</span></div>
+<div class="li" style="justify-content: space-between"><span class="sm mut">Paying for</span><span style="font-size: 13px">{{ forWhat }}</span></div>
+<div class="li" style="justify-content: space-between"><span class="sm mut">Method</span><span style="font-size: 13px">{{ method }}</span></div>
+<div class="li" style="justify-content: space-between"><span class="sm mut">Convenience fee</span><span class="num" style="font-size: 13px">₹0.00</span></div>
+<div class="row" style="justify-content: space-between; padding-top: 6px"><span style="font-weight: 600">You pay</span><span class="num" style="font-size: 26px; font-weight: 600">{{ total }}</span></div>
+<a href="{{ payHref }}" class="btn" style="height: 52px; opacity: {{ payOp }}">{{ payLabel }}</a>
+<div class="row sm mut" style="justify-content: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"></path></svg>Secure payment by Razorpay</div>
+</aside>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+chip(s){const m={PAID:['#E3F3EA','#1E7A4C','Paid'],UNPAID:['#FFF1DA','#8A5A0B','Unpaid'],PARTIAL:['#FFF1DA','#8A5A0B','Partial'],OVERDUE:['#FBE7E7','#B42828','Overdue'],CANCELLED:['#F0EFF3','#4F5360','Cancelled'],VACANT:['#F0EFF3','#4F5360','Vacant'],OCCUPIED:['#E3F3EA','#1E7A4C','Occupied'],MAINTENANCE:['#FFF1DA','#8A5A0B','Maintenance'],OPEN:['#FFF1DA','#8A5A0B','Open'],IN_PROGRESS:['#EAF3FF','#1450B8','In progress'],RESOLVED:['#E3F3EA','#1E7A4C','Resolved'],CLOSED:['#F0EFF3','#4F5360','Closed'],REOPENED:['#FBE7E7','#B42828','Reopened'],QUEUED:['#F0EFF3','#4F5360','Queued'],SENT:['#EAF3FF','#1450B8','Sent'],DELIVERED:['#E3F3EA','#1E7A4C','Delivered'],FAILED:['#FBE7E7','#B42828','Failed'],ACTIVE:['#E3F3EA','#1E7A4C','Active'],SUSPENDED:['#FBE7E7','#B42828','Suspended'],TRIAL:['#EAF3FF','#1450B8','Trial'],VERIFIED:['#E3F3EA','#1E7A4C','KYC verified'],PENDING:['#FFF1DA','#8A5A0B','Pending'],REVERSED:['#F0EFF3','#4F5360','Reversed'],LOW:['#F0EFF3','#4F5360','Low'],MEDIUM:['#EAF3FF','#1450B8','Medium'],HIGH:['#FFF1DA','#8A5A0B','High'],URGENT:['#FBE7E7','#B42828','Urgent'],ENDED:['#F0EFF3','#4F5360','Ended']}[s]||['#F0EFF3','#4F5360',s];return {bg:m[0],fg:m[1],label:m[2]};}
+renderVals() {
+const pick = this.state?.pick ?? 'all';
+const method = this.state?.method ?? 'UPI';
+const raw = this.state?.raw ?? '5000';
+const n = parseFloat(String(raw).replace(/,/g, '')) || 0;
+const fmt = (v) => '₹' + v.toLocaleString('en-IN');
+const okCustom = n >= 500 && n <= 23350;
+const opts = [['all', 'Everything due', 'Nov balance + Dec bill', 23350], ['nov', 'November balance', 'Overdue · INV/2026-27/0142', 8500], ['custom', 'Other amount', 'Part payment, min ₹500', null]];
+const amount = pick === 'custom' ? n : opts.find((o) => o[0] === pick)[3];
+const valid = pick !== 'custom' || okCustom;
+return {
+  amounts: opts.map(([key, label, cap, v]) => { const on = key === pick; return { label, cap, amt: v ? fmt(v) : '', on: String(on),
+    pick: () => this.setState({ pick: key }), bg: on ? '#EAF3FF' : '#fff', border: on ? '#1F6FEB' : '#ECEBEF', ring: on ? '#1F6FEB' : '#C9C8CF', dot: on ? '#1F6FEB' : 'transparent' }; }),
+  custom: pick === 'custom', raw, setRaw: (e) => this.setState({ raw: e.target.value }),
+  inBorder: okCustom ? '#E3E2E7' : '#B42828', hintColor: okCustom ? '#6A6E7B' : '#B42828', hint: okCustom ? 'Remaining after this: ' + fmt(23350 - n) : 'Enter between ₹500 and ₹23,350',
+  methods: [['UPI', 'GPay, PhonePe, Paytm', 'M7 4l10 8-10 8z'], ['Card', 'Debit or credit', 'M3 6h18v13H3zM3 10h18M7 15h3'], ['Net banking', 'All major banks', 'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18']].map(([label, cap, d]) => {
+    const on = label === method; return { label, cap, d, on: String(on), pick: () => this.setState({ method: label }), bg: on ? '#EAF3FF' : '#fff', border: on ? '#1F6FEB' : '#ECEBEF', tileBg: on ? '#1F6FEB' : '#EAF3FF', tileFg: on ? '#fff' : '#1A5FD6' }; }),
+  method, forWhat: { all: 'Nov balance + Dec bill', nov: 'Nov balance', custom: 'Part payment' }[pick],
+  total: valid ? fmt(amount) : '—', payLabel: valid ? 'Pay ' + fmt(amount) : 'Enter a valid amount', payHref: valid ? 'RWReceipt.dc.html' : '#', payOp: valid ? 1 : 0.5
+};
+}
+}
+</script>
+</body>
+</html>

@@ -12,19 +12,104 @@ import 'shell.dart';
 /// KYC documents the tenant must provide (passport and police verification are optional).
 const kycDocs = ['AADHAAR', 'PAN', 'PHOTO', 'SIGNATURE'];
 
-/// Select fragment for an occupant query: profile flag + live documents (for [kycChip]).
-const kycSelect = 'profile_submitted_at,occupant_documents(doc_type,status,deleted_at)';
+/// ADR-036: the KYC chip from the occupant's `kyc_status` (one decision by the owner).
+Widget kycChip(AppLocalizations t, Rec o) => switch (o['kyc_status']) {
+      'SUBMITTED' => StatusChip(t.kycToReview, ChipTone.warning),
+      'APPROVED' => StatusChip(t.kycVerified, ChipTone.success),
+      'REJECTED' => StatusChip(t.kycRejectedChip, ChipTone.danger),
+      _ => StatusChip(t.kycPending, ChipTone.neutral),
+    };
 
-/// "KYC done / to review / pending" from an occupant row loaded with [kycSelect].
-Widget kycChip(AppLocalizations t, Rec o) {
-  final docs = {
-    for (final d in (o['occupant_documents'] as List? ?? const []).cast<Rec>())
-      if (d['deleted_at'] == null && kycDocs.contains(d['doc_type'])) d['doc_type']: d['status'],
-  };
-  if (docs.length < kycDocs.length || docs.containsValue('REJECTED')) return StatusChip(t.kycPending, ChipTone.neutral);
-  return docs.values.every((s) => s == 'APPROVED')
-      ? StatusChip(t.kycVerified, ChipTone.success)
-      : StatusChip(t.kycToReview, ChipTone.warning);
+/// ADR-036: the KYC state on the tenant page, with Approve / Reject (reason required) while it waits for review.
+class KycReviewCard extends StatelessWidget {
+  const KycReviewCard({super.key, required this.api, required this.o, required this.onDone});
+
+  final ApiClient api;
+  final Rec o;
+  final VoidCallback onDone;
+
+  Future<void> _decide(BuildContext context, bool approve) async {
+    final t = AppLocalizations.of(context);
+    String? reason;
+    if (approve) {
+      if (!await confirm(context, t.approveKycConfirm(o['name'] as String), t.approveKyc)) return;
+    } else {
+      final c = TextEditingController();
+      reason = await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(t.rejectKyc),
+          content: SizedBox(
+            width: 420,
+            child: TextField(
+              key: const ValueKey('rejectReason'),
+              controller: c,
+              autofocus: true,
+              maxLength: 300,
+              maxLines: 3,
+              decoration: InputDecoration(labelText: t.rejectReasonLabel, hintText: t.rejectReasonHint),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(t.cancel)),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () => c.text.trim().isEmpty ? null : Navigator.pop(d, c.text.trim()),
+              child: Text(t.rejectKyc),
+            ),
+          ],
+        ),
+      );
+      if (reason == null) return;
+    }
+    if (!context.mounted) return;
+    if (await runWrite(context, () => api.post('/occupants/${o['id']}/kyc/review', {'approve': approve, 'reason': ?reason}))) {
+      onDone();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final status = o['kyc_status'] as String? ?? 'NOT_SUBMITTED';
+    final (Color bg, Color fg, IconData icon, String text) = switch (status) {
+      'SUBMITTED' => (AppColors.warningSoft, AppColors.warning, Icons.hourglass_top, t.kycWaitingReview),
+      'APPROVED' => (AppColors.successSoft, AppColors.success, Icons.verified, t.kycApprovedOn(fmtDate(o['kyc_reviewed_at']))),
+      'REJECTED' => (AppColors.dangerSoft, AppColors.danger, Icons.cancel_outlined, t.kycRejectedWith(o['kyc_reject_reason'] as String? ?? '')),
+      _ => (AppColors.neutralSoft, AppColors.neutral, Icons.pending_outlined, t.kycNotSubmitted),
+    };
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppShape.md)),
+      child: Wrap(spacing: 12, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, color: fg),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        if (status == 'SUBMITTED') ...[
+          FilledButton.icon(
+            key: const ValueKey('approveKyc'),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.success),
+            onPressed: () => _decide(context, true),
+            icon: const Icon(Icons.check),
+            label: Text(t.approveKyc),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('rejectKyc'),
+            style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
+            onPressed: () => _decide(context, false),
+            icon: const Icon(Icons.close),
+            label: Text(t.rejectKyc),
+          ),
+        ],
+      ]),
+    );
+  }
 }
 
 /// Downloads a stored file under its own name (signed URL with Supabase's `download` parameter).
@@ -77,6 +162,7 @@ class TenantProfile extends StatelessWidget {
           shrinkWrap: shrinkWrap,
           padding: EdgeInsets.zero,
           children: [
+            KycReviewCard(api: api, o: o, onDone: reload),
             Row(
               children: [
                 Expanded(child: Text(t.personalDetails, style: Theme.of(context).textTheme.titleSmall)),
@@ -158,22 +244,6 @@ class TenantProfile extends StatelessWidget {
                               d['file_name'] as String? ?? '$type.${(d['file_key'] as String).split('.').last}',
                             ),
                           ),
-                          if (d['status'] != 'APPROVED')
-                            IconButton(
-                              tooltip: t.approve,
-                              icon: const Icon(Icons.check, color: AppColors.success),
-                              onPressed: () async {
-                                if (await runWrite(context, () => api.post('/documents/${d['id']}/review', {'approve': true}))) reload();
-                              },
-                            ),
-                          if (d['status'] != 'REJECTED')
-                            IconButton(
-                              tooltip: t.reject,
-                              icon: const Icon(Icons.close, color: AppColors.danger),
-                              onPressed: () async {
-                                if (await runWrite(context, () => api.post('/documents/${d['id']}/review', {'approve': false}))) reload();
-                              },
-                            ),
                         ],
                       ),
               ),

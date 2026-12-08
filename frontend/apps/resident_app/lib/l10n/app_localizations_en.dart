@@ -1275,4 +1275,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editDetails => 'Edit details';
+
+  @override
+  String get completeKyc => 'Complete your KYC';
+
+  @override
+  String get kycUnderReview => 'KYC under review';
+
+  @override
+  String get kycUnderReviewBody =>
+      'Your owner is checking your details and documents.';
+
+  @override
+  String get kycRejected => 'KYC rejected';
+
+  @override
+  String get kycVerified => 'KYC verified ✓';
+
+  @override
+  String get fixNow => 'Fix now';
+
+  @override
+  String get start => 'Start';
+
+  @override
+  String get continueLabel => 'Continue';
+
+  @override
+  String get reapprovalWarning =>
+      'Your KYC is approved. Changing this will need your owner\'s approval again.';
 }
