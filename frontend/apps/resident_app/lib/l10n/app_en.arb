@@ -815,5 +815,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "detailsSaved": "Details saved",
+  "fixHighlighted": "Please fix the highlighted fields",
+  "editDetails": "Edit details"
 }

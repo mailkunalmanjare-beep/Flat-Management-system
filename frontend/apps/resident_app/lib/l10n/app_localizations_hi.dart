@@ -1254,4 +1254,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String familyMessage(String url, String name, String phone) {
     return 'अब आप रेज़िडेंट ऐप में हमारा फ़्लैट देख सकते हैं: $url\nनाम: $name\nमोबाइल: $phone\nनाम ठीक ऐसे ही लिखें।';
   }
+
+  @override
+  String get detailsSaved => 'विवरण सेव हो गया';
+
+  @override
+  String get fixHighlighted => 'कृपया लाल रंग वाले फ़ील्ड ठीक करें';
+
+  @override
+  String get editDetails => 'विवरण बदलें';
 }

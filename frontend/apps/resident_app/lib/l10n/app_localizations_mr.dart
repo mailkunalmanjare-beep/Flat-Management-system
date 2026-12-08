@@ -1253,4 +1253,13 @@ class AppLocalizationsMr extends AppLocalizations {
   String familyMessage(String url, String name, String phone) {
     return 'आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: $url\nनाव: $name\nमोबाइल: $phone\nनाव अगदी असेच लिहा.';
   }
+
+  @override
+  String get detailsSaved => 'तपशील सेव्ह झाले';
+
+  @override
+  String get fixHighlighted => 'कृपया लाल केलेली फील्ड दुरुस्त करा';
+
+  @override
+  String get editDetails => 'तपशील बदला';
 }

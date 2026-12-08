@@ -2097,6 +2097,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can now use our flat in the resident app: {url}\nName: {name}\nMobile: {phone}\nType the name exactly like this.'**
   String familyMessage(String url, String name, String phone);
+
+  /// No description provided for @detailsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Details saved'**
+  String get detailsSaved;
+
+  /// No description provided for @fixHighlighted.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fix the highlighted fields'**
+  String get fixHighlighted;
+
+  /// No description provided for @editDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit details'**
+  String get editDetails;
 }
 
 class _AppLocalizationsDelegate

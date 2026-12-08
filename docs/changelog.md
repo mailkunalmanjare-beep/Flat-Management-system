@@ -113,6 +113,7 @@
 - P1-RPT-01: admin shell fills the whole window (no device frame; sidebar ≥ 1024 px, drawer below; 1600 px cap above 1920 px); dashboard KPIs in a responsive `KpiGrid` (4/3/2/1 per row), chart 2/3 + top overdue 1/3, chart 280 px, filter labels no longer clipped. Layout test at 4 window sizes.
 
 ### Fixed
+- **P2-RNT-04** Resident profile: **Save details** gave no sign it worked (the saves did go through), so residents pressed it again and again. Now the button shows a spinner and cannot be pressed twice; a green "Details saved" appears; the form folds into a summary with **Edit details**, and the page scrolls to the documents. A wrong field off screen is scrolled to, with "Please fix the highlighted fields".
 - **P2-RES-02** The admin login page's Resident sign-in opened `localhost:5001` (old local copy with Google sign-in): the web builds never got `RESIDENT_APP_URL`. It now lives in `frontend/.env.web` (`https://flatapp-resident.vercel.app`); both sites rebuilt and redeployed.
 - `ui_kit` `loadPoppins()`: fetch the font with the browser's fetch instead of `NetworkAssetBundle` (dart:io), which threw on web and left admin and resident apps blank at startup.
 

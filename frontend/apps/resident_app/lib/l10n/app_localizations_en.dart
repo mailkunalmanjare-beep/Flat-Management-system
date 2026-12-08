@@ -1266,4 +1266,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String familyMessage(String url, String name, String phone) {
     return 'You can now use our flat in the resident app: $url\nName: $name\nMobile: $phone\nType the name exactly like this.';
   }
+
+  @override
+  String get detailsSaved => 'Details saved';
+
+  @override
+  String get fixHighlighted => 'Please fix the highlighted fields';
+
+  @override
+  String get editDetails => 'Edit details';
 }

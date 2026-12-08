@@ -26,10 +26,21 @@ bool kycComplete(Rec occ, Map<String, Rec> docs) =>
     occ['profile_submitted_at'] != null && kycDocs.every((t) => docs[t] != null && docs[t]!['status'] != 'REJECTED');
 
 /// KYC: the tenant fills in their details and uploads Aadhaar, PAN, photo and signature.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.session});
 
   final ResidentSession session;
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  /// After the details are saved the page scrolls to the documents, the next step.
+  final _docsKey = GlobalKey();
+  bool _scrollToDocs = false;
+
+  ResidentSession get session => widget.session;
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +54,21 @@ class ProfileScreen extends StatelessWidget {
         load: () => loadKyc(session),
         builder: (context, data, reload) {
           final (occ, docs) = data;
+          if (_scrollToDocs) {
+            _scrollToDocs = false;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final c = _docsKey.currentContext;
+              if (c != null) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+            });
+          }
           return ListView(padding: listPadding, children: [
             if (!kycComplete(occ, docs)) Card(color: AppColors.warningSoft, child: ListTile(leading: const Icon(Icons.info_outline), title: Text(t.kycIntro))),
             sectionTitle(context, t.yourDetails),
-            _DetailsForm(session: session, occ: occ, onSaved: reload),
-            sectionTitle(context, t.kycDocuments),
+            _DetailsForm(session: session, occ: occ, onSaved: reload, onDetailsSaved: () {
+              _scrollToDocs = true;
+              reload();
+            }),
+            KeyedSubtree(key: _docsKey, child: sectionTitle(context, t.kycDocuments)),
             for (final type in kycDocs) _DocCard(session: session, type: type, doc: docs[type], onSaved: reload),
             sectionTitle(context, t.optionalDocuments),
             for (final type in optionalDocs) _DocCard(session: session, type: type, doc: docs[type], onSaved: reload),
@@ -59,11 +80,11 @@ class ProfileScreen extends StatelessWidget {
 }
 
 class _DetailsForm extends StatefulWidget {
-  const _DetailsForm({required this.session, required this.occ, required this.onSaved});
+  const _DetailsForm({required this.session, required this.occ, required this.onSaved, required this.onDetailsSaved});
 
   final ResidentSession session;
   final Rec occ;
-  final VoidCallback onSaved;
+  final VoidCallback onSaved, onDetailsSaved;
 
   @override
   State<_DetailsForm> createState() => _DetailsFormState();
@@ -84,6 +105,45 @@ class _DetailsFormState extends State<_DetailsForm> {
   late final _policeRef = TextEditingController(text: widget.occ['police_verification_ref'] as String?);
   late DateTime? _dob = DateTime.tryParse(widget.occ['date_of_birth'] as String? ?? '');
   late String? _gender = widget.occ['gender'] as String?;
+
+  /// Saved profiles show a summary; Edit opens the form again.
+  late bool _editing = widget.occ['profile_submitted_at'] == null;
+  bool _busy = false;
+
+  Future<void> _save() async {
+    final t = l10n(context);
+    // a wrong field may be off screen: say so and scroll to it
+    final bad = _form.currentState!.validateGranularly();
+    if (bad.isNotEmpty) {
+      Scrollable.ensureVisible(bad.first.context, duration: const Duration(milliseconds: 300), alignment: 0.2);
+      toast(context, t.fixHighlighted);
+      return;
+    }
+    setState(() => _busy = true);
+    final ok = await runWrite(context, () => widget.session.api.post('/resident/profile', {
+          'flatId': widget.session.flatId,
+          'name': _name.text.trim(),
+          'phone': _plus91(_phone.text),
+          'email': _email.text.trim(),
+          'permanentAddress': _address.text.trim(),
+          'occupation': _occupation.text.trim(),
+          'membersCount': int.parse(_members.text),
+          'emergencyName': _eName.text.trim(),
+          'emergencyPhone': _plus91(_ePhone.text),
+          'dateOfBirth': _dob == null ? null : _dob!.toIso8601String().substring(0, 10),
+          'gender': _gender ?? '',
+          'policeStation': _station.text.trim(),
+          'policeVerificationRef': _policeRef.text.trim(),
+        }));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (ok) _editing = false;
+    });
+    if (!ok) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: AppColors.success, content: Text(t.detailsSaved)));
+    widget.onDetailsSaved();
+  }
 
   /// ADR-027: upload an Aadhaar photo; the server reads its QR code and the form fills in. The photo is kept as the Aadhaar document.
   Future<void> _autofill() async {
@@ -114,6 +174,7 @@ class _DetailsFormState extends State<_DetailsForm> {
   Widget build(BuildContext context) {
     final t = l10n(context);
     String? phoneCheck(String? v) => v == null || v.isEmpty || RegExp(r'^[6-9]\d{9}$').hasMatch(v) ? null : t.phoneInvalid;
+    if (!_editing) return DetailsSummary(occ: widget.occ, onEdit: () => setState(() => _editing = true));
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -174,32 +235,79 @@ class _DetailsFormState extends State<_DetailsForm> {
             field(_policeRef, t.policeRef),
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: () async {
-                if (!_form.currentState!.validate()) return;
-                final ok = await runWrite(context, () => widget.session.api.post('/resident/profile', {
-                      'flatId': widget.session.flatId,
-                      'name': _name.text.trim(),
-                      'phone': _plus91(_phone.text),
-                      'email': _email.text.trim(),
-                      'permanentAddress': _address.text.trim(),
-                      'occupation': _occupation.text.trim(),
-                      'membersCount': int.parse(_members.text),
-                      'emergencyName': _eName.text.trim(),
-                      'emergencyPhone': _plus91(_ePhone.text),
-                      'dateOfBirth': _dob == null ? null : _dob!.toIso8601String().substring(0, 10),
-                      'gender': _gender ?? '',
-                      'policeStation': _station.text.trim(),
-                      'policeVerificationRef': _policeRef.text.trim(),
-                    }));
-                if (ok) widget.onSaved();
-              },
-              child: Text(t.saveDetails),
+              key: const ValueKey('saveDetails'),
+              onPressed: _busy ? null : _save,
+              child: _busy
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text(t.saveDetails),
             ),
           ]),
         ),
       ),
     );
   }
+}
+
+/// The saved details, read-only, with an Edit button (P2-RES KYC).
+class DetailsSummary extends StatelessWidget {
+  const DetailsSummary({super.key, required this.occ, required this.onEdit});
+
+  final Rec occ;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = l10n(context);
+    final e = (occ['emergency_contact'] as Rec?) ?? const {};
+    String v(Object? x) => x == null || '$x'.trim().isEmpty ? '—' : '$x';
+    final dob = occ['date_of_birth'] as String?;
+    final gender = occ['gender'] as String?;
+    final rows = [
+      (t.name, v(occ['name'])),
+      (t.phone, v(occ['phone'])),
+      (t.email, v(occ['email'])),
+      (t.permanentAddress, v(occ['permanent_address'])),
+      (t.dateOfBirth, dob == null ? '—' : fmtDate(dob)),
+      (t.gender, gender == null || gender.isEmpty ? '—' : t.genderName(gender)),
+      (t.occupation, v(occ['occupation'])),
+      (t.membersCount, v(occ['members_count'])),
+      (t.emergencyName, [e['name'], e['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ').ifEmpty('—')),
+      (t.policeStation, v(occ['police_station'])),
+      (t.policeRef, v(occ['police_verification_ref'])),
+      (t.policeVerification, t.policeStatus(occ['police_verification_status'] as String? ?? 'NOT_STARTED')),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.check_circle, color: AppColors.success),
+            const SizedBox(width: 8),
+            Expanded(child: Text(t.detailsSaved, style: Theme.of(context).textTheme.titleSmall)),
+            TextButton.icon(
+              key: const ValueKey('editDetails'),
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: Text(t.editDetails),
+            ),
+          ]),
+          const Divider(height: 20),
+          for (final (label, value) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 140, child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13))),
+                Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
 }
 
 /// One KYC document: status, open, and upload / replace (Aadhaar and PAN also ask for the last 4 characters).
