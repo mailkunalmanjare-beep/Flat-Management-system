@@ -1429,7 +1429,7 @@ abstract class AppLocalizations {
   /// No description provided for @moveOutHelp.
   ///
   /// In en, this message translates to:
-  /// **'This ends the lease, creates the final pro-rated invoice, pays dues from the deposit, keeps the deductions and records the refund. It cannot be undone.'**
+  /// **'This ends the lease, cancels unpaid bills for the months after the move-out, pays dues from the deposit, keeps the deductions and records the refund. Bills already issued are not changed. It cannot be undone.'**
   String get moveOutHelp;
 
   /// No description provided for @navComplaints.
@@ -2950,30 +2950,6 @@ abstract class AppLocalizations {
   /// **'Every month'**
   String get monthlyCharge;
 
-  /// No description provided for @notNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get notNow;
-
-  /// No description provided for @billNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Bill now'**
-  String get billNow;
-
-  /// No description provided for @billThisMonthNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Bill this month now?'**
-  String get billThisMonthNow;
-
-  /// No description provided for @billThisMonthNowHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'{month} is already billed. Make a separate bill of {amount} for this charge now? (Issued bills are never changed.)'**
-  String billThisMonthNowHelp(String month, String amount);
-
   /// No description provided for @trkTitle.
   ///
   /// In en, this message translates to:
@@ -3645,6 +3621,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'AI warnings: {count}. Check your bank app before approving.'**
   String aiWarnings(int count);
+
+  /// No description provided for @chargeBilledNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Billed now for {months}: the tenant can pay it in the app'**
+  String chargeBilledNow(String months);
 }
 
 class _AppLocalizationsDelegate

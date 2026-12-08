@@ -55,7 +55,7 @@ class InvoiceStatusTests {
 	@Test
 	void firstBillOnlyForMonthsWhoseGenerationDateHasCome() {
 		LocalDate today = LocalDate.of(2026, 12, 20);
-		// started today, paid on the 5th, 5 lead days: December now (pro-rated), January not before 31 Dec
+		// started today, paid on the 5th, 5 lead days: December now (full rent, due today), January not before 31 Dec
 		assertThat(InvoiceCalculator.firstBillPeriods(today, today, 5, 5)).containsExactly(YearMonth.of(2026, 12));
 		assertThat(InvoiceCalculator.firstBillPeriods(LocalDate.of(2026, 12, 31), today, 5, 5))
 			.containsExactly(YearMonth.of(2026, 12), YearMonth.of(2027, 1));

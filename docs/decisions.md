@@ -267,6 +267,13 @@
 - **Alternatives:** Per-org accounts for one number (bigger auth change; owner chose one account per number). SMS code at login (owner chose name + mobile only).
 - **Consequences:** A tenant moving to another owner needs a new number or the old account removed. Supabase can't revoke a user's sessions by id from here: an ended resident's token still refreshes but RLS shows nothing and the app signs out on next load (ponytail: ban the auth user if instant sign-out is ever needed).
 
+### ADR-040 — Full monthly rent on the payment day, no day maths; monthly charges billed at once
+- **Date:** 2026-12-08 · **Status:** Accepted · supersedes the pro-rating in P1-BILL-04 / P1-OCC-06
+- **Context:** The owner sets rent ₹3,000 with payment day 5; the resident was asked for ₹1,645.16 because the move-in month (and the move-out bill) were pro-rated by days. Owners expect the amount they typed. A monthly charge added mid-month only appeared on next month's bill unless the admin answered "Bill this month now?".
+- **Decision:** `InvoiceCalculator` bills full amounts only. A lease's due date in a month is the payment day, or the move-in day when the tenant moves in after it (`dueFor`); a month is billed when the tenant lives there on that date; bills are made lead days before it. Move-out cancels unpaid monthly bills for months after the move-out month and makes no final bill; issued bills stay. `POST /charges` (new monthly charge) bills every month that already has its rent bill as a separate ADHOC bill at once (`billedNow`). A new lease saves its maintenance/water before the lease, so the first bill includes them.
+- **Alternatives:** Keep pro-rating with an option (more settings, owner asked for none); edit the issued rent bill to add the charge (breaks "issued bills are never edited" and pending UPI proofs).
+- **Consequences:** A tenant moving in on the 28th pays a full month then again on the 5th — the owner's choice. A cancelled monthly bill is still replaced by an ad hoc bill (unique index).
+
 ---
 
 ## Template

@@ -129,7 +129,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OCC-03 | Only one ACTIVE lease per flat | Must |
 | P1-OCC-04 | Upload documents per occupant: rent agreement, ID proof, police verification, photo (PDF/JPG/PNG). The admin approves or rejects the whole KYC once (reason required to reject); Occupants filter "KYC to review" (ADR-036) | Must |
 | P1-OCC-05 | Deposit tracking: amount due, received, refunded, deductions | Must |
-| P1-OCC-06 | Move-out: end date → final pro-rated invoice → deposit settlement (deposit − dues − deductions) → refund entry → settlement PDF | Must |
+| P1-OCC-06 | Move-out: end date → unpaid bills for months after the move-out month cancelled, issued bills unchanged, no pro-rated bill (ADR-040) → deposit settlement (deposit − dues − deductions) → refund entry → settlement PDF | Must |
 | P1-OCC-07 | Occupant history per flat (past occupants and leases, read-only) | Must |
 | P1-OCC-08 | Lease end reminders on the dashboard (60/30/7 days) | Should |
 
@@ -146,7 +146,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-BILL-01 | Per-flat charges besides rent: maintenance, water, electricity, parking, other — FIXED, PER_SQFT or PER_UNIT, with active-from / active-to dates | Must |
 | P1-BILL-02 | Organization billing settings: due day (1–28), generation lead days, grace days, late fee (fixed ₹ or % of unpaid), invoice/receipt prefixes, UPI ID, bank details, logo | Must |
 | P1-BILL-03 | Automatic monthly invoice for every flat with an active lease (rent + active charges), generated lead days before the lease’s payment day, due on that day; one per flat + month (re-runs create nothing) | Must |
-| P1-BILL-04 | First month pro-rated by days from lease start | Must |
+| P1-BILL-04 | No day maths (ADR-040): the move-in month is the full rent, due on the move-in day when that is after the payment day; every later month the full rent on the payment day. A month is billed when the tenant lives there on its due date | Must |
 | P1-BILL-05 | Ad hoc invoice for one-off charges (repairs, penalties) | Must |
 | P1-BILL-06 | Invoice numbering per organization per financial year, no gaps from failures (e.g. `INV/2026-27/0001`) | Must |
 | P1-BILL-07 | Invoice statuses, computed never typed: PAID (balance 0), OVERDUE (from the day after due date + the bill’s grace days, balance left), PARTIAL (some paid), UNPAID; CANCELLED by the admin | Must |
@@ -156,7 +156,8 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-BILL-11 | "Generate now" for a property and month, for the admin | Should |
 
 **Business rules**
-- Generation date = the due date minus lead days (default lead = 5); it can fall in the previous month (due 5 Jan, lead 5 → generated 31 Dec). Job runs daily at 00:30 IST.
+- A new monthly charge whose month already has its rent bill gets its own bill for that month at once (full amount, Pay now); later months carry it on the rent bill (ADR-040).
+- Generation date = the lease's due date minus lead days (default lead = 5); it can fall in the previous month (due 5 Jan, lead 5 → generated 31 Dec). Job runs daily at 00:30 IST.
 - A cancelled monthly invoice is not regenerated; the replacement is an ad hoc invoice for the same period.
 - PER_SQFT amount = rate × flat area; PER_UNIT = rate × units (units entered on the invoice or, in P3, from meter readings).
 - Rounding: each line rounded half-up to 2 decimals; total = sum of lines.
@@ -165,7 +166,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 
 **AC**
 - Running generation twice for the same month creates zero extra invoices.
-- Lease starting on the 20th of a 30-day month with ₹15,000 rent → first invoice rent line ₹5,500.00 (11 days).
+- Rent ₹3,000, payment day 5, lease starting 8 Dec → December bill ₹3,000.00 due 8 Dec; January ₹3,000.00 due 5 Jan (ADR-040).
 - Overdue status and late fee appear by 01:00 IST the day after grace ends.
 - Cancelled invoices are excluded from dues and reports but remain visible with a "Cancelled" badge.
 

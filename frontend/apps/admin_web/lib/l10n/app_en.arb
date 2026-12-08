@@ -350,7 +350,7 @@
   "moveOut": "Move out",
   "moveOutConfirm": "Move out and settle",
   "moveOutDate": "Move-out date",
-  "moveOutHelp": "This ends the lease, creates the final pro-rated invoice, pays dues from the deposit, keeps the deductions and records the refund. It cannot be undone.",
+  "moveOutHelp": "This ends the lease, cancels unpaid bills for the months after the move-out, pays dues from the deposit, keeps the deductions and records the refund. Bills already issued are not changed. It cannot be undone.",
   "navComplaints": "Complaints",
   "navExpenses": "Expenses",
   "navInvoices": "Invoices",
@@ -827,20 +827,6 @@
   "fromMonth": "From month",
   "oneTimeCharge": "One-time",
   "monthlyCharge": "Every month",
-  "notNow": "Not now",
-  "billNow": "Bill now",
-  "billThisMonthNow": "Bill this month now?",
-  "billThisMonthNowHelp": "{month} is already billed. Make a separate bill of {amount} for this charge now? (Issued bills are never changed.)",
-  "@billThisMonthNowHelp": {
-    "placeholders": {
-      "month": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
   "trkTitle": "Monthly payment record",
   "trkMonth": "Month",
   "trkBilled": "Billed",
@@ -1176,6 +1162,14 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "chargeBilledNow": "Billed now for {months}: the tenant can pay it in the app",
+  "@chargeBilledNow": {
+    "placeholders": {
+      "months": {
+        "type": "String"
       }
     }
   }

@@ -78,7 +78,7 @@ public class BillingService {
 	// --- charges (P1-BILL-01) ------------------------------------------------------------------
 
 	@Transactional
-	public UUID saveCharge(Tenant t, UUID id, BillingController.ChargeRequest req) {
+	public SavedCharge saveCharge(Tenant t, UUID id, BillingController.ChargeRequest req) {
 		properties.flatInfo(t.orgId(), req.flatId());
 		Charge c = id == null ? new Charge(t.orgId(), req.flatId())
 				: charges.findLive(id, t.orgId()).orElseThrow(() -> ApiException.notFound("Charge"));
@@ -94,7 +94,42 @@ public class BillingService {
 		c.label = req.label() == null || req.label().isBlank() ? null : req.label().trim();
 		c.activeFrom = req.activeFrom();
 		c.activeTo = req.activeTo();
-		return charges.save(c).id;
+		c = charges.save(c);
+		return new SavedCharge(c.id, id == null ? billMonthsAlreadyBilled(t, c) : List.of());
+	}
+
+	/** The charge and the months it was billed at once (ADR-040), e.g. ["2026-12"]. */
+	public record SavedCharge(UUID id, List<String> billedNow) {
+	}
+
+	/**
+	 * ADR-040: a new monthly charge whose months already have their rent bill (issued bills are never edited) gets its own
+	 * bill for each of those months now, full amount, so the tenant sees it with Pay now at once. Later months carry it
+	 * as a line of the rent bill.
+	 */
+	private List<String> billMonthsAlreadyBilled(Tenant t, Charge c) {
+		var lease = occupants.activeLease(t.orgId(), c.flatId).orElse(null);
+		if (lease == null) {
+			return List.of();
+		}
+		var flat = properties.flatInfo(t.orgId(), c.flatId);
+		LocalDate today = Money.today();
+		List<String> billed = new ArrayList<>();
+		for (Invoice rent : invoices.monthlyFrom(t.orgId(), c.flatId, YearMonth.from(c.activeFrom).toString())) {
+			YearMonth p = YearMonth.parse(rent.period);
+			boolean active = c.activeTo == null || !c.activeTo.isBefore(p.atDay(1));
+			if ("CANCELLED".equals(rent.status) || !active || !lease.id().equals(rent.leaseId)) {
+				continue;
+			}
+			var line = InvoiceCalculator.chargeLine(c.rule(), flat.areaSqft(), InvoiceCalculator.month(p));
+			if (line == null || line.amount().signum() <= 0) {
+				continue;
+			}
+			LocalDate due = rent.dueDate.isBefore(today) ? today : rent.dueDate;
+			save(t.orgId(), c.flatId, lease, "ADHOC", p.toString(), today, due, List.of(line), t.userId());
+			billed.add(p.toString());
+		}
+		return billed;
 	}
 
 	@Transactional
@@ -139,7 +174,7 @@ public class BillingService {
 		int created = 0, existing = 0;
 		List<String> errors = new ArrayList<>();
 		for (LeaseInfo lease : occupants.activeLeases(orgId, period.atDay(1), period.atEndOfMonth())) {
-			if (autoLeadDays != null && today.isBefore(InvoiceCalculator.generationDate(period, lease.dueDay(), autoLeadDays))) {
+			if (autoLeadDays != null && today.isBefore(InvoiceCalculator.generationDate(period, lease.dueDay(), lease.startDate(), autoLeadDays))) {
 				continue; // daily job: N days before this lease's payment day
 			}
 			try {
@@ -175,11 +210,12 @@ public class BillingService {
 			return false;
 		}
 		var rules = charges.live(orgId, lease.flatId()).stream().map(Charge::rule).toList();
-		var lines = InvoiceCalculator.monthlyLines(period, lease.startDate(), lease.endDate(), lease.monthlyRent(), flat.areaSqft(), rules);
+		var lines = InvoiceCalculator.monthlyLines(period, lease.dueDay(), lease.startDate(), lease.endDate(), lease.monthlyRent(),
+				flat.areaSqft(), rules);
 		if (lines.isEmpty()) {
 			return null;
 		}
-		LocalDate due = InvoiceCalculator.dueDate(period, lease.dueDay());
+		LocalDate due = InvoiceCalculator.dueFor(period, lease.dueDay(), lease.startDate());
 		save(orgId, lease.flatId(), lease, "MONTHLY", period.toString(), today, due.isBefore(today) ? today : due, lines, createdBy);
 		return true;
 	}
@@ -253,34 +289,18 @@ public class BillingService {
 	// --- move-out (P1-OCC-06) ----------------------------------------------------------------------
 
 	/**
-	 * Bills the last part month of an ended lease. Unpaid invoices for days after the move-out are cancelled
-	 * (the monthly invoice of the move-out month is replaced by a FINAL pro-rated one).
-	 * ponytail: a month already paid in full is left as is; refund the extra days as a deduction-free refund by hand.
+	 * ADR-040 move-out: bills already issued stay as they are (no pro-rated final bill). Unpaid monthly bills for months
+	 * after the move-out month are cancelled; the nightly job makes no new ones (the lease has ended).
 	 */
 	@Transactional
-	public Optional<InvoiceInfo> finalInvoice(UUID orgId, LeaseInfo lease, UUID createdBy) {
+	public void closeAfterMoveOut(UUID orgId, LeaseInfo lease) {
 		LocalDate end = lease.endedOn();
-		YearMonth last = YearMonth.from(end);
-		boolean lastMonthPaid = false;
-		for (Invoice inv : invoices.monthlyFrom(orgId, lease.flatId(), last.toString())) {
+		String after = YearMonth.from(end).plusMonths(1).toString();
+		for (Invoice inv : invoices.monthlyFrom(orgId, lease.flatId(), after)) {
 			if (inv.amountPaid.signum() == 0 && !"CANCELLED".equals(inv.status)) {
 				cancel(inv, "Moved out on " + Money.date(end));
 			}
-			else if (inv.period.equals(last.toString()) && !"CANCELLED".equals(inv.status)) {
-				lastMonthPaid = true;
-			}
 		}
-		if (lastMonthPaid || invoices.existsFinal(lease.id())) {
-			return Optional.empty();
-		}
-		var flat = properties.flatInfo(orgId, lease.flatId());
-		var rules = charges.live(orgId, lease.flatId()).stream().map(Charge::rule).toList();
-		var lines = InvoiceCalculator.monthlyLines(last, lease.startDate(), end, lease.monthlyRent(), flat.areaSqft(), rules);
-		if (lines.isEmpty()) {
-			return Optional.empty();
-		}
-		LocalDate today = Money.today();
-		return Optional.of(save(orgId, lease.flatId(), lease, "FINAL", last.toString(), today, today, lines, createdBy).info());
 	}
 
 	// --- public API for payments ---------------------------------------------------------------------
@@ -408,9 +428,6 @@ interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
 	@Query("select count(i) > 0 from Invoice i where i.flatId = :flatId and i.period = :period and i.kind = 'MONTHLY'")
 	boolean existsMonthly(UUID flatId, String period);
-
-	@Query("select count(i) > 0 from Invoice i where i.leaseId = :leaseId and i.kind = 'FINAL' and i.status <> 'CANCELLED'")
-	boolean existsFinal(UUID leaseId);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select i from Invoice i where i.orgId = :orgId and i.flatId = :flatId and i.kind = 'MONTHLY' and i.period >= :period")

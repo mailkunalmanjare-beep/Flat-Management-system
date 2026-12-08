@@ -81,8 +81,8 @@ class BillingController {
 
 	@PostMapping("/charges")
 	@ResponseStatus(HttpStatus.CREATED)
-	Created createCharge(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChargeRequest req) {
-		return new Created(service.saveCharge(Tenant.admin(jwt), null, req));
+	BillingService.SavedCharge createCharge(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChargeRequest req) {
+		return service.saveCharge(Tenant.admin(jwt), null, req); // ADR-040: billedNow = months billed at once
 	}
 
 	@PutMapping("/charges/{id}")

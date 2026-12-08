@@ -16,14 +16,19 @@ class InvoiceCalculatorTests {
 
 	static final BigDecimal RENT = new BigDecimal("15000");
 
+	/** ADR-040: owner's example: rent ₹3,000, payment day 5, moves in on 8 Dec → the full ₹3,000, due 8 Dec, then the 5th. */
 	@Test
-	void prdExampleFirstMonthProRatedByDays() {
-		// PRD P1-BILL AC: lease starts on the 20th of a 30-day month, ₹15,000 rent → 11 days → ₹5,500.00
-		var lines = InvoiceCalculator.monthlyLines(YearMonth.of(2026, 11), LocalDate.of(2026, 11, 20), null, RENT, null, List.of());
-
-		assertThat(lines).hasSize(1);
-		assertThat(lines.get(0).amount()).isEqualByComparingTo("5500.00");
-		assertThat(lines.get(0).description()).isEqualTo("Rent 20–30 Nov 2026 (11 days)");
+	void moveInMonthIsTheFullRentDueOnTheMoveInDay() {
+		LocalDate in = LocalDate.of(2026, 12, 8);
+		var dec = InvoiceCalculator.monthlyLines(YearMonth.of(2026, 12), 5, in, null, new BigDecimal("3000"), null, List.of());
+		assertThat(dec).hasSize(1);
+		assertThat(dec.get(0).amount()).isEqualByComparingTo("3000.00");
+		assertThat(dec.get(0).qty()).isEqualByComparingTo("1");
+		assertThat(dec.get(0).description()).isEqualTo("Rent Dec 2026");
+		assertThat(InvoiceCalculator.dueFor(YearMonth.of(2026, 12), 5, in)).isEqualTo(in);
+		assertThat(InvoiceCalculator.dueFor(YearMonth.of(2027, 1), 5, in)).isEqualTo(LocalDate.of(2027, 1, 5));
+		// moving in before the payment day: due on the payment day
+		assertThat(InvoiceCalculator.dueFor(YearMonth.of(2026, 12), 5, LocalDate.of(2026, 12, 2))).isEqualTo(LocalDate.of(2026, 12, 5));
 	}
 
 	@Test
@@ -34,7 +39,7 @@ class InvoiceCalculatorTests {
 				new ChargeRule("WATER", "PER_UNIT", new BigDecimal("12"), null, LocalDate.of(2026, 1, 1), null),
 				new ChargeRule("OTHER", "FIXED", new BigDecimal("100"), "Old", LocalDate.of(2025, 1, 1), LocalDate.of(2025, 12, 31)));
 
-		var lines = InvoiceCalculator.monthlyLines(YearMonth.of(2026, 12), LocalDate.of(2026, 1, 1), null, RENT,
+		var lines = InvoiceCalculator.monthlyLines(YearMonth.of(2026, 12), 5, LocalDate.of(2026, 1, 1), null, RENT,
 				new BigDecimal("955"), charges);
 
 		// 955 × 2.35 = 2244.25; PER_UNIT and the expired charge are not billed
@@ -44,30 +49,39 @@ class InvoiceCalculatorTests {
 		assertThat(InvoiceCalculator.total(lines)).isEqualByComparingTo("17744.25");
 	}
 
+	/** ADR-040: a month is billed in full when the tenant still lives there on its due date, else not at all. */
 	@Test
-	void leaseEndingMidMonthIsProRated() {
-		var lines = InvoiceCalculator.monthlyLines(YearMonth.of(2027, 2), LocalDate.of(2026, 1, 1), LocalDate.of(2027, 2, 14),
-				new BigDecimal("10000"), null, List.of());
-		assertThat(lines.get(0).amount()).isEqualByComparingTo("5000.00"); // 14 of 28 days
+	void lastMonthIsFullOrNothingByTheDueDate() {
+		var start = LocalDate.of(2026, 1, 1);
+		var rent = new BigDecimal("10000");
+		assertThat(InvoiceCalculator.monthlyLines(YearMonth.of(2027, 2), 5, start, LocalDate.of(2027, 2, 14), rent, null, List.of())
+			.get(0).amount()).isEqualByComparingTo("10000.00");
+		assertThat(InvoiceCalculator.monthlyLines(YearMonth.of(2027, 2), 15, start, LocalDate.of(2027, 2, 14), rent, null, List.of()))
+			.isEmpty();
+		// lease 8–24 Dec, paid on the 5th: December only
+		var in = LocalDate.of(2026, 12, 8);
+		assertThat(InvoiceCalculator.monthlyLines(YearMonth.of(2026, 12), 5, in, LocalDate.of(2026, 12, 24), rent, null, List.of())).hasSize(1);
+		assertThat(InvoiceCalculator.monthlyLines(YearMonth.of(2027, 1), 5, in, LocalDate.of(2026, 12, 24), rent, null, List.of())).isEmpty();
 	}
 
 	@Test
 	void leaseNotActiveInMonthGivesNothing() {
-		assertThat(InvoiceCalculator.monthlyLines(YearMonth.of(2026, 10), LocalDate.of(2026, 11, 1), null, RENT, null, List.of()))
+		assertThat(InvoiceCalculator.monthlyLines(YearMonth.of(2026, 10), 5, LocalDate.of(2026, 11, 1), null, RENT, null, List.of()))
 			.isEmpty();
 	}
 
 	@Test
 	void generationDateCanFallInPreviousMonth() {
 		// PRD: due 5 Jan, lead 5 → generated 31 Dec
-		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2027, 1), 5, 5)).isEqualTo(LocalDate.of(2026, 12, 31));
+		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2027, 1), 5, LocalDate.of(2026, 1, 1), 5)).isEqualTo(LocalDate.of(2026, 12, 31));
+		// moving in on 28 Dec: December's bill is made 23 Dec, not before
+		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 5, LocalDate.of(2026, 12, 28), 5)).isEqualTo(LocalDate.of(2026, 12, 23));
 	}
-
 	@Test
 	void generationDateFollowsEachLeasePaymentDay() {
 		// due 10th, lead 5 → generated from the 5th; due 28th, lead 3 → from the 25th
-		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 10, 5)).isEqualTo(LocalDate.of(2026, 12, 5));
-		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 28, 3)).isEqualTo(LocalDate.of(2026, 12, 25));
+		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 10, LocalDate.of(2026, 1, 1), 5)).isEqualTo(LocalDate.of(2026, 12, 5));
+		assertThat(InvoiceCalculator.generationDate(YearMonth.of(2026, 12), 28, LocalDate.of(2026, 1, 1), 3)).isEqualTo(LocalDate.of(2026, 12, 25));
 	}
 
 	/** Status is computed from a fixed "today": OVERDUE starts the day after due date + grace. */

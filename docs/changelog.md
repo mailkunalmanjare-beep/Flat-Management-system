@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- P1-BILL-04 / P1-OCC-06 (ADR-040): no day maths in bills. The resident pays exactly the rent the owner typed: the move-in month in full (due on the move-in day when that is after the payment day), then the full rent on the payment day every month. Move-out makes no pro-rated final bill: issued bills stay, unpaid bills for later months are cancelled.
+- P1-BILL-01 (ADR-040): a new monthly charge (maintenance, parking…) whose month already has its rent bill is billed at once as its own bill with Pay now on the resident side; from the next month it is a line on the rent bill. The "Bill this month now?" question is gone. A new lease's maintenance/water are on its first bill.
 - Security P2-RES-02 (ADR-039): a person invited with a number that already had another person's resident account signed in **as that person**. Login now uses an existing account only when the typed name matches the name it signed in with; otherwise "Name or mobile number is not right" (counts as a wrong try).
 - Fixed P2-RES-01 (ADR-039): "number already used" appeared only at the resident's login. Invites now refuse a number used by an owner/admin, by another owner's resident, or by a different person in your properties, with a clear message, before the tenant is saved (`POST /invites/check`; Add tenant, Onboard tenant and Resident app → Invite). Onboarding no longer drops a failed invite silently. Owner sign-up ignores deleted accounts' numbers and says why a number is taken.
 - P2-RES-06 (ADR-039): move-out closes the tenant's invites; a signed-in resident with no flat is signed out and the login page says "Your access to the flat has ended…". Tests: InviteRulesTests, login_screen_test.

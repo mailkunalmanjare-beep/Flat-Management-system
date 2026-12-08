@@ -136,17 +136,17 @@ public class PaymentService {
 	// --- move-out settlement (P1-OCC-06) ---------------------------------------------------------
 
 	public record Settlement(UUID leaseId, BigDecimal depositHeld, List<OccupantService.Deduction> deductions,
-			BigDecimal duesPaidFromDeposit, BigDecimal refund, BigDecimal duesLeft, String finalInvoiceNo) {
+			BigDecimal duesPaidFromDeposit, BigDecimal refund, BigDecimal duesLeft) {
 	}
 
 	/**
-	 * End date → final pro-rated invoice → deposit pays the dues (oldest first) → deductions kept →
+	 * End date → later months' unpaid bills cancelled (ADR-040) → deposit pays the dues (oldest first) → deductions kept →
 	 * the rest refunded. deposit held = dues paid + deductions + refund, so the settlement balances to ₹0.00.
 	 */
 	@Transactional
 	public Settlement moveOut(Tenant t, UUID leaseId, LocalDate endDate, String refundMode) {
 		var lease = occupants.endLease(t.orgId(), leaseId, endDate);
-		var fin = billing.finalInvoice(t.orgId(), lease, t.userId());
+		billing.closeAfterMoveOut(t.orgId(), lease); // ADR-040: no pro-rated final bill
 		var dep = occupants.depositOfLease(t.orgId(), leaseId);
 		BigDecimal held = dep.received().subtract(dep.refunded());
 		BigDecimal deductions = dep.totalDeductions();
@@ -189,8 +189,7 @@ public class PaymentService {
 			.filter(i -> lease.occupantId().equals(i.occupantId()))
 			.map(BillingService.InvoiceInfo::balance)
 			.reduce(BigDecimal.ZERO, BigDecimal::add);
-		return new Settlement(leaseId, held, dep.deductions(), paidFromDeposit, refund, duesLeft,
-				fin.map(BillingService.InvoiceInfo::invoiceNo).orElse(null));
+		return new Settlement(leaseId, held, dep.deductions(), paidFromDeposit, refund, duesLeft);
 	}
 
 	/** Settlement PDF (P1-OCC AC: deposit, each deduction, dues, refund; balances to ₹0.00). */

@@ -852,7 +852,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moveOutHelp =>
-      'This ends the lease, creates the final pro-rated invoice, pays dues from the deposit, keeps the deductions and records the refund. It cannot be undone.';
+      'This ends the lease, cancels unpaid bills for the months after the move-out, pays dues from the deposit, keeps the deductions and records the refund. Bills already issued are not changed. It cannot be undone.';
 
   @override
   String get navComplaints => 'Complaints';
@@ -1728,20 +1728,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monthlyCharge => 'Every month';
 
   @override
-  String get notNow => 'Not now';
-
-  @override
-  String get billNow => 'Bill now';
-
-  @override
-  String get billThisMonthNow => 'Bill this month now?';
-
-  @override
-  String billThisMonthNowHelp(String month, String amount) {
-    return '$month is already billed. Make a separate bill of $amount for this charge now? (Issued bills are never changed.)';
-  }
-
-  @override
   String get trkTitle => 'Monthly payment record';
 
   @override
@@ -2170,5 +2156,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String aiWarnings(int count) {
     return 'AI warnings: $count. Check your bank app before approving.';
+  }
+
+  @override
+  String chargeBilledNow(String months) {
+    return 'Billed now for $months: the tenant can pay it in the app';
   }
 }

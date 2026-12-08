@@ -138,7 +138,7 @@ Queues: `jobs`, `notify`, `documents`, `gate_timeouts`, each with a `*_dlq`. Con
 | Visitor (P3) | Guard `POST /gate/entries` → PENDING + push → resident decides → guard sees via Realtime (< 2 s) → 60 s timeout → NO_RESPONSE |
 | Guard offline (P3) | drift outbox with `client_uuid` → `POST /gate/sync` → `on conflict (client_uuid) do nothing` |
 | SOS (P3) | `POST /sos` → Broadcast to guards + FCM admin + SMS contacts → ack |
-| Move-out | End lease → pro-rated invoice → settlement → refund → PDF → remove `user_flats` |
+| Move-out | End lease → cancel later months' unpaid bills (ADR-040) → settlement → refund → PDF → remove `user_flats` |
 
 ## 11. Files (Supabase Storage, ADR-024)
 

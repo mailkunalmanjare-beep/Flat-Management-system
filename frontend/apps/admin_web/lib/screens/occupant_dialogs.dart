@@ -198,9 +198,11 @@ Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String f
             });
     }
     if (text.isNotEmpty) {
-      await api.post('/charges', {
+      final made = await api.post('/charges', {
         'flatId': flatId, 'chargeType': type, 'calc': 'FIXED', 'rate': amountOf(c), 'label': '', 'activeFrom': isoDate(from), 'activeTo': null,
       });
+      // a second Save (e.g. after the lease failed) must not add the same charge again
+      charges[type] = {'id': made['id'], 'rate': amountOf(c), 'label': '', 'active_from': isoDate(from)};
     }
   }
 
@@ -245,6 +247,9 @@ Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String f
         'graceDays': int.parse(grace.text.trim()),
       };
       if (lease == null) {
+        // ADR-040: charges first, so the first bill (made when the lease is saved) already has them
+        await saveCharge('MAINTENANCE', maintenance);
+        await saveCharge('WATER', water);
         await api.post('/leases', {
           'flatId': flatId,
           'occupantId': occupant,
@@ -255,9 +260,9 @@ Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String f
         });
       } else {
         await api.put('/leases/${lease['id']}', {'endDate': end == null ? null : isoDate(end!), ...terms});
+        await saveCharge('MAINTENANCE', maintenance);
+        await saveCharge('WATER', water);
       }
-      await saveCharge('MAINTENANCE', maintenance);
-      await saveCharge('WATER', water);
     },
   );
 }

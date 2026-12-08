@@ -5,7 +5,6 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import 'common.dart';
 import 'occupant_dialogs.dart';
-import 'shell.dart';
 
 const chargeTypes = ['MAINTENANCE', 'WATER', 'ELECTRICITY', 'PARKING', 'OTHER'];
 
@@ -284,8 +283,8 @@ Future<void> paymentLinkDialog(BuildContext context, ApiClient api, Rec invoice)
 
 /// P1-BILL-01/05 "Add charge" for a flat, one dialog, two kinds:
 /// - One-time (repair, electricity…): amount, description, due date → an ADHOC bill now; the tenant can pay it at once.
-/// - Monthly (maintenance, parking…): a flat charge on every bill from the chosen month. If that month is already billed,
-///   asks "Bill this month now?" and makes an ADHOC bill for it only on yes. Issued bills are never edited.
+/// - Monthly (maintenance, parking…): a flat charge on every bill from the chosen month. Months whose rent bill is already
+///   made get a separate bill for it at once (server, ADR-040); issued bills are never edited.
 /// The tenant gets a notification and their dashboard updates live (invoice → notification trigger → Realtime).
 Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId) async {
   final t = AppLocalizations.of(context);
@@ -297,7 +296,7 @@ Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId)
   DateTime from = DateTime(now.year, now.month);
   String period(DateTime m) => '${m.year}-${m.month.toString().padLeft(2, '0')}';
   final months = [for (var k = -1; k <= 6; k++) DateTime(now.year, now.month + k)];
-  num? saved;
+  List<String> billedNow = const [];
   final ok = await showFormDialog(
     context,
     title: t.addCharge,
@@ -346,7 +345,7 @@ Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId)
         });
         return;
       }
-      await api.post('/charges', {
+      final r = await api.post('/charges', {
         'flatId': flatId,
         'chargeType': type,
         'calc': 'FIXED',
@@ -354,36 +353,11 @@ Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId)
         'label': label.isEmpty ? null : label,
         'activeFrom': isoDate(from),
       });
-      saved = n;
+      billedNow = ((r['billedNow'] as List?) ?? const []).cast<String>();
     },
   );
-  if (!ok || !monthly || saved == null || !context.mounted) return ok;
-  // the chosen month already has its bill: never edit it; offer a separate bill for this charge
-  final billed = await db.from('invoices').select('id').eq('flat_id', flatId).eq('kind', 'MONTHLY').eq('period', period(from))
-      .neq('status', 'CANCELLED').limit(1);
-  if (billed.isEmpty || !context.mounted) return ok;
-  final yes = await showDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(t.billThisMonthNow),
-      content: Text(t.billThisMonthNowHelp(fmtPeriod(period(from)), inr(saved, detail: true))),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.notNow)),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(t.billNow)),
-      ],
-    ),
-  );
-  if (yes == true && context.mounted) {
-    final label = description.text.trim().isEmpty ? t.enumLabel(type) : description.text.trim();
-    final today = DateTime.now();
-    await runWrite(context, () => api.post('/invoices', {
-          'flatId': flatId,
-          'dueDate': isoDate(DateTime(today.year, today.month, today.day).add(const Duration(days: 7))),
-          'period': period(from),
-          'items': [
-            {'chargeType': type, 'description': '$label ${fmtPeriod(period(from))}', 'qty': 1, 'rate': saved},
-          ],
-        }));
+  if (ok && billedNow.isNotEmpty && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.chargeBilledNow(billedNow.map(fmtPeriod).join(', ')))));
   }
   return ok;
 }
