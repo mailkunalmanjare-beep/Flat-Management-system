@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- Ops 2026-12-09: production data wiped at the owner's request (`supabase/oneoff/20261209_wipe_keep_operator.sh`): all organizations, owners, residents, files and logins removed; Super Admin login and plans kept.
 - P1-OPS-09 (ADR-042): owners join by invitation only. Operator site: Owner invites (email and/or mobile, plan, valid till; email via Supabase, copy message, resend, revoke). Owner website: set-up only for an invited login (matched on its own email / mobile), starts on the invited plan; others see "by invitation only"; invite-email owners choose a password. Migration 0023. Tests: OwnerInviteGateTests, AccountControllerTests, OpsControllerTests, onboarding_screen_test, ops_test.
 - P1-AUTH-06 / ADR-041 amendment: the operator website signs in with email + password only; the authenticator setup and code pages are gone and the API no longer requires `aal2` for the Super Admin.
 - P1-OPS-01..08 (ADR-041): operator website https://flatapp-ops.vercel.app (`apps/ops_web`) for the Super Admin: email + password + authenticator (set up on first sign-in); dashboard, organizations with search and filters, organization detail (contacts, plan + valid till, usage vs limits, suspend/reactivate with a reason, who · what · when), users & support (disable / enable a login, remove a resident account), announcements, plans, failed jobs. Owners see live announcements as a banner on every admin page and can close them. The old `/ops` page left the admin site. First operator: `supabase/oneoff/20261209_first_super_admin.sh`. Tests: ops_test.
