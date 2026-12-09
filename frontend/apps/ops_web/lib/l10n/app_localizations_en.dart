@@ -379,4 +379,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get navOwnerInvites => 'Owner invites';
+
+  @override
+  String get ownerInvitesSubtitle =>
+      'Only people you invite can set up an organization on the owner website.';
+
+  @override
+  String get newOwnerInvite => 'Invite an owner';
+
+  @override
+  String get noOwnerInvites => 'No invites yet.';
+
+  @override
+  String get ownerName => 'Owner\'s name';
+
+  @override
+  String get mobile => 'Mobile number';
+
+  @override
+  String get emailOrMobile => 'Add an email or a mobile number';
+
+  @override
+  String get invalidMobile => 'Enter a 10-digit Indian mobile number';
+
+  @override
+  String get sendInvite => 'Send invite';
+
+  @override
+  String get inviteEmailSent => 'Invite saved and emailed.';
+
+  @override
+  String get inviteEmailFailed =>
+      'Invite saved, but the email failed: copy the message and send it yourself.';
+
+  @override
+  String get invitePending => 'Pending';
+
+  @override
+  String get inviteAccepted => 'Joined';
+
+  @override
+  String get inviteRevoked => 'Revoked';
+
+  @override
+  String get emailSent => 'email sent';
+
+  @override
+  String invitedOn(String date) {
+    return 'invited $date';
+  }
+
+  @override
+  String get copyMessage => 'Copy message';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get resendEmail => 'Resend email';
+
+  @override
+  String get revokeInvite => 'Revoke invite';
+
+  @override
+  String revokeInviteBody(String name) {
+    return '$name will no longer be able to set up an organization with this invite. Why?';
+  }
+
+  @override
+  String ownerInviteMessage(String name, String url, String contact) {
+    return 'Hello $name, you are invited to FlatDesk to manage your flats. Open $url and sign in with $contact (Google, email or mobile OTP), then finish the set-up.';
+  }
 }

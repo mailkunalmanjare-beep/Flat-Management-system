@@ -3549,6 +3549,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Billed now for {months}: the tenant can pay it in the app'**
   String chargeBilledNow(String months);
+
+  /// No description provided for @inviteOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This website is by invitation only'**
+  String get inviteOnlyTitle;
+
+  /// No description provided for @inviteOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatDesk sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.'**
+  String get inviteOnlyBody;
+
+  /// No description provided for @choosePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password (for your next sign-in)'**
+  String get choosePassword;
 }
 
 class _AppLocalizationsDelegate

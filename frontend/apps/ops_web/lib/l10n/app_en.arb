@@ -247,5 +247,54 @@
   "queue": "Queue",
   "type": "Type",
   "error": "Error",
-  "retry": "Retry"
+  "retry": "Retry",
+  "navOwnerInvites": "Owner invites",
+  "ownerInvitesSubtitle": "Only people you invite can set up an organization on the owner website.",
+  "newOwnerInvite": "Invite an owner",
+  "noOwnerInvites": "No invites yet.",
+  "ownerName": "Owner's name",
+  "mobile": "Mobile number",
+  "emailOrMobile": "Add an email or a mobile number",
+  "invalidMobile": "Enter a 10-digit Indian mobile number",
+  "sendInvite": "Send invite",
+  "inviteEmailSent": "Invite saved and emailed.",
+  "inviteEmailFailed": "Invite saved, but the email failed: copy the message and send it yourself.",
+  "invitePending": "Pending",
+  "inviteAccepted": "Joined",
+  "inviteRevoked": "Revoked",
+  "emailSent": "email sent",
+  "invitedOn": "invited {date}",
+  "@invitedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "copyMessage": "Copy message",
+  "copied": "Copied",
+  "resendEmail": "Resend email",
+  "revokeInvite": "Revoke invite",
+  "revokeInviteBody": "{name} will no longer be able to set up an organization with this invite. Why?",
+  "@revokeInviteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ownerInviteMessage": "Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google, email or mobile OTP), then finish the set-up.",
+  "@ownerInviteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      },
+      "contact": {
+        "type": "String"
+      }
+    }
+  }
 }

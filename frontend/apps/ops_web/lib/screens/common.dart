@@ -35,6 +35,7 @@ class OpsShell extends StatelessWidget {
       menu: [
         NavItem(DIcons.dashboard, t.navDashboard, '/'),
         NavItem(DIcons.properties, t.navOrganizations, '/organizations'),
+        NavItem(DIcons.mail, t.navOwnerInvites, '/owner-invites'),
         NavItem(DIcons.occupants, t.navUsers, '/users'),
         NavItem(DIcons.notices, t.navAnnouncements, '/announcements'),
         NavItem(DIcons.invoices, t.navPlans, '/plans'),

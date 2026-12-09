@@ -90,6 +90,17 @@ class OpsControllerTests {
 	}
 
 	@Test
+	void operatorInvitesAnOwnerByMobile() throws Exception {
+		mvc.perform(post("/api/v1/ops/owner-invites").with(as("SUPER_ADMIN", "aal1")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"Asha\",\"phone\":\"+919876543210\",\"planCode\":\"PRO\"}"))
+			.andExpect(status().isCreated());
+		verify(ops).inviteOwner(eq(ME), eq("Asha"), any(), eq("+919876543210"), eq("PRO"), any());
+		mvc.perform(post("/api/v1/ops/owner-invites").with(as("OWNER_ADMIN", "aal2")).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"Asha\",\"phone\":\"+919876543210\",\"planCode\":\"PRO\"}"))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void ownersDismissAnnouncements() throws Exception {
 		mvc.perform(post("/api/v1/announcements/" + ID + "/dismiss").with(as("OWNER_ADMIN", "aal1"))).andExpect(status().isNoContent());
 		verify(ops).dismiss(any(), eq(ID));

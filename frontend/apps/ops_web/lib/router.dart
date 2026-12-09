@@ -6,6 +6,7 @@ import 'screens/announcements_screen.dart';
 import 'screens/auth_screens.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/organizations_screen.dart';
+import 'screens/owner_invites_screen.dart';
 import 'screens/plans_jobs_screens.dart';
 import 'screens/users_screen.dart';
 
@@ -24,6 +25,7 @@ GoRouter buildRouter(OpsSession session) => GoRouter(
         GoRoute(path: '/', builder: (_, _) => DashboardScreen(session: session)),
         GoRoute(path: '/organizations', builder: (_, _) => OrganizationsScreen(session: session)),
         GoRoute(path: '/organizations/:id', builder: (_, s) => OrganizationScreen(session: session, id: s.pathParameters['id']!)),
+        GoRoute(path: '/owner-invites', builder: (_, _) => OwnerInvitesScreen(session: session)),
         GoRoute(path: '/users', builder: (_, _) => UsersScreen(session: session)),
         GoRoute(path: '/announcements', builder: (_, _) => AnnouncementsScreen(session: session)),
         GoRoute(path: '/plans', builder: (_, _) => PlansScreen(session: session)),

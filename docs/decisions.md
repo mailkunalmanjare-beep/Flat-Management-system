@@ -288,6 +288,13 @@
 ```markdown
 - **Amended 2026-12-09 (owner's decision):** the operator signs in with email + password only; no authenticator step, and `Tenant.superAdmin` checks the role only (no `aal2`). Risk: the operator account rests on one password, so it must be long and unique. Undo by restoring the `aal2` check and the setup page (git history, commit before this one).
 
+### ADR-042 — Owners join by invitation only
+
+- **Date:** 2026-12-09 · **Status:** Accepted
+- **Context:** Anyone could sign up on the owner website and create an organization. The platform owner wants to choose who becomes an owner.
+- **Decision:** The operator invites an owner on the ops site (name, email and/or mobile, plan, valid till) into `owner_invites` (platform-wide, Spring-only: RLS on, no policies). `POST /onboarding` creates an organization only when an open invite matches the login's **own verified** email or phone (JWT claims, never typed values), applies the invited plan and marks the invite used, all in one transaction; otherwise 403 `INVITE_REQUIRED`, and `/me.invite = null` makes the set-up page show "by invitation only". Existing owners are unaffected. Email delivery uses Supabase Auth's invite (`/auth/v1/invite`, or `/otp` when the login already exists) through the owner's own Gmail SMTP configured in the Supabase dashboard (Supabase's built-in mailer reaches only team members, 2 an hour); an invite-email user chooses a password on the set-up page. A copyable message covers mobile-only invites and spam folders.
+- **Consequences:** No new dependency. Sign-up stays open but leads nowhere without an invite. Email delivery depends on the SMTP settings in Supabase; a failed email still leaves the invite to share by hand.
+
 ### ADR-NNN — <short title>
 - **Date:** YYYY-MM-DD · **Status:** Proposed | Accepted | Superseded by ADR-NNN
 - **Context:** what problem or constraint forced a choice

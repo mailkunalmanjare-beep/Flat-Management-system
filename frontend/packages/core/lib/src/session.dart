@@ -20,6 +20,9 @@ class Me {
   String? get role => json['role'] as String?;
   String? get organizationName => (json['organization'] as Map?)?['name'] as String?;
 
+  /// P1-OPS-09: the operator's open invite for this login (name, planCode); null before onboarding = invitation only.
+  Map<String, dynamic>? get invite => (json['invite'] as Map?)?.cast<String, dynamic>();
+
   /// P1-SET-05: the owner's brand (or the org name) shown instead of the product name; null before onboarding.
   String? get brand => (json['organization'] as Map?)?['brand'] as String?;
 

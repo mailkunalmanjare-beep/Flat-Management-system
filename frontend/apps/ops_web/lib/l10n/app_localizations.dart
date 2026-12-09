@@ -759,6 +759,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// No description provided for @navOwnerInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner invites'**
+  String get navOwnerInvites;
+
+  /// No description provided for @ownerInvitesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people you invite can set up an organization on the owner website.'**
+  String get ownerInvitesSubtitle;
+
+  /// No description provided for @newOwnerInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite an owner'**
+  String get newOwnerInvite;
+
+  /// No description provided for @noOwnerInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'No invites yet.'**
+  String get noOwnerInvites;
+
+  /// No description provided for @ownerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner\'s name'**
+  String get ownerName;
+
+  /// No description provided for @mobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get mobile;
+
+  /// No description provided for @emailOrMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an email or a mobile number'**
+  String get emailOrMobile;
+
+  /// No description provided for @invalidMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 10-digit Indian mobile number'**
+  String get invalidMobile;
+
+  /// No description provided for @sendInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Send invite'**
+  String get sendInvite;
+
+  /// No description provided for @inviteEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite saved and emailed.'**
+  String get inviteEmailSent;
+
+  /// No description provided for @inviteEmailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite saved, but the email failed: copy the message and send it yourself.'**
+  String get inviteEmailFailed;
+
+  /// No description provided for @invitePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get invitePending;
+
+  /// No description provided for @inviteAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get inviteAccepted;
+
+  /// No description provided for @inviteRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get inviteRevoked;
+
+  /// No description provided for @emailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'email sent'**
+  String get emailSent;
+
+  /// No description provided for @invitedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'invited {date}'**
+  String invitedOn(String date);
+
+  /// No description provided for @copyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get copyMessage;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @resendEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend email'**
+  String get resendEmail;
+
+  /// No description provided for @revokeInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke invite'**
+  String get revokeInvite;
+
+  /// No description provided for @revokeInviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will no longer be able to set up an organization with this invite. Why?'**
+  String revokeInviteBody(String name);
+
+  /// No description provided for @ownerInviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google, email or mobile OTP), then finish the set-up.'**
+  String ownerInviteMessage(String name, String url, String contact);
 }
 
 class _AppLocalizationsDelegate

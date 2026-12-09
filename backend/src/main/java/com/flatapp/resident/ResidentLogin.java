@@ -50,6 +50,20 @@ public class ResidentLogin {
 		call("PUT", "/admin/users/" + userId, Map.of("ban_duration", banned ? "876000h" : "none"));
 	}
 
+	/**
+	 * P1-OPS-09: Supabase emails an owner invite (or, when that login already exists, a sign-in link) that opens
+	 * {@code redirectTo} signed in. Throws {@link ApiException} AUTH_ERROR when Supabase refuses or can't send.
+	 */
+	public void emailOwnerInvite(String email, String name, String redirectTo) {
+		String q = "?redirect_to=" + java.net.URLEncoder.encode(redirectTo, StandardCharsets.UTF_8);
+		try {
+			call("POST", "/invite" + q, Map.of("email", email, "data", Map.of("full_name", name)));
+		}
+		catch (ApiException e) { // already confirmed (signed in with Google, say): a sign-in link instead
+			call("POST", "/otp" + q, Map.of("email", email, "create_user", false));
+		}
+	}
+
 	void requireConfigured() {
 		if (secretKey.isBlank() || loginSecret.isBlank()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "LOGIN_NOT_CONFIGURED",

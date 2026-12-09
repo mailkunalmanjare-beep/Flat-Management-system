@@ -48,8 +48,13 @@ class AccountController {
 	record OrgSummary(UUID id, String name, String plan, String brand, String logoUrl) {
 	}
 
-	/** {@code onboarded = false} means: show the onboarding screen. */
-	record Me(UUID userId, String email, boolean onboarded, String name, String phone, String role, OrgSummary organization) {
+	/** P1-OPS-09: who the operator invited and on which plan. */
+	record InviteSummary(String name, String planCode) {
+	}
+
+	/** {@code onboarded = false} means: show the onboarding screen; {@code invite = null} there means "invitation only". */
+	record Me(UUID userId, String email, boolean onboarded, String name, String phone, String role, OrgSummary organization,
+			InviteSummary invite) {
 	}
 
 	private final AccountService accounts;
@@ -64,7 +69,7 @@ class AccountController {
 	@PostMapping("/onboarding")
 	@ResponseStatus(HttpStatus.CREATED)
 	OnboardingResponse onboard(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OnboardingRequest req) {
-		Organization org = accounts.onboard(userId(jwt), jwt.getClaimAsString("email"), req.name(), req.phone(),
+		Organization org = accounts.onboard(userId(jwt), jwt.getClaimAsString("email"), jwt.getClaimAsString("phone"), req.name(), req.phone(),
 				req.organizationName(), req.invoice() == null ? InvoiceDetails.DEFAULTS : req.invoice());
 		return new OnboardingResponse(org.getId());
 	}
@@ -74,7 +79,9 @@ class AccountController {
 	Me me(@AuthenticationPrincipal Jwt jwt) {
 		UUID id = userId(jwt);
 		return accounts.find(id).map(this::toMe)
-			.orElseGet(() -> new Me(id, jwt.getClaimAsString("email"), false, null, null, null, null));
+			.orElseGet(() -> new Me(id, jwt.getClaimAsString("email"), false, null, null, null, null,
+					accounts.invite(jwt.getClaimAsString("email"), jwt.getClaimAsString("phone"))
+						.map(i -> new InviteSummary(i.name(), i.planCode())).orElse(null)));
 	}
 
 	/** P1-AUTH-05 (photo comes with the file module; password change is done in Supabase Auth). */
@@ -88,7 +95,7 @@ class AccountController {
 			var b = organizations.brand(o.getId());
 			return new OrgSummary(o.getId(), o.getName(), o.getPlanCode(), b.name(), organizations.logoUrl(b, o.getId()));
 		}).orElse(null);
-		return new Me(u.getId(), u.getEmail(), true, u.getName(), u.getPhone(), u.getRole(), org);
+		return new Me(u.getId(), u.getEmail(), true, u.getName(), u.getPhone(), u.getRole(), org, null);
 	}
 
 	private static UUID userId(Jwt jwt) {

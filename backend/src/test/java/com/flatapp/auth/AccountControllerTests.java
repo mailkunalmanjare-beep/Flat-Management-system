@@ -2,6 +2,7 @@ package com.flatapp.auth;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -55,7 +56,7 @@ class AccountControllerTests {
 	void onboardCreatesOrganization() throws Exception {
 		Organization org = Mockito.mock(Organization.class);
 		given(org.getId()).willReturn(ORG);
-		given(accounts.onboard(eq(USER), eq("asha@test.local"), eq("Asha Patil"), eq("+919876543210"),
+		given(accounts.onboard(eq(USER), eq("asha@test.local"), isNull(), eq("Asha Patil"), eq("+919876543210"),
 				eq("Sunrise Rentals"), any(InvoiceDetails.class))).willReturn(org);
 
 		mvc.perform(post("/api/v1/onboarding").with(owner()).contentType(MediaType.APPLICATION_JSON).content(VALID))
@@ -67,7 +68,7 @@ class AccountControllerTests {
 	void onboardWithoutInvoiceDetailsUsesDefaults() throws Exception {
 		Organization org = Mockito.mock(Organization.class);
 		given(org.getId()).willReturn(ORG);
-		given(accounts.onboard(eq(USER), eq("asha@test.local"), eq("Asha Patil"), eq("+919876543210"),
+		given(accounts.onboard(eq(USER), eq("asha@test.local"), isNull(), eq("Asha Patil"), eq("+919876543210"),
 				eq("Sunrise Rentals"), eq(InvoiceDetails.DEFAULTS))).willReturn(org);
 
 		mvc.perform(post("/api/v1/onboarding").with(owner()).contentType(MediaType.APPLICATION_JSON)
@@ -103,7 +104,19 @@ class AccountControllerTests {
 		mvc.perform(get("/api/v1/me").with(owner()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.onboarded").value(false))
-			.andExpect(jsonPath("$.email").value("asha@test.local"));
+			.andExpect(jsonPath("$.email").value("asha@test.local"))
+			.andExpect(jsonPath("$.invite").doesNotExist());
+	}
+
+	@Test
+	void meShowsTheOwnerInvite() throws Exception {
+		given(accounts.find(USER)).willReturn(Optional.empty());
+		given(accounts.invite("asha@test.local", null))
+			.willReturn(Optional.of(new OwnerInvites.Invite(UUID.randomUUID(), "Asha", "PRO", null)));
+
+		mvc.perform(get("/api/v1/me").with(owner()))
+			.andExpect(jsonPath("$.invite.name").value("Asha"))
+			.andExpect(jsonPath("$.invite.planCode").value("PRO"));
 	}
 
 	@Test

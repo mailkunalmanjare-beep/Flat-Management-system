@@ -88,7 +88,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-AUTH-01 | Owner signs up with name, email, password, phone | Must |
 | P1-AUTH-02 | Email verification required before first login | Must |
 | P1-AUTH-03 | Login with email + password; "Forgot password" by email link | Must |
-| P1-AUTH-04 | First login runs onboarding: organization name, owner name and mobile, first property. Invoice details (due day, invoice/receipt prefixes, UPI ID) are not asked: they start at defaults (5th, `INV`, `RCP`, no UPI) and are edited in Settings → Billing rules (changed 2026-12-06) | Must |
+| P1-AUTH-04 | First login runs onboarding: organization name, owner name and mobile, first property. Invoice details (due day, invoice/receipt prefixes, UPI ID) are not asked: they start at defaults (5th, `INV`, `RCP`, no UPI) and are edited in Settings → Billing rules (changed 2026-12-06). Only for a login the operator invited (P1-OPS-09); anyone else sees "by invitation only" (2026-12-09) | Must |
 | P1-AUTH-05 | Profile edit: name, phone, photo; change password | Must |
 | P1-AUTH-06 | Optional two-factor (TOTP) for Owner Admin; Super Admin uses email + password only (ADR-041 amendment, 2026-12-09) | Should |
 | P1-AUTH-08 | "Continue with Google" on login and signup (Supabase Google provider); new Google users go through the same onboarding, where the phone number is asked | Should |
@@ -258,6 +258,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OPS-06 | Organization detail: owner/staff contacts, plan + valid till, usage vs limits (flats, messages), tenants and resident counts, last activity, latest 50 audit entries as who · what · when only; suspend / reactivate with a reason | Must |
 | P1-OPS-07 | User lookup by mobile (any account) or name/email (owners and staff); disable / enable a login (API refuses it at once, Supabase session banned) and remove a resident's account so the number is free again; reason required, audited. Residents show as role + organization + phone only | Must |
 | P1-OPS-08 | Announcements to owners (all or one plan, start/end); banner in the admin website until it ends or the owner closes it | Should |
+| P1-OPS-09 | Owner invites: the operator invites an owner by email and/or mobile with a plan and end date; Supabase emails the invite (link opens the owner website signed in; the set-up page asks for a password); a copyable message for WhatsApp/SMS; resend, revoke (with reason). Set-up is matched on the login's own verified email or mobile and starts on the invited plan; existing owners are unaffected (ADR-042) | Must |
 
 Super Admin works on a separate website (`flatapp-ops`) with email + password; it never sees tenants' names, KYC, bills or documents (ADR-041).
 

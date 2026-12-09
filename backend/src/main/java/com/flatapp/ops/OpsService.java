@@ -64,6 +64,15 @@ class OpsService {
 	record Announcement(UUID id, String message, String planCode, Instant startsAt, Instant endsAt, Instant createdAt) {
 	}
 
+	/** status: PENDING, ACCEPTED (orgId set) or REVOKED. */
+	record OwnerInvite(UUID id, String name, String email, String phone, String planCode, LocalDate validTill, String status,
+			UUID orgId, String orgName, Instant createdAt, Instant emailSentAt) {
+	}
+
+	/** emailError: why Supabase didn't send (no email address, or the mail server refused); the invite exists either way. */
+	record Sent(UUID id, boolean emailSent, String emailError) {
+	}
+
 	private final JdbcClient db;
 	private final OrganizationService organizations;
 	private final AccountService accounts;
@@ -71,9 +80,12 @@ class OpsService {
 	private final ResidentLogin auth;
 	private final QueueService queues;
 	private final JsonMapper json;
+	private final String adminSite;
 
 	OpsService(JdbcClient db, OrganizationService organizations, AccountService accounts, InviteService invites, ResidentLogin auth,
-			QueueService queues, JsonMapper json) {
+			QueueService queues, JsonMapper json,
+			@org.springframework.beans.factory.annotation.Value("${app.admin-site-url:https://flatapp-admin-three.vercel.app}") String adminSite) {
+		this.adminSite = adminSite.replaceAll("/+$", "");
 		this.db = db;
 		this.organizations = organizations;
 		this.accounts = accounts;
@@ -280,6 +292,82 @@ class OpsService {
 	void dismiss(UUID userId, UUID announcementId) {
 		db.sql("insert into announcement_dismissals (announcement_id, user_id) values (?, ?) on conflict do nothing")
 			.params(announcementId, userId).update();
+	}
+
+	// --- P1-OPS-09 owner invites (ADR-042) -------------------------------------------------------------
+
+	@Transactional(readOnly = true)
+	List<OwnerInvite> ownerInvites() {
+		return db.sql("""
+				select i.id, i.name, i.email, i.phone, i.plan_code, i.plan_valid_till,
+				       case when i.revoked_at is not null then 'REVOKED' when i.accepted_at is not null then 'ACCEPTED' else 'PENDING' end,
+				       i.org_id, o.name, i.created_at, i.email_sent_at
+				  from owner_invites i left join organizations o on o.id = i.org_id
+				 order by i.created_at desc limit 200""")
+			.query((rs, n) -> new OwnerInvite(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
+					rs.getString(5), rs.getObject(6, LocalDate.class), rs.getString(7), rs.getObject(8, UUID.class), rs.getString(9),
+					ts(rs.getTimestamp(10)), ts(rs.getTimestamp(11))))
+			.list();
+	}
+
+	/** Not one transaction: the invite is saved first, so a failed email still leaves an invite to copy and share. */
+	Sent inviteOwner(UUID operator, String name, String email, String phone, String planCode, LocalDate validTill) {
+		String e = blank(email) == null ? null : email.trim().toLowerCase();
+		String p = blank(phone);
+		if (e == null && p == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "CONTACT_REQUIRED", "Add an email or a mobile number", "email");
+		}
+		if (db.sql("select count(*) from plans where code = ?").param(planCode).query(Long.class).single() == 0) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Unknown plan", "planCode");
+		}
+		if (db.sql("select count(*) from users where deleted_at is null and (lower(email) = ? or phone = ?)").params(e, p)
+			.query(Long.class).single() > 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_HAS_ACCOUNT", "This email or mobile number already has an account", e == null ? "phone" : "email");
+		}
+		UUID id;
+		try {
+			id = db.sql("""
+					insert into owner_invites (name, email, phone, plan_code, plan_valid_till, invited_by)
+					values (?, ?, ?, ?, ?, ?) returning id""")
+				.params(name, e, p, planCode, "FREE".equals(planCode) ? null : validTill, operator).query(UUID.class).single();
+		}
+		catch (org.springframework.dao.DuplicateKeyException x) {
+			throw new ApiException(HttpStatus.CONFLICT, "INVITE_EXISTS", "There is already an open invite for this email or mobile number", e == null ? "phone" : "email");
+		}
+		audit(null, operator, "owner_invites", id, Map.of("op", "INVITE"));
+		return email(id, e, name);
+	}
+
+	Sent resendInvite(UUID id) {
+		record Open(String email, String name) {
+		}
+		var open = db.sql("select email, name from owner_invites where id = ? and accepted_at is null and revoked_at is null").param(id)
+			.query((rs, n) -> new Open(rs.getString(1), rs.getString(2))).optional()
+			.orElseThrow(() -> ApiException.notFound("Open invite"));
+		return email(id, open.email(), open.name());
+	}
+
+	@Transactional
+	void revokeInvite(UUID operator, UUID id, String reason) {
+		if (db.sql("update owner_invites set revoked_at = now() where id = ? and accepted_at is null and revoked_at is null").param(id).update() == 0) {
+			throw ApiException.notFound("Open invite");
+		}
+		audit(null, operator, "owner_invites", id, Map.of("op", "REVOKE", "reason", reason));
+	}
+
+	private Sent email(UUID id, String email, String name) {
+		if (email == null) {
+			return new Sent(id, false, "No email address: copy the message and send it yourself.");
+		}
+		try {
+			auth.emailOwnerInvite(email, name, adminSite + "/");
+		}
+		catch (RuntimeException x) {
+			log.warn("Owner invite email failed for invite {}: {}", id, x.getMessage());
+			return new Sent(id, false, "The email could not be sent. Copy the message and send it yourself.");
+		}
+		db.sql("update owner_invites set email_sent_at = now() where id = ?").param(id).update();
+		return new Sent(id, true, null);
 	}
 
 	// --- helpers --------------------------------------------------------------------------------------

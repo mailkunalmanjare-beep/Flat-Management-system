@@ -2121,4 +2121,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String chargeBilledNow(String months) {
     return 'Billed now for $months: the tenant can pay it in the app';
   }
+
+  @override
+  String get inviteOnlyTitle => 'This website is by invitation only';
+
+  @override
+  String get inviteOnlyBody =>
+      'FlatDesk sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.';
+
+  @override
+  String get choosePassword => 'Choose a password (for your next sign-in)';
 }

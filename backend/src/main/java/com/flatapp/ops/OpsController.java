@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -27,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.flatapp.common.Tenant;
 
-/** ADR-041 Super Admin endpoints (P1-OPS-01/02, 05..08). Every one needs SUPER_ADMIN + an authenticator code. */
+/** ADR-041 Super Admin endpoints (P1-OPS-01/02, 05..08). Every one needs SUPER_ADMIN (P1-OPS-09 owner invites too). */
 @RestController
 @RequestMapping("/api/v1")
 class OpsController {
@@ -40,6 +41,12 @@ class OpsController {
 
 	record AnnouncementRequest(@NotBlank @Size(max = 500) String message, @Size(max = 20) String planCode, Instant startsAt,
 			@NotNull Instant endsAt) {
+	}
+
+	record OwnerInviteRequest(@NotBlank @Size(max = 120) String name,
+			@Email @Size(max = 254) String email,
+			@Pattern(regexp = "^\\+91[6-9]\\d{9}$", message = "Enter a 10-digit Indian mobile number") String phone,
+			@NotBlank @Size(max = 20) String planCode, java.time.LocalDate validTill) {
 	}
 
 	private final OpsService ops;
@@ -127,6 +134,32 @@ class OpsController {
 	void deleteAnnouncement(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
 		Tenant.superAdmin(jwt);
 		ops.deleteAnnouncement(id);
+	}
+
+	/** P1-OPS-09: owner invites (ADR-042). */
+	@GetMapping("/ops/owner-invites")
+	List<OpsService.OwnerInvite> ownerInvites(@AuthenticationPrincipal Jwt jwt) {
+		Tenant.superAdmin(jwt);
+		return ops.ownerInvites();
+	}
+
+	@PostMapping("/ops/owner-invites")
+	@ResponseStatus(HttpStatus.CREATED)
+	OpsService.Sent invite(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OwnerInviteRequest r) {
+		return ops.inviteOwner(Tenant.superAdmin(jwt), r.name().trim(), r.email(), r.phone(), r.planCode(), r.validTill());
+	}
+
+	@PostMapping("/ops/owner-invites/{id}/resend")
+	OpsService.Sent resend(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+		Tenant.superAdmin(jwt);
+		return ops.resendInvite(id);
+	}
+
+	/** POST, not DELETE: it carries a reason in the body. */
+	@PostMapping("/ops/owner-invites/{id}/revoke")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void revoke(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Reason r) {
+		ops.revokeInvite(Tenant.superAdmin(jwt), id, r.reason().trim());
 	}
 
 	/** Owners and staff close a banner in the admin website. */

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ops_web/l10n/app_localizations.dart';
 import 'package:ops_web/ops_session.dart';
 import 'package:ops_web/screens/dashboard_screen.dart';
+import 'package:ops_web/screens/owner_invites_screen.dart';
 import 'package:ops_web/screens/users_screen.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -76,5 +77,40 @@ void main() {
     expect(sent.single.$1, '/ops/users/u1/disable');
     expect(sent.single.$2, {'reason': 'Lost phone'});
     expect(changed, isTrue);
+  });
+
+  test('P1-OPS-09: mobile numbers and the copy-paste invite message', () async {
+    expect(indianMobile('98765 43210'), '+919876543210');
+    expect(indianMobile('+91 98765-43210'), '+919876543210');
+    expect(indianMobile('12345'), isNull);
+    final t = await AppLocalizations.delegate.load(const Locale('en'));
+    final m = inviteMessage(t, {'name': 'Asha', 'email': 'asha@test.local', 'phone': '+919876543210'});
+    expect(m, contains(adminSiteUrl));
+    expect(m, contains('asha@test.local / +919876543210'));
+  });
+
+  testWidgets('P1-OPS-09: an invite needs an email or a mobile', (tester) async {
+    final auth = GoTrueClient(url: 'http://auth.test', autoRefreshToken: false);
+    final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
+      ..interceptors.add(InterceptorsWrapper(onRequest: (o, h) => h.resolve(Response(requestOptions: o, statusCode: 200, data: const []))));
+    final session = OpsSession(AppSession(api: ApiClient(dio: dio, auth: auth), auth: auth));
+    Object? result = 'open';
+    await tester.pumpWidget(app(Builder(
+      builder: (context) => TextButton(
+        onPressed: () async => result = await showDialog(context: context, builder: (_) => InviteDialog(session: session)),
+        child: const Text('open'),
+      ),
+    )));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('inviteName')), 'Asha');
+    await tester.tap(find.byKey(const ValueKey('sendInvite')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add an email or a mobile number'), findsWidgets);
+
+    await tester.enterText(find.byKey(const ValueKey('invitePhone')), '98765 43210');
+    await tester.tap(find.byKey(const ValueKey('sendInvite')));
+    await tester.pumpAndSettle();
+    expect(result, {'name': 'Asha', 'email': null, 'phone': '+919876543210', 'planCode': 'FREE', 'validTill': null});
   });
 }

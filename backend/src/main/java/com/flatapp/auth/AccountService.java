@@ -20,27 +20,39 @@ public class AccountService {
 
 	private final UserRepository users;
 	private final OrganizationService organizations;
+	private final OwnerInvites invites;
 
-	AccountService(UserRepository users, OrganizationService organizations) {
+	AccountService(UserRepository users, OrganizationService organizations, OwnerInvites invites) {
 		this.users = users;
 		this.organizations = organizations;
+		this.invites = invites;
+	}
+
+	/** P1-OPS-09: the open owner invite for this login (its verified email or mobile), if any. */
+	@Transactional(readOnly = true)
+	public Optional<OwnerInvites.Invite> invite(String loginEmail, String loginPhone) {
+		return invites.open(loginEmail, loginPhone, false);
 	}
 
 	/**
-	 * Creates the organization (Free plan), its settings and the OWNER_ADMIN user in one transaction.
-	 * The client must refresh its Supabase session afterwards so the token hook adds org_id / app_role.
+	 * Creates the organization (on the invite's plan), its settings and the OWNER_ADMIN user in one transaction, and
+	 * marks the invite used. Only for a login the operator invited (ADR-042). The client must refresh its Supabase
+	 * session afterwards so the token hook adds org_id / app_role.
 	 */
 	@Transactional
-	public Organization onboard(UUID authUserId, String email, String name, String phone, String orgName,
+	public Organization onboard(UUID authUserId, String email, String loginPhone, String name, String phone, String orgName,
 			InvoiceDetails invoice) {
 		if (users.existsById(authUserId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_ONBOARDED", "This account is already set up");
 		}
+		var invite = invites.open(email, loginPhone, true).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN,
+				"INVITE_REQUIRED", "This website is by invitation only. Sign in with the email or mobile number your invite was sent to."));
 		if (phone != null && users.findByPhoneAndDeletedAtIsNull(phone).isPresent()) {
 			throw new ApiException(HttpStatus.CONFLICT, "PHONE_TAKEN",
 					"This mobile number already has an account (for example as a tenant). Use a different number.", "phone");
 		}
 		Organization org = organizations.create(orgName, invoice);
+		organizations.setPlan(org.getId(), invite.planCode(), invite.validTill());
 		try {
 			users.saveAndFlush(AppUser.owner(authUserId, org.getId(), name.trim(), email, phone));
 		}
@@ -48,6 +60,7 @@ public class AccountService {
 			// Double submit or a race on the unique email/phone indexes: nothing is kept (rollback).
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_ONBOARDED", "This account is already set up");
 		}
+		invites.accept(invite.id(), authUserId, org.getId());
 		return org;
 	}
 
