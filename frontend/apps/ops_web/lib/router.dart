@@ -1,0 +1,34 @@
+import 'package:go_router/go_router.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import 'ops_session.dart';
+import 'screens/announcements_screen.dart';
+import 'screens/auth_screens.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/organizations_screen.dart';
+import 'screens/plans_jobs_screens.dart';
+import 'screens/users_screen.dart';
+
+GoRouter buildRouter(OpsSession session) => GoRouter(
+      initialLocation: '/loading',
+      refreshListenable: session,
+      redirect: (context, state) => redirectFor(session.status, state.matchedLocation),
+      routes: [
+        GoRoute(
+          path: '/loading',
+          builder: (_, _) => LoadingScreen(
+              listenable: session.app, error: () => session.app.error?.message, onRetry: session.app.reload, onSignOut: session.signOut),
+        ),
+        GoRoute(path: '/login', builder: (_, _) => LoginScreen(session: session)),
+        GoRoute(path: '/mfa', builder: (_, _) => MfaScreen(session: session)),
+        GoRoute(path: '/mfa-setup', builder: (_, _) => MfaSetupScreen(session: session)),
+        GoRoute(path: '/not-operator', builder: (_, _) => NotOperatorScreen(session: session)),
+        GoRoute(path: '/', builder: (_, _) => DashboardScreen(session: session)),
+        GoRoute(path: '/organizations', builder: (_, _) => OrganizationsScreen(session: session)),
+        GoRoute(path: '/organizations/:id', builder: (_, s) => OrganizationScreen(session: session, id: s.pathParameters['id']!)),
+        GoRoute(path: '/users', builder: (_, _) => UsersScreen(session: session)),
+        GoRoute(path: '/announcements', builder: (_, _) => AnnouncementsScreen(session: session)),
+        GoRoute(path: '/plans', builder: (_, _) => PlansScreen(session: session)),
+        GoRoute(path: '/jobs', builder: (_, _) => JobsScreen(session: session)),
+      ],
+    );

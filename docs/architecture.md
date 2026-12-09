@@ -67,6 +67,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 |---|---|
 | Admin website | Flutter Web → Vercel (https://flatapp-admin-three.vercel.app, ADR-028) |
 | Resident / guard apps | Flutter Web (installable PWA) → Vercel; resident live at https://flatapp-resident.vercel.app (2026-12-06) — ADR-019, ADR-028 |
+| Operator website | Flutter Web `apps/ops_web` → Vercel `flatapp-ops` (https://flatapp-ops.vercel.app): Super Admin only, email + password + TOTP; reads `/ops/*` (counts only) — ADR-041 (2026-12-09) |
 | Backend | Java 21, Spring Boot 4.2, Maven, Spring Modulith 2.2, Spring Data JPA (`ddl-auto=validate`) — ADR-018 |
 | Database / Auth / Realtime / Cron / Queues / Vault | Supabase (Pro, Mumbai) |
 | Migrations | Supabase CLI (`supabase/migrations`) |
@@ -165,7 +166,7 @@ repo/
 │   └── source/  original System Design (.docx, .md export, diagram)
 ├── supabase/    config.toml, migrations/, seed.sql, tests/ (pgTAP)
 ├── backend/     Spring Boot (Maven, mvnw) + Dockerfile
-└── frontend/    Flutter pub workspace (ADR-020): apps/admin_web, apps/resident_app, apps/guard_app,
+└── frontend/    Flutter pub workspace (ADR-020): apps/admin_web, apps/resident_app, apps/ops_web, apps/guard_app,
                  packages/core, packages/api_client, packages/ui_kit
 ```
 

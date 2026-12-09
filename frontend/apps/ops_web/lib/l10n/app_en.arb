@@ -1,0 +1,260 @@
+{
+  "appName": "FlatDesk Ops",
+  "tagline": "Run the platform: organizations, plans and support.",
+  "signInTitle": "Operator sign in",
+  "email": "Email",
+  "password": "Password",
+  "invalidEmail": "Enter a valid email",
+  "required": "Required",
+  "signOut": "Sign out",
+  "mfaTitle": "Authenticator code",
+  "mfaBody": "Enter the 6-digit code from your authenticator app.",
+  "mfaCode": "6-digit code",
+  "codeRule": "The code is 6 digits",
+  "verify": "Verify",
+  "mfaSetupTitle": "Set up your authenticator",
+  "mfaSetupBody": "Operator sign-in needs an authenticator app (Google Authenticator, Microsoft Authenticator…). In the app choose \"Enter a setup key\", type the key below, then enter the 6-digit code it shows.",
+  "mfaSecret": "Setup key",
+  "copy": "Copy",
+  "notOperatorTitle": "This site is for platform operators",
+  "notOperatorBody": "Your account is not an operator account. Owners sign in on the FlatDesk admin website, residents on the resident app.",
+  "tryAgain": "Try again",
+  "navDashboard": "Dashboard",
+  "navOrganizations": "Organizations",
+  "navUsers": "Users & support",
+  "navAnnouncements": "Announcements",
+  "navPlans": "Plans",
+  "navJobs": "Failed jobs",
+  "kpiOrganizations": "Organizations",
+  "kpiFlats": "Flats",
+  "kpiTenants": "Active tenants",
+  "kpiCollected": "Recorded this month",
+  "collectedCaption": "Rent and bill payments, all organizations",
+  "suspendedCount": "{n} suspended",
+  "@suspendedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "residentLogins": "{n} resident logins",
+  "@residentLogins": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "newOrganizations": "New organizations per month",
+  "expiringSoon": "Plans ending in the next 7 days",
+  "noneExpiring": "None in the next 7 days.",
+  "endsOn": "Ends {date}",
+  "@endsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "startsOn": "Starts {date}",
+  "@startsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "allJobsOk": "No failed jobs",
+  "failedJobsCaption": "Open to retry",
+  "searchOrganizations": "Name, owner email or phone",
+  "allPlans": "All plans",
+  "allStatuses": "All statuses",
+  "active": "Active",
+  "suspended": "Suspended",
+  "noOrganizations": "No organizations match.",
+  "organization": "Organization",
+  "owner": "Owner",
+  "staff": "Staff",
+  "plan": "Plan",
+  "validTill": "Valid till",
+  "lastActivity": "Last activity",
+  "status": "Status",
+  "allOrganizations": "All organizations",
+  "suspend": "Suspend",
+  "reactivate": "Reactivate",
+  "suspendBody": "Everyone in {name} loses access at once (owners see \"suspended\"). Why?",
+  "@suspendBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reactivateBody": "{name} gets its access back. Why?",
+  "@reactivateBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "changePlan": "Change plan",
+  "pickValidTill": "Pick the end date",
+  "validTillDate": "Valid till {date}",
+  "@validTillDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noEndDate": "No end date",
+  "save": "Save",
+  "cancel": "Cancel",
+  "since": "Since {date}",
+  "@since": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonWas": "Reason: {reason}",
+  "@reasonWas": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "propertiesCount": "{n} properties",
+  "@propertiesCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "messagesThisMonth": "SMS / WhatsApp this month",
+  "ownerAndStaff": "Owner and staff",
+  "disabled": "Disabled",
+  "recentActivity": "Recent activity (who · what · when)",
+  "noActivity": "No activity yet.",
+  "when": "When",
+  "who": "Who",
+  "what": "What",
+  "operatorAction": "Operator: {op}",
+  "@operatorAction": {
+    "placeholders": {
+      "op": {
+        "type": "String"
+      }
+    }
+  },
+  "entityAction": "{entity} {action}",
+  "@entityAction": {
+    "placeholders": {
+      "entity": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "usersSubtitle": "Find any account by mobile number, or owners and staff by name or email.",
+  "searchUsers": "Mobile number, name or email",
+  "search": "Search",
+  "noUsers": "No accounts match.",
+  "resident": "Resident",
+  "guard": "Guard",
+  "operator": "Operator",
+  "removed": "Removed",
+  "userDates": "Created {created} · last sign-in {last}",
+  "@userDates": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "disableLogin": "Disable login",
+  "enableLogin": "Enable login",
+  "removeAccount": "Remove account",
+  "disableBody": "{who} can't use the app from now on, until you enable the login again. Why?",
+  "@disableBody": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "enableBody": "{who} can sign in again. Why?",
+  "@enableBody": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "removeBody": "This resident account ({who}) is closed: its flats are unlinked and the number is free for a new invite. Their bills and payments stay with the owner. Why?",
+  "@removeBody": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "reason": "Reason",
+  "reasonHint": "Kept in the audit log",
+  "done": "Done",
+  "announcementsSubtitle": "A banner at the top of the owners' admin website.",
+  "newAnnouncement": "New announcement",
+  "editAnnouncement": "Edit announcement",
+  "message": "Message",
+  "audience": "Who sees it",
+  "allOwners": "All owners",
+  "planOwners": "Owners on {plan}",
+  "@planOwners": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "noAnnouncements": "No announcements yet.",
+  "ended": "Ended",
+  "scheduled": "Scheduled",
+  "live": "Live",
+  "edit": "Edit",
+  "delete": "Delete",
+  "planName": "Name",
+  "pricePerFlat": "Price per flat (₹ / month)",
+  "maxFlatsBlank": "Max flats (blank = unlimited)",
+  "monthlyMessages": "Messages per month",
+  "features": "Features (comma separated)",
+  "invalidNumber": "Enter a number",
+  "unlimited": "unlimited",
+  "planCaption": "{price} per flat · max {max} flats · {messages} messages / month",
+  "@planCaption": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "queue": "Queue",
+  "type": "Type",
+  "error": "Error",
+  "retry": "Retry"
+}

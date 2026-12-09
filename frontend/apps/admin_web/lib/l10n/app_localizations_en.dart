@@ -670,12 +670,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportPdf => 'PDF';
 
   @override
-  String get failedJobs => 'Failed jobs';
-
-  @override
-  String get features => 'Features (comma separated)';
-
-  @override
   String get fileName => 'File';
 
   @override
@@ -791,9 +785,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labelOptional => 'Label (optional)';
 
   @override
-  String get lastActivity => 'Last activity';
-
-  @override
   String get lateFee => 'Late fee';
 
   @override
@@ -815,9 +806,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkCreated => 'Payment link created';
 
   @override
-  String get maxFlatsBlank => 'Max flats (blank = unlimited)';
-
-  @override
   String get membersCount => 'People living here';
 
   @override
@@ -834,9 +822,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get month => 'Month';
-
-  @override
-  String get monthlyMessages => 'Messages per month';
 
   @override
   String get monthlyRent => 'Monthly rent';
@@ -868,9 +853,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navOccupants => 'Occupants';
-
-  @override
-  String get navOperator => 'Operator';
 
   @override
   String get navPayments => 'Payments';
@@ -910,9 +892,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noExpenses => 'No expenses for this filter.';
-
-  @override
-  String get noFailedJobs => 'No failed jobs.';
 
   @override
   String get noInvoices => 'No invoices yet.';
@@ -965,9 +944,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get organization => 'Organization';
 
   @override
-  String get organizations => 'Organizations';
-
-  @override
   String get paid => 'Paid';
 
   @override
@@ -996,9 +972,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get preferredVisit => 'Preferred visit time';
 
   @override
-  String get pricePerFlat => 'Price per flat';
-
-  @override
   String get priority => 'Priority';
 
   @override
@@ -1009,9 +982,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get qty => 'Qty';
-
-  @override
-  String get queue => 'Queue';
 
   @override
   String get raisedOn => 'Raised';
@@ -1032,9 +1002,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ratePerUnit => 'Rate per unit';
-
-  @override
-  String get reactivate => 'Reactivate';
 
   @override
   String get reason => 'Reason';
@@ -1147,14 +1114,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscription => 'Subscription';
-
-  @override
-  String get suspend => 'Suspend';
-
-  @override
-  String suspendConfirm(String name) {
-    return 'Suspend $name? Its users can no longer make changes.';
-  }
 
   @override
   String get tabCharges => 'Charges';

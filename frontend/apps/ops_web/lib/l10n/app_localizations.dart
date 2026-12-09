@@ -1,0 +1,848 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'FlatDesk Ops'**
+  String get appName;
+
+  /// No description provided for @tagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the platform: organizations, plans and support.'**
+  String get tagline;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator sign in'**
+  String get signInTitle;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get invalidEmail;
+
+  /// No description provided for @required.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get required;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @mfaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator code'**
+  String get mfaTitle;
+
+  /// No description provided for @mfaBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6-digit code from your authenticator app.'**
+  String get mfaBody;
+
+  /// No description provided for @mfaCode.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get mfaCode;
+
+  /// No description provided for @codeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'The code is 6 digits'**
+  String get codeRule;
+
+  /// No description provided for @verify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verify;
+
+  /// No description provided for @mfaSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your authenticator'**
+  String get mfaSetupTitle;
+
+  /// No description provided for @mfaSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator sign-in needs an authenticator app (Google Authenticator, Microsoft Authenticator…). In the app choose \"Enter a setup key\", type the key below, then enter the 6-digit code it shows.'**
+  String get mfaSetupBody;
+
+  /// No description provided for @mfaSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup key'**
+  String get mfaSecret;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @notOperatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This site is for platform operators'**
+  String get notOperatorTitle;
+
+  /// No description provided for @notOperatorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is not an operator account. Owners sign in on the FlatDesk admin website, residents on the resident app.'**
+  String get notOperatorBody;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @navDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get navDashboard;
+
+  /// No description provided for @navOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get navOrganizations;
+
+  /// No description provided for @navUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users & support'**
+  String get navUsers;
+
+  /// No description provided for @navAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcements'**
+  String get navAnnouncements;
+
+  /// No description provided for @navPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get navPlans;
+
+  /// No description provided for @navJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed jobs'**
+  String get navJobs;
+
+  /// No description provided for @kpiOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get kpiOrganizations;
+
+  /// No description provided for @kpiFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Flats'**
+  String get kpiFlats;
+
+  /// No description provided for @kpiTenants.
+  ///
+  /// In en, this message translates to:
+  /// **'Active tenants'**
+  String get kpiTenants;
+
+  /// No description provided for @kpiCollected.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded this month'**
+  String get kpiCollected;
+
+  /// No description provided for @collectedCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent and bill payments, all organizations'**
+  String get collectedCaption;
+
+  /// No description provided for @suspendedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} suspended'**
+  String suspendedCount(int n);
+
+  /// No description provided for @residentLogins.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} resident logins'**
+  String residentLogins(int n);
+
+  /// No description provided for @newOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'New organizations per month'**
+  String get newOrganizations;
+
+  /// No description provided for @expiringSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans ending in the next 7 days'**
+  String get expiringSoon;
+
+  /// No description provided for @noneExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'None in the next 7 days.'**
+  String get noneExpiring;
+
+  /// No description provided for @endsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String endsOn(String date);
+
+  /// No description provided for @startsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String startsOn(String date);
+
+  /// No description provided for @allJobsOk.
+  ///
+  /// In en, this message translates to:
+  /// **'No failed jobs'**
+  String get allJobsOk;
+
+  /// No description provided for @failedJobsCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Open to retry'**
+  String get failedJobsCaption;
+
+  /// No description provided for @searchOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, owner email or phone'**
+  String get searchOrganizations;
+
+  /// No description provided for @allPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'All plans'**
+  String get allPlans;
+
+  /// No description provided for @allStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get allStatuses;
+
+  /// No description provided for @active.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get active;
+
+  /// No description provided for @suspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get suspended;
+
+  /// No description provided for @noOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'No organizations match.'**
+  String get noOrganizations;
+
+  /// No description provided for @organization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get organization;
+
+  /// No description provided for @owner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get owner;
+
+  /// No description provided for @staff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get staff;
+
+  /// No description provided for @plan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get plan;
+
+  /// No description provided for @validTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid till'**
+  String get validTill;
+
+  /// No description provided for @lastActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Last activity'**
+  String get lastActivity;
+
+  /// No description provided for @status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get status;
+
+  /// No description provided for @allOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'All organizations'**
+  String get allOrganizations;
+
+  /// No description provided for @suspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get suspend;
+
+  /// No description provided for @reactivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactivate'**
+  String get reactivate;
+
+  /// No description provided for @suspendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in {name} loses access at once (owners see \"suspended\"). Why?'**
+  String suspendBody(String name);
+
+  /// No description provided for @reactivateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gets its access back. Why?'**
+  String reactivateBody(String name);
+
+  /// No description provided for @changePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Change plan'**
+  String get changePlan;
+
+  /// No description provided for @pickValidTill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the end date'**
+  String get pickValidTill;
+
+  /// No description provided for @validTillDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid till {date}'**
+  String validTillDate(String date);
+
+  /// No description provided for @noEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get noEndDate;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @since.
+  ///
+  /// In en, this message translates to:
+  /// **'Since {date}'**
+  String since(String date);
+
+  /// No description provided for @reasonWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String reasonWas(String reason);
+
+  /// No description provided for @propertiesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} properties'**
+  String propertiesCount(int n);
+
+  /// No description provided for @messagesThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS / WhatsApp this month'**
+  String get messagesThisMonth;
+
+  /// No description provided for @ownerAndStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner and staff'**
+  String get ownerAndStaff;
+
+  /// No description provided for @disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get disabled;
+
+  /// No description provided for @recentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity (who · what · when)'**
+  String get recentActivity;
+
+  /// No description provided for @noActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet.'**
+  String get noActivity;
+
+  /// No description provided for @when.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get when;
+
+  /// No description provided for @who.
+  ///
+  /// In en, this message translates to:
+  /// **'Who'**
+  String get who;
+
+  /// No description provided for @what.
+  ///
+  /// In en, this message translates to:
+  /// **'What'**
+  String get what;
+
+  /// No description provided for @operatorAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator: {op}'**
+  String operatorAction(String op);
+
+  /// No description provided for @entityAction.
+  ///
+  /// In en, this message translates to:
+  /// **'{entity} {action}'**
+  String entityAction(String entity, String action);
+
+  /// No description provided for @usersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find any account by mobile number, or owners and staff by name or email.'**
+  String get usersSubtitle;
+
+  /// No description provided for @searchUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number, name or email'**
+  String get searchUsers;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @noUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts match.'**
+  String get noUsers;
+
+  /// No description provided for @resident.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident'**
+  String get resident;
+
+  /// No description provided for @guard.
+  ///
+  /// In en, this message translates to:
+  /// **'Guard'**
+  String get guard;
+
+  /// No description provided for @operator.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator'**
+  String get operator;
+
+  /// No description provided for @removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get removed;
+
+  /// No description provided for @userDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Created {created} · last sign-in {last}'**
+  String userDates(String created, String last);
+
+  /// No description provided for @disableLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable login'**
+  String get disableLogin;
+
+  /// No description provided for @enableLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable login'**
+  String get enableLogin;
+
+  /// No description provided for @removeAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove account'**
+  String get removeAccount;
+
+  /// No description provided for @disableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} can\'t use the app from now on, until you enable the login again. Why?'**
+  String disableBody(String who);
+
+  /// No description provided for @enableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} can sign in again. Why?'**
+  String enableBody(String who);
+
+  /// No description provided for @removeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This resident account ({who}) is closed: its flats are unlinked and the number is free for a new invite. Their bills and payments stay with the owner. Why?'**
+  String removeBody(String who);
+
+  /// No description provided for @reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get reason;
+
+  /// No description provided for @reasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in the audit log'**
+  String get reasonHint;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @announcementsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A banner at the top of the owners\' admin website.'**
+  String get announcementsSubtitle;
+
+  /// No description provided for @newAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'New announcement'**
+  String get newAnnouncement;
+
+  /// No description provided for @editAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit announcement'**
+  String get editAnnouncement;
+
+  /// No description provided for @message.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get message;
+
+  /// No description provided for @audience.
+  ///
+  /// In en, this message translates to:
+  /// **'Who sees it'**
+  String get audience;
+
+  /// No description provided for @allOwners.
+  ///
+  /// In en, this message translates to:
+  /// **'All owners'**
+  String get allOwners;
+
+  /// No description provided for @planOwners.
+  ///
+  /// In en, this message translates to:
+  /// **'Owners on {plan}'**
+  String planOwners(String plan);
+
+  /// No description provided for @noAnnouncements.
+  ///
+  /// In en, this message translates to:
+  /// **'No announcements yet.'**
+  String get noAnnouncements;
+
+  /// No description provided for @ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get ended;
+
+  /// No description provided for @scheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled'**
+  String get scheduled;
+
+  /// No description provided for @live.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get live;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @planName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get planName;
+
+  /// No description provided for @pricePerFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per flat (₹ / month)'**
+  String get pricePerFlat;
+
+  /// No description provided for @maxFlatsBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Max flats (blank = unlimited)'**
+  String get maxFlatsBlank;
+
+  /// No description provided for @monthlyMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages per month'**
+  String get monthlyMessages;
+
+  /// No description provided for @features.
+  ///
+  /// In en, this message translates to:
+  /// **'Features (comma separated)'**
+  String get features;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get invalidNumber;
+
+  /// No description provided for @unlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'unlimited'**
+  String get unlimited;
+
+  /// No description provided for @planCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} per flat · max {max} flats · {messages} messages / month'**
+  String planCaption(String price, String max, int messages);
+
+  /// No description provided for @queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get queue;
+
+  /// No description provided for @type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get type;
+
+  /// No description provided for @error.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get error;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

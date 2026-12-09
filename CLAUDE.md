@@ -80,10 +80,11 @@ cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/
 | API | https://flatapp-api.onrender.com | Render service `srv-dca66omk1f9s738tp9k0` auto-deploys GitHub `main`: push, then poll `api.render.com/v1/services/<id>/deploys?limit=1` until `live`; check `/actuator/health` = UP |
 | Admin web | https://flatapp-admin-three.vercel.app | `flutter build web --release --dart-define-from-file=../../.env.web --dart-define=API_BASE_URL=https://flatapp-api.onrender.com/api/v1 -o D:/dev/flatapp-admin`, then `cd D:/dev/flatapp-admin && npx vercel deploy --prod --yes` |
 | Resident web | https://flatapp-resident.vercel.app | same from `apps/resident_app` into `D:/dev/flatapp-resident` |
+| Operator (Super Admin) | https://flatapp-ops.vercel.app | same from `apps/ops_web` into `D:/dev/flatapp-ops` (ADR-041; its origin is in Render `CORS_ALLOWED_ORIGINS`) |
 
 `frontend/.env.web` must hold `RESIDENT_APP_URL=https://flatapp-resident.vercel.app`, or the admin page's Resident sign-in opens `localhost:5001`.
 
-Vercel (free plan, 100 deploys a day) holds only `flatapp-admin` and `flatapp-resident`, deployed from the CLI. Never link a Vercel project to GitHub: every push would deploy it on both branches and use up the daily limit (4 such old projects were deleted on 2026-12-08).
+Vercel (free plan, 100 deploys a day) holds only `flatapp-admin`, `flatapp-resident` and `flatapp-ops`, deployed from the CLI. Never link a Vercel project to GitHub: every push would deploy it on both branches and use up the daily limit (4 such old projects were deleted on 2026-12-08).
 
 Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build.
 

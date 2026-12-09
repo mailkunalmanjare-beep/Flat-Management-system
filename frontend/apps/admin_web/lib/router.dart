@@ -96,7 +96,6 @@ GoRouter buildRouter(AppSession session) {
       GoRoute(path: '/notices', builder: (_, _) => NoticesScreen(session: session)),
       GoRoute(path: '/reports', builder: (_, s) => ReportsScreen(session: session, initial: s.uri.queryParameters['r'])),
       GoRoute(path: '/settings', builder: (_, _) => SettingsScreen(session: session)),
-      GoRoute(path: '/ops', builder: (_, _) => OpsScreen(session: session)),
     ],
   );
 }

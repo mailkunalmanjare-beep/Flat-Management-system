@@ -100,7 +100,8 @@
 - [~] Notices, SMS/WhatsApp, reminders, message log, quotas — P1-NOT-01..06 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
 - [~] Dashboard (materialized views + Cron refresh) & reports — P1-RPT-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
 - [~] Settings, subscription, audit log — P1-SET-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
-- [~] Super Admin — P1-OPS-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
+- [x] Super Admin — P1-OPS-01..08 — 2026-12-09: separate operator website `flatapp-ops` (ADR-041), dashboard, organization detail, user support, announcements; migration 0022 on prod
+- [ ] Follow-up (ADR-041): first operator signs in and sets up the authenticator (one-off `supabase/oneoff/20261209_first_super_admin.sh`); a QR code on the setup page needs an SVG/QR renderer (ADR for the package)
 - [ ] Follow-ups found 2026-12-04: self-serve plan upgrade (P1-SET-03 via Razorpay subscriptions); TOTP enrolment screen (P1-AUTH-06); flats grid dues colours + table view (P1-PROP-06); lists past 300 rows need paging; Testcontainers integration tests for billing/payment flows
 - [ ] Pilot with 5 owners for one full billing cycle
 

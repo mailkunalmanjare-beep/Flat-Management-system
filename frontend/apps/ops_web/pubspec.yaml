@@ -1,0 +1,32 @@
+name: ops_web
+description: Operator website for the platform's Super Admin (ADR-041).
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  intl: any
+  go_router: ^16.2.0
+  core:
+    path: ../../packages/core
+  ui_kit:
+    path: ../../packages/ui_kit
+
+dev_dependencies:
+  dio: ^5.9.0 # already used by core (no new package); tests fake the API with it
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true

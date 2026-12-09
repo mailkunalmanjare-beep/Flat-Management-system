@@ -44,6 +44,10 @@ jobs:
         working-directory: frontend/apps/admin_web
       - run: flutter test
         working-directory: frontend/packages/ui_kit
+      - run: flutter analyze
+        working-directory: frontend/apps/ops_web
+      - run: flutter test
+        working-directory: frontend/apps/ops_web
       - run: flutter build web --dart-define=SUPABASE_URL=http://localhost --dart-define=SUPABASE_PUBLISHABLE_KEY=ci --dart-define=API_BASE_URL=http://localhost
         working-directory: frontend/apps/admin_web
 

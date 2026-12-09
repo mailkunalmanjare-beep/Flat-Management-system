@@ -1108,18 +1108,6 @@ abstract class AppLocalizations {
   /// **'PDF'**
   String get exportPdf;
 
-  /// No description provided for @failedJobs.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed jobs'**
-  String get failedJobs;
-
-  /// No description provided for @features.
-  ///
-  /// In en, this message translates to:
-  /// **'Features (comma separated)'**
-  String get features;
-
   /// No description provided for @fileName.
   ///
   /// In en, this message translates to:
@@ -1306,12 +1294,6 @@ abstract class AppLocalizations {
   /// **'Label (optional)'**
   String get labelOptional;
 
-  /// No description provided for @lastActivity.
-  ///
-  /// In en, this message translates to:
-  /// **'Last activity'**
-  String get lastActivity;
-
   /// No description provided for @lateFee.
   ///
   /// In en, this message translates to:
@@ -1354,12 +1336,6 @@ abstract class AppLocalizations {
   /// **'Payment link created'**
   String get linkCreated;
 
-  /// No description provided for @maxFlatsBlank.
-  ///
-  /// In en, this message translates to:
-  /// **'Max flats (blank = unlimited)'**
-  String get maxFlatsBlank;
-
   /// No description provided for @membersCount.
   ///
   /// In en, this message translates to:
@@ -1395,12 +1371,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Month'**
   String get month;
-
-  /// No description provided for @monthlyMessages.
-  ///
-  /// In en, this message translates to:
-  /// **'Messages per month'**
-  String get monthlyMessages;
 
   /// No description provided for @monthlyRent.
   ///
@@ -1461,12 +1431,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Occupants'**
   String get navOccupants;
-
-  /// No description provided for @navOperator.
-  ///
-  /// In en, this message translates to:
-  /// **'Operator'**
-  String get navOperator;
 
   /// No description provided for @navPayments.
   ///
@@ -1539,12 +1503,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No expenses for this filter.'**
   String get noExpenses;
-
-  /// No description provided for @noFailedJobs.
-  ///
-  /// In en, this message translates to:
-  /// **'No failed jobs.'**
-  String get noFailedJobs;
 
   /// No description provided for @noInvoices.
   ///
@@ -1642,12 +1600,6 @@ abstract class AppLocalizations {
   /// **'Organization'**
   String get organization;
 
-  /// No description provided for @organizations.
-  ///
-  /// In en, this message translates to:
-  /// **'Organizations'**
-  String get organizations;
-
   /// No description provided for @paid.
   ///
   /// In en, this message translates to:
@@ -1696,12 +1648,6 @@ abstract class AppLocalizations {
   /// **'Preferred visit time'**
   String get preferredVisit;
 
-  /// No description provided for @pricePerFlat.
-  ///
-  /// In en, this message translates to:
-  /// **'Price per flat'**
-  String get pricePerFlat;
-
   /// No description provided for @priority.
   ///
   /// In en, this message translates to:
@@ -1725,12 +1671,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Qty'**
   String get qty;
-
-  /// No description provided for @queue.
-  ///
-  /// In en, this message translates to:
-  /// **'Queue'**
-  String get queue;
 
   /// No description provided for @raisedOn.
   ///
@@ -1767,12 +1707,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rate per unit'**
   String get ratePerUnit;
-
-  /// No description provided for @reactivate.
-  ///
-  /// In en, this message translates to:
-  /// **'Reactivate'**
-  String get reactivate;
 
   /// No description provided for @reason.
   ///
@@ -1965,18 +1899,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subscription'**
   String get subscription;
-
-  /// No description provided for @suspend.
-  ///
-  /// In en, this message translates to:
-  /// **'Suspend'**
-  String get suspend;
-
-  /// No description provided for @suspendConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Suspend {name}? Its users can no longer make changes.'**
-  String suspendConfirm(String name);
 
   /// No description provided for @tabCharges.
   ///

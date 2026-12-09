@@ -1,3 +1,4 @@
+import 'announcement_banner.dart';
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -121,7 +122,6 @@ class AdminShell extends StatelessWidget {
             NavItem(DIcons.complaints, t.navComplaints, '/complaints', badge: badge(complaints)),
             NavItem(DIcons.notices, t.navNotices, '/notices'),
             NavItem(DIcons.reports, t.navReports, '/reports'),
-            if (session.me?.role == 'SUPER_ADMIN') NavItem(DIcons.house, t.navOperator, '/ops'),
           ],
           general: [
             NavItem(DIcons.settings, t.navSettings, '/settings'),
@@ -166,7 +166,10 @@ class AdminShell extends StatelessWidget {
             ],
           ),
           actions: actions,
-          child: child,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AnnouncementBanner(api: session.api),
+            Expanded(child: child),
+          ]),
         );
       },
     );
