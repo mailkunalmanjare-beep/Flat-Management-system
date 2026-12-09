@@ -101,7 +101,7 @@
 - [~] Dashboard (materialized views + Cron refresh) & reports — P1-RPT-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
 - [~] Settings, subscription, audit log — P1-SET-01..04 — 2026-12-04: backend + admin_web built, unit tests green; not yet run against the hosted DB
 - [x] Super Admin — P1-OPS-01..08 — 2026-12-09: separate operator website `flatapp-ops` (ADR-041), dashboard, organization detail, user support, announcements; migration 0022 on prod
-- [~] Owner invites — P1-OPS-09 — 2026-12-09: built and tested; waiting for migration 0023 + Gmail SMTP in Supabase before deploy
+- [x] Owner invites — P1-OPS-09 — 2026-12-09: live (API, admin, ops); invite emails need Gmail SMTP in Supabase + Site URL set to the admin site
 - [x] First operator created 2026-12-09 (`supabase/oneoff/20261209_first_super_admin.sh`); authenticator step removed at the owner's request (ADR-041 amendment)
 - [ ] Follow-ups found 2026-12-04: self-serve plan upgrade (P1-SET-03 via Razorpay subscriptions); TOTP enrolment screen (P1-AUTH-06); flats grid dues colours + table view (P1-PROP-06); lists past 300 rows need paging; Testcontainers integration tests for billing/payment flows
 - [ ] Pilot with 5 owners for one full billing cycle
