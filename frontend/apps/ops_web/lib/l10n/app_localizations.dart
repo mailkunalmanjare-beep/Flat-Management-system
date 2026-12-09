@@ -142,60 +142,6 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
-  /// No description provided for @mfaTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Authenticator code'**
-  String get mfaTitle;
-
-  /// No description provided for @mfaBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the 6-digit code from your authenticator app.'**
-  String get mfaBody;
-
-  /// No description provided for @mfaCode.
-  ///
-  /// In en, this message translates to:
-  /// **'6-digit code'**
-  String get mfaCode;
-
-  /// No description provided for @codeRule.
-  ///
-  /// In en, this message translates to:
-  /// **'The code is 6 digits'**
-  String get codeRule;
-
-  /// No description provided for @verify.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify'**
-  String get verify;
-
-  /// No description provided for @mfaSetupTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Set up your authenticator'**
-  String get mfaSetupTitle;
-
-  /// No description provided for @mfaSetupBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Operator sign-in needs an authenticator app (Google Authenticator, Microsoft Authenticator…). In the app choose \"Enter a setup key\", type the key below, then enter the 6-digit code it shows.'**
-  String get mfaSetupBody;
-
-  /// No description provided for @mfaSecret.
-  ///
-  /// In en, this message translates to:
-  /// **'Setup key'**
-  String get mfaSecret;
-
-  /// No description provided for @copy.
-  ///
-  /// In en, this message translates to:
-  /// **'Copy'**
-  String get copy;
-
   /// No description provided for @notOperatorTitle.
   ///
   /// In en, this message translates to:

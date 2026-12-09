@@ -17,15 +17,12 @@ Widget app(Widget child, {bool scroll = true}) => MaterialApp(
 
 /// ADR-041 operator website.
 void main() {
-  test('only a SUPER_ADMIN with an authenticator code gets in', () {
-    expect(opsStatus(SessionStatus.ready, 'OWNER_ADMIN', 'aal2', 'aal2'), OpsStatus.notOperator);
-    expect(opsStatus(SessionStatus.needsOnboarding, null, 'aal1', 'aal1'), OpsStatus.notOperator);
-    expect(opsStatus(SessionStatus.ready, 'SUPER_ADMIN', 'aal1', 'aal1'), OpsStatus.setupMfa, reason: 'no authenticator yet');
-    expect(opsStatus(SessionStatus.ready, 'SUPER_ADMIN', 'aal1', 'aal2'), OpsStatus.needsMfa);
-    expect(opsStatus(SessionStatus.ready, 'SUPER_ADMIN', 'aal2', 'aal2'), OpsStatus.ready);
+  test('only a SUPER_ADMIN gets in, with email + password alone', () {
+    expect(opsStatus(SessionStatus.ready, 'OWNER_ADMIN'), OpsStatus.notOperator);
+    expect(opsStatus(SessionStatus.needsOnboarding, null), OpsStatus.notOperator);
+    expect(opsStatus(SessionStatus.ready, 'SUPER_ADMIN'), OpsStatus.ready);
 
     expect(redirectFor(OpsStatus.notOperator, '/'), '/not-operator');
-    expect(redirectFor(OpsStatus.setupMfa, '/users'), '/mfa-setup');
     expect(redirectFor(OpsStatus.signedOut, '/organizations/x'), '/login');
     expect(redirectFor(OpsStatus.ready, '/login'), '/');
     expect(redirectFor(OpsStatus.ready, '/users'), isNull);

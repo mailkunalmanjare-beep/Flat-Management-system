@@ -286,6 +286,8 @@
 ## Template
 
 ```markdown
+- **Amended 2026-12-09 (owner's decision):** the operator signs in with email + password only; no authenticator step, and `Tenant.superAdmin` checks the role only (no `aal2`). Risk: the operator account rests on one password, so it must be long and unique. Undo by restoring the `aal2` check and the setup page (git history, commit before this one).
+
 ### ADR-NNN — <short title>
 - **Date:** YYYY-MM-DD · **Status:** Proposed | Accepted | Superseded by ADR-NNN
 - **Context:** what problem or constraint forced a choice

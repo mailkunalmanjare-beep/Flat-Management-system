@@ -44,15 +44,12 @@ public record Tenant(UUID orgId, UUID userId, String role) {
 	}
 
 	/**
-	 * Operator (P1-OPS). Has no org. TOTP is mandatory (P1-AUTH-06): the session must be {@code aal2}.
+	 * Operator (P1-OPS). Has no org. Email + password only, no authenticator (ADR-041 amendment, 2026-12-09).
 	 * Returns the operator's user id.
 	 */
 	public static UUID superAdmin(Jwt jwt) {
 		if (!"SUPER_ADMIN".equals(jwt.getClaimAsString("app_role"))) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "You do not have access to this action");
-		}
-		if (!"aal2".equals(jwt.getClaimAsString("aal"))) {
-			throw new ApiException(HttpStatus.FORBIDDEN, "MFA_REQUIRED", "Sign in with your authenticator code to continue");
 		}
 		return UUID.fromString(jwt.getSubject());
 	}

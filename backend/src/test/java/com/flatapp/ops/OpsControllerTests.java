@@ -58,14 +58,16 @@ class OpsControllerTests {
 	}
 
 	@Test
-	void ownersAndOperatorsWithoutTheCodeAreRefused() throws Exception {
+	void ownersAreRefused() throws Exception {
 		for (var r : all()) {
 			mvc.perform(r.with(as("OWNER_ADMIN", "aal2"))).andExpect(status().isForbidden());
 		}
-		for (var r : all()) {
-			mvc.perform(r.with(as("SUPER_ADMIN", "aal1"))).andExpect(status().isForbidden());
-		}
 		verifyNoInteractions(ops);
+	}
+
+	@Test
+	void operatorNeedsNoAuthenticatorCode() throws Exception {
+		mvc.perform(get("/api/v1/ops/dashboard").with(as("SUPER_ADMIN", "aal1"))).andExpect(status().isOk());
 	}
 
 	@Test

@@ -20,8 +20,6 @@ GoRouter buildRouter(OpsSession session) => GoRouter(
               listenable: session.app, error: () => session.app.error?.message, onRetry: session.app.reload, onSignOut: session.signOut),
         ),
         GoRoute(path: '/login', builder: (_, _) => LoginScreen(session: session)),
-        GoRoute(path: '/mfa', builder: (_, _) => MfaScreen(session: session)),
-        GoRoute(path: '/mfa-setup', builder: (_, _) => MfaSetupScreen(session: session)),
         GoRoute(path: '/not-operator', builder: (_, _) => NotOperatorScreen(session: session)),
         GoRoute(path: '/', builder: (_, _) => DashboardScreen(session: session)),
         GoRoute(path: '/organizations', builder: (_, _) => OrganizationsScreen(session: session)),

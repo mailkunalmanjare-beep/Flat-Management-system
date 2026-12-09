@@ -33,34 +33,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String get mfaTitle => 'Authenticator code';
-
-  @override
-  String get mfaBody => 'Enter the 6-digit code from your authenticator app.';
-
-  @override
-  String get mfaCode => '6-digit code';
-
-  @override
-  String get codeRule => 'The code is 6 digits';
-
-  @override
-  String get verify => 'Verify';
-
-  @override
-  String get mfaSetupTitle => 'Set up your authenticator';
-
-  @override
-  String get mfaSetupBody =>
-      'Operator sign-in needs an authenticator app (Google Authenticator, Microsoft Authenticator…). In the app choose \"Enter a setup key\", type the key below, then enter the 6-digit code it shows.';
-
-  @override
-  String get mfaSecret => 'Setup key';
-
-  @override
-  String get copy => 'Copy';
-
-  @override
   String get notOperatorTitle => 'This site is for platform operators';
 
   @override
