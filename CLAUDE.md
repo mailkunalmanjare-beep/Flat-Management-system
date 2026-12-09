@@ -86,7 +86,7 @@ cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/
 
 Vercel (free plan, 100 deploys a day) holds only `flatapp-admin`, `flatapp-resident` and `flatapp-ops`, deployed from the CLI. Never link a Vercel project to GitHub: every push would deploy it on both branches and use up the daily limit (4 such old projects were deleted on 2026-12-08).
 
-Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build.
+Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Render does not redeploy for pushes that only touch `frontend/`, and an env-var change needs a manual deploy (`POST /v1/services/<id>/deploys`). Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build.
 
 ## Conventions
 
