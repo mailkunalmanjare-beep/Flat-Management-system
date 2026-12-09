@@ -1403,15 +1403,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get policeVerification => 'Police verification';
 
   @override
-  String get policeStation => 'Police station';
-
-  @override
-  String get policeRef => 'Application / reference no.';
-
-  @override
-  String get verifiedOn => 'Verified on';
-
-  @override
   String get aadhaarAutofillHint =>
       'Tip: upload a photo of the Aadhaar side with the QR code — name, date of birth, gender and address fill in automatically.';
 
@@ -2131,4 +2122,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get choosePassword => 'Choose a password (for your next sign-in)';
+
+  @override
+  String get certificate => 'Certificate';
+
+  @override
+  String get downloadCertificate => 'Download certificate';
+
+  @override
+  String get familyMembers => 'Family members';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get newLabel => 'New';
+
+  @override
+  String get noPoliceApplications =>
+      'No police verification applications yet. Tenants apply from the resident app.';
+
+  @override
+  String policeAppStatus(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'SUBMITTED': 'Submitted',
+      'APPROVED': 'Verified',
+      'REJECTED': 'Needs changes',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get policeNotApplied => 'Not applied';
+
+  @override
+  String get policeOwnerSubtitle =>
+      'Tenants apply in the resident app; the FlatDesk verification team submits it to the police and uploads the certificate.';
+
+  @override
+  String get policeRelative => 'Father\'s / husband\'s name';
+
+  @override
+  String get presentAddress => 'Present address';
+
+  @override
+  String get previousAddress => 'Previous address';
+
+  @override
+  String reasonWas(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get tenant => 'Tenant';
+
+  @override
+  String get viewDetails => 'View details';
 }

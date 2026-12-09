@@ -1084,18 +1084,6 @@ abstract class AppLocalizations {
   /// **'Police station'**
   String get policeStation;
 
-  /// No description provided for @policeRef.
-  ///
-  /// In en, this message translates to:
-  /// **'Application / reference no.'**
-  String get policeRef;
-
-  /// No description provided for @policeStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'{s, select, NOT_STARTED{Not started} APPLIED{Applied} VERIFIED{Verified} REJECTED{Rejected} other{{s}}}'**
-  String policeStatus(String s);
-
   /// No description provided for @optionalDocuments.
   ///
   /// In en, this message translates to:
@@ -2295,6 +2283,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your access to the flat has ended. If this is a mistake, ask your owner to invite you again.'**
   String get accessEnded;
+
+  /// No description provided for @policeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply once; the verification team submits it to the police for you.'**
+  String get policeSubtitle;
+
+  /// No description provided for @policeMainTenantOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the main tenant of this flat can apply for police verification.'**
+  String get policeMainTenantOnly;
+
+  /// No description provided for @policeIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants must be verified by the local police. Fill in your details, previous and permanent address and family members, upload your photo and an identity document, and submit. We\'ll let you know when the certificate is ready.'**
+  String get policeIntro;
+
+  /// No description provided for @policeApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for police verification'**
+  String get policeApply;
+
+  /// No description provided for @policeAppStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{s, select, SUBMITTED{Submitted} APPROVED{Verified} REJECTED{Needs changes} other{{s}}}'**
+  String policeAppStatus(String s);
+
+  /// No description provided for @policeSubmittedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted on {date}. It is with the verification team; you\'ll get a notification when it is done.'**
+  String policeSubmittedBody(String date);
+
+  /// No description provided for @policeApprovedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your police verification is complete. Download the certificate below.'**
+  String get policeApprovedBody;
+
+  /// No description provided for @policeRejectedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The verification team asked for changes: {reason}'**
+  String policeRejectedBody(String reason);
+
+  /// No description provided for @policeEditResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit and resubmit'**
+  String get policeEditResubmit;
+
+  /// No description provided for @downloadCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download certificate'**
+  String get downloadCertificate;
+
+  /// No description provided for @personalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal information'**
+  String get personalInfo;
+
+  /// No description provided for @addresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get addresses;
+
+  /// No description provided for @familyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Family members'**
+  String get familyMembers;
+
+  /// No description provided for @documentsAndSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents & submit'**
+  String get documentsAndSubmit;
+
+  /// No description provided for @firstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstName;
+
+  /// No description provided for @middleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle name'**
+  String get middleName;
+
+  /// No description provided for @lastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastName;
+
+  /// No description provided for @policeRelationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation type'**
+  String get policeRelationType;
+
+  /// No description provided for @relationType.
+  ///
+  /// In en, this message translates to:
+  /// **'{r, select, S_O{Son of} D_O{Daughter of} W_O{Wife of} C_O{Care of} other{{r}}}'**
+  String relationType(String r);
+
+  /// No description provided for @policeRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Father\'s / husband\'s name'**
+  String get policeRelative;
+
+  /// No description provided for @policePurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose of tenancy'**
+  String get policePurpose;
+
+  /// No description provided for @tenancyPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'{p, select, RESIDENTIAL{Residential} COMMERCIAL{Commercial} other{{p}}}'**
+  String tenancyPurpose(String p);
+
+  /// No description provided for @presentAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Present address (this flat)'**
+  String get presentAddress;
+
+  /// No description provided for @previousAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous address'**
+  String get previousAddress;
+
+  /// No description provided for @optional.
+  ///
+  /// In en, this message translates to:
+  /// **'optional'**
+  String get optional;
+
+  /// No description provided for @sameAsPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as present address'**
+  String get sameAsPresent;
+
+  /// No description provided for @houseNo.
+  ///
+  /// In en, this message translates to:
+  /// **'House no.'**
+  String get houseNo;
+
+  /// No description provided for @streetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Street name'**
+  String get streetName;
+
+  /// No description provided for @colony.
+  ///
+  /// In en, this message translates to:
+  /// **'Colony / locality / area'**
+  String get colony;
+
+  /// No description provided for @cityTown.
+  ///
+  /// In en, this message translates to:
+  /// **'Village / town / city'**
+  String get cityTown;
+
+  /// No description provided for @tehsil.
+  ///
+  /// In en, this message translates to:
+  /// **'Tehsil / block / mandal'**
+  String get tehsil;
+
+  /// No description provided for @stateName.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get stateName;
+
+  /// No description provided for @district.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get district;
+
+  /// No description provided for @pincode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pincode'**
+  String get pincode;
+
+  /// No description provided for @invalidPincode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 6-digit pincode'**
+  String get invalidPincode;
+
+  /// No description provided for @dateOfOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of occupancy'**
+  String get dateOfOccupancy;
+
+  /// No description provided for @dateOfLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of leaving'**
+  String get dateOfLeaving;
+
+  /// No description provided for @familyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone who will live in the flat with you. Leave empty if you live alone.'**
+  String get familyHelp;
+
+  /// No description provided for @member.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get member;
+
+  /// No description provided for @relationship.
+  ///
+  /// In en, this message translates to:
+  /// **'Relationship with the tenant'**
+  String get relationship;
+
+  /// No description provided for @addMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add family member'**
+  String get addMember;
+
+  /// No description provided for @idDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity document'**
+  String get idDocument;
+
+  /// No description provided for @idTypeName.
+  ///
+  /// In en, this message translates to:
+  /// **'{d, select, AADHAAR{Aadhaar} PAN{PAN card} PASSPORT{Passport} VOTER_ID{Voter ID} DRIVING_LICENCE{Driving licence} other{{d}}}'**
+  String idTypeName(String d);
+
+  /// No description provided for @idLast4.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 4 characters of the ID number'**
+  String get idLast4;
+
+  /// No description provided for @idLast4Rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the last 4 letters or digits'**
+  String get idLast4Rule;
+
+  /// No description provided for @tenantPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the tenant'**
+  String get tenantPhoto;
+
+  /// No description provided for @idScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan of the identity document'**
+  String get idScan;
+
+  /// No description provided for @imageRule.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG or PNG, up to 5 MB'**
+  String get imageRule;
+
+  /// No description provided for @fileRule.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, JPG or PNG; PDF up to 10 MB, image up to 5 MB'**
+  String get fileRule;
+
+  /// No description provided for @uploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get uploaded;
+
+  /// No description provided for @policeDeclaration.
+  ///
+  /// In en, this message translates to:
+  /// **'I confirm that the information given is true and complete.'**
+  String get policeDeclaration;
+
+  /// No description provided for @policeFilesNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload the tenant\'s photo and the identity document scan.'**
+  String get policeFilesNeeded;
+
+  /// No description provided for @policeConfirmNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the declaration to submit.'**
+  String get policeConfirmNeeded;
+
+  /// No description provided for @policeSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit application'**
+  String get policeSubmit;
+
+  /// No description provided for @policeSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Application submitted.'**
+  String get policeSubmitted;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
 }
 
 class _AppLocalizationsDelegate

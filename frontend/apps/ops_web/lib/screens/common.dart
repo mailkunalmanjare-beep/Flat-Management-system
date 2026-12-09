@@ -10,9 +10,36 @@ typedef Rec = Map<String, dynamic>;
 
 const pagePadding = EdgeInsets.fromLTRB(0, 8, 0, 32);
 
-/// The operator's frame: sidebar with the seven pages, sign out.
+/// ADR-043: applications waiting for the operator (menu badge), fetched at most once a minute.
+class PoliceWaiting {
+  static DateTime _at = DateTime(2000);
+  static Future<int>? _future;
+
+  static Future<int> get(ApiClient api) {
+    if (_future == null || DateTime.now().difference(_at) > const Duration(seconds: 60)) {
+      _at = DateTime.now();
+      _future = api.get('/ops/police-verifications/waiting').then((r) => (r['count'] as num).toInt()).catchError((_) {
+        _future = null;
+        return 0;
+      });
+    }
+    return _future!;
+  }
+
+  static void invalidate() => _future = null;
+}
+
+/// The operator's frame: sidebar with the pages, sign out.
 class OpsShell extends StatelessWidget {
-  const OpsShell({super.key, required this.session, required this.title, required this.child, this.subtitle, this.actions = const [], this.back});
+  const OpsShell({
+    super.key,
+    required this.session,
+    required this.title,
+    required this.child,
+    this.subtitle,
+    this.actions = const [],
+    this.back,
+  });
 
   final OpsSession session;
   final String title;
@@ -24,25 +51,29 @@ class OpsShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return AppShell(
-      productName: t.appName,
-      currentPath: GoRouterState.of(context).matchedLocation,
-      onNavigate: context.go,
-      title: title,
-      subtitle: subtitle,
-      actions: actions,
-      back: back == null ? null : (back!.$1, () => context.go(back!.$2)),
-      menu: [
-        NavItem(DIcons.dashboard, t.navDashboard, '/'),
-        NavItem(DIcons.properties, t.navOrganizations, '/organizations'),
-        NavItem(DIcons.mail, t.navOwnerInvites, '/owner-invites'),
-        NavItem(DIcons.occupants, t.navUsers, '/users'),
-        NavItem(DIcons.notices, t.navAnnouncements, '/announcements'),
-        NavItem(DIcons.invoices, t.navPlans, '/plans'),
-        NavItem(DIcons.settings, t.navJobs, '/jobs'),
-      ],
-      general: [NavItem(DIcons.logout, t.signOut, '/logout', onTap: session.signOut)],
-      child: child,
+    return FutureBuilder<int>(
+      future: PoliceWaiting.get(session.api),
+      builder: (context, police) => AppShell(
+        productName: t.appName,
+        currentPath: GoRouterState.of(context).matchedLocation,
+        onNavigate: context.go,
+        title: title,
+        subtitle: subtitle,
+        actions: actions,
+        back: back == null ? null : (back!.$1, () => context.go(back!.$2)),
+        menu: [
+          NavItem(DIcons.dashboard, t.navDashboard, '/'),
+          NavItem(DIcons.properties, t.navOrganizations, '/organizations'),
+          NavItem(DIcons.mail, t.navOwnerInvites, '/owner-invites'),
+          NavItem(DIcons.file, t.navPolice, '/police', badge: (police.data ?? 0) > 0 ? '${police.data}' : null),
+          NavItem(DIcons.occupants, t.navUsers, '/users'),
+          NavItem(DIcons.notices, t.navAnnouncements, '/announcements'),
+          NavItem(DIcons.invoices, t.navPlans, '/plans'),
+          NavItem(DIcons.settings, t.navJobs, '/jobs'),
+        ],
+        general: [NavItem(DIcons.logout, t.signOut, '/logout', onTap: session.signOut)],
+        child: child,
+      ),
     );
   }
 }
@@ -61,26 +92,31 @@ class Loaded<T> extends StatefulWidget {
 class _LoadedState<T> extends State<Loaded<T>> {
   late Future<T> _future = widget.load();
 
-  void _reload() => setState(() => _future = widget.load());
+  void _reload() => setState(() {
+        _future = widget.load();
+      });
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
-        future: _future,
-        builder: (context, s) {
-          if (s.hasError) {
-            final e = s.error;
-            return Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                ErrorBanner(e is ApiFailure ? e.message : '$e'),
-                const SizedBox(height: 12),
-                TextButton(onPressed: _reload, child: Text(AppLocalizations.of(context).tryAgain)),
-              ]),
-            );
-          }
-          if (!s.hasData) return const Center(child: CircularProgressIndicator());
-          return widget.builder(context, s.data as T, _reload);
-        },
-      );
+    future: _future,
+    builder: (context, s) {
+      if (s.hasError) {
+        final e = s.error;
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ErrorBanner(e is ApiFailure ? e.message : '$e'),
+              const SizedBox(height: 12),
+              TextButton(onPressed: _reload, child: Text(AppLocalizations.of(context).tryAgain)),
+            ],
+          ),
+        );
+      }
+      if (!s.hasData) return const Center(child: CircularProgressIndicator());
+      return widget.builder(context, s.data as T, _reload);
+    },
+  );
 }
 
 /// Runs a write; shows the server's message on failure. True when it worked.
@@ -89,7 +125,8 @@ Future<bool> runWrite(BuildContext context, Future<void> Function() action) asyn
     await action();
     return true;
   } on ApiFailure catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), duration: const Duration(seconds: 8)));
+    if (context.mounted)
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), duration: const Duration(seconds: 8)));
     return false;
   }
 }
@@ -104,18 +141,22 @@ Future<String?> askReason(BuildContext context, {required String title, required
       title: Text(title),
       content: SizedBox(
         width: 440,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(body),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('reason'),
-            controller: c,
-            autofocus: true,
-            maxLength: 300,
-            maxLines: 2,
-            decoration: InputDecoration(labelText: t.reason, hintText: t.reasonHint),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(body),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('reason'),
+              controller: c,
+              autofocus: true,
+              maxLength: 300,
+              maxLines: 2,
+              decoration: InputDecoration(labelText: t.reason, hintText: t.reasonHint),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d), child: Text(t.cancel)),

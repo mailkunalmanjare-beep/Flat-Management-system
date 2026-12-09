@@ -281,11 +281,6 @@
 - **Alternatives:** Keep `/ops` in the admin site (one deploy, but mixed audiences); read-only view of all tenant data or impersonation (more support power, much higher privacy risk).
 - **Consequences:** One more Vercel project and CORS origin. Support that needs tenant data goes through the owner. First operator account is created once by a one-off script.
 
----
-
-## Template
-
-```markdown
 - **Amended 2026-12-09 (owner's decision):** the operator signs in with email + password only; no authenticator step, and `Tenant.superAdmin` checks the role only (no `aal2`). Risk: the operator account rests on one password, so it must be long and unique. Undo by restoring the `aal2` check and the setup page (git history, commit before this one).
 
 ### ADR-042 — Owners join by invitation only
@@ -295,6 +290,19 @@
 - **Decision:** The operator invites an owner on the ops site (name, email and/or mobile, plan, valid till) into `owner_invites` (platform-wide, Spring-only: RLS on, no policies). `POST /onboarding` creates an organization only when an open invite matches the login's **own verified** email or phone (JWT claims, never typed values), applies the invited plan and marks the invite used, all in one transaction; otherwise 403 `INVITE_REQUIRED`, and `/me.invite = null` makes the set-up page show "by invitation only". Existing owners are unaffected. Email delivery uses Supabase Auth's invite (`/auth/v1/invite`, or `/otp` when the login already exists) through the owner's own Gmail SMTP configured in the Supabase dashboard (Supabase's built-in mailer reaches only team members, 2 an hour); an invite-email user chooses a password on the set-up page. A copyable message covers mobile-only invites and spam folders.
 - **Consequences:** No new dependency. Sign-up stays open but leads nowhere without an invite. Email delivery depends on the SMTP settings in Supabase; a failed email still leaves the invite to share by hand.
 
+### ADR-043 — Police verification decided by the operator
+
+- **Date:** 2026-12-09 · **Status:** Accepted
+- **Context:** Tenants must be police-verified. KYC only had a few police fields the owner filled by hand. The platform owner files applications on the state police portal for every organization and wants only the Super Admin to decide.
+- **Decision:** New table `police_verifications` (one open application per tenant; SUBMITTED → APPROVED with a certificate, or REJECTED with a reason → resubmitted). The form is stored as `details jsonb`, validated by Spring records (`PoliceForm`), because it is wide and only read as a whole. Only the PRIMARY tenant applies; ID numbers are stored as their last 4 characters (the operator reads the full number from the scan). Files use the `police` kind under the organization's folder. Only `Tenant.superAdmin` approves (with the certificate upload) or rejects; each decision notifies the resident and is audited as `{op, reason}`. Owners read under RLS with no actions; `owner_seen_at` drives their badge. The old KYC police fields leave the apps (columns stay; migrations are additive).
+- **Alternatives:** Owner approves (rejected: the operator files with the police); typed columns per field (rejected: ~60 columns never queried one by one).
+- **Consequences:** No new dependency. Filing on the portal stays manual.
+
+---
+
+## Template
+
+```markdown
 ### ADR-NNN — <short title>
 - **Date:** YYYY-MM-DD · **Status:** Proposed | Accepted | Superseded by ADR-NNN
 - **Context:** what problem or constraint forced a choice

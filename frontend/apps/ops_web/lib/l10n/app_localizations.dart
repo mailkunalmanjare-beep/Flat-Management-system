@@ -891,6 +891,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google, email or mobile OTP), then finish the set-up.'**
   String ownerInviteMessage(String name, String url, String contact);
+
+  /// No description provided for @all.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get all;
+
+  /// No description provided for @allApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'All applications'**
+  String get allApplications;
+
+  /// No description provided for @approvePolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get approvePolice;
+
+  /// No description provided for @approveUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve & upload certificate'**
+  String get approveUpload;
+
+  /// No description provided for @certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get certificate;
+
+  /// No description provided for @cityTown.
+  ///
+  /// In en, this message translates to:
+  /// **'Village / town / city'**
+  String get cityTown;
+
+  /// No description provided for @colony.
+  ///
+  /// In en, this message translates to:
+  /// **'Colony / locality / area'**
+  String get colony;
+
+  /// No description provided for @country.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get country;
+
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get dateOfBirth;
+
+  /// No description provided for @dateOfLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of leaving'**
+  String get dateOfLeaving;
+
+  /// No description provided for @dateOfOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of occupancy'**
+  String get dateOfOccupancy;
+
+  /// No description provided for @district.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get district;
+
+  /// No description provided for @familyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Family members'**
+  String get familyMembers;
+
+  /// No description provided for @firstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstName;
+
+  /// No description provided for @flat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get flat;
+
+  /// No description provided for @fullNumberOnScan.
+  ///
+  /// In en, this message translates to:
+  /// **'(full number: see the ID scan)'**
+  String get fullNumberOnScan;
+
+  /// No description provided for @gender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get gender;
+
+  /// No description provided for @houseNo.
+  ///
+  /// In en, this message translates to:
+  /// **'House no.'**
+  String get houseNo;
+
+  /// No description provided for @idDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity document'**
+  String get idDocument;
+
+  /// No description provided for @idScan.
+  ///
+  /// In en, this message translates to:
+  /// **'ID scan'**
+  String get idScan;
+
+  /// No description provided for @lastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastName;
+
+  /// No description provided for @middleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle name'**
+  String get middleName;
+
+  /// No description provided for @navPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Police verification'**
+  String get navPolice;
+
+  /// No description provided for @noPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'No applications here.'**
+  String get noPolice;
+
+  /// No description provided for @none.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get none;
+
+  /// No description provided for @occupation.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupation'**
+  String get occupation;
+
+  /// No description provided for @ownerInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner information'**
+  String get ownerInformation;
+
+  /// No description provided for @permanentAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent address'**
+  String get permanentAddress;
+
+  /// No description provided for @personalInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant: personal information'**
+  String get personalInformation;
+
+  /// No description provided for @pincode.
+  ///
+  /// In en, this message translates to:
+  /// **'Pincode'**
+  String get pincode;
+
+  /// No description provided for @policeOpsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit each application on the state police portal, then approve it with the certificate or reject it with a reason.'**
+  String get policeOpsSubtitle;
+
+  /// No description provided for @policeStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Police station'**
+  String get policeStation;
+
+  /// No description provided for @presentAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Present address (rented flat)'**
+  String get presentAddress;
+
+  /// No description provided for @previousAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous address'**
+  String get previousAddress;
+
+  /// No description provided for @purpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Purpose of tenancy'**
+  String get purpose;
+
+  /// No description provided for @rejectPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get rejectPolice;
+
+  /// No description provided for @rejectPoliceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The tenant sees this reason and can fix the application and submit it again.'**
+  String get rejectPoliceBody;
+
+  /// No description provided for @relationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative'**
+  String get relationType;
+
+  /// No description provided for @rentedPremises.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented premises'**
+  String get rentedPremises;
+
+  /// No description provided for @stateName.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get stateName;
+
+  /// No description provided for @streetName.
+  ///
+  /// In en, this message translates to:
+  /// **'Street name'**
+  String get streetName;
+
+  /// No description provided for @submitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get submitted;
+
+  /// No description provided for @tehsil.
+  ///
+  /// In en, this message translates to:
+  /// **'Tehsil / block / mandal'**
+  String get tehsil;
+
+  /// No description provided for @tenantPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get tenantPhoto;
+
+  /// No description provided for @approvePoliceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload \"{file}\" as the police verification certificate and mark the application verified? The tenant and the owner can then download it.'**
+  String approvePoliceBody(String file);
+
+  /// No description provided for @policeStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{s, select, SUBMITTED{Submitted} APPROVED{Verified} REJECTED{Rejected} other{{s}}}'**
+  String policeStatus(String s);
+
+  /// No description provided for @relation.
+  ///
+  /// In en, this message translates to:
+  /// **'{r, select, S_O{S/o} D_O{D/o} W_O{W/o} C_O{C/o} other{{r}}}'**
+  String relation(String r);
+
+  /// No description provided for @submittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'submitted {date}'**
+  String submittedOn(String date);
 }
 
 class _AppLocalizationsDelegate

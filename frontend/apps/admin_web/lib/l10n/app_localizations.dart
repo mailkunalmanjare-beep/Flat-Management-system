@@ -2368,24 +2368,6 @@ abstract class AppLocalizations {
   /// **'Police verification'**
   String get policeVerification;
 
-  /// No description provided for @policeStation.
-  ///
-  /// In en, this message translates to:
-  /// **'Police station'**
-  String get policeStation;
-
-  /// No description provided for @policeRef.
-  ///
-  /// In en, this message translates to:
-  /// **'Application / reference no.'**
-  String get policeRef;
-
-  /// No description provided for @verifiedOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Verified on'**
-  String get verifiedOn;
-
   /// No description provided for @aadhaarAutofillHint.
   ///
   /// In en, this message translates to:
@@ -3567,6 +3549,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a password (for your next sign-in)'**
   String get choosePassword;
+
+  /// No description provided for @certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get certificate;
+
+  /// No description provided for @downloadCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Download certificate'**
+  String get downloadCertificate;
+
+  /// No description provided for @familyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Family members'**
+  String get familyMembers;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @newLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newLabel;
+
+  /// No description provided for @noPoliceApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'No police verification applications yet. Tenants apply from the resident app.'**
+  String get noPoliceApplications;
+
+  /// No description provided for @policeAppStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{s, select, SUBMITTED{Submitted} APPROVED{Verified} REJECTED{Needs changes} other{{s}}}'**
+  String policeAppStatus(String s);
+
+  /// No description provided for @policeNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not applied'**
+  String get policeNotApplied;
+
+  /// No description provided for @policeOwnerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenants apply in the resident app; the FlatDesk verification team submits it to the police and uploads the certificate.'**
+  String get policeOwnerSubtitle;
+
+  /// No description provided for @policeRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Father\'s / husband\'s name'**
+  String get policeRelative;
+
+  /// No description provided for @presentAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Present address'**
+  String get presentAddress;
+
+  /// No description provided for @previousAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous address'**
+  String get previousAddress;
+
+  /// No description provided for @reasonWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String reasonWas(String reason);
+
+  /// No description provided for @tenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant'**
+  String get tenant;
+
+  /// No description provided for @viewDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'View details'**
+  String get viewDetails;
 }
 
 class _AppLocalizationsDelegate

@@ -620,21 +620,6 @@ class AppLocalizationsMr extends AppLocalizations {
   String get policeStation => 'पोलीस ठाणे';
 
   @override
-  String get policeRef => 'अर्ज / संदर्भ क्रमांक';
-
-  @override
-  String policeStatus(String s) {
-    String _temp0 = intl.Intl.selectLogic(s, {
-      'NOT_STARTED': 'सुरू नाही',
-      'APPLIED': 'अर्ज केला',
-      'VERIFIED': 'पडताळले',
-      'REJECTED': 'नाकारले',
-      'other': '$s',
-    });
-    return '$_temp0';
-  }
-
-  @override
   String get optionalDocuments => 'इतर कागदपत्रे (ऐच्छिक)';
 
   @override
@@ -1366,4 +1351,217 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get accessEnded =>
       'फ्लॅटचा तुमचा प्रवेश संपला आहे. ही चूक असल्यास, तुमच्या मालकाला पुन्हा आमंत्रण पाठवायला सांगा.';
+
+  @override
+  String get policeSubtitle =>
+      'Apply once; the verification team submits it to the police for you.';
+
+  @override
+  String get policeMainTenantOnly =>
+      'Only the main tenant of this flat can apply for police verification.';
+
+  @override
+  String get policeIntro =>
+      'Tenants must be verified by the local police. Fill in your details, previous and permanent address and family members, upload your photo and an identity document, and submit. We\'ll let you know when the certificate is ready.';
+
+  @override
+  String get policeApply => 'Apply for police verification';
+
+  @override
+  String policeAppStatus(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'SUBMITTED': 'Submitted',
+      'APPROVED': 'Verified',
+      'REJECTED': 'Needs changes',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String policeSubmittedBody(String date) {
+    return 'Submitted on $date. It is with the verification team; you\'ll get a notification when it is done.';
+  }
+
+  @override
+  String get policeApprovedBody =>
+      'Your police verification is complete. Download the certificate below.';
+
+  @override
+  String policeRejectedBody(String reason) {
+    return 'The verification team asked for changes: $reason';
+  }
+
+  @override
+  String get policeEditResubmit => 'Edit and resubmit';
+
+  @override
+  String get downloadCertificate => 'Download certificate';
+
+  @override
+  String get personalInfo => 'Personal information';
+
+  @override
+  String get addresses => 'Addresses';
+
+  @override
+  String get familyMembers => 'Family members';
+
+  @override
+  String get documentsAndSubmit => 'Documents & submit';
+
+  @override
+  String get firstName => 'First name';
+
+  @override
+  String get middleName => 'Middle name';
+
+  @override
+  String get lastName => 'Last name';
+
+  @override
+  String get policeRelationType => 'Relation type';
+
+  @override
+  String relationType(String r) {
+    String _temp0 = intl.Intl.selectLogic(r, {
+      'S_O': 'Son of',
+      'D_O': 'Daughter of',
+      'W_O': 'Wife of',
+      'C_O': 'Care of',
+      'other': '$r',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get policeRelative => 'Father\'s / husband\'s name';
+
+  @override
+  String get policePurpose => 'Purpose of tenancy';
+
+  @override
+  String tenancyPurpose(String p) {
+    String _temp0 = intl.Intl.selectLogic(p, {
+      'RESIDENTIAL': 'Residential',
+      'COMMERCIAL': 'Commercial',
+      'other': '$p',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get presentAddress => 'Present address (this flat)';
+
+  @override
+  String get previousAddress => 'Previous address';
+
+  @override
+  String get optional => 'optional';
+
+  @override
+  String get sameAsPresent => 'Same as present address';
+
+  @override
+  String get houseNo => 'House no.';
+
+  @override
+  String get streetName => 'Street name';
+
+  @override
+  String get colony => 'Colony / locality / area';
+
+  @override
+  String get cityTown => 'Village / town / city';
+
+  @override
+  String get tehsil => 'Tehsil / block / mandal';
+
+  @override
+  String get stateName => 'State';
+
+  @override
+  String get district => 'District';
+
+  @override
+  String get pincode => 'Pincode';
+
+  @override
+  String get invalidPincode => 'Enter a 6-digit pincode';
+
+  @override
+  String get dateOfOccupancy => 'Date of occupancy';
+
+  @override
+  String get dateOfLeaving => 'Date of leaving';
+
+  @override
+  String get familyHelp =>
+      'Everyone who will live in the flat with you. Leave empty if you live alone.';
+
+  @override
+  String get member => 'Member';
+
+  @override
+  String get relationship => 'Relationship with the tenant';
+
+  @override
+  String get addMember => 'Add family member';
+
+  @override
+  String get idDocument => 'Identity document';
+
+  @override
+  String idTypeName(String d) {
+    String _temp0 = intl.Intl.selectLogic(d, {
+      'AADHAAR': 'Aadhaar',
+      'PAN': 'PAN card',
+      'PASSPORT': 'Passport',
+      'VOTER_ID': 'Voter ID',
+      'DRIVING_LICENCE': 'Driving licence',
+      'other': '$d',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get idLast4 => 'Last 4 characters of the ID number';
+
+  @override
+  String get idLast4Rule => 'Enter the last 4 letters or digits';
+
+  @override
+  String get tenantPhoto => 'Photo of the tenant';
+
+  @override
+  String get idScan => 'Scan of the identity document';
+
+  @override
+  String get imageRule => 'JPG or PNG, up to 5 MB';
+
+  @override
+  String get fileRule => 'PDF, JPG or PNG; PDF up to 10 MB, image up to 5 MB';
+
+  @override
+  String get uploaded => 'Uploaded';
+
+  @override
+  String get policeDeclaration =>
+      'I confirm that the information given is true and complete.';
+
+  @override
+  String get policeFilesNeeded =>
+      'Upload the tenant\'s photo and the identity document scan.';
+
+  @override
+  String get policeConfirmNeeded => 'Tick the declaration to submit.';
+
+  @override
+  String get policeSubmit => 'Submit application';
+
+  @override
+  String get policeSubmitted => 'Application submitted.';
+
+  @override
+  String get back => 'Back';
 }

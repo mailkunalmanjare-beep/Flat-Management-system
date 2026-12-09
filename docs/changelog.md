@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P2-RNT-10, P1-ADM-12, P1-OPS-10 (ADR-043): police verification. The main tenant applies in the resident app (personal info, 3 addresses, family, photo + ID scan), the operator reviews it, files it on the police portal, then approves with the certificate or rejects with a reason (resident notified, can resubmit). Owners see status, details and Download, with a badge for new certificates. The old KYC police fields are gone from the apps. Migration 0024. Tests: PoliceVerificationControllerTests, pgTAP 0024, police_test (resident, admin), ops_test.
 - Ops 2026-12-09: production data wiped at the owner's request (`supabase/oneoff/20261209_wipe_keep_operator.sh`): all organizations, owners, residents, files and logins removed; Super Admin login and plans kept.
 - P1-OPS-09 (ADR-042): owners join by invitation only. Operator site: Owner invites (email and/or mobile, plan, valid till; email via Supabase, copy message, resend, revoke). Owner website: set-up only for an invited login (matched on its own email / mobile), starts on the invited plan; others see "by invitation only"; invite-email owners choose a password. Migration 0023. Tests: OwnerInviteGateTests, AccountControllerTests, OpsControllerTests, onboarding_screen_test, ops_test.
 - P1-AUTH-06 / ADR-041 amendment: the operator website signs in with email + password only; the authenticator setup and code pages are gone and the API no longer requires `aal2` for the Super Admin.

@@ -164,19 +164,10 @@
   "genderName": "{g, select, M{पुरुष} F{स्त्री} T{तृतीयपंथी} other{{g}}}",
   "policeVerification": "पोलीस पडताळणी",
   "policeStation": "पोलीस ठाणे",
-  "policeRef": "अर्ज / संदर्भ क्रमांक",
-  "policeStatus": "{s, select, NOT_STARTED{सुरू नाही} APPLIED{अर्ज केला} VERIFIED{पडताळले} REJECTED{नाकारले} other{{s}}}",
   "optionalDocuments": "इतर कागदपत्रे (ऐच्छिक)",
   "@genderName": {
     "placeholders": {
       "g": {
-        "type": "String"
-      }
-    }
-  },
-  "@policeStatus": {
-    "placeholders": {
-      "s": {
         "type": "String"
       }
     }

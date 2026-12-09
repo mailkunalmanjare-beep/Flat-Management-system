@@ -259,6 +259,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OPS-07 | User lookup by mobile (any account) or name/email (owners and staff); disable / enable a login (API refuses it at once, Supabase session banned) and remove a resident's account so the number is free again; reason required, audited. Residents show as role + organization + phone only | Must |
 | P1-OPS-08 | Announcements to owners (all or one plan, start/end); banner in the admin website until it ends or the owner closes it | Should |
 | P1-OPS-09 | Owner invites: the operator invites an owner by email and/or mobile with a plan and end date; Supabase emails the invite (link opens the owner website signed in; the set-up page asks for a password); a copyable message for WhatsApp/SMS; resend, revoke (with reason). Set-up is matched on the login's own verified email or mobile and starts on the invited plan; existing owners are unaffected (ADR-042) | Must |
+| P1-OPS-10 | Police verification review: the operator lists tenants' applications (badge for submitted ones), opens the details laid out like the state police portal with the photo and ID scan, files it on the portal by hand, then approves with the uploaded certificate or rejects with a reason; the resident is notified (ADR-043) | Must |
 
 Super Admin works on a separate website (`flatapp-ops`) with email + password; it never sees tenants' names, KYC, bills or documents (ADR-041).
 
@@ -315,6 +316,7 @@ Super Admin works on a separate website (`flatapp-ops`) with email + password; i
 | P2-RNT-05 | Lease info: dates, rent, deposit; request renewal or give notice to vacate | Should |
 | P2-RNT-06 | Language: English, Hindi, Marathi | Should |
 | P2-RNT-07 | Delete account (soft delete, anonymised after 30 days) | Must |
+| P2-RNT-10 | Police verification: the main tenant fills a 4-step application (personal, present / previous / permanent address, family members, photo + ID scan; ID number kept as last 4 only), sees its status, edits and resubmits a rejected one and downloads the certificate (ADR-043) | Must |
 
 ### 7.5 Admin additions in Phase 2
 
@@ -325,6 +327,7 @@ Super Admin works on a separate website (`flatapp-ops`) with email + password; i
 | P2-ADM-03 | Document review (approve / reject) | Should |
 | P2-ADM-04 | Complaint chat from the admin side, live | Must |
 | P2-ADM-05 | Notices also sent as push to app users | Must |
+| P1-ADM-12 | Police verification list for the owner: flat, tenant, phone, status, read-only details, Download once the certificate exists; a menu badge for certificates not yet downloaded. No approve/reject (ADR-043) | Must |
 
 ---
 

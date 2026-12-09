@@ -27,7 +27,8 @@ public class FileService {
 	/** What may be uploaded, per kind. */
 	public static final Map<String, String> KINDS = Map.of(
 			"documents", "occupant documents", "complaints", "complaint photos", "expenses", "expense bills",
-			"profiles", "profile photos", "logos", "logos", "proofs", "payment screenshots", "qr", "UPI QR codes");
+			"profiles", "profile photos", "logos", "logos", "proofs", "payment screenshots", "qr", "UPI QR codes",
+			"police", "police verification files");
 
 	static final Map<String, String> TYPES = Map.of("application/pdf", "pdf", "image/jpeg", "jpg", "image/png", "png");
 

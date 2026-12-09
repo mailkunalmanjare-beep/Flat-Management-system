@@ -9,13 +9,13 @@ import 'widgets.dart';
 const kycDocs = ['AADHAAR', 'PAN', 'PHOTO', 'SIGNATURE'];
 
 /// Also accepted, not required.
-const optionalDocs = ['PASSPORT', 'POLICE_VERIFICATION'];
+const optionalDocs = ['PASSPORT']; // police verification has its own page (ADR-043)
 
 /// Loads the tenant's occupant row and their live KYC documents (RLS: own rows only).
 Future<(Rec, Map<String, Rec>)> loadKyc(ResidentSession s) async {
   final occ = await db.from('occupants')
       .select('name, phone, email, permanent_address, occupation, members_count, emergency_contact, profile_submitted_at, '
-          'date_of_birth, gender, police_station, police_verification_ref, police_verification_status, kyc_status, kyc_reject_reason')
+          'date_of_birth, gender, kyc_status, kyc_reject_reason')
       .eq('id', s.occupantId!).single();
   final docs = await db.from('occupant_documents').select('id, doc_type, file_key, file_name, id_last4, status')
       .eq('occupant_id', s.occupantId!).isFilter('deleted_at', null).inFilter('doc_type', [...kycDocs, ...optionalDocs]);
@@ -107,8 +107,6 @@ class _DetailsFormState extends State<_DetailsForm> {
   late final _members = TextEditingController(text: '${widget.occ['members_count'] ?? 1}');
   late final _eName = TextEditingController(text: _e['name'] as String?);
   late final _ePhone = TextEditingController(text: _ten(_e['phone']));
-  late final _station = TextEditingController(text: widget.occ['police_station'] as String?);
-  late final _policeRef = TextEditingController(text: widget.occ['police_verification_ref'] as String?);
   late DateTime? _dob = DateTime.tryParse(widget.occ['date_of_birth'] as String? ?? '');
   late String? _gender = widget.occ['gender'] as String?;
 
@@ -138,8 +136,6 @@ class _DetailsFormState extends State<_DetailsForm> {
           'emergencyPhone': _plus91(_ePhone.text),
           'dateOfBirth': _dob == null ? null : _dob!.toIso8601String().substring(0, 10),
           'gender': _gender ?? '',
-          'policeStation': _station.text.trim(),
-          'policeVerificationRef': _policeRef.text.trim(),
         }));
     if (!mounted) return;
     setState(() {
@@ -238,16 +234,6 @@ class _DetailsFormState extends State<_DetailsForm> {
                 validator: (v) => (int.tryParse(v ?? '') ?? 0) >= 1 ? null : t.required),
             field(_eName, t.emergencyName),
             field(_ePhone, t.emergencyPhone, type: TextInputType.phone, validator: phoneCheck),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-              child: Row(children: [
-                Expanded(child: Text(t.policeVerification, style: Theme.of(context).textTheme.titleSmall)),
-                StatusChip(t.policeStatus(widget.occ['police_verification_status'] as String? ?? 'NOT_STARTED'),
-                    widget.occ['police_verification_status'] == 'VERIFIED' ? ChipTone.success : ChipTone.neutral),
-              ]),
-            ),
-            field(_station, t.policeStation),
-            field(_policeRef, t.policeRef),
             const SizedBox(height: 8),
             FilledButton(
               key: const ValueKey('saveDetails'),
@@ -304,9 +290,6 @@ class DetailsSummary extends StatelessWidget {
       (t.occupation, v(occ['occupation'])),
       (t.membersCount, v(occ['members_count'])),
       (t.emergencyName, [e['name'], e['phone']].where((x) => x != null && '$x'.isNotEmpty).join(' · ').ifEmpty('—')),
-      (t.policeStation, v(occ['police_station'])),
-      (t.policeRef, v(occ['police_verification_ref'])),
-      (t.policeVerification, t.policeStatus(occ['police_verification_status'] as String? ?? 'NOT_STARTED')),
     ];
     return Card(
       child: Padding(

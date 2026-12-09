@@ -6,6 +6,7 @@ import 'package:ui_kit/web_io.dart';
 
 import '../l10n/app_localizations.dart';
 import 'common.dart';
+import 'police_screen.dart';
 import 'occupant_dialogs.dart';
 import 'shell.dart';
 
@@ -186,11 +187,7 @@ class TenantProfile extends StatelessWidget {
             fact(context, t.emergencyContact, v([e['name'], e['phone']].where((s) => s != null && s != '').join(' · '))),
             if (o['profile_submitted_at'] != null) fact(context, t.submittedOn, fmtDate(o['profile_submitted_at'])),
             const Divider(height: 24),
-            Text(t.policeVerification, style: Theme.of(context).textTheme.titleSmall),
-            fact(context, t.status, t.enumLabel(o['police_verification_status'] as String)),
-            fact(context, t.policeStation, v(o['police_station'])),
-            fact(context, t.policeRef, v(o['police_verification_ref'])),
-            fact(context, t.verifiedOn, o['police_verified_on'] == null ? '—' : fmtDate(o['police_verified_on'])),
+            PoliceStatusLine(api: api, occupantId: occupantId), // ADR-043
             const Divider(height: 24),
             Row(
               children: [

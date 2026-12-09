@@ -54,6 +54,9 @@ class MoreScreen extends StatelessWidget {
                 onTap: () => context.push('/more/family')),
             ListTile(leading: const Icon(Icons.folder_outlined), title: Text(t.documents), trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/more/documents')),
+            if (session.isPrimary)
+              ListTile(leading: const Icon(Icons.local_police_outlined), title: Text(t.policeVerification), trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/more/police')),
             ListTile(
               leading: const Icon(Icons.translate),
               title: Text(t.language),
@@ -447,7 +450,7 @@ class LeaseScreen extends StatelessWidget {
   }
 }
 
-/// P2-RNT-04: agreement and other documents; upload own ID / police verification for review.
+/// P2-RNT-04: agreement and other documents; upload own ID for review (police verification: its own page, ADR-043).
 class DocumentsScreen extends StatelessWidget {
   const DocumentsScreen({super.key, required this.session});
 
@@ -504,7 +507,7 @@ class DocumentsScreen extends StatelessWidget {
           builder: (c, set) => Column(children: [
             DropdownButtonFormField<String>(
               initialValue: type,
-              items: [for (final d in const ['ID_PROOF', 'POLICE_VERIFICATION', 'OTHER']) DropdownMenuItem(value: d, child: Text(t.docType(d)))],
+              items: [for (final d in const ['ID_PROOF', 'OTHER']) DropdownMenuItem(value: d, child: Text(t.docType(d)))],
               onChanged: (v) => type = v!,
             ),
             const SizedBox(height: 12),

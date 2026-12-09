@@ -10,6 +10,7 @@ import 'screens/more_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/notices_screen.dart';
 import 'screens/pay_screens.dart';
+import 'screens/police_screen.dart';
 
 GoRouter buildRouter(ResidentSession s) => GoRouter(
       initialLocation: '/loading',
@@ -35,5 +36,6 @@ GoRouter buildRouter(ResidentSession s) => GoRouter(
         GoRoute(path: '/more/lease', builder: (_, _) => LeaseScreen(session: s)),
         GoRoute(path: '/more/documents', builder: (_, _) => DocumentsScreen(session: s)),
         GoRoute(path: '/more/profile', builder: (_, _) => ProfileScreen(session: s)),
+        GoRoute(path: '/more/police', builder: (_, _) => PoliceScreen(session: s)),
       ],
     );

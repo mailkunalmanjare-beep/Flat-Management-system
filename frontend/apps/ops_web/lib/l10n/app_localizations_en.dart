@@ -453,4 +453,171 @@ class AppLocalizationsEn extends AppLocalizations {
   String ownerInviteMessage(String name, String url, String contact) {
     return 'Hello $name, you are invited to FlatDesk to manage your flats. Open $url and sign in with $contact (Google, email or mobile OTP), then finish the set-up.';
   }
+
+  @override
+  String get all => 'All';
+
+  @override
+  String get allApplications => 'All applications';
+
+  @override
+  String get approvePolice => 'Approve';
+
+  @override
+  String get approveUpload => 'Approve & upload certificate';
+
+  @override
+  String get certificate => 'Certificate';
+
+  @override
+  String get cityTown => 'Village / town / city';
+
+  @override
+  String get colony => 'Colony / locality / area';
+
+  @override
+  String get country => 'Country';
+
+  @override
+  String get dateOfBirth => 'Date of birth';
+
+  @override
+  String get dateOfLeaving => 'Date of leaving';
+
+  @override
+  String get dateOfOccupancy => 'Date of occupancy';
+
+  @override
+  String get district => 'District';
+
+  @override
+  String get familyMembers => 'Family members';
+
+  @override
+  String get firstName => 'First name';
+
+  @override
+  String get flat => 'Flat';
+
+  @override
+  String get fullNumberOnScan => '(full number: see the ID scan)';
+
+  @override
+  String get gender => 'Gender';
+
+  @override
+  String get houseNo => 'House no.';
+
+  @override
+  String get idDocument => 'Identity document';
+
+  @override
+  String get idScan => 'ID scan';
+
+  @override
+  String get lastName => 'Last name';
+
+  @override
+  String get middleName => 'Middle name';
+
+  @override
+  String get navPolice => 'Police verification';
+
+  @override
+  String get noPolice => 'No applications here.';
+
+  @override
+  String get none => 'None';
+
+  @override
+  String get occupation => 'Occupation';
+
+  @override
+  String get ownerInformation => 'Owner information';
+
+  @override
+  String get permanentAddress => 'Permanent address';
+
+  @override
+  String get personalInformation => 'Tenant: personal information';
+
+  @override
+  String get pincode => 'Pincode';
+
+  @override
+  String get policeOpsSubtitle =>
+      'Submit each application on the state police portal, then approve it with the certificate or reject it with a reason.';
+
+  @override
+  String get policeStation => 'Police station';
+
+  @override
+  String get presentAddress => 'Present address (rented flat)';
+
+  @override
+  String get previousAddress => 'Previous address';
+
+  @override
+  String get purpose => 'Purpose of tenancy';
+
+  @override
+  String get rejectPolice => 'Reject';
+
+  @override
+  String get rejectPoliceBody =>
+      'The tenant sees this reason and can fix the application and submit it again.';
+
+  @override
+  String get relationType => 'Relative';
+
+  @override
+  String get rentedPremises => 'Rented premises';
+
+  @override
+  String get stateName => 'State';
+
+  @override
+  String get streetName => 'Street name';
+
+  @override
+  String get submitted => 'Submitted';
+
+  @override
+  String get tehsil => 'Tehsil / block / mandal';
+
+  @override
+  String get tenantPhoto => 'Photo';
+
+  @override
+  String approvePoliceBody(String file) {
+    return 'Upload \"$file\" as the police verification certificate and mark the application verified? The tenant and the owner can then download it.';
+  }
+
+  @override
+  String policeStatus(String s) {
+    String _temp0 = intl.Intl.selectLogic(s, {
+      'SUBMITTED': 'Submitted',
+      'APPROVED': 'Verified',
+      'REJECTED': 'Rejected',
+      'other': '$s',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String relation(String r) {
+    String _temp0 = intl.Intl.selectLogic(r, {
+      'S_O': 'S/o',
+      'D_O': 'D/o',
+      'W_O': 'W/o',
+      'C_O': 'C/o',
+      'other': '$r',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String submittedOn(String date) {
+    return 'submitted $date';
+  }
 }

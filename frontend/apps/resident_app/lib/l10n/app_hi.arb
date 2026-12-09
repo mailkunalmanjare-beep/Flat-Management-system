@@ -164,19 +164,10 @@
   "genderName": "{g, select, M{पुरुष} F{महिला} T{ट्रांसजेंडर} other{{g}}}",
   "policeVerification": "पुलिस सत्यापन",
   "policeStation": "पुलिस थाना",
-  "policeRef": "आवेदन / संदर्भ संख्या",
-  "policeStatus": "{s, select, NOT_STARTED{शुरू नहीं} APPLIED{आवेदन किया} VERIFIED{सत्यापित} REJECTED{अस्वीकृत} other{{s}}}",
   "optionalDocuments": "अन्य दस्तावेज़ (वैकल्पिक)",
   "@genderName": {
     "placeholders": {
       "g": {
-        "type": "String"
-      }
-    }
-  },
-  "@policeStatus": {
-    "placeholders": {
-      "s": {
         "type": "String"
       }
     }

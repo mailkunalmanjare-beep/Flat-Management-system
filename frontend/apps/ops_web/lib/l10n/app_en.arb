@@ -296,5 +296,81 @@
         "type": "String"
       }
     }
+  },
+  "all": "All",
+  "allApplications": "All applications",
+  "approvePolice": "Approve",
+  "approveUpload": "Approve & upload certificate",
+  "certificate": "Certificate",
+  "cityTown": "Village / town / city",
+  "colony": "Colony / locality / area",
+  "country": "Country",
+  "dateOfBirth": "Date of birth",
+  "dateOfLeaving": "Date of leaving",
+  "dateOfOccupancy": "Date of occupancy",
+  "district": "District",
+  "familyMembers": "Family members",
+  "firstName": "First name",
+  "flat": "Flat",
+  "fullNumberOnScan": "(full number: see the ID scan)",
+  "gender": "Gender",
+  "houseNo": "House no.",
+  "idDocument": "Identity document",
+  "idScan": "ID scan",
+  "lastName": "Last name",
+  "middleName": "Middle name",
+  "navPolice": "Police verification",
+  "noPolice": "No applications here.",
+  "none": "None",
+  "occupation": "Occupation",
+  "ownerInformation": "Owner information",
+  "permanentAddress": "Permanent address",
+  "personalInformation": "Tenant: personal information",
+  "pincode": "Pincode",
+  "policeOpsSubtitle": "Submit each application on the state police portal, then approve it with the certificate or reject it with a reason.",
+  "policeStation": "Police station",
+  "presentAddress": "Present address (rented flat)",
+  "previousAddress": "Previous address",
+  "purpose": "Purpose of tenancy",
+  "rejectPolice": "Reject",
+  "rejectPoliceBody": "The tenant sees this reason and can fix the application and submit it again.",
+  "relationType": "Relative",
+  "rentedPremises": "Rented premises",
+  "stateName": "State",
+  "streetName": "Street name",
+  "submitted": "Submitted",
+  "tehsil": "Tehsil / block / mandal",
+  "tenantPhoto": "Photo",
+  "approvePoliceBody": "Upload \"{file}\" as the police verification certificate and mark the application verified? The tenant and the owner can then download it.",
+  "@approvePoliceBody": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "policeStatus": "{s, select, SUBMITTED{Submitted} APPROVED{Verified} REJECTED{Rejected} other{{s}}}",
+  "@policeStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "relation": "{r, select, S_O{S/o} D_O{D/o} W_O{W/o} C_O{C/o} other{{r}}}",
+  "@relation": {
+    "placeholders": {
+      "r": {
+        "type": "String"
+      }
+    }
+  },
+  "submittedOn": "submitted {date}",
+  "@submittedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

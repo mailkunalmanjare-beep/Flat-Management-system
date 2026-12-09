@@ -323,19 +323,10 @@
   "genderName": "{g, select, M{Male} F{Female} T{Transgender} other{{g}}}",
   "policeVerification": "Police verification",
   "policeStation": "Police station",
-  "policeRef": "Application / reference no.",
-  "policeStatus": "{s, select, NOT_STARTED{Not started} APPLIED{Applied} VERIFIED{Verified} REJECTED{Rejected} other{{s}}}",
   "optionalDocuments": "Other documents (optional)",
   "@genderName": {
     "placeholders": {
       "g": {
-        "type": "String"
-      }
-    }
-  },
-  "@policeStatus": {
-    "placeholders": {
-      "s": {
         "type": "String"
       }
     }
@@ -879,5 +870,103 @@
   "accessEnded": "Your access to the flat has ended. If this is a mistake, ask your owner to invite you again.",
   "@accessEnded": {
     "description": "Login page banner after a moved-out resident was signed out (ADR-039)"
-  }
+  },
+  "policeSubtitle": "Apply once; the verification team submits it to the police for you.",
+  "policeMainTenantOnly": "Only the main tenant of this flat can apply for police verification.",
+  "policeIntro": "Tenants must be verified by the local police. Fill in your details, previous and permanent address and family members, upload your photo and an identity document, and submit. We'll let you know when the certificate is ready.",
+  "policeApply": "Apply for police verification",
+  "policeAppStatus": "{s, select, SUBMITTED{Submitted} APPROVED{Verified} REJECTED{Needs changes} other{{s}}}",
+  "@policeAppStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "policeSubmittedBody": "Submitted on {date}. It is with the verification team; you'll get a notification when it is done.",
+  "@policeSubmittedBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "policeApprovedBody": "Your police verification is complete. Download the certificate below.",
+  "policeRejectedBody": "The verification team asked for changes: {reason}",
+  "@policeRejectedBody": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "policeEditResubmit": "Edit and resubmit",
+  "downloadCertificate": "Download certificate",
+  "personalInfo": "Personal information",
+  "addresses": "Addresses",
+  "familyMembers": "Family members",
+  "documentsAndSubmit": "Documents & submit",
+  "firstName": "First name",
+  "middleName": "Middle name",
+  "lastName": "Last name",
+  "policeRelationType": "Relation type",
+  "relationType": "{r, select, S_O{Son of} D_O{Daughter of} W_O{Wife of} C_O{Care of} other{{r}}}",
+  "@relationType": {
+    "placeholders": {
+      "r": {
+        "type": "String"
+      }
+    }
+  },
+  "policeRelative": "Father's / husband's name",
+  "policePurpose": "Purpose of tenancy",
+  "tenancyPurpose": "{p, select, RESIDENTIAL{Residential} COMMERCIAL{Commercial} other{{p}}}",
+  "@tenancyPurpose": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "presentAddress": "Present address (this flat)",
+  "previousAddress": "Previous address",
+  "optional": "optional",
+  "sameAsPresent": "Same as present address",
+  "houseNo": "House no.",
+  "streetName": "Street name",
+  "colony": "Colony / locality / area",
+  "cityTown": "Village / town / city",
+  "tehsil": "Tehsil / block / mandal",
+  "stateName": "State",
+  "district": "District",
+  "pincode": "Pincode",
+  "invalidPincode": "Enter a 6-digit pincode",
+  "dateOfOccupancy": "Date of occupancy",
+  "dateOfLeaving": "Date of leaving",
+  "familyHelp": "Everyone who will live in the flat with you. Leave empty if you live alone.",
+  "member": "Member",
+  "relationship": "Relationship with the tenant",
+  "addMember": "Add family member",
+  "idDocument": "Identity document",
+  "idTypeName": "{d, select, AADHAAR{Aadhaar} PAN{PAN card} PASSPORT{Passport} VOTER_ID{Voter ID} DRIVING_LICENCE{Driving licence} other{{d}}}",
+  "@idTypeName": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
+  "idLast4": "Last 4 characters of the ID number",
+  "idLast4Rule": "Enter the last 4 letters or digits",
+  "tenantPhoto": "Photo of the tenant",
+  "idScan": "Scan of the identity document",
+  "imageRule": "JPG or PNG, up to 5 MB",
+  "fileRule": "PDF, JPG or PNG; PDF up to 10 MB, image up to 5 MB",
+  "uploaded": "Uploaded",
+  "policeDeclaration": "I confirm that the information given is true and complete.",
+  "policeFilesNeeded": "Upload the tenant's photo and the identity document scan.",
+  "policeConfirmNeeded": "Tick the declaration to submit.",
+  "policeSubmit": "Submit application",
+  "policeSubmitted": "Application submitted.",
+  "back": "Back"
 }

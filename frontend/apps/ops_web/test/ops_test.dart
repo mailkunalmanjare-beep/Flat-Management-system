@@ -6,6 +6,8 @@ import 'package:ops_web/l10n/app_localizations.dart';
 import 'package:ops_web/ops_session.dart';
 import 'package:ops_web/screens/dashboard_screen.dart';
 import 'package:ops_web/screens/owner_invites_screen.dart';
+import 'package:ops_web/screens/police_screens.dart';
+import 'package:go_router/go_router.dart';
 import 'package:ops_web/screens/users_screen.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -112,5 +114,57 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sendInvite')));
     await tester.pumpAndSettle();
     expect(result, {'name': 'Asha', 'email': null, 'phone': '+919876543210', 'planCode': 'FREE', 'validTill': null});
+  });
+
+  testWidgets('P1-OPS-10: a police application is rejected only with a reason', (tester) async {
+    tester.view.physicalSize = const Size(1400, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final posted = <(String, Object?)>[];
+    const address = {'city': 'Pune', 'state': 'Maharashtra', 'district': 'Pune', 'policeStation': 'Hinjewadi'};
+    final dio = Dio(BaseOptions(baseUrl: 'http://api.test'))
+      ..interceptors.add(InterceptorsWrapper(onRequest: (o, h) {
+        if (o.method == 'POST') {
+          posted.add((o.path, o.data));
+          return h.resolve(Response(requestOptions: o, statusCode: 204));
+        }
+        if (o.path.endsWith('/waiting')) return h.resolve(Response(requestOptions: o, statusCode: 200, data: {'count': 1}));
+        h.resolve(Response(requestOptions: o, statusCode: 200, data: {
+          'application': {
+            'id': 'p1', 'status': 'SUBMITTED', 'photoKey': 'police/o/p.jpg', 'idDocKey': 'police/o/i.pdf', 'submittedAt': '2026-12-09T10:00:00Z',
+            'details': {
+              'personal': {'firstName': 'Asha', 'relativeName': 'Ramesh Patil', 'relationType': 'D_O', 'mobile': '+919876543210',
+                'purpose': 'RESIDENTIAL', 'occupation': 'Service', 'gender': 'F', 'dateOfBirth': '1995-04-01'},
+              'present': address, 'permanent': address, 'family': [], 'idType': 'AADHAAR', 'idLast4': '1234',
+            },
+          },
+          'orgName': 'Sunrise Rentals', 'flat': 'Sunrise · 101', 'propertyAddress': 'MG Road, Pune', 'residentName': 'Asha Patil',
+          'residentPhone': '+919876543210', 'owners': [{'name': 'Owner', 'phone': '+919800000000'}],
+        }));
+      }));
+    final auth = GoTrueClient(url: 'http://auth.test', autoRefreshToken: false);
+    final session = OpsSession(AppSession(api: ApiClient(dio: dio, auth: auth), auth: auth));
+    await tester.pumpWidget(MaterialApp.router(
+      theme: buildAppTheme(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: GoRouter(initialLocation: '/police/p1', routes: [
+        GoRoute(path: '/police/:id', builder: (_, s) => PoliceDetailScreen(session: session, id: s.pathParameters['id']!)),
+      ]),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha Patil · Sunrise · 101'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('rejectPolice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirmReason')));
+    await tester.pumpAndSettle();
+    expect(posted, isEmpty, reason: 'no reason, nothing sent');
+
+    await tester.enterText(find.byKey(const ValueKey('reason')), 'Photo is blurry');
+    await tester.tap(find.byKey(const ValueKey('confirmReason')));
+    await tester.pumpAndSettle();
+    expect(posted.single.$1, '/ops/police-verifications/p1/reject');
+    expect(posted.single.$2, {'reason': 'Photo is blurry'});
   });
 }

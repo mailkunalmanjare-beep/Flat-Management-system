@@ -645,9 +645,6 @@
   "gender": "Gender",
   "dateOfBirth": "Date of birth",
   "policeVerification": "Police verification",
-  "policeStation": "Police station",
-  "policeRef": "Application / reference no.",
-  "verifiedOn": "Verified on",
   "aadhaarAutofillHint": "Tip: upload a photo of the Aadhaar side with the QR code — name, date of birth, gender and address fill in automatically.",
   "uploadAadhaar": "Upload Aadhaar (auto-fill)",
   "tenantProfile": "Tenant profile",
@@ -1155,5 +1152,34 @@
   },
   "inviteOnlyTitle": "This website is by invitation only",
   "inviteOnlyBody": "FlatDesk sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.",
-  "choosePassword": "Choose a password (for your next sign-in)"
+  "choosePassword": "Choose a password (for your next sign-in)",
+  "certificate": "Certificate",
+  "downloadCertificate": "Download certificate",
+  "familyMembers": "Family members",
+  "name": "Name",
+  "newLabel": "New",
+  "noPoliceApplications": "No police verification applications yet. Tenants apply from the resident app.",
+  "policeAppStatus": "{s, select, SUBMITTED{Submitted} APPROVED{Verified} REJECTED{Needs changes} other{{s}}}",
+  "@policeAppStatus": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "policeNotApplied": "Not applied",
+  "policeOwnerSubtitle": "Tenants apply in the resident app; the FlatDesk verification team submits it to the police and uploads the certificate.",
+  "policeRelative": "Father's / husband's name",
+  "presentAddress": "Present address",
+  "previousAddress": "Previous address",
+  "reasonWas": "Reason: {reason}",
+  "@reasonWas": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "tenant": "Tenant",
+  "viewDetails": "View details"
 }

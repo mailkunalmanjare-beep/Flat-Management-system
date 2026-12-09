@@ -297,6 +297,9 @@ public class ResidentService {
 				  union all
 				  select file_key from payment_proofs where org_id = :org and occupant_id in (select occupant_id from user_flats where user_id = :user)
 				  union all
+				  select unnest(array[photo_key, id_doc_key, certificate_key]) from police_verifications
+				   where org_id = :org and occupant_id in (select occupant_id from user_flats where user_id = :user)
+				  union all
 				  select upi_qr_key from org_settings where org_id = :org
 				) f where f.file_key = :key""")
 			.param("org", t.orgId()).param("user", t.userId()).param("key", key).query(Integer.class).single();
