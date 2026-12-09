@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
  * password = HMAC(RESIDENT_LOGIN_SECRET, user id): never stored, never sent to the app. The app gets the session.
  */
 @Component
-class ResidentLogin {
+public class ResidentLogin {
 
 	/** What the app needs for {@code auth.setSession(refreshToken)}. */
 	public record Session(String accessToken, String refreshToken) {
@@ -43,6 +43,11 @@ class ResidentLogin {
 		this.auth = supabaseUrl.replaceAll("/+$", "") + "/auth/v1";
 		this.secretKey = secretKey;
 		this.loginSecret = loginSecret;
+	}
+
+	/** ADR-041: blocks (or unblocks) a login in Supabase Auth, so its session can't be refreshed. Any role. */
+	public void setBanned(UUID userId, boolean banned) {
+		call("PUT", "/admin/users/" + userId, Map.of("ban_duration", banned ? "876000h" : "none"));
 	}
 
 	void requireConfigured() {

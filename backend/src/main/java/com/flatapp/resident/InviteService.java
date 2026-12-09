@@ -231,6 +231,21 @@ public class InviteService {
 		return name == null ? "" : name.trim().replaceAll("\\s+", " ");
 	}
 
+	/**
+	 * ADR-041 operator support: removes a resident's account so their mobile number is free again. Their flats are
+	 * unlinked and the invites they signed in with closed (an owner can invite them again); the user row is soft-deleted.
+	 */
+	@Transactional
+	public void removeAccount(UUID userId, String reason) {
+		db.sql("delete from user_flats where user_id = ?").param(userId).update();
+		db.sql("update occupants set user_id = null where user_id = ?").param(userId).update();
+		db.sql("update resident_invites set revoked_at = now() where accepted_by = ? and revoked_at is null").param(userId).update();
+		if (db.sql("update users set deleted_at = now(), active = false, status_reason = ? where id = ? and role = 'RESIDENT' and deleted_at is null")
+			.params(reason, userId).update() == 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "NOT_A_RESIDENT", "Only a resident's account can be removed");
+		}
+	}
+
 	/** Cancels an open invite, or removes app access an accepted invite gave. */
 	@Transactional
 	public void revoke(Tenant t, UUID id) {

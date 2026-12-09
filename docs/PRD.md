@@ -254,6 +254,12 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OPS-02 | Suspend / reactivate an organization | Must |
 | P1-OPS-03 | Edit plans, prices, limits, feature flags | Must |
 | P1-OPS-04 | View failed background jobs (dead-letter queue) and retry them | Must |
+| P1-OPS-05 | Operator dashboard: organizations (active / suspended / per plan), flats, active tenants, resident logins, new organizations per month (12), plans expiring in 7 days, money recorded this month, failed jobs (ADR-041) | Must |
+| P1-OPS-06 | Organization detail: owner/staff contacts, plan + valid till, usage vs limits (flats, messages), tenants and resident counts, last activity, latest 50 audit entries as who · what · when only; suspend / reactivate with a reason | Must |
+| P1-OPS-07 | User lookup by mobile (any account) or name/email (owners and staff); disable / enable a login (API refuses it at once, Supabase session banned) and remove a resident's account so the number is free again; reason required, audited. Residents show as role + organization + phone only | Must |
+| P1-OPS-08 | Announcements to owners (all or one plan, start/end); banner in the admin website until it ends or the owner closes it | Should |
+
+Super Admin works on a separate website (`flatapp-ops`) with email + password + authenticator code; it never sees tenants' names, KYC, bills or documents (ADR-041).
 
 ---
 

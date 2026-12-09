@@ -106,6 +106,10 @@ public class AppUser {
 		return phone;
 	}
 
+	public java.time.Instant getDeletedAt() {
+		return deletedAt;
+	}
+
 	public boolean isActive() {
 		return active;
 	}

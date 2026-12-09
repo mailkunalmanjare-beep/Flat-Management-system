@@ -274,6 +274,13 @@
 - **Alternatives:** Keep pro-rating with an option (more settings, owner asked for none); edit the issued rent bill to add the charge (breaks "issued bills are never edited" and pending UPI proofs).
 - **Consequences:** A tenant moving in on the 28th pays a full month then again on the 5th — the owner's choice. A cancelled monthly bill is still replaced by an ad hoc bill (unique index).
 
+### ADR-041 — Super Admin on a separate operator website, counts only
+- **Date:** 2026-12-09 · **Status:** Accepted
+- **Context:** The platform owner needs to run the SaaS (organizations, plans, support, announcements). Operator pages inside the owners' admin site mixed two audiences, and an operator must not browse tenants' personal data.
+- **Decision:** A third Flutter web app `apps/ops_web` (Vercel `flatapp-ops`, CLI-only) for SUPER_ADMIN, sign-in email + password + TOTP (`Tenant.superAdmin` needs `aal2`). Backend module `ops` reads aggregate SQL only: counts, totals, owner/staff contacts; audit entries as who · what · when (never before/after values). Support actions (suspend, disable/enable a login, remove a resident's account) need a reason and write `audit_logs` rows with `{op, reason}` only; disable sets `users.active = false` (the token hook already drops claims), the API refuses the user at once (`ACCOUNT_DISABLED`, 60 s cache) and Supabase bans the session. `announcements` is platform-wide (no `org_id`, like `plans`): an exception to rule 2, read-only for owners/staff, written by Spring.
+- **Alternatives:** Keep `/ops` in the admin site (one deploy, but mixed audiences); read-only view of all tenant data or impersonation (more support power, much higher privacy risk).
+- **Consequences:** One more Vercel project and CORS origin. Support that needs tenant data goes through the owner. First operator account is created once by a one-off script.
+
 ---
 
 ## Template

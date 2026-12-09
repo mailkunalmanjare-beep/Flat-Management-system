@@ -3,6 +3,7 @@ package com.flatapp.auth;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -83,7 +84,8 @@ class AccountControllerTests {
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
 			.andExpect(jsonPath("$.field").value("phone"));
-		verifyNoInteractions(accounts);
+		verify(accounts).isDisabled(org.mockito.ArgumentMatchers.any()); // ADR-041 login check only, nothing saved
+		org.mockito.Mockito.verifyNoMoreInteractions(accounts);
 	}
 
 	@Test

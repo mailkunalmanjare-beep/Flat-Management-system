@@ -85,6 +85,28 @@ public class AccountService {
 		return users.findById(authUserId).filter(AppUser::isActive);
 	}
 
+	private final java.util.Map<UUID, java.time.Instant> activeUntil = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * ADR-041: true for a login an operator disabled or removed (checked on every API call, so it works before the token
+	 * expires). "Not disabled" answers are cached 60 s per instance. No users row yet (onboarding) = not disabled.
+	 */
+	public boolean isDisabled(UUID userId) {
+		var until = activeUntil.get(userId);
+		if (until != null && until.isAfter(java.time.Instant.now())) {
+			return false;
+		}
+		boolean disabled = users.findById(userId).map(u -> !u.isActive() || u.getDeletedAt() != null).orElse(false);
+		if (!disabled) {
+			activeUntil.put(userId, java.time.Instant.now().plusSeconds(60));
+		}
+		return disabled;
+	}
+
+	/** Drops the cached answer after an operator changed the login. */
+	public void forget(UUID userId) {
+		activeUntil.remove(userId);
+	}
 	/** ADR-033: the live user with this mobile number (unique, users_phone_uq). */
 	@Transactional(readOnly = true)
 	public Optional<AppUser> findByPhone(String phone) {

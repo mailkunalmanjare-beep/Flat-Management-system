@@ -45,23 +45,15 @@ class PlatformController {
 	record OrgPlanRequest(@NotNull @Pattern(regexp = "FREE|BASIC|PRO|PREMIUM") String planCode, LocalDate validTill) {
 	}
 
-	record OrgStatusRequest(@NotNull @Pattern(regexp = "ACTIVE|SUSPENDED") String status) {
-	}
-
 	record PlanEdit(@NotBlank @Size(max = 40) String name, @NotNull @DecimalMin("0") @DecimalMax("10000") BigDecimal pricePerFlat,
 			@Min(1) Integer maxFlats, @Min(0) int monthlyMessages, @NotNull List<String> features) {
 	}
 
 	/** P1-OPS-01 row. */
-	record OrgRow(UUID id, String name, String planCode, LocalDate planValidTill, String status, long flats, Instant lastActivity) {
-	}
-
 	private final OrganizationService service;
-	private final OpsRepository ops;
 
-	PlatformController(OrganizationService service, OpsRepository ops) {
+	PlatformController(OrganizationService service) {
 		this.service = service;
-		this.ops = ops;
 	}
 
 	@PutMapping("/settings")
@@ -76,23 +68,6 @@ class PlatformController {
 	}
 
 	// --- Super Admin --------------------------------------------------------------------------
-
-	@GetMapping("/ops/organizations")
-	List<OrgRow> organizations(@AuthenticationPrincipal Jwt jwt) {
-		Tenant.superAdmin(jwt);
-		return ops.rows().stream()
-			.map(r -> new OrgRow((UUID) r[0], (String) r[1], (String) r[2],
-					r[3] == null ? null : ((java.sql.Date) r[3]).toLocalDate(), (String) r[4], ((Number) r[5]).longValue(),
-					(Instant) r[6]))
-			.toList();
-	}
-
-	@PutMapping("/ops/organizations/{id}/status")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	void setStatus(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody OrgStatusRequest req) {
-		Tenant.superAdmin(jwt);
-		service.setStatus(id, req.status());
-	}
 
 	@PutMapping("/ops/organizations/{id}/plan")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
@@ -114,17 +89,5 @@ class PlatformController {
 		service.updatePlan(code, new OrganizationService.PlanRequest(req.name(), req.pricePerFlat(), req.maxFlats(),
 				req.monthlyMessages(), req.features()));
 	}
-
-}
-
-interface OpsRepository extends JpaRepository<Organization, UUID> {
-
-	/** Operator list: plan, live flats, last write anywhere in the org (audit log). */
-	@Query(value = """
-			select o.id, o.name, o.plan_code, o.plan_valid_till, o.status,
-			       (select count(*) from flats f where f.org_id = o.id and f.deleted_at is null) as flats,
-			       (select max(a.at) from audit_logs a where a.org_id = o.id) as last_activity
-			  from organizations o order by o.created_at desc""", nativeQuery = true)
-	List<Object[]> rows();
 
 }
