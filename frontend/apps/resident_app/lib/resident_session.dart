@@ -6,6 +6,9 @@ typedef Rec = Map<String, dynamic>;
 /// Data API (reads under RLS). Writes go to Spring through [ApiClient].
 SupabaseClient get db => Supabase.instance.client;
 
+/// ADR-044: the main tenant must add or fix their part of the rent agreement.
+bool agreementNeedsTenant(Map? a) => a != null && (a['status'] == 'WAITING_TENANT' || (a['status'] == 'REJECTED' && a['fixBy'] == 'TENANT'));
+
 enum ResidentStatus { loading, signedOut, noInvite, notResident, error, ready }
 
 /// Where the router may go, given the status (pure, unit-tested).
@@ -58,9 +61,25 @@ class ResidentSession extends ChangeNotifier {
   /// Sidebar badges (RWSidebar): unpaid bills, open complaints, unread notices for the selected flat.
   ({int bills, int complaints, int notices}) counts = (bills: 0, complaints: 0, notices: 0);
 
+  /// Badge on Rent agreement (residents cannot read that table, so it comes from Spring).
+  bool agreementDue = false;
+
+  Future<void> _refreshAgreement(String flat) async {
+    bool due = false;
+    try {
+      if (isPrimary) due = agreementNeedsTenant((await api.get('/resident/rent-agreement', query: {'flatId': flat}))['agreement'] as Map?);
+    } on ApiFailure {
+      return; // keep the last known badge
+    }
+    if (flat != flatId) return; // switched flats meanwhile
+    agreementDue = due;
+    notifyListeners();
+  }
+
   Future<void> refreshCounts() async {
     final occupant = occupantId, flat = flatId;
     if (occupant == null || flat == null) return;
+    _refreshAgreement(flat);
     try {
       final r = await Future.wait<List<dynamic>>([
         db.from('invoices').select('id').eq('occupant_id', occupant).inFilter('status', const ['UNPAID', 'PARTIAL', 'OVERDUE']),

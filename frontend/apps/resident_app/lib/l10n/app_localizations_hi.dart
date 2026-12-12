@@ -1394,7 +1394,7 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
-  String get policeEditResubmit => 'Edit and resubmit';
+  String get policeEditResubmit => 'सुधारें और फिर से जमा करें';
 
   @override
   String get downloadCertificate => 'Download certificate';
@@ -1548,14 +1548,14 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get policeDeclaration =>
-      'I confirm that the information given is true and complete.';
+      'मैं पुष्टि करता/करती हूँ कि दी गई जानकारी सही और पूरी है।';
 
   @override
   String get policeFilesNeeded =>
       'Upload the tenant\'s photo and the identity document scan.';
 
   @override
-  String get policeConfirmNeeded => 'Tick the declaration to submit.';
+  String get policeConfirmNeeded => 'जमा करने के लिए घोषणा पर निशान लगाएँ।';
 
   @override
   String get policeSubmit => 'Submit application';
@@ -1565,4 +1565,123 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get back => 'Back';
+
+  @override
+  String agr(String k) {
+    String _temp0 = intl.Intl.selectLogic(k, {
+      'name': 'पूरा नाम (आधार के अनुसार)',
+      'mobile': 'आधार से जुड़ा मोबाइल नंबर',
+      'email': 'ईमेल',
+      'dateOfBirth': 'जन्म तिथि',
+      'occupation': 'व्यवसाय',
+      'address': 'स्थायी पता',
+      'aadhaarLast4': 'आधार: आख़िरी 4 अंक',
+      'panLast4': 'पैन: आख़िरी 4 अक्षर',
+      'aadhaarKey': 'आधार कार्ड',
+      'panKey': 'पैन कार्ड',
+      'photoKey': 'पासपोर्ट साइज़ फ़ोटो',
+      'addressProofKey': 'स्थायी पते का प्रमाण',
+      'ownershipKey': 'मालिकाना हक का प्रमाण',
+      'electricityKey': 'बिजली बिल',
+      'proofType': 'मालिकाना प्रमाण का प्रकार',
+      'SALE_DEED': 'सेल डीड',
+      'INDEX_II': 'इंडेक्स II',
+      'TAX_RECEIPT': 'प्रॉपर्टी टैक्स रसीद',
+      'startDate': 'शुरू होने की तारीख',
+      'endDate': 'समाप्ति की तारीख',
+      'months': 'अवधि (महीने)',
+      'rent': 'मासिक किराया',
+      'deposit': 'जमा राशि',
+      'purpose': 'उद्देश्य',
+      'RESIDENTIAL': 'आवासीय',
+      'COMMERCIAL': 'व्यावसायिक',
+      'lockInMonths': 'लॉक-इन (महीने)',
+      'noticeMonths': 'नोटिस अवधि (महीने)',
+      'maintenance': 'मेंटेनेंस',
+      'INCLUDED': 'किराए में शामिल',
+      'TENANT': 'किराएदार देगा',
+      'NONE': 'लागू नहीं',
+      'maintenanceAmount': 'मासिक मेंटेनेंस',
+      'WAITING_TENANT': 'आपकी जानकारी बाकी',
+      'SUBMITTED': 'जमा किया गया',
+      'IN_PROCESS': 'प्रक्रिया में',
+      'REGISTERED': 'पंजीकृत',
+      'REJECTED': 'सुधार चाहिए',
+      'CANCELLED': 'रद्द',
+      'terms': 'शर्तें',
+      'owner': 'मालिक',
+      'tenantPart': 'किराएदार',
+      'witness1': 'गवाह 1 (मालिक)',
+      'witness2': 'गवाह 2 (किराएदार)',
+      'property': 'प्रॉपर्टी',
+      'flat': 'फ्लैट',
+      'area': 'क्षेत्रफल (वर्ग फुट)',
+      'required': 'ज़रूरी है',
+      'badMobile': '10 अंकों का भारतीय मोबाइल नंबर डालें',
+      'badEmail': 'सही ईमेल डालें',
+      'badLast4': 'केवल आख़िरी 4 अक्षर डालें',
+      'needFile': 'यह दस्तावेज़ अपलोड करें',
+      'upload': 'अपलोड करें',
+      'replace': 'बदलें',
+      'uploaded': 'अपलोड हो गया',
+      'fileRule': 'PDF 10 MB तक, या JPG / PNG 5 MB तक',
+      'imageRule': 'JPG या PNG, 5 MB तक',
+      'idHelp':
+          'केवल आख़िरी 4 अक्षर सेव होते हैं। पूरा नंबर आपके अपलोड किए दस्तावेज़ से पढ़ा जाता है।',
+      'other': '$k',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get agreementSubtitle =>
+      'मालिक इसे शुरू करता है, आप अपनी जानकारी देते हैं, और टीम इसे पंजीकृत करती है।';
+
+  @override
+  String get agreementMainTenantOnly =>
+      'केवल इस फ्लैट का मुख्य किराएदार किराया करार भर सकता है।';
+
+  @override
+  String get agreementNotStarted =>
+      'आपके मालिक ने अभी किराया करार शुरू नहीं किया है। शुरू होने पर आपको सूचना मिलेगी।';
+
+  @override
+  String get agreementYourTurn =>
+      'नीचे दी गई शर्तें देखें, फिर अपनी जानकारी, एक गवाह और अपने दस्तावेज़ जोड़ें।';
+
+  @override
+  String get agreementSubmittedBody =>
+      'आपकी जानकारी करार टीम के पास है। स्थिति बदलने पर आपको सूचना मिलेगी।';
+
+  @override
+  String get agreementInProcessBody => 'करार टीम आपका करार पंजीकृत कर रही है।';
+
+  @override
+  String get agreementRegisteredBody =>
+      'आपका किराया करार पंजीकृत हो गया है। आप इसे यहाँ से कभी भी डाउनलोड कर सकते हैं।';
+
+  @override
+  String agreementRejectedTenant(String reason) {
+    return 'कृपया अपना भाग सुधारें और फिर से जमा करें। कारण: $reason';
+  }
+
+  @override
+  String agreementRejectedOwner(String reason) {
+    return 'मालिक के सुधार का इंतज़ार है। कारण: $reason';
+  }
+
+  @override
+  String get agreementFill => 'मेरी जानकारी जोड़ें';
+
+  @override
+  String get agreementDownload => 'करार डाउनलोड करें';
+
+  @override
+  String get agreementSubmit => 'जमा करें';
+
+  @override
+  String get agreementSubmitted => 'करार टीम को भेज दिया गया।';
+
+  @override
+  String get agreementYourDetails => 'आपकी जानकारी';
 }

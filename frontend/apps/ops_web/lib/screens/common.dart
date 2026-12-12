@@ -10,18 +10,21 @@ typedef Rec = Map<String, dynamic>;
 
 const pagePadding = EdgeInsets.fromLTRB(0, 8, 0, 32);
 
-/// ADR-043: applications waiting for the operator (menu badge), fetched at most once a minute.
-class PoliceWaiting {
+/// ADR-043, ADR-044: what waits for the operator (menu badges), fetched at most once a minute.
+class OpsWaiting {
   static DateTime _at = DateTime(2000);
-  static Future<int>? _future;
+  static Future<({int police, int agreements})>? _future;
 
-  static Future<int> get(ApiClient api) {
-    if (_future == null || DateTime.now().difference(_at) > const Duration(seconds: 60)) {
-      _at = DateTime.now();
-      _future = api.get('/ops/police-verifications/waiting').then((r) => (r['count'] as num).toInt()).catchError((_) {
+  static Future<int> _count(ApiClient api, String what) =>
+      api.get('/ops/$what/waiting').then((r) => (r['count'] as num).toInt()).catchError((_) {
         _future = null;
         return 0;
       });
+
+  static Future<({int police, int agreements})> get(ApiClient api) {
+    if (_future == null || DateTime.now().difference(_at) > const Duration(seconds: 60)) {
+      _at = DateTime.now();
+      _future = (_count(api, 'police-verifications'), _count(api, 'rent-agreements')).wait.then((r) => (police: r.$1, agreements: r.$2));
     }
     return _future!;
   }
@@ -51,9 +54,10 @@ class OpsShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return FutureBuilder<int>(
-      future: PoliceWaiting.get(session.api),
-      builder: (context, police) => AppShell(
+    String? badge(int? n) => (n ?? 0) > 0 ? '$n' : null;
+    return FutureBuilder(
+      future: OpsWaiting.get(session.api),
+      builder: (context, waiting) => AppShell(
         productName: t.appName,
         currentPath: GoRouterState.of(context).matchedLocation,
         onNavigate: context.go,
@@ -65,7 +69,8 @@ class OpsShell extends StatelessWidget {
           NavItem(DIcons.dashboard, t.navDashboard, '/'),
           NavItem(DIcons.properties, t.navOrganizations, '/organizations'),
           NavItem(DIcons.mail, t.navOwnerInvites, '/owner-invites'),
-          NavItem(DIcons.file, t.navPolice, '/police', badge: (police.data ?? 0) > 0 ? '${police.data}' : null),
+          NavItem(DIcons.file, t.navPolice, '/police', badge: badge(waiting.data?.police)),
+          NavItem(DIcons.file, t.navAgreements, '/agreements', badge: badge(waiting.data?.agreements)),
           NavItem(DIcons.occupants, t.navUsers, '/users'),
           NavItem(DIcons.notices, t.navAnnouncements, '/announcements'),
           NavItem(DIcons.invoices, t.navPlans, '/plans'),

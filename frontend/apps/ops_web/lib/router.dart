@@ -8,6 +8,7 @@ import 'screens/dashboard_screen.dart';
 import 'screens/organizations_screen.dart';
 import 'screens/owner_invites_screen.dart';
 import 'screens/plans_jobs_screens.dart';
+import 'screens/agreement_screens.dart';
 import 'screens/police_screens.dart';
 import 'screens/users_screen.dart';
 
@@ -27,6 +28,8 @@ GoRouter buildRouter(OpsSession session) => GoRouter(
         GoRoute(path: '/organizations', builder: (_, _) => OrganizationsScreen(session: session)),
         GoRoute(path: '/organizations/:id', builder: (_, s) => OrganizationScreen(session: session, id: s.pathParameters['id']!)),
         GoRoute(path: '/owner-invites', builder: (_, _) => OwnerInvitesScreen(session: session)),
+        GoRoute(path: '/agreements', builder: (_, _) => AgreementListScreen(session: session)),
+        GoRoute(path: '/agreements/:id', builder: (_, s) => AgreementDetailScreen(session: session, id: s.pathParameters['id']!)),
         GoRoute(path: '/police', builder: (_, _) => PoliceListScreen(session: session)),
         GoRoute(path: '/police/:id', builder: (_, s) => PoliceDetailScreen(session: session, id: s.pathParameters['id']!)),
         GoRoute(path: '/users', builder: (_, _) => UsersScreen(session: session)),

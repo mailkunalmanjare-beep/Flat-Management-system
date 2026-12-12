@@ -2619,6 +2619,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back'**
   String get back;
+
+  /// No description provided for @agr.
+  ///
+  /// In en, this message translates to:
+  /// **'{k, select, name{Full name (as on Aadhaar)} mobile{Mobile number linked to Aadhaar} email{Email} dateOfBirth{Date of birth} occupation{Occupation} address{Permanent address} aadhaarLast4{Aadhaar: last 4 digits} panLast4{PAN: last 4 characters} aadhaarKey{Aadhaar card} panKey{PAN card} photoKey{Passport-size photo} addressProofKey{Permanent address proof} ownershipKey{Ownership proof} electricityKey{Electricity bill} proofType{Type of ownership proof} SALE_DEED{Sale deed} INDEX_II{Index II} TAX_RECEIPT{Property tax receipt} startDate{Start date} endDate{End date} months{Period in months} rent{Monthly rent} deposit{Deposit} purpose{Purpose} RESIDENTIAL{Residential} COMMERCIAL{Commercial} lockInMonths{Lock-in (months)} noticeMonths{Notice period (months)} maintenance{Maintenance} INCLUDED{Included in the rent} TENANT{Paid by the tenant} NONE{Not applicable} maintenanceAmount{Maintenance per month} WAITING_TENANT{Waiting for you} SUBMITTED{Submitted} IN_PROCESS{In process} REGISTERED{Registered} REJECTED{Needs changes} CANCELLED{Cancelled} terms{Terms} owner{Owner} tenantPart{Tenant} witness1{Witness 1 (owner)} witness2{Witness 2 (tenant)} property{Property} flat{Flat} area{Area (sq ft)} required{Required} badMobile{Enter a 10-digit Indian mobile number} badEmail{Enter a valid email} badLast4{Enter only the last 4 characters} needFile{Upload this document} upload{Upload} replace{Replace} uploaded{Uploaded} fileRule{PDF up to 10 MB, or JPG / PNG up to 5 MB} imageRule{JPG or PNG up to 5 MB} idHelp{Only the last 4 characters are saved. The full number is read from the document you upload.} other{{k}}}'**
+  String agr(String k);
+
+  /// No description provided for @agreementSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your owner starts it, you add your details, and the team registers it.'**
+  String get agreementSubtitle;
+
+  /// No description provided for @agreementMainTenantOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the main tenant of this flat can fill the rent agreement.'**
+  String get agreementMainTenantOnly;
+
+  /// No description provided for @agreementNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your owner hasn\'t started a rent agreement yet. You will get a notification when they do.'**
+  String get agreementNotStarted;
+
+  /// No description provided for @agreementYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the terms below, then add your details, a witness and your documents.'**
+  String get agreementYourTurn;
+
+  /// No description provided for @agreementSubmittedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details are with the agreement team. You will get a notification when the status changes.'**
+  String get agreementSubmittedBody;
+
+  /// No description provided for @agreementInProcessBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The agreement team is registering your agreement.'**
+  String get agreementInProcessBody;
+
+  /// No description provided for @agreementRegisteredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rent agreement is registered. You can download it here any time.'**
+  String get agreementRegisteredBody;
+
+  /// No description provided for @agreementRejectedTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fix your part and submit again. Reason: {reason}'**
+  String agreementRejectedTenant(String reason);
+
+  /// No description provided for @agreementRejectedOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your owner to fix their part. Reason: {reason}'**
+  String agreementRejectedOwner(String reason);
+
+  /// No description provided for @agreementFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my details'**
+  String get agreementFill;
+
+  /// No description provided for @agreementDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download agreement'**
+  String get agreementDownload;
+
+  /// No description provided for @agreementSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get agreementSubmit;
+
+  /// No description provided for @agreementSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted to the agreement team.'**
+  String get agreementSubmitted;
+
+  /// No description provided for @agreementYourDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get agreementYourDetails;
 }
 
 class _AppLocalizationsDelegate

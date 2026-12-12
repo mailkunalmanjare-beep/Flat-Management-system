@@ -620,4 +620,125 @@ class AppLocalizationsEn extends AppLocalizations {
   String submittedOn(String date) {
     return 'submitted $date';
   }
+
+  @override
+  String agr(String k) {
+    String _temp0 = intl.Intl.selectLogic(k, {
+      'name': 'Full name (as on Aadhaar)',
+      'mobile': 'Mobile number linked to Aadhaar',
+      'email': 'Email',
+      'dateOfBirth': 'Date of birth',
+      'occupation': 'Occupation',
+      'address': 'Permanent address',
+      'aadhaarLast4': 'Aadhaar: last 4 digits',
+      'panLast4': 'PAN: last 4 characters',
+      'aadhaarKey': 'Aadhaar card',
+      'panKey': 'PAN card',
+      'photoKey': 'Passport-size photo',
+      'addressProofKey': 'Permanent address proof',
+      'ownershipKey': 'Ownership proof',
+      'electricityKey': 'Electricity bill',
+      'proofType': 'Type of ownership proof',
+      'SALE_DEED': 'Sale deed',
+      'INDEX_II': 'Index II',
+      'TAX_RECEIPT': 'Property tax receipt',
+      'startDate': 'Start date',
+      'endDate': 'End date',
+      'months': 'Period in months',
+      'rent': 'Monthly rent',
+      'deposit': 'Deposit',
+      'purpose': 'Purpose',
+      'RESIDENTIAL': 'Residential',
+      'COMMERCIAL': 'Commercial',
+      'lockInMonths': 'Lock-in (months)',
+      'noticeMonths': 'Notice period (months)',
+      'maintenance': 'Maintenance',
+      'INCLUDED': 'Included in the rent',
+      'TENANT': 'Paid by the tenant',
+      'NONE': 'Not applicable',
+      'maintenanceAmount': 'Maintenance per month',
+      'WAITING_TENANT': 'Waiting for tenant',
+      'SUBMITTED': 'Submitted',
+      'IN_PROCESS': 'In process',
+      'REGISTERED': 'Registered',
+      'REJECTED': 'Rejected',
+      'CANCELLED': 'Cancelled',
+      'terms': 'Terms',
+      'owner': 'Owner',
+      'tenantPart': 'Tenant',
+      'witness1': 'Witness 1 (owner)',
+      'witness2': 'Witness 2 (tenant)',
+      'property': 'Property',
+      'flat': 'Flat',
+      'area': 'Area (sq ft)',
+      'required': 'Required',
+      'badMobile': 'Enter a 10-digit Indian mobile number',
+      'badEmail': 'Enter a valid email',
+      'badLast4': 'Enter only the last 4 characters',
+      'needFile': 'Upload this document',
+      'upload': 'Upload',
+      'replace': 'Replace',
+      'uploaded': 'Uploaded',
+      'fileRule': 'PDF up to 10 MB, or JPG / PNG up to 5 MB',
+      'imageRule': 'JPG or PNG up to 5 MB',
+      'idHelp':
+          'Only the last 4 characters are saved. The full number is read from the document you upload.',
+      'other': '$k',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get navAgreements => 'Rent agreements';
+
+  @override
+  String get agreementsOpsSubtitle =>
+      'Register each agreement on the state portal, then upload the registered copy or reject it and say who must fix it.';
+
+  @override
+  String get noAgreements => 'No rent agreements here.';
+
+  @override
+  String get allAgreements => 'All rent agreements';
+
+  @override
+  String get markInProcess => 'Mark in process';
+
+  @override
+  String get registerAgreement => 'Register & upload agreement';
+
+  @override
+  String registerAgreementBody(String file) {
+    return 'Upload \"$file\" as the registered agreement? The owner and the tenant can then download it.';
+  }
+
+  @override
+  String get rejectAgreement => 'Reject';
+
+  @override
+  String get rejectAgreementBody =>
+      'The owner and the tenant see this reason. The person you pick can fix their part and submit again.';
+
+  @override
+  String get whoFixes => 'Who must fix it?';
+
+  @override
+  String get fixOwner => 'Owner';
+
+  @override
+  String get fixTenant => 'Tenant';
+
+  @override
+  String waitingForFix(String who) {
+    return 'Waiting for: $who';
+  }
+
+  @override
+  String get registeredAgreement => 'Registered agreement';
+
+  @override
+  String get ownerLogin => 'Owner login';
+
+  @override
+  String get tenantContact => 'Tenant contact';
 }

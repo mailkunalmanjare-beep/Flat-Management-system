@@ -300,6 +300,14 @@ public class ResidentService {
 				  select unnest(array[photo_key, id_doc_key, certificate_key]) from police_verifications
 				   where org_id = :org and occupant_id in (select occupant_id from user_flats where user_id = :user)
 				  union all
+				  -- ADR-044: the tenant's own uploads and the registered agreement, never the owner's documents
+				  select v #>> '{}' from rent_agreements r, jsonb_path_query(coalesce(r.tenant_part, '{}'), 'strict $.**') v
+				   where r.org_id = :org and jsonb_typeof(v) = 'string'
+				     and r.occupant_id in (select occupant_id from user_flats where user_id = :user and relation = 'PRIMARY')
+				  union all
+				  select agreement_key from rent_agreements where org_id = :org
+				     and occupant_id in (select occupant_id from user_flats where user_id = :user)
+				  union all
 				  select upi_qr_key from org_settings where org_id = :org
 				) f where f.file_key = :key""")
 			.param("org", t.orgId()).param("user", t.userId()).param("key", key).query(Integer.class).single();

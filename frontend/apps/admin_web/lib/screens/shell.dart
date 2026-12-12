@@ -13,9 +13,9 @@ final selectedProperty = ValueNotifier<String?>(null);
 /// Sidebar counts and the property list, refreshed at most once a minute (the database is ~300 ms away).
 class _ShellData {
   static DateTime _at = DateTime(2000);
-  static Future<(int, int, List<Rec>, int)>? _future;
+  static Future<(int, int, List<Rec>, int, int)>? _future;
 
-  static Future<(int, int, List<Rec>, int)> get() {
+  static Future<(int, int, List<Rec>, int, int)> get() {
     if (_future == null || DateTime.now().difference(_at) > const Duration(seconds: 60)) {
       _at = DateTime.now();
       _future = () async {
@@ -25,13 +25,15 @@ class _ShellData {
           db.from('properties').select('id,name').isFilter('deleted_at', null).order('name'),
           // ADR-043: police certificates the owner has not downloaded yet
           db.from('police_verifications').select('id').eq('status', 'APPROVED').isFilter('owner_seen_at', null).count(CountOption.exact),
+          // ADR-044: rent agreements that changed since the owner last looked
+          db.from('rent_agreements').select('id').neq('status', 'WAITING_TENANT').isFilter('owner_seen_at', null).count(CountOption.exact),
         ]);
         return ((r[0] as PostgrestResponse).count, (r[1] as PostgrestResponse).count, (r[2] as List).cast<Rec>(),
-            (r[3] as PostgrestResponse).count);
+            (r[3] as PostgrestResponse).count, (r[4] as PostgrestResponse).count);
       }()
         ..catchError((_) {
           _future = null; // retry on the next page
-          return (0, 0, <Rec>[], 0);
+          return (0, 0, <Rec>[], 0, 0);
         });
     }
     return _future!;
@@ -101,10 +103,10 @@ class AdminShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return FutureBuilder<(int, int, List<Rec>, int)>(
+    return FutureBuilder<(int, int, List<Rec>, int, int)>(
       future: _ShellData.get(),
       builder: (context, snap) {
-        final (overdue, complaints, properties, police) = snap.data ?? (0, 0, <Rec>[], 0);
+        final (overdue, complaints, properties, police, agreements) = snap.data ?? (0, 0, <Rec>[], 0, 0);
         String? badge(int n) => n > 0 ? '$n' : null;
         return AppShell(
           productName: session.me?.brand ?? t.appName,
@@ -125,6 +127,7 @@ class AdminShell extends StatelessWidget {
             NavItem(DIcons.complaints, t.navComplaints, '/complaints', badge: badge(complaints)),
             NavItem(DIcons.notices, t.navNotices, '/notices'),
             NavItem(DIcons.file, t.policeVerification, '/police', badge: badge(police)),
+            NavItem(DIcons.file, t.rentAgreement, '/agreements', badge: badge(agreements)),
             NavItem(DIcons.reports, t.navReports, '/reports'),
           ],
           general: [

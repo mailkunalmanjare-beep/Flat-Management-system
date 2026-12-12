@@ -104,6 +104,7 @@ class ResidentShell extends StatelessWidget {
               NavItem(DIcons.file, t.documents, '/more/documents'),
               NavItem(DIcons.occupants, t.navFamily, '/more/family'),
               if (session.isPrimary) NavItem(DIcons.file, t.policeVerification, '/more/police'),
+              if (session.isPrimary) NavItem(DIcons.file, t.rentAgreement, '/more/agreement', badge: n(session.agreementDue ? 1 : 0)),
               NavItem(DIcons.settings, t.profileSettings, '/more/profile'),
               NavItem(DIcons.logout, t.logout, '#logout', onTap: session.signOut),
             ],

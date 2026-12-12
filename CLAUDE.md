@@ -37,6 +37,10 @@ Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (m
 - **This folder (`flat-management/`) is the real repo** (GitHub `Flat-Management-system`, branches `main` + `p2-resident-app` kept equal). The parent folder `flat-management-docs/` is an old snapshot with a 290 MB zip commit — never work, commit or push there.
 - **There is one hosted Supabase project and it is production** (Sydney, ap-southeast-2). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
 - Secrets: `.env` (backend, incl. `RENDER_API_KEY`) and `frontend/.env.web` — gitignored; read values into env, never print them.
+- **Apps:** `frontend/apps/admin_web` (owner/staff), `resident_app` (tenants), `ops_web` (Super Admin, no org; `Tenant.superAdmin`), sharing `packages/core` (ApiClient, AppSession) and `packages/ui_kit` (AppShell, TableCard, StatusChip, `web_io.dart`: pickFile/openUrl).
+- **Backend modules** are packages under `com.flatapp` (auth, billing, payment, occupant, police, ops, queue, file…); `ModularityTests` fails on cycles. New feature = new package.
+- **Request → review pattern** (copy `police/` for similar features): resident submits via Spring (`details` jsonb validated by Java records, files via `FileService` signed URLs with a new kind); owner reads under RLS (no actions, `owner_seen_at` badge); only the operator approves (uploads the result file) or rejects with a reason; each decision inserts a notification + `audit_logs {op, reason}`. One open row per tenant = partial unique index.
+- **Privacy:** ID numbers are stored as last 4 only; the full number lives on the uploaded scan.
 
 ## Workflow for every task
 
@@ -50,6 +54,7 @@ Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (m
    - `docs/uiux.md` → Screen status (if a screen changed)
    - `docs/decisions.md` → new ADR (if a choice was made)
    - `plans/task.md` → tick the task `[x]`, add any follow-up tasks found
+   - New ADRs go **above** the `## Template` heading at the end of `decisions.md` (never inside its code block).
 5. Report: what changed, what was skipped and when to add it (≤ 3 lines).
 
 ## Commands (once the code exists)
@@ -68,10 +73,21 @@ cd frontend/apps/admin_web && flutter run -d chrome --web-port 5000 --dart-defin
 ## Tests without Docker
 
 ```bash
-cd backend && ./mvnw -B test -Dtest='!FlatappApplicationTests,!*DevDbTests,!*LocalDbTests' -Dsurefire.failIfNoSpecifiedTests=false
-cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/resident_app, packages/ui_kit
+cd backend && ./mvnw -B clean test -Dtest='!FlatappApplicationTests,!*DevDbTests,!*LocalDbTests' -Dsurefire.failIfNoSpecifiedTests=false
+cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/resident_app, apps/ops_web, packages/ui_kit
 ```
-`FlatappApplicationTests`, `*DevDbTests`, `*LocalDbTests` and `supabase test db` need Docker or a non-production DB.
+Use `clean`: the IDE leaves stale ecj-compiled classes ("Unresolved compilation problems"). After ARB edits run `flutter gen-l10n`. `FlatappApplicationTests`, `*DevDbTests`, `*LocalDbTests` and `supabase test db` need Docker or a non-production DB.
+
+## Migrations on production
+
+The owner applies them: write `supabase/migrations/<ts>_<name>.sql` + `supabase/tests/database/00NN_*.test.sql`, then a scratchpad script that posts the file to the Supabase Management API (`database/query`, token from `.env`) and selects a check (RLS on, index/policy counts). Ask the owner to run it with `! bash <script>`. After it succeeds mark the row `✅ prod <date>` in `docs/database.md`, then push and deploy.
+
+## Pitfalls seen here
+
+- Java regex/escapes written through bash heredocs or Python lose `\\`; write them with the Edit tool.
+- `Map.of` / `List.of` reject nulls (a mocked service returning null gave a 500).
+- Dart: records holding a `Map` compare by identity in `expect`; compare fields. Flutter `Stepper` builds controls for every step: key buttons with `details.stepIndex`.
+- After a crash or power cut, scan changed files for NUL bytes (`tr -cd '\000' < f | wc -c`) and restore damaged ones from git before continuing.
 
 ## Deploy (only when the user asks)
 
@@ -86,12 +102,12 @@ cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/
 
 Vercel (free plan, 100 deploys a day) holds only `flatapp-admin`, `flatapp-resident` and `flatapp-ops`, deployed from the CLI. Never link a Vercel project to GitHub: every push would deploy it on both branches and use up the daily limit (4 such old projects were deleted on 2026-12-08).
 
-Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Render does not redeploy for pushes that only touch `frontend/`, and an env-var change needs a manual deploy (`POST /v1/services/<id>/deploys`). Order: API first, then web (new screens call new endpoints). Verify: live `main.dart.js` size equals the local build.
+Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Render does not redeploy for pushes that only touch `frontend/`, and an env-var change needs a manual deploy (`POST /v1/services/<id>/deploys`). Order: migration, API, then web (new screens call new endpoints). Push both branches: `git push origin HEAD:main HEAD:p2-resident-app`; poll Render until the latest deploy is `live` **with the pushed commit id**. Verify web: live `main.dart.js` size equals the local build.
 
 ## Conventions
 
 - Language: English in code; user-facing strings in ARB files (`en`, `hi`, `mr`).
 - Time: store UTC (`timestamptz`); business timezone `Asia/Kolkata`; pg_cron schedules written in UTC.
 - Currency: INR only, Indian digit grouping in the UI (₹1,25,000).
-- Branch names: `p1-bill-03-invoice-generation`. Commit/PR titles start with the PRD ID.
+- Branch names: `p1-bill-03-invoice-generation`. Commit/PR titles start with the PRD ID. New PRD IDs need a row in `docs/PRD.md`.
 - Never commit `.env`, keys, or real customer data. Test data lives in `supabase/seed.sql`.

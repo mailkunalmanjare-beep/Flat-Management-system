@@ -2179,4 +2179,182 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewDetails => 'View details';
+
+  @override
+  String agr(String k) {
+    String _temp0 = intl.Intl.selectLogic(k, {
+      'name': 'Full name (as on Aadhaar)',
+      'mobile': 'Mobile number linked to Aadhaar',
+      'email': 'Email',
+      'dateOfBirth': 'Date of birth',
+      'occupation': 'Occupation',
+      'address': 'Permanent address',
+      'aadhaarLast4': 'Aadhaar: last 4 digits',
+      'panLast4': 'PAN: last 4 characters',
+      'aadhaarKey': 'Aadhaar card',
+      'panKey': 'PAN card',
+      'photoKey': 'Passport-size photo',
+      'addressProofKey': 'Permanent address proof',
+      'ownershipKey': 'Ownership proof',
+      'electricityKey': 'Electricity bill',
+      'proofType': 'Type of ownership proof',
+      'SALE_DEED': 'Sale deed',
+      'INDEX_II': 'Index II',
+      'TAX_RECEIPT': 'Property tax receipt',
+      'startDate': 'Start date',
+      'endDate': 'End date',
+      'months': 'Period in months',
+      'rent': 'Monthly rent',
+      'deposit': 'Deposit',
+      'purpose': 'Purpose',
+      'RESIDENTIAL': 'Residential',
+      'COMMERCIAL': 'Commercial',
+      'lockInMonths': 'Lock-in (months)',
+      'noticeMonths': 'Notice period (months)',
+      'maintenance': 'Maintenance',
+      'INCLUDED': 'Included in the rent',
+      'TENANT': 'Paid by the tenant',
+      'NONE': 'Not applicable',
+      'maintenanceAmount': 'Maintenance per month',
+      'WAITING_TENANT': 'Waiting for tenant',
+      'SUBMITTED': 'Submitted',
+      'IN_PROCESS': 'In process',
+      'REGISTERED': 'Registered',
+      'REJECTED': 'Needs changes',
+      'CANCELLED': 'Cancelled',
+      'terms': 'Terms',
+      'owner': 'Owner',
+      'tenantPart': 'Tenant',
+      'witness1': 'Witness 1 (owner)',
+      'witness2': 'Witness 2 (tenant)',
+      'property': 'Property',
+      'flat': 'Flat',
+      'area': 'Area (sq ft)',
+      'required': 'Required',
+      'badMobile': 'Enter a 10-digit Indian mobile number',
+      'badEmail': 'Enter a valid email',
+      'badLast4': 'Enter only the last 4 characters',
+      'needFile': 'Upload this document',
+      'upload': 'Upload',
+      'replace': 'Replace',
+      'uploaded': 'Uploaded',
+      'fileRule': 'PDF up to 10 MB, or JPG / PNG up to 5 MB',
+      'imageRule': 'JPG or PNG up to 5 MB',
+      'idHelp':
+          'Only the last 4 characters are saved. The full number is read from the document you upload.',
+      'other': '$k',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get rentAgreement => 'Rent agreement';
+
+  @override
+  String get rentAgreementSubtitle =>
+      'You start it, the tenant adds their details, and the FlatDesk team registers it and uploads the agreement.';
+
+  @override
+  String get agrApply => 'Apply for rent agreement';
+
+  @override
+  String get agrOwnerDetails => 'Owner details';
+
+  @override
+  String get agrNone =>
+      'No rent agreements yet. Apply for one for a flat with a tenant.';
+
+  @override
+  String get agrSentOn => 'Sent on';
+
+  @override
+  String get agrPickFlat => 'Flat';
+
+  @override
+  String get agrNoTenants =>
+      'No flat has an active tenant. Add a tenant first.';
+
+  @override
+  String get agrOwnerHelp =>
+      'Saved once and reused for every agreement. Changes apply to agreements you send from now on.';
+
+  @override
+  String get agrDocsHelp =>
+      'Saved once for this property and reused for all its flats.';
+
+  @override
+  String get agrDocs => 'Property documents';
+
+  @override
+  String get agrDocsSaved => 'Documents saved';
+
+  @override
+  String get agrDocsMissing => 'Not uploaded yet';
+
+  @override
+  String get agrOwnerSaved => 'Owner details saved.';
+
+  @override
+  String get agrStepOwner => 'Your details and witness 1';
+
+  @override
+  String get agrSaveNext => 'Save and continue';
+
+  @override
+  String get agrOtherWitness => 'Use a different witness for this agreement';
+
+  @override
+  String get agrSend => 'Send to tenant';
+
+  @override
+  String get agrSaveChanges => 'Save changes';
+
+  @override
+  String get agrResubmit => 'Fix and resubmit';
+
+  @override
+  String get agrSent =>
+      'Sent. The tenant can now add their details in the resident app.';
+
+  @override
+  String get agrSaved => 'Rent agreement updated.';
+
+  @override
+  String get agrLocked =>
+      'This flat already has a rent agreement in progress. It cannot be changed right now.';
+
+  @override
+  String get agrCancel => 'Cancel request';
+
+  @override
+  String get agrCancelConfirm =>
+      'Cancel this rent agreement request? The tenant will be told.';
+
+  @override
+  String get agrDownload => 'Download agreement';
+
+  @override
+  String get agrNotStarted => 'Not started';
+
+  @override
+  String get agrFixOwner => 'You need to fix this and resubmit.';
+
+  @override
+  String get agrFixTenant => 'The tenant needs to fix this and resubmit.';
+
+  @override
+  String agrBadMonths(String max) {
+    return 'Enter 0 to $max';
+  }
+
+  @override
+  String get agrEndBeforeStart => 'The end date must be after the start date';
+
+  @override
+  String agrPeriod(String months) {
+    return 'Period: $months months';
+  }
+
+  @override
+  String get agrTenantPending => 'The tenant has not added their details yet.';
 }

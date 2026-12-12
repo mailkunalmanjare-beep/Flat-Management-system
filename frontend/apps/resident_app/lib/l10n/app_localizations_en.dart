@@ -1577,4 +1577,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get back => 'Back';
+
+  @override
+  String agr(String k) {
+    String _temp0 = intl.Intl.selectLogic(k, {
+      'name': 'Full name (as on Aadhaar)',
+      'mobile': 'Mobile number linked to Aadhaar',
+      'email': 'Email',
+      'dateOfBirth': 'Date of birth',
+      'occupation': 'Occupation',
+      'address': 'Permanent address',
+      'aadhaarLast4': 'Aadhaar: last 4 digits',
+      'panLast4': 'PAN: last 4 characters',
+      'aadhaarKey': 'Aadhaar card',
+      'panKey': 'PAN card',
+      'photoKey': 'Passport-size photo',
+      'addressProofKey': 'Permanent address proof',
+      'ownershipKey': 'Ownership proof',
+      'electricityKey': 'Electricity bill',
+      'proofType': 'Type of ownership proof',
+      'SALE_DEED': 'Sale deed',
+      'INDEX_II': 'Index II',
+      'TAX_RECEIPT': 'Property tax receipt',
+      'startDate': 'Start date',
+      'endDate': 'End date',
+      'months': 'Period in months',
+      'rent': 'Monthly rent',
+      'deposit': 'Deposit',
+      'purpose': 'Purpose',
+      'RESIDENTIAL': 'Residential',
+      'COMMERCIAL': 'Commercial',
+      'lockInMonths': 'Lock-in (months)',
+      'noticeMonths': 'Notice period (months)',
+      'maintenance': 'Maintenance',
+      'INCLUDED': 'Included in the rent',
+      'TENANT': 'Paid by the tenant',
+      'NONE': 'Not applicable',
+      'maintenanceAmount': 'Maintenance per month',
+      'WAITING_TENANT': 'Waiting for you',
+      'SUBMITTED': 'Submitted',
+      'IN_PROCESS': 'In process',
+      'REGISTERED': 'Registered',
+      'REJECTED': 'Needs changes',
+      'CANCELLED': 'Cancelled',
+      'terms': 'Terms',
+      'owner': 'Owner',
+      'tenantPart': 'Tenant',
+      'witness1': 'Witness 1 (owner)',
+      'witness2': 'Witness 2 (tenant)',
+      'property': 'Property',
+      'flat': 'Flat',
+      'area': 'Area (sq ft)',
+      'required': 'Required',
+      'badMobile': 'Enter a 10-digit Indian mobile number',
+      'badEmail': 'Enter a valid email',
+      'badLast4': 'Enter only the last 4 characters',
+      'needFile': 'Upload this document',
+      'upload': 'Upload',
+      'replace': 'Replace',
+      'uploaded': 'Uploaded',
+      'fileRule': 'PDF up to 10 MB, or JPG / PNG up to 5 MB',
+      'imageRule': 'JPG or PNG up to 5 MB',
+      'idHelp':
+          'Only the last 4 characters are saved. The full number is read from the document you upload.',
+      'other': '$k',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get agreementSubtitle =>
+      'Your owner starts it, you add your details, and the team registers it.';
+
+  @override
+  String get agreementMainTenantOnly =>
+      'Only the main tenant of this flat can fill the rent agreement.';
+
+  @override
+  String get agreementNotStarted =>
+      'Your owner hasn\'t started a rent agreement yet. You will get a notification when they do.';
+
+  @override
+  String get agreementYourTurn =>
+      'Check the terms below, then add your details, a witness and your documents.';
+
+  @override
+  String get agreementSubmittedBody =>
+      'Your details are with the agreement team. You will get a notification when the status changes.';
+
+  @override
+  String get agreementInProcessBody =>
+      'The agreement team is registering your agreement.';
+
+  @override
+  String get agreementRegisteredBody =>
+      'Your rent agreement is registered. You can download it here any time.';
+
+  @override
+  String agreementRejectedTenant(String reason) {
+    return 'Please fix your part and submit again. Reason: $reason';
+  }
+
+  @override
+  String agreementRejectedOwner(String reason) {
+    return 'Waiting for your owner to fix their part. Reason: $reason';
+  }
+
+  @override
+  String get agreementFill => 'Add my details';
+
+  @override
+  String get agreementDownload => 'Download agreement';
+
+  @override
+  String get agreementSubmit => 'Submit';
+
+  @override
+  String get agreementSubmitted => 'Submitted to the agreement team.';
+
+  @override
+  String get agreementYourDetails => 'Your details';
 }

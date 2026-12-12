@@ -57,6 +57,13 @@ class MoreScreen extends StatelessWidget {
             if (session.isPrimary)
               ListTile(leading: const Icon(Icons.local_police_outlined), title: Text(t.policeVerification), trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/more/police')),
+            if (session.isPrimary)
+              ListTile(
+                leading: Badge(isLabelVisible: session.agreementDue, child: const Icon(Icons.description_outlined)),
+                title: Text(t.rentAgreement),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/more/agreement'),
+              ),
             ListTile(
               leading: const Icon(Icons.translate),
               title: Text(t.language),

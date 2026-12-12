@@ -5,6 +5,7 @@ import 'package:ui_kit/ui_kit.dart';
 import 'package:ui_kit/web_io.dart';
 
 import '../l10n/app_localizations.dart';
+import 'agreement_screen.dart';
 import 'common.dart';
 import 'police_screen.dart';
 import 'occupant_dialogs.dart';
@@ -188,6 +189,8 @@ class TenantProfile extends StatelessWidget {
             if (o['profile_submitted_at'] != null) fact(context, t.submittedOn, fmtDate(o['profile_submitted_at'])),
             const Divider(height: 24),
             PoliceStatusLine(api: api, occupantId: occupantId), // ADR-043
+            const SizedBox(height: 12),
+            AgreementStatusLine(api: api, occupantId: occupantId), // ADR-044
             const Divider(height: 24),
             Row(
               children: [

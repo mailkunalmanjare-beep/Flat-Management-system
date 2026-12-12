@@ -11,3 +11,4 @@ export 'src/kpi.dart';
 export 'src/line_icon.dart';
 export 'src/phone_otp.dart';
 export 'src/money_tracker.dart';
+export 'src/agreement.dart';

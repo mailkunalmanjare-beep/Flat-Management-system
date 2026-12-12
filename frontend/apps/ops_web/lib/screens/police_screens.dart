@@ -103,7 +103,7 @@ class PoliceDetailScreen extends StatelessWidget {
       await session.api.putToStorage(u['url'] as String, f.bytes, type);
       await session.api.post('/ops/police-verifications/$id/approve', {'certificateKey': u['key']});
     })) {
-      PoliceWaiting.invalidate();
+      OpsWaiting.invalidate();
       reload();
     }
   }
@@ -113,7 +113,7 @@ class PoliceDetailScreen extends StatelessWidget {
     final reason = await askReason(context, title: t.rejectPolice, body: t.rejectPoliceBody, action: t.rejectPolice);
     if (reason == null || !context.mounted) return;
     if (await runWrite(context, () => session.api.post('/ops/police-verifications/$id/reject', {'reason': reason}))) {
-      PoliceWaiting.invalidate();
+      OpsWaiting.invalidate();
       reload();
     }
   }

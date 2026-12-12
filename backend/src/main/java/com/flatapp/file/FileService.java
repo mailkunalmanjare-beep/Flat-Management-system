@@ -28,7 +28,7 @@ public class FileService {
 	public static final Map<String, String> KINDS = Map.of(
 			"documents", "occupant documents", "complaints", "complaint photos", "expenses", "expense bills",
 			"profiles", "profile photos", "logos", "logos", "proofs", "payment screenshots", "qr", "UPI QR codes",
-			"police", "police verification files");
+			"police", "police verification files", "agreements", "rent agreement files");
 
 	static final Map<String, String> TYPES = Map.of("application/pdf", "pdf", "image/jpeg", "jpg", "image/png", "png");
 

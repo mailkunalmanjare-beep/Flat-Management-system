@@ -1179,6 +1179,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'submitted {date}'**
   String submittedOn(String date);
+
+  /// No description provided for @agr.
+  ///
+  /// In en, this message translates to:
+  /// **'{k, select, name{Full name (as on Aadhaar)} mobile{Mobile number linked to Aadhaar} email{Email} dateOfBirth{Date of birth} occupation{Occupation} address{Permanent address} aadhaarLast4{Aadhaar: last 4 digits} panLast4{PAN: last 4 characters} aadhaarKey{Aadhaar card} panKey{PAN card} photoKey{Passport-size photo} addressProofKey{Permanent address proof} ownershipKey{Ownership proof} electricityKey{Electricity bill} proofType{Type of ownership proof} SALE_DEED{Sale deed} INDEX_II{Index II} TAX_RECEIPT{Property tax receipt} startDate{Start date} endDate{End date} months{Period in months} rent{Monthly rent} deposit{Deposit} purpose{Purpose} RESIDENTIAL{Residential} COMMERCIAL{Commercial} lockInMonths{Lock-in (months)} noticeMonths{Notice period (months)} maintenance{Maintenance} INCLUDED{Included in the rent} TENANT{Paid by the tenant} NONE{Not applicable} maintenanceAmount{Maintenance per month} WAITING_TENANT{Waiting for tenant} SUBMITTED{Submitted} IN_PROCESS{In process} REGISTERED{Registered} REJECTED{Rejected} CANCELLED{Cancelled} terms{Terms} owner{Owner} tenantPart{Tenant} witness1{Witness 1 (owner)} witness2{Witness 2 (tenant)} property{Property} flat{Flat} area{Area (sq ft)} required{Required} badMobile{Enter a 10-digit Indian mobile number} badEmail{Enter a valid email} badLast4{Enter only the last 4 characters} needFile{Upload this document} upload{Upload} replace{Replace} uploaded{Uploaded} fileRule{PDF up to 10 MB, or JPG / PNG up to 5 MB} imageRule{JPG or PNG up to 5 MB} idHelp{Only the last 4 characters are saved. The full number is read from the document you upload.} other{{k}}}'**
+  String agr(String k);
+
+  /// No description provided for @navAgreements.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent agreements'**
+  String get navAgreements;
+
+  /// No description provided for @agreementsOpsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Register each agreement on the state portal, then upload the registered copy or reject it and say who must fix it.'**
+  String get agreementsOpsSubtitle;
+
+  /// No description provided for @noAgreements.
+  ///
+  /// In en, this message translates to:
+  /// **'No rent agreements here.'**
+  String get noAgreements;
+
+  /// No description provided for @allAgreements.
+  ///
+  /// In en, this message translates to:
+  /// **'All rent agreements'**
+  String get allAgreements;
+
+  /// No description provided for @markInProcess.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark in process'**
+  String get markInProcess;
+
+  /// No description provided for @registerAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Register & upload agreement'**
+  String get registerAgreement;
+
+  /// No description provided for @registerAgreementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload \"{file}\" as the registered agreement? The owner and the tenant can then download it.'**
+  String registerAgreementBody(String file);
+
+  /// No description provided for @rejectAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get rejectAgreement;
+
+  /// No description provided for @rejectAgreementBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner and the tenant see this reason. The person you pick can fix their part and submit again.'**
+  String get rejectAgreementBody;
+
+  /// No description provided for @whoFixes.
+  ///
+  /// In en, this message translates to:
+  /// **'Who must fix it?'**
+  String get whoFixes;
+
+  /// No description provided for @fixOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get fixOwner;
+
+  /// No description provided for @fixTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant'**
+  String get fixTenant;
+
+  /// No description provided for @waitingForFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for: {who}'**
+  String waitingForFix(String who);
+
+  /// No description provided for @registeredAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Registered agreement'**
+  String get registeredAgreement;
+
+  /// No description provided for @ownerLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner login'**
+  String get ownerLogin;
+
+  /// No description provided for @tenantContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant contact'**
+  String get tenantContact;
 }
 
 class _AppLocalizationsDelegate

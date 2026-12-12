@@ -3639,6 +3639,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View details'**
   String get viewDetails;
+
+  /// No description provided for @agr.
+  ///
+  /// In en, this message translates to:
+  /// **'{k, select, name{Full name (as on Aadhaar)} mobile{Mobile number linked to Aadhaar} email{Email} dateOfBirth{Date of birth} occupation{Occupation} address{Permanent address} aadhaarLast4{Aadhaar: last 4 digits} panLast4{PAN: last 4 characters} aadhaarKey{Aadhaar card} panKey{PAN card} photoKey{Passport-size photo} addressProofKey{Permanent address proof} ownershipKey{Ownership proof} electricityKey{Electricity bill} proofType{Type of ownership proof} SALE_DEED{Sale deed} INDEX_II{Index II} TAX_RECEIPT{Property tax receipt} startDate{Start date} endDate{End date} months{Period in months} rent{Monthly rent} deposit{Deposit} purpose{Purpose} RESIDENTIAL{Residential} COMMERCIAL{Commercial} lockInMonths{Lock-in (months)} noticeMonths{Notice period (months)} maintenance{Maintenance} INCLUDED{Included in the rent} TENANT{Paid by the tenant} NONE{Not applicable} maintenanceAmount{Maintenance per month} WAITING_TENANT{Waiting for tenant} SUBMITTED{Submitted} IN_PROCESS{In process} REGISTERED{Registered} REJECTED{Needs changes} CANCELLED{Cancelled} terms{Terms} owner{Owner} tenantPart{Tenant} witness1{Witness 1 (owner)} witness2{Witness 2 (tenant)} property{Property} flat{Flat} area{Area (sq ft)} required{Required} badMobile{Enter a 10-digit Indian mobile number} badEmail{Enter a valid email} badLast4{Enter only the last 4 characters} needFile{Upload this document} upload{Upload} replace{Replace} uploaded{Uploaded} fileRule{PDF up to 10 MB, or JPG / PNG up to 5 MB} imageRule{JPG or PNG up to 5 MB} idHelp{Only the last 4 characters are saved. The full number is read from the document you upload.} other{{k}}}'**
+  String agr(String k);
+
+  /// No description provided for @rentAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent agreement'**
+  String get rentAgreement;
+
+  /// No description provided for @rentAgreementSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You start it, the tenant adds their details, and the FlatDesk team registers it and uploads the agreement.'**
+  String get rentAgreementSubtitle;
+
+  /// No description provided for @agrApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply for rent agreement'**
+  String get agrApply;
+
+  /// No description provided for @agrOwnerDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner details'**
+  String get agrOwnerDetails;
+
+  /// No description provided for @agrNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No rent agreements yet. Apply for one for a flat with a tenant.'**
+  String get agrNone;
+
+  /// No description provided for @agrSentOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent on'**
+  String get agrSentOn;
+
+  /// No description provided for @agrPickFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get agrPickFlat;
+
+  /// No description provided for @agrNoTenants.
+  ///
+  /// In en, this message translates to:
+  /// **'No flat has an active tenant. Add a tenant first.'**
+  String get agrNoTenants;
+
+  /// No description provided for @agrOwnerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved once and reused for every agreement. Changes apply to agreements you send from now on.'**
+  String get agrOwnerHelp;
+
+  /// No description provided for @agrDocsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved once for this property and reused for all its flats.'**
+  String get agrDocsHelp;
+
+  /// No description provided for @agrDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'Property documents'**
+  String get agrDocs;
+
+  /// No description provided for @agrDocsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents saved'**
+  String get agrDocsSaved;
+
+  /// No description provided for @agrDocsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded yet'**
+  String get agrDocsMissing;
+
+  /// No description provided for @agrOwnerSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner details saved.'**
+  String get agrOwnerSaved;
+
+  /// No description provided for @agrStepOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details and witness 1'**
+  String get agrStepOwner;
+
+  /// No description provided for @agrSaveNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and continue'**
+  String get agrSaveNext;
+
+  /// No description provided for @agrOtherWitness.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different witness for this agreement'**
+  String get agrOtherWitness;
+
+  /// No description provided for @agrSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to tenant'**
+  String get agrSend;
+
+  /// No description provided for @agrSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get agrSaveChanges;
+
+  /// No description provided for @agrResubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix and resubmit'**
+  String get agrResubmit;
+
+  /// No description provided for @agrSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. The tenant can now add their details in the resident app.'**
+  String get agrSent;
+
+  /// No description provided for @agrSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent agreement updated.'**
+  String get agrSaved;
+
+  /// No description provided for @agrLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This flat already has a rent agreement in progress. It cannot be changed right now.'**
+  String get agrLocked;
+
+  /// No description provided for @agrCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get agrCancel;
+
+  /// No description provided for @agrCancelConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this rent agreement request? The tenant will be told.'**
+  String get agrCancelConfirm;
+
+  /// No description provided for @agrDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download agreement'**
+  String get agrDownload;
+
+  /// No description provided for @agrNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get agrNotStarted;
+
+  /// No description provided for @agrFixOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'You need to fix this and resubmit.'**
+  String get agrFixOwner;
+
+  /// No description provided for @agrFixTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'The tenant needs to fix this and resubmit.'**
+  String get agrFixTenant;
+
+  /// No description provided for @agrBadMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 to {max}'**
+  String agrBadMonths(String max);
+
+  /// No description provided for @agrEndBeforeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'The end date must be after the start date'**
+  String get agrEndBeforeStart;
+
+  /// No description provided for @agrPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period: {months} months'**
+  String agrPeriod(String months);
+
+  /// No description provided for @agrTenantPending.
+  ///
+  /// In en, this message translates to:
+  /// **'The tenant has not added their details yet.'**
+  String get agrTenantPending;
 }
 
 class _AppLocalizationsDelegate

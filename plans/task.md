@@ -103,6 +103,8 @@
 - [x] Super Admin — P1-OPS-01..08 — 2026-12-09: separate operator website `flatapp-ops` (ADR-041), dashboard, organization detail, user support, announcements; migration 0022 on prod
 - [x] Owner invites — P1-OPS-09 — 2026-12-09: live (API, admin, ops); invite emails need Gmail SMTP in Supabase + Site URL set to the admin site
 - [x] Police verification — P2-RNT-10, P1-ADM-12, P1-OPS-10 — 2026-12-09: live (migration 0024, API, resident, admin, ops)
+- [~] Rent agreement — P1-ADM-13, P2-RNT-11, P1-OPS-11 — 2026-12-12: code and tests done (API, admin, resident, ops). Migration 0025 on prod. Left: push and deploy
+- [ ] pgTAP tests 0003, 0011 and 0015 insert leases without `due_day` / `grace_days` (NOT NULL since migration 0015): fix them
 - [x] First operator created 2026-12-09 (`supabase/oneoff/20261209_first_super_admin.sh`); authenticator step removed at the owner's request (ADR-041 amendment)
 - [ ] Follow-ups found 2026-12-04: self-serve plan upgrade (P1-SET-03 via Razorpay subscriptions); TOTP enrolment screen (P1-AUTH-06); flats grid dues colours + table view (P1-PROP-06); lists past 300 rows need paging; Testcontainers integration tests for billing/payment flows
 - [ ] Pilot with 5 owners for one full billing cycle

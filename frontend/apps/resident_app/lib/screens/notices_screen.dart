@@ -182,6 +182,7 @@ class NotificationsScreen extends StatelessWidget {
         'COMPLAINT' => Icons.build_outlined,
         'LEASE' => Icons.description_outlined,
         'DOCUMENT' => Icons.folder_outlined,
+        'AGREEMENT' => Icons.description_outlined,
         _ => Icons.notifications_outlined,
       };
 
@@ -191,7 +192,7 @@ class NotificationsScreen extends StatelessWidget {
     if (d['complaint_id'] != null) return '/complaints/${d['complaint_id']}';
     if (d['invoice_id'] != null) return '/bills/${d['invoice_id']}';
     if (d['notice_id'] != null) return '/notices';
-    return switch (n['type']) { 'LEASE' => '/more/lease', 'DOCUMENT' => '/more/documents', _ => null };
+    return switch (n['type']) { 'LEASE' => '/more/lease', 'DOCUMENT' => '/more/documents', 'AGREEMENT' => '/more/agreement', _ => null };
   }
 
   @override

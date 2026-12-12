@@ -23,7 +23,12 @@ class AppCard extends StatelessWidget {
         border: dark || hero || color != null ? null : Border.all(color: AppColors.border),
         boxShadow: hero ? AppShape.raisedShadow : null,
       ),
-      child: DefaultTextStyle.merge(style: TextStyle(color: dark || hero ? Colors.white : null), child: child),
+      // list rows and checkboxes in a card paint their ripple on the nearest Material; the text style stays the same
+      child: Material(
+        type: MaterialType.transparency,
+        textStyle: DefaultTextStyle.of(context).style.copyWith(color: dark || hero ? Colors.white : null),
+        child: child,
+      ),
     );
   }
 }

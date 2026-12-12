@@ -298,6 +298,14 @@
 - **Alternatives:** Owner approves (rejected: the operator files with the police); typed columns per field (rejected: ~60 columns never queried one by one).
 - **Consequences:** No new dependency. Filing on the portal stays manual.
 
+### ADR-044 — Rent agreement: owner starts, tenant completes, operator registers
+
+- **Date:** 2026-12-12 · **Status:** Accepted
+- **Context:** A Leave & License agreement needs both sides' details, two witnesses and documents, then registration on the state portal. The platform owner registers them for every organization, as with police verification (ADR-043).
+- **Decision:** New table `rent_agreements` (one open request per lease): WAITING_TENANT → SUBMITTED → IN_PROCESS → REGISTERED (with the file), or REJECTED with a reason and `fix_by` OWNER / TENANT, so only that side can edit and resubmit; CANCELLED only while waiting for the tenant. `owner_part` and `tenant_part` are jsonb validated by Spring records (`AgreementForm`). The owner's details, witness 1 and per-property documents live in `agreement_profiles` and are **copied** into each request, so later changes never alter a sent one. Residents have no RLS read: Spring returns the agreement without the owner's document keys. Owners can open the tenant's documents. Registering also adds the file as the tenant's AGREEMENT document. The form and read-only cards are shared in `ui_kit` (`agreement.dart`).
+- **Alternatives:** A column per field (rejected as in ADR-043); e-sign / portal API (rejected for now: new provider and cost); tenant starts the request (rejected: the owner sets the terms).
+- **Consequences:** No new dependency. Registration on the portal stays manual. A change to the saved owner details reaches an open request only when the owner saves that request again.
+
 ---
 
 ## Template
