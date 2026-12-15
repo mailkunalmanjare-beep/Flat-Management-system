@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-  "appName": "FlatDesk",
   "tagline": "Bills, payments, complaints and notices for your flat — in one place.",
   "genericError": "Something went wrong. Please try again.",
   "retry": "Retry",

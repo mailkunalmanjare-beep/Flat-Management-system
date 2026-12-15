@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'FlatDesk';
-
-  @override
   String get tagline =>
       'Bills, payments, complaints and notices for your flat — in one place.';
 

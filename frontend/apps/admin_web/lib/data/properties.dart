@@ -53,6 +53,9 @@ class FlatRow {
 
   /// The tenant's name, on the property page only.
   String? occupant;
+
+  /// A tenant lives here but no lease is saved: no bills and no rent agreement until one is added.
+  bool leaseMissing = false;
 }
 
 /// A flat to be created by the Add flats form (P1-PROP-09).
@@ -91,7 +94,7 @@ class PropertyRepo {
       _db.from('v_flat_balance').select('flat_id,due,overdue').eq('property_id', id),
       _db
           .from('occupants')
-          .select('flat_id,name,flats!inner(property_id)')
+          .select('flat_id,name,kind,flats!inner(property_id)')
           .eq('flats.property_id', id)
           .eq('status', 'ACTIVE')
           .neq('kind', 'FAMILY')
@@ -99,6 +102,7 @@ class PropertyRepo {
           .order('created_at', ascending: true),
     ]);
     final names = <Object?, String>{};
+    final tenants = {for (final o in results[4] as List) if (o['kind'] == 'TENANT') o['flat_id']};
     for (final o in results[4] as List) {
       names.putIfAbsent(o['flat_id'], () => o['name'] as String);
     }
@@ -111,7 +115,8 @@ class PropertyRepo {
           FlatRow.fromJson(r as Map<String, dynamic>)
             ..due = _num(dues[r['id']]?['due'])
             ..overdue = _num(dues[r['id']]?['overdue'])
-            ..occupant = names[r['id']],
+            ..occupant = names[r['id']]
+            ..leaseMissing = r['status'] != 'OCCUPIED' && tenants.contains(r['id']),
       ],
     );
   }

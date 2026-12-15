@@ -43,7 +43,7 @@ class PoliceScreen extends StatelessWidget {
     return AdminShell(
       session: session,
       title: t.policeVerification,
-      subtitle: t.policeOwnerSubtitle,
+      subtitle: t.policeOwnerSubtitle(productName),
       child: Loaded(
         cacheKey: 'police',
         load: () async => (await db.from('police_verifications').select(policeSelect).order('submitted_at', ascending: false)).cast<Rec>(),

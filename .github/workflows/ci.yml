@@ -45,6 +45,10 @@ jobs:
       - run: flutter test
         working-directory: frontend/packages/ui_kit
       - run: flutter analyze
+        working-directory: frontend/apps/mobile_app
+      - run: flutter test
+        working-directory: frontend/apps/mobile_app
+      - run: flutter analyze
         working-directory: frontend/apps/ops_web
       - run: flutter test
         working-directory: frontend/apps/ops_web

@@ -19,7 +19,7 @@ class _AuthPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return AuthLayout(
-      productName: t.appName,
+      productName: productName,
       tagline: t.authHeadline,
       body: t.authBody,
       title: title,
@@ -81,7 +81,7 @@ class _GoogleButtonState extends State<_GoogleButton> {
           () => _guard(
             this,
             (e) => setState(() => _error = e),
-            () => widget.session.auth.signInWithOAuth(OAuthProvider.google, redirectTo: '${Uri.base.origin}/'),
+            () => widget.session.auth.signInWithOAuth(OAuthProvider.google, redirectTo: AppConfig.appLink ?? '${Uri.base.origin}/'),
           ),
         ),
         const SizedBox(height: 16),
@@ -153,9 +153,15 @@ class _RoleCard extends StatelessWidget {
 
 /// P1-AUTH-03.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.session});
+  const LoginScreen({super.key, required this.session, this.residentSignIn, this.notice});
 
   final AppSession session;
+
+  /// Android app (ADR-045): signs the resident in here, with the refresh token. Null = hand over to the resident website.
+  final Future<void> Function(String refreshToken)? residentSignIn;
+
+  /// Why the person was signed out, shown above the form.
+  final String? notice;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -186,8 +192,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final small = const TextStyle(fontSize: 12, color: AppColors.textMuted);
     return _AuthPage(
       title: t.welcomeBack,
-      subtitle: t.chooseHowYouUse(t.appName),
+      subtitle: t.chooseHowYouUse(productName),
       children: [
+        if (widget.notice != null) ...[ErrorBanner(widget.notice!), const SizedBox(height: 12)],
         Row(
           children: [
             Expanded(
@@ -213,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         const SizedBox(height: 16),
         if (_resident)
-          _ResidentSignIn(api: widget.session.api)
+          _ResidentSignIn(api: widget.session.api, onToken: widget.residentSignIn)
         else ...[
           _GoogleButton(session: widget.session),
           // ADR-031: mobile number + SMS code (Supabase Auth makes and checks it; our API's Send SMS hook delivers it)
@@ -306,9 +313,10 @@ class _LoginScreenState extends State<LoginScreen> {
 /// session; the resident app (another site) gets its refresh token in the URL fragment (never sent to a server),
 /// uses it once and removes it from the address bar.
 class _ResidentSignIn extends StatefulWidget {
-  const _ResidentSignIn({required this.api});
+  const _ResidentSignIn({required this.api, this.onToken});
 
   final ApiClient api;
+  final Future<void> Function(String refreshToken)? onToken;
 
   @override
   State<_ResidentSignIn> createState() => _ResidentSignInState();
@@ -332,9 +340,14 @@ class _ResidentSignInState extends State<_ResidentSignIn> {
         'name': _name.text.trim(),
         'phone': '+91${_phone.text.replaceAll(RegExp(r'\s'), '')}',
       });
-      openUrl('${AppConfig.residentAppUrl}/#rt=${Uri.encodeComponent(r['refreshToken'] as String)}', sameTab: true);
+      final token = r['refreshToken'] as String;
+      widget.onToken == null
+          ? openUrl('${AppConfig.residentAppUrl}/#rt=${Uri.encodeComponent(token)}', sameTab: true)
+          : await widget.onToken!(token);
     } on ApiFailure catch (e) {
       _error = e.message;
+    } catch (_) {
+      if (mounted) _error = AppLocalizations.of(context).genericError;
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -408,7 +421,7 @@ class _SignupScreenState extends State<SignupScreen> {
       await widget.session.auth.signUp(
         email: email,
         password: _password.text,
-        emailRedirectTo: Uri.base.origin,
+        emailRedirectTo: AppConfig.appLink ?? Uri.base.origin,
         // Kept in Supabase user_metadata and used to pre-fill onboarding.
         data: {'name': _name.text.trim(), 'phone': Rules.indianMobile(_phone.text)},
       );
@@ -516,7 +529,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     final ok = await _guard(this, (e) => setState(() => _error = e), () async {
-      await widget.session.auth.resetPasswordForEmail(_email.text.trim(), redirectTo: '${Uri.base.origin}/');
+      await widget.session.auth.resetPasswordForEmail(_email.text.trim(), redirectTo: AppConfig.appLink ?? '${Uri.base.origin}/');
     });
     if (mounted) {
       setState(() {

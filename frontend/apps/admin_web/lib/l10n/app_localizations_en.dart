@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'FlatDesk';
-
-  @override
   String get tagline => 'Rent, dues and repairs in one place';
 
   @override
@@ -870,6 +867,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newComplaint => 'New complaint';
+
+  @override
+  String get leaseMissing => 'Lease missing';
+
+  @override
+  String get addLease => 'Add lease';
+
+  @override
+  String tenantNoLease(String name) {
+    return '$name lives here but has no lease yet. Add the rent details to start billing and rent agreements.';
+  }
 
   @override
   String get newLease => 'New lease';
@@ -1946,8 +1954,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get branding => 'Branding';
 
   @override
-  String get brandingHelp =>
-      'Your name and logo replace FlatDesk in the menu, the browser tab, the resident app, bills, receipts and the payment screen.';
+  String brandingHelp(String app) {
+    return 'Your name and logo replace $app in the menu, the browser tab, the resident app, bills, receipts and the payment screen.';
+  }
 
   @override
   String get brandName => 'Brand name';
@@ -2117,8 +2126,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inviteOnlyTitle => 'This website is by invitation only';
 
   @override
-  String get inviteOnlyBody =>
-      'FlatDesk sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.';
+  String inviteOnlyBody(String app) {
+    return '$app sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.';
+  }
 
   @override
   String get choosePassword => 'Choose a password (for your next sign-in)';
@@ -2157,8 +2167,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get policeNotApplied => 'Not applied';
 
   @override
-  String get policeOwnerSubtitle =>
-      'Tenants apply in the resident app; the FlatDesk verification team submits it to the police and uploads the certificate.';
+  String policeOwnerSubtitle(String app) {
+    return 'Tenants apply in the resident app; the $app verification team submits it to the police and uploads the certificate.';
+  }
 
   @override
   String get policeRelative => 'Father\'s / husband\'s name';
@@ -2251,8 +2262,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rentAgreement => 'Rent agreement';
 
   @override
-  String get rentAgreementSubtitle =>
-      'You start it, the tenant adds their details, and the FlatDesk team registers it and uploads the agreement.';
+  String rentAgreementSubtitle(String app) {
+    return 'You start it, the tenant adds their details, and the $app team registers it and uploads the agreement.';
+  }
 
   @override
   String get agrApply => 'Apply for rent agreement';

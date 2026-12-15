@@ -75,7 +75,7 @@ class _Invites extends StatelessWidget {
           Expanded(child: Text(t.inviteHelp, style: const TextStyle(color: AppColors.textMuted))),
           const SizedBox(width: 16),
           primary(t.inviteTenant, Icons.person_add_alt, () async {
-            if (await _invite(context)) reload();
+            if (await onboardDialog(context, api, inviteTenant: true)) reload();
           }),
         ]),
         const SizedBox(height: 16),
@@ -113,53 +113,6 @@ class _Invites extends StatelessWidget {
           ),
       ]),
     );
-  }
-
-  /// P2-RES-01 / ADR-033: invite by the tenant's flat, full name (case-sensitive: what they will type) and mobile.
-  /// An active occupant of that flat with the same mobile or name is reused; otherwise the occupant is added
-  /// (details come later through KYC). Ends with the sign-in details to share.
-  Future<bool> _invite(BuildContext context) async {
-    final t = AppLocalizations.of(context);
-    final flats = await allFlats();
-    if (!context.mounted) return false;
-    String? flat;
-    final name = TextEditingController(), phone = TextEditingController();
-    Rec? created;
-    String mobile() => '+91${phone.text.replaceAll(RegExp(r'\s'), '')}';
-    String who() => name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final ok = await showFormDialog(
-      context,
-      title: t.inviteTenant,
-      saveLabel: t.inviteTenant,
-      width: 520,
-      fields: (set) => [
-        Text(t.inviteHelp, style: const TextStyle(color: AppColors.textMuted)),
-        const SizedBox(height: 12),
-        flatPicker(context, flats, flat, (v) => set(() => flat = v)),
-        textField(name, t.fullName, hint: 'Rahul Sharma', validator: (v) => requiredText(context, v)),
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 4),
-          child: Text(t.nameExactHelp, style: Theme.of(context).textTheme.bodySmall),
-        ),
-        textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
-          final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
-          return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
-        }),
-      ],
-      onSave: () async {
-        final existing = (await db.from('occupants').select('id, name, phone').eq('flat_id', flat!).eq('status', 'ACTIVE')
-                .isFilter('deleted_at', null))
-            .cast<Rec>()
-            .where((o) => o['phone'] == mobile() || (o['name'] as String).trim().toLowerCase() == who().toLowerCase())
-            .firstOrNull;
-        await session.api.post('/invites/check', {'occupantId': ?existing?['id'], 'name': who(), 'phone': mobile()}); // ADR-039
-        final id = existing?['id'] as String? ??
-            (await session.api.post('/occupants', {'flatId': flat, 'name': who(), 'phone': mobile(), 'kind': 'TENANT'}))['id'] as String;
-        created = await session.api.post('/occupants/$id/invite', {'name': who(), 'phone': mobile()});
-      },
-    );
-    if (ok && created != null && context.mounted) await showInviteCreated(context, name: who(), phone: mobile(), invite: created!);
-    return ok;
   }
 }
 

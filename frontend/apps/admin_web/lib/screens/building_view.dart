@@ -139,6 +139,7 @@ class BuildingView extends StatelessWidget {
   Widget _tile(AppLocalizations t, FlatRow f) {
     // colour never alone: the last line always says it
     final (Color bg, Color fg, String state) = switch (f.status) {
+      _ when f.leaseMissing => (AppColors.warningSoft, AppColors.warning, t.leaseMissing),
       'VACANT' => (AppColors.neutralSoft, AppColors.neutral, t.statusVacant),
       'MAINTENANCE' => (AppColors.surface, AppColors.warning, t.statusMaintenance),
       _ when f.overdue > 0 => (AppColors.dangerSoft, AppColors.danger, t.overdueAmount(inr(f.due))),
@@ -170,7 +171,7 @@ class BuildingView extends StatelessWidget {
                 Text(typeLabel(t, f.type), style: line.copyWith(fontSize: 11, color: AppColors.textSecondary)),
                 if (onEditFlat != null || onDeleteFlat != null) _flatMenu(t, f),
               ]),
-              if (f.occupant != null && f.status == 'OCCUPIED')
+              if (f.occupant != null && (f.status == 'OCCUPIED' || f.leaseMissing))
                 Text(f.occupant!, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),
               Text(state, maxLines: 1, overflow: TextOverflow.ellipsis, style: line.copyWith(color: fg, fontWeight: FontWeight.w500)),
             ]),

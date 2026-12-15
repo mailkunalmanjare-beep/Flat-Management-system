@@ -24,6 +24,10 @@ String flatStatusLabel(AppLocalizations t, String status) => switch (status) {
       _ => t.statusVacant,
     };
 
+/// A flat's status, or "Lease missing" when a tenant lives there without one (the stored status stays Vacant, P1-PROP-05).
+Widget flatChip(AppLocalizations t, String status, {bool leaseMissing = false}) =>
+    leaseMissing ? StatusChip(t.leaseMissing, ChipTone.warning) : StatusChip(flatStatusLabel(t, status), flatTone(status));
+
 /// P1-PROP-03..06, 09: each block drawn as a building (uiux.md §7 Building view).
 class PropertyScreen extends StatefulWidget {
   const PropertyScreen({super.key, required this.session, required this.repo, required this.propertyId, this.addFlats = false});
@@ -549,10 +553,11 @@ class _FlatsScreenState extends State<FlatsScreen> {
     final db = Supabase.instance.client;
     final r = await Future.wait<List<dynamic>>([
       db.from('flats').select('id,number,type,status,properties(name),blocks(name)').isFilter('deleted_at', null).order('number'),
-      db.from('occupants').select('flat_id,name').eq('status', 'ACTIVE').isFilter('deleted_at', null),
+      db.from('occupants').select('flat_id,name,kind').eq('status', 'ACTIVE').isFilter('deleted_at', null),
       db.from('v_flat_balance').select('flat_id,due,overdue'),
     ]);
     final names = <String, List<String>>{};
+    final tenants = {for (final o in r[1]) if (o['kind'] == 'TENANT') o['flat_id']};
     for (final o in r[1]) {
       (names[o['flat_id'] as String] ??= []).add(o['name'] as String);
     }
@@ -562,6 +567,7 @@ class _FlatsScreenState extends State<FlatsScreen> {
         {
           ...(f as Map<String, dynamic>),
           'occupant': names[f['id']]?.join(', '),
+          'leaseMissing': f['status'] != 'OCCUPIED' && tenants.contains(f['id']),
           'due': num2(dues[f['id']]?['due']),
           'overdue': num2(dues[f['id']]?['overdue']),
         },
@@ -626,7 +632,7 @@ class _FlatsScreenState extends State<FlatsScreen> {
                           color: (f['overdue'] as num) > 0 ? AppColors.danger : ((f['due'] as num) > 0 ? AppColors.warning : AppColors.success),
                         ),
                       ),
-                      Align(alignment: Alignment.centerLeft, child: StatusChip(flatStatusLabel(t, f['status'] as String), flatTone(f['status'] as String))),
+                      Align(alignment: Alignment.centerLeft, child: flatChip(t, f['status'] as String, leaseMissing: f['leaseMissing'] as bool)),
                     ],
                 ],
               ),

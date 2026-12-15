@@ -9,9 +9,6 @@ class AppLocalizationsHi extends AppLocalizations {
   AppLocalizationsHi([String locale = 'hi']) : super(locale);
 
   @override
-  String get appName => 'FlatDesk';
-
-  @override
   String get tagline =>
       'आपके फ़्लैट के बिल, भुगतान, शिकायतें और सूचनाएँ — एक ही जगह।';
 

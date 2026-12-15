@@ -94,12 +94,6 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// No description provided for @appName.
-  ///
-  /// In en, this message translates to:
-  /// **'FlatDesk'**
-  String get appName;
-
   /// No description provided for @tagline.
   ///
   /// In en, this message translates to:
@@ -1461,6 +1455,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New complaint'**
   String get newComplaint;
+
+  /// No description provided for @leaseMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Lease missing'**
+  String get leaseMissing;
+
+  /// No description provided for @addLease.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lease'**
+  String get addLease;
+
+  /// No description provided for @tenantNoLease.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} lives here but has no lease yet. Add the rent details to start billing and rent agreements.'**
+  String tenantNoLease(String name);
 
   /// No description provided for @newLease.
   ///
@@ -3265,8 +3277,8 @@ abstract class AppLocalizations {
   /// No description provided for @brandingHelp.
   ///
   /// In en, this message translates to:
-  /// **'Your name and logo replace FlatDesk in the menu, the browser tab, the resident app, bills, receipts and the payment screen.'**
-  String get brandingHelp;
+  /// **'Your name and logo replace {app} in the menu, the browser tab, the resident app, bills, receipts and the payment screen.'**
+  String brandingHelp(String app);
 
   /// No description provided for @brandName.
   ///
@@ -3541,8 +3553,8 @@ abstract class AppLocalizations {
   /// No description provided for @inviteOnlyBody.
   ///
   /// In en, this message translates to:
-  /// **'FlatDesk sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.'**
-  String get inviteOnlyBody;
+  /// **'{app} sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.'**
+  String inviteOnlyBody(String app);
 
   /// No description provided for @choosePassword.
   ///
@@ -3601,8 +3613,8 @@ abstract class AppLocalizations {
   /// No description provided for @policeOwnerSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Tenants apply in the resident app; the FlatDesk verification team submits it to the police and uploads the certificate.'**
-  String get policeOwnerSubtitle;
+  /// **'Tenants apply in the resident app; the {app} verification team submits it to the police and uploads the certificate.'**
+  String policeOwnerSubtitle(String app);
 
   /// No description provided for @policeRelative.
   ///
@@ -3655,8 +3667,8 @@ abstract class AppLocalizations {
   /// No description provided for @rentAgreementSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'You start it, the tenant adds their details, and the FlatDesk team registers it and uploads the agreement.'**
-  String get rentAgreementSubtitle;
+  /// **'You start it, the tenant adds their details, and the {app} team registers it and uploads the agreement.'**
+  String rentAgreementSubtitle(String app);
 
   /// No description provided for @agrApply.
   ///

@@ -100,12 +100,6 @@ abstract class AppLocalizations {
     Locale('mr'),
   ];
 
-  /// No description provided for @appName.
-  ///
-  /// In en, this message translates to:
-  /// **'FlatDesk'**
-  String get appName;
-
   /// No description provided for @tagline.
   ///
   /// In en, this message translates to:

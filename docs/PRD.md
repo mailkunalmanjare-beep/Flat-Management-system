@@ -6,7 +6,7 @@
 | **Date** | 2026-12-02 |
 | **Status** | Ready for Phase 1 development |
 | **Companion docs** | [architecture.md](architecture.md) · [database.md](database.md) · [uiux.md](uiux.md) · [decisions.md](decisions.md) · original System Design: [source/system-design.md](source/system-design.md) |
-| **Stack** | Flutter Web for all apps (ADR-019) · Spring Boot · Supabase (Postgres, Auth, RLS, Data API, Realtime, Cron, Queues, Vault, Storage) · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM |
+| **Stack** | Flutter: web for all apps (ADR-019) + one Android app for owners and tenants (ADR-045) · Spring Boot · Supabase (Postgres, Auth, RLS, Data API, Realtime, Cron, Queues, Vault, Storage) · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM |
 
 ---
 
@@ -61,11 +61,21 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | 4 (later, not in this PRD) | Scale, AI, marketplace, white-label | — | Enterprise |
 
 ### Out of scope for Phases 1–3
-- iOS apps (Flutter code allows it later)
+- iOS app (after the Android app, same code; needs its own plan)
 - Full double-entry accounting, balance sheet, GST filing
 - Marketplace, ads, AI features
 - Multiple currencies or countries (India only, INR only)
 - White-label apps, public API
+
+### Android app roomsOne (ADR-045)
+
+| ID | Requirement | Priority |
+|---|---|---|
+| MOB-01 | One app: one login (Owner / Resident); the role decides which side opens, also after a restart. Sign-out returns to the login; a tenant who moved out reads why. Operator accounts are sent to the operator website | Must |
+| MOB-02 | Photos from camera or gallery, files, PDFs in the phone's viewer, other downloads through the share sheet; phone, WhatsApp and UPI links open their apps | Must |
+| MOB-03 | Phone design: bottom tabs, cards instead of wide tables, full-screen forms; no overflow at 320–600 px wide and 130% text size; tablets keep the website layout | Must |
+| MOB-04 | Push notifications when the app is closed; a tap opens the right page; none after sign-out | Must |
+| MOB-05 | Signed release: APK, then Google Play | Must |
 
 ---
 
@@ -108,7 +118,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-PROP-02 | One organization can hold many properties (limit by plan) | Must |
 | P1-PROP-03 | Optional blocks/wings per property; rename a block; delete a block together with its flats unless one has a tenant | Must |
 | P1-PROP-04 | Create, edit, archive a flat: number, floor, block, type (1RK/1BHK/2BHK/3BHK/4BHK/Shop/Office), area in sq ft, status | Must |
-| P1-PROP-05 | Flat status: VACANT, OCCUPIED, MAINTENANCE — OCCUPIED set automatically by an active lease | Must |
+| P1-PROP-05 | Flat status: VACANT, OCCUPIED, MAINTENANCE — OCCUPIED set automatically by an active lease; a tenant without a lease shows "Lease missing" + Add lease (the stored status stays VACANT) | Must |
 | P1-PROP-06 | Flats grid view coloured by status and by dues (paid / due / overdue) | Must |
 | P1-PROP-07 | Bulk import flats from an Excel template, with a row-by-row error report | Should |
 | P1-PROP-08 | Flat detail page: occupant, lease, charges, invoices, payments, complaints, documents, history | Must |
@@ -272,7 +282,7 @@ Super Admin works on a separate website (`flatapp-ops`) with email + password; i
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number; shares the sign-in details (SMS / WhatsApp) — ADR-034. A number used by an owner, another owner's resident or a different person is refused before saving with a clear message (409 `PHONE_IN_USE`, ADR-039) | Must |
+| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number, plus start date, rent, deposit, payment day and grace when the flat has no lease (tenant + lease saved together); shares the sign-in details (SMS / WhatsApp) — ADR-034. A number used by an owner, another owner's resident or a different person is refused before saving with a clear message (409 `PHONE_IN_USE`, ADR-039) | Must |
 | P2-RES-02 | Resident signs in with full name (exact capitals, extra spaces ignored) + mobile number; no PIN, Google, email or SMS code for residents (ADR-034). Every 5th wrong try locks the number 15 min. One number = one person's account: a different name with a number that already has an account is refused like a wrong name (ADR-039). Owners keep Google / email / phone code | Must |
 | P2-RES-03 | One resident can be linked to more than one flat; a flat switcher appears | Must |
 | P2-RES-04 | Primary resident adds family members (name, relation, mobile); each signs in the same way with their own name + mobile | Should |
@@ -474,4 +484,4 @@ Durations assume 2–3 developers and are estimates.
 | 4 | GST on rent invoices for commercial units | Open — needed before Premium launch |
 | 5 | SMS DLT registration of sender ID and templates | To do before Phase 1 go-live |
 | 6 | Exact plan prices and message quotas | Proposed — validate with pilot customers |
-| 7 | iOS apps | Out of scope until demand is proven |
+| 7 | iOS app | After the Android app (ADR-045) |

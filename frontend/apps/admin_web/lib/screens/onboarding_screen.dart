@@ -106,7 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     if (_invite == null) ...[
                       Text(t.inviteOnlyTitle, key: const ValueKey('inviteOnly'), style: Theme.of(context).textTheme.headlineSmall),
                       const SizedBox(height: 8),
-                      Text(t.inviteOnlyBody),
+                      Text(t.inviteOnlyBody(productName)),
                     ] else ...[
                       Text(t.onboardingTitle, style: Theme.of(context).textTheme.headlineSmall),
                       const SizedBox(height: 8),

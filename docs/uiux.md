@@ -188,6 +188,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 ### Flat detail
 - Header card: flat number, property, occupant `AvatarCard` (compact), balance hero chip, actions (Record payment = PrimaryButton, Send link = SecondaryButton).
 - `TextTabs` for sections; each section in its own white card.
+- Tenant without a lease: orange chip "Lease missing" instead of Vacant (also on the building tile and in the flat list) and a primary **Add lease** button.
 
 ### Record payment (dialog)
 - White radius-24 dialog. Balance shown in a `primarySoft` panel. Mode = `SegmentedControl` (Cash · UPI · Cheque · Bank); reference; date (today).

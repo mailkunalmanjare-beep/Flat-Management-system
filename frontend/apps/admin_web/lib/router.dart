@@ -42,7 +42,7 @@ String? redirectFor(SessionStatus status, bool recoveringPassword, String path) 
   }
 }
 
-GoRouter buildRouter(AppSession session) {
+GoRouter buildRouter(AppSession session, {Future<void> Function(String refreshToken)? residentSignIn, String? notice}) {
   final repo = PropertyRepo(session.api);
   return GoRouter(
     initialLocation: '/loading',
@@ -50,7 +50,7 @@ GoRouter buildRouter(AppSession session) {
     redirect: (context, state) => redirectFor(session.status, session.recoveringPassword, state.matchedLocation),
     routes: [
       GoRoute(path: '/loading', builder: (_, _) => LoadingScreen(listenable: session, error: () => session.error?.message, onRetry: session.reload, onSignOut: session.signOut)),
-      GoRoute(path: '/login', builder: (_, _) => LoginScreen(session: session)),
+      GoRoute(path: '/login', builder: (_, _) => LoginScreen(session: session, residentSignIn: residentSignIn, notice: notice)),
       GoRoute(path: '/signup', builder: (_, _) => SignupScreen(session: session)),
       GoRoute(
         path: '/check-email',

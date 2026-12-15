@@ -56,7 +56,7 @@ class HomeScreen extends StatelessWidget {
       r[4].cast<Rec>(),
       occ['kyc_status'] as String? ?? 'NOT_SUBMITTED',
       kycReason: occ['kyc_reject_reason'] as String?,
-      online: r[5].first?['razorpay_key_id'] != null || r[5].first?['upi_id'] != null,
+      online: razorpayOn(r[5].first) || r[5].first?['upi_id'] != null,
       proofs: proofs,
     );
   }

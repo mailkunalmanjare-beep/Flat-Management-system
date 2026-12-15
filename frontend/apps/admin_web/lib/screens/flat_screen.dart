@@ -33,6 +33,8 @@ class FlatData {
   Rec? get balance => (extra[8] as List).isEmpty ? null : (extra[8] as List).first as Rec;
 
   Rec? get activeLease => leases.where((l) => l['status'] == 'ACTIVE').firstOrNull;
+  List<Rec> get tenants => currentOccupants.where((o) => o['kind'] == 'TENANT').toList();
+  bool get leaseMissing => activeLease == null && tenants.isNotEmpty;
   List<Rec> get currentOccupants => occupants.where((o) => o['status'] == 'ACTIVE').toList();
 }
 
@@ -97,6 +99,8 @@ class _FlatScreenState extends State<FlatScreen> {
           session: widget.session,
           title: f.number,
           actions: [
+            if (d.leaseMissing)
+              primary(t.addLease, Icons.description_outlined, () => after(leaseDialog(context, api, flatId: widget.flatId, occupants: d.tenants))),
             if (open.isNotEmpty) primary(t.recordPayment, Icons.payments_outlined, () => after(recordPaymentDialog(context, api, open.last))),
             const SizedBox(width: 8),
             secondary(t.editFlat, Icons.edit_outlined, () => _edit(d, reload)),
@@ -122,7 +126,7 @@ class _FlatScreenState extends State<FlatScreen> {
                       ]),
                     ),
                     fact(context, t.balance, inr(due, detail: true), color: num2(d.balance?['overdue']) > 0 ? AppColors.danger : null),
-                    StatusChip(flatStatusLabel(t, f.status), flatTone(f.status)),
+                    flatChip(t, f.status, leaseMissing: d.leaseMissing),
                   ]),
                 ),
                 const SizedBox(height: 8),
@@ -316,7 +320,7 @@ class _FlatScreenState extends State<FlatScreen> {
         ],
       ]),
       if (lease == null)
-        AppCard(child: Text(t.noLease))
+        AppCard(child: Text(d.leaseMissing ? t.tenantNoLease(d.tenants.first['name'] as String) : t.noLease))
       else
         AppCard(
           child: Wrap(spacing: 24, runSpacing: 16, children: [

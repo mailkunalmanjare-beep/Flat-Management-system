@@ -1,0 +1,47 @@
+name: mobile_app
+description: roomsOne for Android, one app for owners and tenants (ADR-045). Screens come from admin_web and resident_app.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  admin_web:
+    path: ../admin_web
+  resident_app:
+    path: ../resident_app
+  core:
+    path: ../../packages/core
+  ui_kit:
+    path: ../../packages/ui_kit
+  # ADR-045: the phone side of ui_kit's web_io.dart
+  file_selector: ^1.1.0
+  image_picker: ^1.2.4
+  open_filex: ^5.0.0
+  path_provider: ^2.1.6
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  dio: ^5.9.0 # already used by core; tests fake the API with it
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Poppins # bundled (SIL Open Font License, fonts/OFL.txt); the websites download it
+      fonts:
+        - asset: fonts/Poppins-Regular.ttf
+        - asset: fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: fonts/Poppins-SemiBold.ttf
+          weight: 600

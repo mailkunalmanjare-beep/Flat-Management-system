@@ -190,7 +190,7 @@ class _OrgTabState extends State<_OrgTab> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t.branding, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 4),
-              Text(t.brandingHelp, style: Theme.of(context).textTheme.bodySmall),
+              Text(t.brandingHelp(productName), style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 16),
               textField(_brand, t.brandName, hint: t.brandNameHint, validator: (v) => (v ?? '').trim().length > 60 ? t.rangeRule(1, 60) : null),
               const SizedBox(height: 16),

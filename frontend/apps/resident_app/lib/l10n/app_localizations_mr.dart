@@ -9,9 +9,6 @@ class AppLocalizationsMr extends AppLocalizations {
   AppLocalizationsMr([String locale = 'mr']) : super(locale);
 
   @override
-  String get appName => 'FlatDesk';
-
-  @override
   String get tagline =>
       'तुमच्या फ्लॅटची बिले, पेमेंट, तक्रारी आणि सूचना — एकाच ठिकाणी.';
 

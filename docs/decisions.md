@@ -306,6 +306,15 @@
 - **Alternatives:** A column per field (rejected as in ADR-043); e-sign / portal API (rejected for now: new provider and cost); tenant starts the request (rejected: the owner sets the terms).
 - **Consequences:** No new dependency. Registration on the portal stays manual. A change to the saved owner details reaches an open request only when the owner saves that request again.
 
+### ADR-045 — roomsOne: one Android app for owners and tenants, built from the websites' code
+
+- **Date:** 2026-12-15 · **Status:** Accepted (supersedes the "no Play Store release" and "Android-only plugins are not allowed" parts of ADR-019 for the resident and owner apps; the websites and the guard app stay as they are)
+- **Context:** The owner wants a real Android app now and iOS later, with phone notifications, the camera and bottom tabs. Owners and tenants should install the same app.
+- **Decision:** `frontend/apps/mobile_app` (name roomsOne, id `in.roomsone.app`, Android 8.0+, target API 36) has no screens of its own: it runs `AdminApp` or `ResidentApp` from the two website packages, chosen by the role after one shared login. What the browser did (pick, open and save files) goes through `DeviceIo` in `ui_kit/web_io.dart`, which only the app sets, so no phone plugin becomes part of a website build. Auth links come back with `in.roomsone.app://login-callback`. Poppins is bundled. Razorpay Checkout is a browser script, so the app uses UPI + screenshot (ADR-037). The operator stays on the operator website. First as an APK, then Google Play.
+- **New packages (mobile_app only):** `file_selector`, `image_picker`, `path_provider`, `shared_preferences`, `url_launcher` (flutter.dev), `share_plus`, `open_filex`. All support iOS. `file_selector` instead of `file_picker`: maintained by the Flutter team and shares its file type with `image_picker`.
+- **Alternatives:** Two apps (owner chose one); wrapping the websites in a WebView (no camera/UPI/notification quality, store rejection risk); native Kotlin (every screen written twice).
+- **Consequences:** Screens must work without a browser: no `package:web`, `dart:js_interop` or `Uri.base.origin` outside `main.dart` and conditional imports. A screen change reaches websites on deploy but phones only with a new release. `in.roomsone.app` can never change after publishing. Google sign-in on the phone needs the link above in Supabase → Auth → Redirect URLs.
+
 ---
 
 ## Template

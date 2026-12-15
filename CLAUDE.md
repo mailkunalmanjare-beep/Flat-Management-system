@@ -17,7 +17,7 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 
 ## Stack (fixed — changing it needs an ADR)
 
-Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM · Hosting: Render (API) + Vercel (web), ADR-028.
+Flutter Web for all three apps (ADR-019) + one Android app `mobile_app` (roomsOne, ADR-045) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM · Hosting: Render (API) + Vercel (web), ADR-028.
 
 ## Non-negotiable rules
 
@@ -38,6 +38,7 @@ Flutter Web for all three apps (ADR-019) · Spring Boot 4.2 / Java 21 / Maven (m
 - **There is one hosted Supabase project and it is production** (Sydney, ap-southeast-2). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
 - Secrets: `.env` (backend, incl. `RENDER_API_KEY`) and `frontend/.env.web` — gitignored; read values into env, never print them.
 - **Apps:** `frontend/apps/admin_web` (owner/staff), `resident_app` (tenants), `ops_web` (Super Admin, no org; `Tenant.superAdmin`), sharing `packages/core` (ApiClient, AppSession) and `packages/ui_kit` (AppShell, TableCard, StatusChip, `web_io.dart`: pickFile/openUrl).
+- **Android app:** `frontend/apps/mobile_app` (roomsOne) has no screens; it runs `AdminApp` / `ResidentApp` from the packages above. Keep screens browser-free: no `package:web`, `dart:js_interop` or `Uri.base.origin` outside `main.dart` and conditional imports; use `web_io.dart`. Build: see its README. Emulator: `D:/dev/android-emu`.
 - **Backend modules** are packages under `com.flatapp` (auth, billing, payment, occupant, police, ops, queue, file…); `ModularityTests` fails on cycles. New feature = new package.
 - **Request → review pattern** (copy `police/` for similar features): resident submits via Spring (`details` jsonb validated by Java records, files via `FileService` signed URLs with a new kind); owner reads under RLS (no actions, `owner_seen_at` badge); only the operator approves (uploads the result file) or rejects with a reason; each decision inserts a notification + `audit_logs {op, reason}`. One open row per tenant = partial unique index.
 - **Privacy:** ID numbers are stored as last 4 only; the full number lives on the uploaded scan.

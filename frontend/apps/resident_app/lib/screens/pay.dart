@@ -23,7 +23,7 @@ Future<bool> payFlow(BuildContext context, ResidentSession session,
   final t = l10n(context);
   final settings = await db.from('org_settings').select('upi_id, allow_partial_payments, razorpay_key_id').maybeSingle();
   if (!context.mounted) return false;
-  if (settings?['razorpay_key_id'] == null) {
+  if (!razorpayOn(settings)) {
     // no Razorpay on the owner's side: the owner's UPI ID if there is one, else "Online payment isn't set up"
     if (settings?['upi_id'] == null) {
       toast(context, t.onlineNotSetUp);
@@ -69,7 +69,7 @@ Future<bool> payFlow(BuildContext context, ResidentSession session,
       keyId: order['keyId'] as String,
       orderId: order['orderId'] as String,
       amountPaise: (order['amountPaise'] as num).toInt(),
-      name: session.me?.brand ?? t.appName,
+      name: session.me?.brand ?? productName,
       image: session.me?.logoUrl,
       description: order['description'] as String,
       email: session.me?.email,

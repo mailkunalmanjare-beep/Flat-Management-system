@@ -8,6 +8,7 @@ import 'package:ui_kit/ui_kit.dart';
 import '../l10n/app_localizations.dart';
 import 'agreement_screen.dart';
 import 'common.dart';
+import 'occupant_dialogs.dart';
 import 'shell.dart';
 
 /// A left-aligned column of form width.
@@ -21,7 +22,7 @@ Widget _narrow(List<Widget> children) => ListView(padding: pagePadding, children
       ),
     ]);
 
-/// P1-ADM-13: pick a flat with an active tenant, then [ApplyForm].
+/// P1-ADM-13: pick a flat with a tenant, then [ApplyForm]. A tenant without a lease gets the lease first.
 class ApplyAgreementScreen extends StatefulWidget {
   const ApplyAgreementScreen({super.key, required this.session, this.flatId});
 
@@ -50,14 +51,29 @@ class _ApplyAgreementScreenState extends State<ApplyAgreementScreen> {
       title: t.agrApply,
       child: Loaded<List<Rec>>(
         load: () async {
-          final rows = await db
-              .from('leases')
-              .select('flat_id, occupants(name), flats(number, blocks(name), properties(name))')
-              .eq('status', 'ACTIVE')
-              .isFilter('deleted_at', null);
-          return rows.cast<Rec>().toList()..sort((a, b) => _label(a).compareTo(_label(b)));
+          final r = await Future.wait<List<dynamic>>([
+            db
+                .from('leases')
+                .select('flat_id, occupants(name), flats(number, blocks(name), properties(name))')
+                .eq('status', 'ACTIVE')
+                .isFilter('deleted_at', null),
+            db
+                .from('occupants')
+                .select('id, name, flat_id, flats!inner(number, status, blocks(name), properties(name))')
+                .eq('status', 'ACTIVE')
+                .eq('kind', 'TENANT')
+                .neq('flats.status', 'OCCUPIED')
+                .isFilter('deleted_at', null),
+          ]);
+          final byFlat = <Object?, Rec>{for (final l in r[0].cast<Rec>()) l['flat_id']: l};
+          for (final o in r[1].cast<Rec>()) {
+            final row = byFlat.putIfAbsent(o['flat_id'], () => {'flat_id': o['flat_id'], 'flats': o['flats'], 'occupants': o, 'noLease': <Rec>[]});
+            (row['noLease'] as List<Rec>?)?.add(o);
+          }
+          return byFlat.values.toList()..sort((a, b) => _label(a).compareTo(_label(b)));
         },
-        builder: (context, leases, _) {
+        builder: (context, leases, reload) {
+          final noLease = leases.where((l) => l['flat_id'] == _flat).firstOrNull?['noLease'] as List<Rec>?;
           if (leases.isEmpty) return EmptyState(icon: Icons.door_front_door_outlined, message: t.agrNoTenants);
           return _narrow([
             DropdownButtonFormField<String>(
@@ -72,7 +88,17 @@ class _ApplyAgreementScreenState extends State<ApplyAgreementScreen> {
               onChanged: (v) => setState(() => _flat = v),
             ),
             const SizedBox(height: 16),
-            if (_flat != null)
+            if (noLease != null)
+              AppCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(t.tenantNoLease(noLease.first['name'] as String)),
+                  const SizedBox(height: 12),
+                  primary(t.addLease, Icons.description_outlined, () async {
+                    if (await leaseDialog(context, api, flatId: _flat!, occupants: noLease)) reload();
+                  }),
+                ]),
+              )
+            else if (_flat != null)
               Loaded<Rec>(
                 key: ValueKey(_flat),
                 load: () => api.get('/rent-agreements/prefill', query: {'flatId': _flat!}),

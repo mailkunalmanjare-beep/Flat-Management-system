@@ -45,7 +45,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final t = l10n(context);
     return Scaffold(
       body: AuthLayout(
-        productName: t.appName,
+        productName: productName,
         tagline: t.tagline,
         child: Form(
           key: _form,
@@ -110,7 +110,7 @@ class NoAccessScreen extends StatelessWidget {
     };
     return Scaffold(
       body: AuthLayout(
-        productName: t.appName,
+        productName: productName,
         tagline: t.tagline,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.mark_email_unread_outlined, size: 48, color: AppColors.primary),

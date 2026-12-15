@@ -43,7 +43,7 @@ class AgreementsScreen extends StatelessWidget {
     return AdminShell(
       session: session,
       title: t.rentAgreement,
-      subtitle: t.rentAgreementSubtitle,
+      subtitle: t.rentAgreementSubtitle(productName),
       actions: [
         secondary(t.agrOwnerDetails, Icons.badge_outlined, () => context.go('/agreements/owner')),
         primary(t.agrApply, Icons.add, () => context.go('/agreements/apply')),

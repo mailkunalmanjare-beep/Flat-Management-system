@@ -109,7 +109,7 @@ class AdminShell extends StatelessWidget {
         final (overdue, complaints, properties, police, agreements) = snap.data ?? (0, 0, <Rec>[], 0, 0);
         String? badge(int n) => n > 0 ? '$n' : null;
         return AppShell(
-          productName: session.me?.brand ?? t.appName,
+          productName: session.me?.brand ?? productName,
           logoUrl: session.me?.logoUrl,
           currentPath: GoRouterState.of(context).matchedLocation,
           onNavigate: context.go,

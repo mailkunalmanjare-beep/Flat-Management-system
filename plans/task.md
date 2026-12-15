@@ -134,6 +134,17 @@
 - [ ] Complaint number (CMP-0231) and assigned worker card on resident Complaints (design shows them; no column / staff table yet)
 - [ ] Lease notice period and agreement-signed date (design shows them; not in `leases`)
 
+## Android app — roomsOne (one app for owners and tenants, `in.roomsone.app`)
+
+- [~] 2026-12-15 Phase 0: missing lease fixed on the admin website (code + tests done; not deployed)
+- [~] 2026-12-15 Phase 1: foundation (MOB-01, MOB-02): `frontend/apps/mobile_app`, phone versions of the browser-only helpers, ADR-045
+  - [ ] Owner's OK: add `in.roomsone.app://login-callback` to Supabase → Auth → Redirect URLs (Google sign-in, e-mail links on the phone)
+- [ ] Phase 2: phone design, tenant side (bottom tabs) → APK 1
+- [ ] Phase 3: phone design, owner side: daily screens → APK 2, the rest → APK 3
+- [ ] Phase 4: push notifications (`device_tokens` migration, FCM)
+- [ ] Phase 5: signing, Google Play
+- [ ] iOS: own plan (needs a Mac or cloud build + Apple developer account)
+
 ## Backlog — M4 Phase 3
 
 See PRD §8 (P3-*).

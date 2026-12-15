@@ -6,6 +6,9 @@ typedef Rec = Map<String, dynamic>;
 /// Data API (reads under RLS). Writes go to Spring through [ApiClient].
 SupabaseClient get db => Supabase.instance.client;
 
+/// Online payment with the owner's Razorpay. Its checkout is a browser script, so the Android app uses UPI + screenshot (ADR-037).
+bool razorpayOn(Map? orgSettings) => kIsWeb && orgSettings?['razorpay_key_id'] != null;
+
 /// ADR-044: the main tenant must add or fix their part of the rent agreement.
 bool agreementNeedsTenant(Map? a) => a != null && (a['status'] == 'WAITING_TENANT' || (a['status'] == 'REJECTED' && a['fixBy'] == 'TENANT'));
 
@@ -235,8 +238,16 @@ class ResidentSession extends ChangeNotifier {
     return '${block == null ? '' : '$block-'}${x['number']} · ${(x['properties'] as Rec?)?['name'] ?? ''}';
   }
 
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners(); // a read can finish after sign-out
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     app.removeListener(_sync);
     _unsubscribe();
     super.dispose();

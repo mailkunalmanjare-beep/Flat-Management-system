@@ -67,6 +67,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 |---|---|
 | Admin website | Flutter Web → Vercel (https://flatapp-admin-three.vercel.app, ADR-028) |
 | Resident / guard apps | Flutter Web (installable PWA) → Vercel; resident live at https://flatapp-resident.vercel.app (2026-12-06) — ADR-019, ADR-028 |
+| Android app | Flutter `apps/mobile_app` (roomsOne, `in.roomsone.app`): runs the admin_web and resident_app screens by role; phone functions through `DeviceIo` — ADR-045 (2026-12-15, in progress) |
 | Operator website | Flutter Web `apps/ops_web` → Vercel `flatapp-ops` (https://flatapp-ops.vercel.app): Super Admin only, email + password + TOTP; reads `/ops/*` (counts only) — ADR-041 (2026-12-09) |
 | Backend | Java 21, Spring Boot 4.2, Maven, Spring Modulith 2.2, Spring Data JPA (`ddl-auto=validate`) — ADR-018 |
 | Database / Auth / Realtime / Cron / Queues / Vault | Supabase (Pro, Mumbai) |

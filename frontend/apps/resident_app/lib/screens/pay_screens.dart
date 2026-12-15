@@ -53,7 +53,7 @@ class _PayScreenState extends State<PayScreen> {
     final waiting = r[2] as Map<String, Rec>;
     final settings = r[1] as Rec?;
     // ADR-037: with UPI screenshots each bill is paid on its own; one already sent waits for the owner
-    final upiMode = settings?['razorpay_key_id'] == null;
+    final upiMode = !razorpayOn(settings);
     final dues = (r[0] as List).cast<Rec>().where((b) => !upiMode || !proofWaiting(waiting[b['id']])).toList();
     return (dues, settings);
   }
@@ -69,7 +69,7 @@ class _PayScreenState extends State<PayScreen> {
         num open(Rec b) => num2(b['total']) - num2(b['amount_paid']);
         final total = dues.fold<num>(0, (s, b) => s + open(b));
         final partial = settings?['allow_partial_payments'] == true;
-        final online = settings?['razorpay_key_id'] != null;
+        final online = razorpayOn(settings);
         final upiMode = !online && settings?['upi_id'] != null;
         final choice = _choice ??
             (dues.any((b) => b['id'] == widget.invoiceId)

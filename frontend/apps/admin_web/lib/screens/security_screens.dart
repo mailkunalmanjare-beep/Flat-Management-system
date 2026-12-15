@@ -48,7 +48,7 @@ class _MfaScreenState extends State<MfaScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return AuthLayout(
-      productName: t.appName,
+      productName: productName,
       tagline: t.tagline,
       child: Form(
         key: _form,
@@ -97,7 +97,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     final mfa = widget.session.auth.mfa;
     final AuthMFAEnrollResponse res;
     try {
-      res = await mfa.enroll(factorType: FactorType.totp, issuer: t.appName, friendlyName: 'Authenticator ${DateTime.now().millisecondsSinceEpoch}');
+      res = await mfa.enroll(factorType: FactorType.totp, issuer: productName, friendlyName: 'Authenticator ${DateTime.now().millisecondsSinceEpoch}');
     } on AuthException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
       return;
