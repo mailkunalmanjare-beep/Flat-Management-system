@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'line_icon.dart';
+import 'phone.dart';
 import 'theme.dart';
 
 /// Login / sign-up / onboarding layout from Login.dc.html: #F6F6F8 frame; ≥ 900 px a blue brand panel
@@ -30,11 +31,12 @@ class AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhone(context);
     final form = Container(
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(26)),
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(40),
+          padding: phone ? const EdgeInsets.symmetric(horizontal: 20, vertical: 24) : const EdgeInsets.all(40),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: formWidth),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -61,6 +63,8 @@ class AuthLayout extends StatelessWidget {
       ),
     );
 
+    // MOB-03: no frame on phones, the form gets the whole screen
+    if (phone) return Scaffold(backgroundColor: AppColors.surface, body: SafeArea(child: form));
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

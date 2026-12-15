@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'card.dart';
 import 'format.dart';
+import 'phone.dart';
 import 'phone_otp.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -240,13 +241,7 @@ class AgreementPartCard extends StatelessWidget {
           Text(title, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final (k, v) in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 170, child: Text(k, style: const TextStyle(color: AppColors.textMuted))),
-                Expanded(child: SelectableText(v)),
-              ]),
-            ),
+            detailRow(context, k, SelectableText(v), labelWidth: 170, gap: 3),
           if (onOpen != null && _files.any((k) => p[k] != null)) ...[
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [

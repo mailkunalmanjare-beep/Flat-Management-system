@@ -127,19 +127,17 @@ Future<void> showReceipt(BuildContext context, ResidentSession session, Rec r) {
       );
   return showDialog<void>(
     context: context,
-    builder: (c) => AlertDialog(
+    useSafeArea: false,
+    builder: (c) => AppDialog(
       icon: const Icon(Icons.check_circle, color: AppColors.success, size: 48),
-      title: Text(t.paymentDone),
-      content: SizedBox(
-        width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      title: t.paymentDone,
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
           row(t.receiptLabel, payments.map((p) => p['receiptNo'] ?? '').join(', ')),
           row(t.amountLabel, inr(r['amount'], detail: true)),
           row(t.methodLabel, r['method'] as String),
           row(t.referenceLabel, r['reference'] as String? ?? '—'),
           row(t.newBalance, inr(r['newBalance'], detail: true)),
         ]),
-      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: Text(t.close)),
         for (final p in payments)

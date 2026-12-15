@@ -13,3 +13,4 @@ export 'src/phone_otp.dart';
 export 'src/money_tracker.dart';
 export 'src/agreement.dart';
 export 'src/product.dart';
+export 'src/phone.dart';

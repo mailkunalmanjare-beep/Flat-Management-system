@@ -136,10 +136,12 @@
 
 ## Android app — roomsOne (one app for owners and tenants, `in.roomsone.app`)
 
-- [~] 2026-12-15 Phase 0: missing lease fixed on the admin website (code + tests done; not deployed)
+- [x] 2026-12-15 Phase 0: missing lease fixed on the admin website, deployed
 - [~] 2026-12-15 Phase 1: foundation (MOB-01, MOB-02): `frontend/apps/mobile_app`, phone versions of the browser-only helpers, ADR-045
-  - [ ] Owner's OK: add `in.roomsone.app://login-callback` to Supabase → Auth → Redirect URLs (Google sign-in, e-mail links on the phone)
-- [ ] Phase 2: phone design, tenant side (bottom tabs) → APK 1
+  - [x] 2026-12-15 `in.roomsone.app://login-callback` added to Supabase → Auth → Redirect URLs
+  - [ ] Real sign-in on a phone (owner with Google and with email, tenant)
+- [~] 2026-12-15 Phase 2 (MOB-03): phone design, tenant side: code, tests and APK 1 done; owner tries it on their phone
+  - [x] 2026-12-15 Committed, pushed, websites deployed
 - [ ] Phase 3: phone design, owner side: daily screens → APK 2, the rest → APK 3
 - [ ] Phase 4: push notifications (`device_tokens` migration, FCM)
 - [ ] Phase 5: signing, Google Play

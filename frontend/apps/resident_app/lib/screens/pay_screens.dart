@@ -62,6 +62,7 @@ class _PayScreenState extends State<PayScreen> {
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded<(List<Rec>, Rec?)>(
+      page: (session, t.payTitle),
       key: ValueKey(session.flatId),
       load: _load,
       builder: (context, data, reload) {
@@ -225,7 +226,7 @@ class _PayScreenState extends State<PayScreen> {
                         }
                       }
                     : null,
-                child: Text(t.payByUpiAmount(inr(amount))),
+                child: Text(t.payByUpiAmount(inr(amount)), textAlign: TextAlign.center),
               )
             else
               Text(t.onlineNotSetUp, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
@@ -248,14 +249,14 @@ class _PayScreenState extends State<PayScreen> {
           child: LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 900
                 ? SingleChildScrollView(
-                    padding: panelPadding,
+                    padding: panelPaddingOf(context),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(flex: 5, child: Column(children: [howMuch, if (!upiMode) ...[const SizedBox(height: 16), payWith]])),
                       const SizedBox(width: 16),
                       Expanded(flex: 3, child: summary),
                     ]),
                   )
-                : ListView(padding: panelPadding, children: [howMuch, if (!upiMode) ...[const SizedBox(height: 16), payWith], const SizedBox(height: 16), summary]),
+                : ListView(padding: panelPaddingOf(context), children: [howMuch, if (!upiMode) ...[const SizedBox(height: 16), payWith], const SizedBox(height: 16), summary]),
           ),
         );
       },
@@ -298,6 +299,7 @@ class ReceiptScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     return Loaded<(Rec, List<Rec>)>(
+      page: (session, t.paymentReceipt),
       cacheKey: 'receipt:$paymentId',
       load: () async {
         final r = await Future.wait<dynamic>([
@@ -352,7 +354,7 @@ class ReceiptScreen extends StatelessWidget {
             const SizedBox(height: 18),
             Text(t.paymentSuccessful, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
-            Text(inr(amount, detail: true), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700)),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(inr(amount, detail: true), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700))),
             const SizedBox(height: 8),
             Text('${DateFormat('dd MMM yyyy · h:mm a').format(paidAt)} · ${p['mode'] ?? ''}',
                 style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
@@ -432,19 +434,19 @@ class ReceiptScreen extends StatelessWidget {
                 label: Text(t.downloadPdf),
                 onPressed: () => openPdf(context, session.api, '/resident/payments/${p['id']}/receipt', p['receipt_no'] as String),
               ),
-            FilledButton(onPressed: () => context.go('/'), child: Text(t.backToDashboard)),
+            if (!isPhone(context)) FilledButton(onPressed: () => context.go('/'), child: Text(t.backToDashboard)),
           ],
           child: LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 900
                 ? SingleChildScrollView(
-                    padding: panelPadding,
+                    padding: panelPaddingOf(context),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(flex: 2, child: hero),
                       const SizedBox(width: 16),
                       Expanded(flex: 3, child: details),
                     ]),
                   )
-                : ListView(padding: panelPadding, children: [hero, const SizedBox(height: 16), details]),
+                : ListView(padding: panelPaddingOf(context), children: [hero, const SizedBox(height: 16), details]),
           ),
         );
       },

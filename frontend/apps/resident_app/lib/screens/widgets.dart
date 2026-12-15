@@ -20,6 +20,14 @@ String phoneLabel(String p) {
   return RegExp(r'^\d{10}$').hasMatch(d) ? '${d.substring(0, 5)} ${d.substring(5)}' : p;
 }
 
+/// MOB-03: the page a phone's back button goes to when nothing was opened on top of another page; null on Home.
+String? parentOf(String path) => switch (path) {
+      '/' => null,
+      '/bills' || '/complaints' || '/notices' || '/more' || '/notifications' => '/',
+      '/payments' || '/pay' => '/bills',
+      _ => path.substring(0, path.lastIndexOf('/')),
+    };
+
 class ResidentShell extends StatelessWidget {
   const ResidentShell({
     super.key,
@@ -72,7 +80,16 @@ class ResidentShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = l10n(context);
-    return ListenableBuilder(
+    final path = GoRouterState.of(context).matchedLocation;
+    final up = parentOf(path);
+    final first = ModalRoute.of(context)?.isFirst ?? true; // false: opened on top of another page
+    final reload = Reload.maybeOf(context);
+    return PopScope(
+      canPop: up == null || !first,
+      onPopInvokedWithResult: (done, _) {
+        if (!done) context.go(up!);
+      },
+      child: ListenableBuilder(
       listenable: session,
       builder: (context, _) => FutureBuilder<Rec?>(
         future: session.owner(),
@@ -81,11 +98,37 @@ class ResidentShell extends StatelessWidget {
           final c = session.counts;
           String? n(int v) => v > 0 ? '$v' : null;
           final flat = session.flat == null ? null : session.flatLabel(session.flat).split(' · ').first;
-          final body = wide ? child : Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: child));
+          final phone = isPhone(context);
+          Widget body = wide || phone ? child : Align(alignment: Alignment.topLeft, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 900), child: child));
+          if (phone && reload != null) body = RefreshIndicator(onRefresh: reload, child: body);
           return AppShell(
             productName: session.me?.brand ?? productName,
             logoUrl: session.me?.logoUrl,
-            currentPath: GoRouterState.of(context).matchedLocation,
+            currentPath: path,
+            phone: PhoneNav(
+              selected: switch (path.split('/')[1]) { 'bills' || 'payments' || 'pay' => 1, 'complaints' => 2, 'notices' => 3, 'more' => 4, _ => 0 },
+              tabs: [
+                NavItem(DIcons.home, t.navHome, '/'),
+                NavItem(DIcons.invoices, t.navBills, '/bills', badge: n(c.bills)),
+                NavItem(DIcons.complaints, t.navComplaints, '/complaints', badge: n(c.complaints)),
+                NavItem(DIcons.notices, t.navNotices, '/notices', badge: n(c.notices)),
+                NavItem(DIcons.dashboard, t.navMore, '/more', badge: n(session.agreementDue ? 1 : 0)),
+              ],
+              // a main tab has no back arrow
+              onBack: const {'/', '/bills', '/complaints', '/notices', '/more'}.contains(path) ? null : () => first ? context.go(up!) : context.pop(),
+              actions: [
+                if (path != '/notifications')
+                  IconButton(
+                    tooltip: t.notifications,
+                    onPressed: () => context.push('/notifications'),
+                    icon: Badge(
+                      isLabelVisible: session.unread > 0,
+                      label: Text('${session.unread}'),
+                      child: const LineIcon(DIcons.bell, size: 24, color: AppColors.text),
+                    ),
+                  ),
+              ],
+            ),
             onNavigate: context.go,
             title: title,
             subtitle: subtitle,
@@ -146,22 +189,37 @@ class ResidentShell extends StatelessWidget {
               ],
             ),
             actions: actions,
-            child: fab == null ? body : Stack(children: [Positioned.fill(child: body), Positioned(right: 24, bottom: 24, child: fab!)]),
+            child: fab == null ? body : Stack(children: [Positioned.fill(child: body), Positioned(right: phone ? 16 : 24, bottom: phone ? 16 : 24, child: fab!)]),
           );
         },
+      ),
       ),
     );
   }
 }
 
+/// Lets the page frame around a [Loaded] (or inside it) pull to refresh.
+class Reload extends InheritedWidget {
+  const Reload({super.key, required this.refresh, required super.child});
+
+  final Future<void> Function() refresh;
+
+  static Future<void> Function()? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Reload>()?.refresh;
+
+  @override
+  bool updateShouldNotify(Reload old) => false;
+}
+
 /// Loads once, shows a spinner / error with retry / the content. Give it a key to reload on a flat switch.
 /// With [cacheKey] the last result shows instantly when the page is opened again and is refreshed in the
 /// background (the database is a few hundred ms away, so tab switches would otherwise wait every time).
+/// A [Loaded] around a whole page passes [page], so the menu and title also show while loading and on an error.
 class Loaded<T> extends StatefulWidget {
-  const Loaded({super.key, required this.load, required this.builder, this.cacheKey});
+  const Loaded({super.key, required this.load, required this.builder, this.cacheKey, this.page});
 
   final Future<T> Function() load;
   final String? cacheKey;
+  final (ResidentSession, String title)? page;
   final Widget Function(BuildContext context, T data, VoidCallback reload) builder;
 
   @override
@@ -180,26 +238,44 @@ class _LoadedState<T> extends State<Loaded<T>> {
     final key = widget.cacheKey == null ? null : '${db.auth.currentUser?.id}:${widget.cacheKey}';
     final f = widget.load();
     if (key == null) return f;
-    f.then((v) => _pageCache[key] = v, onError: (_) {});
+    f.then<void>((v) => _pageCache[key] = v, onError: (_) {});
     final hit = _pageCache[key];
     // show the cached copy now; swap in the fresh one when it arrives
     if (cached && hit is T) {
       f.then((v) {
-        if (mounted) setState(() => _future = Future.value(v));
+        if (mounted) setState(() {
+          _future = Future.value(v);
+        });
       }, onError: (_) {});
       return Future.value(hit);
     }
     return f;
   }
 
-  void _reload() => setState(() => _future = _fetch(cached: false));
+  void _reload() => setState(() {
+        _future = _fetch(cached: false);
+      });
+
+  /// Pull to refresh: what is on the page stays until the new data is there, also when that fails.
+  Future<void> _refresh() async {
+    try {
+      final v = await _fetch(cached: false);
+      if (mounted) setState(() {
+          _future = Future.value(v);
+        });
+    } catch (e) {
+      if (mounted) toast(context, errorText(context, e));
+    }
+  }
+
+  Widget _frame(Widget child) => widget.page == null ? child : ResidentShell(session: widget.page!.$1, title: widget.page!.$2, child: child);
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
         future: _future,
         builder: (context, s) {
           if (s.hasError) {
-            return Material(color: Colors.transparent, child: Center(
+            return _frame(Material(color: Colors.transparent, child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -207,15 +283,25 @@ class _LoadedState<T> extends State<Loaded<T>> {
                   TextButton(onPressed: _reload, child: Text(l10n(context).retry)),
                 ]),
               ),
-            ));
+            )));
           }
-          if (!s.hasData) return const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()));
-          return widget.builder(context, s.data as T, _reload);
+          if (!s.hasData) return _frame(const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator())));
+          final content = widget.builder(context, s.data as T, _reload);
+          // around a page: the frame inside picks this up; inside a page: refresh here
+          if (widget.page != null) return Reload(refresh: _refresh, child: content);
+          return isPhone(context) && context.findAncestorWidgetOfExactType<PhoneFrame>() != null
+              ? RefreshIndicator(onRefresh: _refresh, child: content)
+              : content;
         },
       );
 }
 
-String errorText(BuildContext context, Object e) => switch (e) {
+/// No internet: the web and the phone report it with different exceptions.
+bool isOffline(Object e) =>
+    (e is ApiFailure && e.code == 'NETWORK') ||
+    RegExp('SocketException|ClientException|HandshakeException|AuthRetryableFetch|Connection closed').hasMatch('$e');
+
+String errorText(BuildContext context, Object e) => isOffline(e) ? l10n(context).offline : switch (e) {
       ApiFailure f => f.message,
       PostgrestException p => p.message,
       AuthException a => a.message,
@@ -274,6 +360,33 @@ ChipTone complaintTone(String s) => switch (s) {
       _ => ChipTone.neutral,
     };
 
+/// A list row with a status: the chip is at the right, on phones under the text, so a long name keeps its width.
+class StatusTile extends StatelessWidget {
+  const StatusTile({super.key, required this.leading, required this.title, this.subtitle, this.status, this.action, this.onTap});
+
+  final Widget leading;
+  final Widget title;
+  final String? subtitle;
+  final Widget? status;
+  final Widget? action;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = isPhone(context);
+    final sub = subtitle == null || subtitle!.isEmpty ? null : Text(subtitle!);
+    return ListTile(
+      leading: leading,
+      title: title,
+      subtitle: phone && status != null
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [?sub, const SizedBox(height: 6), status!])
+          : sub,
+      trailing: phone || status == null ? action : Row(mainAxisSize: MainAxisSize.min, children: [status!, ?action]),
+      onTap: onTap,
+    );
+  }
+}
+
 Widget sectionTitle(BuildContext context, String text, {Widget? action}) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Row(children: [
@@ -289,15 +402,13 @@ Future<void> formDialog(BuildContext context, {required String title, required L
   final key = GlobalKey<FormState>();
   return showDialog<void>(
     context: context,
+    useSafeArea: false,
     builder: (c) {
       var busy = false;
       return StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: Text(title),
-          content: SizedBox(
-            width: 420,
-            child: Form(key: key, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: children))),
-          ),
+        builder: (c, set) => AppDialog(
+          title: title,
+          content: Form(key: key, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c), child: Text(l10n(context).cancel)),
             FilledButton(

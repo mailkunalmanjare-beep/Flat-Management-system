@@ -112,6 +112,12 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get genericError;
 
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check it and try again.'**
+  String get offline;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:

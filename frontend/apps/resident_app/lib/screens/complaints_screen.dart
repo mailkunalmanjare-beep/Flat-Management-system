@@ -31,6 +31,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
     final session = widget.session;
     return Loaded(
       cacheKey: 'complaints:${session.flatId}',
+      page: (session, t.navComplaints),
       key: ValueKey(session.flatId),
       load: () async => (await db
               .from('complaints')
@@ -70,9 +71,9 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
                         ),
                       ),
                   ]);
-            if (!side || selected == null) return ListView(padding: panelPadding, children: [cards]);
+            if (!side || selected == null) return ListView(padding: panelPaddingOf(context), children: [cards]);
             return Padding(
-              padding: panelPadding,
+              padding: panelPaddingOf(context),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(flex: 4, child: SingleChildScrollView(child: cards)),
                 const SizedBox(width: 20),
@@ -115,6 +116,8 @@ class _ComplaintCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = l10n(context);
     final status = c['status'] as String;
+    final phone = isPhone(context);
+    final chip = StatusChip(t.complaintStatus(status), complaintTone(status));
     return Material(
       color: selected ? AppColors.primarySoft : AppColors.surface,
       shape: RoundedRectangleBorder(
@@ -135,10 +138,10 @@ class _ComplaintCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text('${t.complaintCategory(c['category'] as String)} · ${t.raisedOn(fmtDate(c['created_at']))}',
                     style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                if (phone) ...[const SizedBox(height: 8), chip],
               ]),
             ),
-            const SizedBox(width: 8),
-            StatusChip(t.complaintStatus(status), complaintTone(status)),
+            if (!phone) ...[const SizedBox(width: 8), chip],
           ]),
         ),
       ),
@@ -177,6 +180,7 @@ class _NewComplaintScreenState extends State<NewComplaintScreen> {
         child: ListView(padding: listPadding, children: [
           DropdownButtonFormField<String>(
             initialValue: _category,
+            style: Theme.of(context).textTheme.bodyLarge,
             decoration: InputDecoration(labelText: t.category),
             items: [for (final c in complaintCategories) DropdownMenuItem(value: c, child: Text(t.complaintCategory(c)))],
             onChanged: (v) => setState(() => _category = v!),
@@ -302,14 +306,15 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
           final status = c['status'] as String;
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
-              child: ListView(padding: const EdgeInsets.all(20), children: [
+              child: ListView(padding: EdgeInsets.all(isPhone(context) ? 16 : 20), children: [
                 Padding(
                   padding: EdgeInsets.zero,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text(c['title'] as String, style: Theme.of(context).textTheme.titleLarge)),
-                      StatusChip(t.complaintStatus(status), complaintTone(status)),
+                      if (!isPhone(context)) StatusChip(t.complaintStatus(status), complaintTone(status)),
                     ]),
+                    if (isPhone(context)) Padding(padding: const EdgeInsets.only(top: 6), child: StatusChip(t.complaintStatus(status), complaintTone(status))),
                     const SizedBox(height: 4),
                     Text('${t.complaintCategory(c['category'] as String)} · ${t.raisedOn(fmtDate(c['created_at']))}',
                         style: const TextStyle(color: AppColors.textMuted)),
@@ -346,13 +351,12 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
             if (status != 'CLOSED')
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                  padding: isPhone(context) ? const EdgeInsets.fromLTRB(16, 4, 16, 10) : const EdgeInsets.fromLTRB(20, 4, 20, 16),
                   child: Row(children: [
                     Expanded(child: TextField(controller: _message, decoration: InputDecoration(hintText: t.writeMessage), minLines: 1, maxLines: 4)),
                     const SizedBox(width: 10),
-                    FilledButton.icon(
-                      label: Text(t.send),
-                      icon: const Icon(Icons.send, size: 18),
+                    _SendButton(
+                      label: t.send,
                       onPressed: () async {
                         final text = _message.text.trim();
                         if (text.isEmpty) return;
@@ -454,6 +458,24 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
       ),
     );
   }
+}
+
+/// "Send" with its icon; on phones the icon alone, so the message keeps the width.
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => isPhone(context)
+      ? IconButton.filled(
+          tooltip: label,
+          style: IconButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: Colors.white),
+          icon: const Icon(Icons.send, size: 20),
+          onPressed: onPressed,
+        )
+      : FilledButton.icon(label: Text(label), icon: const Icon(Icons.send, size: 18), onPressed: onPressed);
 }
 
 /// Raised → Assigned → In progress → Resolved bar.

@@ -20,7 +20,7 @@ class HomeScreen extends StatelessWidget {
 
   Future<DashData> _load() async {
     final occupant = session.occupantId!;
-    final kyc = loadKyc(session);
+    final kyc = loadKyc(session)..ignore(); // awaited below; if the others fail first, its own error is not a second one
     final r = await Future.wait([
       db
           .from('invoices')
@@ -81,6 +81,7 @@ class HomeScreen extends StatelessWidget {
     return Loaded(
       key: ValueKey('${session.flatId}:$tick'),
       cacheKey: 'dashboard:${session.flatId}',
+      page: (session, _greeting(t, first)),
       load: _load,
       builder: (context, d, reload) {
         void pay() => context.go('/pay');
@@ -94,9 +95,10 @@ class HomeScreen extends StatelessWidget {
         return ResidentShell(
           session: session,
           title: _greeting(t, first),
-          subtitle: '$flat · ${DateFormat('EEEE, dd MMM yyyy').format(DateTime.now())}',
+          subtitle: isPhone(context) ? flat : '$flat · ${DateFormat('EEEE, dd MMM yyyy').format(DateTime.now())}',
           wide: true,
-          actions: [
+          // on phones Pay is in the cards and Raise complaint in its tab
+          actions: isPhone(context) ? const [] : [
             OutlinedButton.icon(
               onPressed: () => context.go('/complaints/new'),
               icon: const Icon(Icons.add, size: 18),
@@ -104,9 +106,7 @@ class HomeScreen extends StatelessWidget {
             ),
             if (d.dues.isNotEmpty && d.online) FilledButton(onPressed: pay, child: Text(t.payAmount(inr(d.totalDue)))),
           ],
-          child: RefreshIndicator(
-            onRefresh: () async => reload(),
-            child: ListView(padding: panelPadding, children: [
+          child: ListView(padding: panelPaddingOf(context), children: [
               KycBanner(status: d.kycStatus, reason: d.kycReason, onTap: () => context.go('/more/profile')),
               const SizedBox(height: 16),
               _Kpis(d: d, onPay: pay),
@@ -125,7 +125,6 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 20),
               _Tracker(session: session, d: d),
             ]),
-          ),
         );
       },
     );
@@ -187,6 +186,10 @@ class KycBanner extends StatelessWidget {
       'REJECTED' => (AppColors.dangerSoft, AppColors.danger, Icons.error_outline, t.kycRejected, reason ?? ''),
       _ => (AppColors.warningSoft, AppColors.warning, Icons.verified_user_outlined, t.completeKyc, t.completeProfileBody),
     };
+    final phone = isPhone(context);
+    final action = onTap == null || status == 'SUBMITTED'
+        ? null
+        : Text(status == 'REJECTED' ? t.fixNow : t.start, style: TextStyle(color: fg, fontWeight: FontWeight.w600));
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(AppShape.lg),
@@ -194,10 +197,13 @@ class KycBanner extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppShape.lg)),
         leading: Icon(icon, color: fg),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: status == 'REJECTED' ? fg : null)),
-        subtitle: body.isEmpty ? null : Text(body),
-        trailing: onTap == null || status == 'SUBMITTED'
+        subtitle: body.isEmpty && !phone
             ? null
-            : Text(status == 'REJECTED' ? t.fixNow : t.start, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (body.isNotEmpty) Text(body),
+                if (phone && action != null) Padding(padding: const EdgeInsets.only(top: 4), child: action),
+              ]),
+        trailing: phone ? null : action,
         onTap: onTap,
       ),
     );
@@ -290,8 +296,11 @@ class _RentChart extends StatelessWidget {
         ]);
     return AppCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(t.paymentsLast12, style: Theme.of(context).textTheme.titleMedium)),
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 6, children: [
+          SizedBox(
+            width: isPhone(context) ? double.infinity : 300,
+            child: Text(t.paymentsLast12, style: Theme.of(context).textTheme.titleMedium),
+          ),
           Wrap(spacing: 14, children: [legend(AppColors.primary, t.paidOnTime), legend(AppColors.primaryMuted, t.partOrLate)]),
         ]),
         const SizedBox(height: 24),
@@ -319,6 +328,7 @@ class _RentChart extends StatelessWidget {
                         child: Container(
                           width: 28,
                           height: h,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
                           decoration: BoxDecoration(
                             color: paid <= 0 ? AppColors.border : (full ? AppColors.primary : AppColors.primaryMuted),
                             borderRadius: BorderRadius.circular(999),
@@ -327,7 +337,7 @@ class _RentChart extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(DateFormat.MMM().format(m), style: const TextStyle(fontSize: 11, color: AppColors.textMuted), maxLines: 1),
+                    Text(isPhone(context) ? DateFormat('MMMMM').format(m) : DateFormat.MMM().format(m), style: const TextStyle(fontSize: 11, color: AppColors.textMuted), maxLines: 1),
                   ]),
                 );
               }()),
@@ -613,7 +623,10 @@ class _Link extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: onTap,
-        child: Text(label, style: const TextStyle(color: AppColors.link, fontSize: 13, fontWeight: FontWeight.w500)),
+        child: Padding(
+          padding: isPhone(context) ? const EdgeInsets.symmetric(horizontal: 4, vertical: 14) : EdgeInsets.zero,
+          child: Text(label, style: const TextStyle(color: AppColors.link, fontSize: 13, fontWeight: FontWeight.w500)),
+        ),
       );
 }
 
@@ -654,7 +667,7 @@ class _PayNow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilledButton(
-        style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+        style: isPhone(context) ? null : FilledButton.styleFrom(visualDensity: VisualDensity.compact),
         onPressed: onPressed,
         child: Text(l10n(context).payNow),
       );

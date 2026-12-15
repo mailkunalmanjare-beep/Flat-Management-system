@@ -222,6 +222,8 @@ class _DetailsFormState extends State<_DetailsForm> {
                   child: DropdownButtonFormField<String>(
                     key: ValueKey(_gender),
                     initialValue: _gender,
+                    isExpanded: true,
+                    style: Theme.of(context).textTheme.bodyLarge,
                     decoration: InputDecoration(labelText: t.gender),
                     items: [for (final g in const ['M', 'F', 'T']) DropdownMenuItem(value: g, child: Text(t.genderName(g)))],
                     onChanged: (v) => setState(() => _gender = v),
@@ -308,13 +310,7 @@ class DetailsSummary extends StatelessWidget {
           ]),
           const Divider(height: 20),
           for (final (label, value) in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 140, child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13))),
-                Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))),
-              ]),
-            ),
+            detailRow(context, label, Text(value, style: const TextStyle(fontWeight: FontWeight.w500)), labelWidth: 140, labelSize: 13),
         ]),
       ),
     );
@@ -344,7 +340,7 @@ class _DocCard extends StatelessWidget {
     final t = l10n(context);
     final d = doc;
     return Card(
-      child: ListTile(
+      child: StatusTile(
         leading: Icon(switch (type) {
           'PHOTO' => Icons.face_outlined,
           'SIGNATURE' => Icons.draw_outlined,
@@ -352,23 +348,22 @@ class _DocCard extends StatelessWidget {
           _ => Icons.badge_outlined,
         }),
         title: Text(t.docType(type)),
-        subtitle: Text(d == null
+        subtitle: d == null
             ? t.notUploaded
-            : [if (d['id_last4'] != null) 'XXXX ${d['id_last4']}', d['file_name'] ?? ''].where((s) => s != '').join(' · ')),
+            : [if (d['id_last4'] != null) 'XXXX ${d['id_last4']}', d['file_name'] ?? ''].where((s) => s != '').join(' · '),
         onTap: d == null ? null : () => openStored(context, session.api, d['file_key'] as String),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (d != null)
-            StatusChip(t.docStatus(d['status'] as String), switch (d['status']) {
-              'APPROVED' => ChipTone.success,
-              'REJECTED' => ChipTone.danger,
-              _ => ChipTone.warning,
-            }),
-          IconButton(
-            tooltip: d == null ? t.upload : t.replace,
-            icon: Icon(d == null ? Icons.upload_file : Icons.refresh),
-            onPressed: () => _upload(context),
-          ),
-        ]),
+        status: d == null
+            ? null
+            : StatusChip(t.docStatus(d['status'] as String), switch (d['status']) {
+                'APPROVED' => ChipTone.success,
+                'REJECTED' => ChipTone.danger,
+                _ => ChipTone.warning,
+              }),
+        action: IconButton(
+          tooltip: d == null ? t.upload : t.replace,
+          icon: Icon(d == null ? Icons.upload_file : Icons.refresh),
+          onPressed: () => _upload(context),
+        ),
       ),
     );
   }

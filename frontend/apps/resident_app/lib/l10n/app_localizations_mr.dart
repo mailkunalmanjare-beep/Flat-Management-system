@@ -16,6 +16,9 @@ class AppLocalizationsMr extends AppLocalizations {
   String get genericError => 'काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.';
 
   @override
+  String get offline => 'इंटरनेट कनेक्शन नाही. तपासा आणि पुन्हा प्रयत्न करा.';
+
+  @override
   String get retry => 'पुन्हा प्रयत्न करा';
 
   @override
@@ -1351,25 +1354,25 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get policeSubtitle =>
-      'Apply once; the verification team submits it to the police for you.';
+      'एकदाच अर्ज करा; पडताळणी टीम तो तुमच्यासाठी पोलिसांकडे जमा करेल.';
 
   @override
   String get policeMainTenantOnly =>
-      'Only the main tenant of this flat can apply for police verification.';
+      'फक्त या फ्लॅटचा मुख्य भाडेकरू पोलीस पडताळणीसाठी अर्ज करू शकतो.';
 
   @override
   String get policeIntro =>
-      'Tenants must be verified by the local police. Fill in your details, previous and permanent address and family members, upload your photo and an identity document, and submit. We\'ll let you know when the certificate is ready.';
+      'भाडेकरूंची स्थानिक पोलिसांकडून पडताळणी आवश्यक आहे. तुमची माहिती, मागील आणि कायमचा पत्ता व कुटुंबातील सदस्य भरा, तुमचा फोटो आणि एक ओळखपत्र अपलोड करा आणि जमा करा. प्रमाणपत्र तयार झाल्यावर आम्ही कळवू.';
 
   @override
-  String get policeApply => 'Apply for police verification';
+  String get policeApply => 'पोलीस पडताळणीसाठी अर्ज करा';
 
   @override
   String policeAppStatus(String s) {
     String _temp0 = intl.Intl.selectLogic(s, {
-      'SUBMITTED': 'Submitted',
-      'APPROVED': 'Verified',
-      'REJECTED': 'Needs changes',
+      'SUBMITTED': 'जमा केले',
+      'APPROVED': 'पडताळले',
+      'REJECTED': 'दुरुस्ती हवी',
       'other': '$s',
     });
     return '$_temp0';
@@ -1377,170 +1380,171 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String policeSubmittedBody(String date) {
-    return 'Submitted on $date. It is with the verification team; you\'ll get a notification when it is done.';
+    return '$date रोजी जमा केले. ते पडताळणी टीमकडे आहे; पूर्ण झाल्यावर तुम्हाला सूचना मिळेल.';
   }
 
   @override
   String get policeApprovedBody =>
-      'Your police verification is complete. Download the certificate below.';
+      'तुमची पोलीस पडताळणी पूर्ण झाली आहे. खालून प्रमाणपत्र डाउनलोड करा.';
 
   @override
   String policeRejectedBody(String reason) {
-    return 'The verification team asked for changes: $reason';
+    return 'पडताळणी टीमने बदल सुचवले आहेत: $reason';
   }
 
   @override
   String get policeEditResubmit => 'दुरुस्त करा आणि पुन्हा सादर करा';
 
   @override
-  String get downloadCertificate => 'Download certificate';
+  String get downloadCertificate => 'प्रमाणपत्र डाउनलोड करा';
 
   @override
-  String get personalInfo => 'Personal information';
+  String get personalInfo => 'वैयक्तिक माहिती';
 
   @override
-  String get addresses => 'Addresses';
+  String get addresses => 'पत्ते';
 
   @override
-  String get familyMembers => 'Family members';
+  String get familyMembers => 'कुटुंबातील सदस्य';
 
   @override
-  String get documentsAndSubmit => 'Documents & submit';
+  String get documentsAndSubmit => 'कागदपत्रे आणि जमा करा';
 
   @override
-  String get firstName => 'First name';
+  String get firstName => 'पहिले नाव';
 
   @override
-  String get middleName => 'Middle name';
+  String get middleName => 'मधले नाव';
 
   @override
-  String get lastName => 'Last name';
+  String get lastName => 'आडनाव';
 
   @override
-  String get policeRelationType => 'Relation type';
+  String get policeRelationType => 'नात्याचा प्रकार';
 
   @override
   String relationType(String r) {
     String _temp0 = intl.Intl.selectLogic(r, {
-      'S_O': 'Son of',
-      'D_O': 'Daughter of',
-      'W_O': 'Wife of',
-      'C_O': 'Care of',
+      'S_O': 'मुलगा',
+      'D_O': 'मुलगी',
+      'W_O': 'पत्नी',
+      'C_O': 'द्वारा',
       'other': '$r',
     });
     return '$_temp0';
   }
 
   @override
-  String get policeRelative => 'Father\'s / husband\'s name';
+  String get policeRelative => 'वडिलांचे / पतीचे नाव';
 
   @override
-  String get policePurpose => 'Purpose of tenancy';
+  String get policePurpose => 'भाड्याने घेण्याचा उद्देश';
 
   @override
   String tenancyPurpose(String p) {
     String _temp0 = intl.Intl.selectLogic(p, {
-      'RESIDENTIAL': 'Residential',
-      'COMMERCIAL': 'Commercial',
+      'RESIDENTIAL': 'निवासी',
+      'COMMERCIAL': 'व्यावसायिक',
       'other': '$p',
     });
     return '$_temp0';
   }
 
   @override
-  String get presentAddress => 'Present address (this flat)';
+  String get presentAddress => 'सध्याचा पत्ता (हा फ्लॅट)';
 
   @override
-  String get previousAddress => 'Previous address';
+  String get previousAddress => 'मागील पत्ता';
 
   @override
-  String get optional => 'optional';
+  String get optional => 'ऐच्छिक';
 
   @override
-  String get sameAsPresent => 'Same as present address';
+  String get sameAsPresent => 'सध्याच्या पत्त्याप्रमाणेच';
 
   @override
-  String get houseNo => 'House no.';
+  String get houseNo => 'घर क्र.';
 
   @override
-  String get streetName => 'Street name';
+  String get streetName => 'रस्त्याचे नाव';
 
   @override
-  String get colony => 'Colony / locality / area';
+  String get colony => 'कॉलनी / वस्ती / परिसर';
 
   @override
-  String get cityTown => 'Village / town / city';
+  String get cityTown => 'गाव / शहर';
 
   @override
-  String get tehsil => 'Tehsil / block / mandal';
+  String get tehsil => 'तालुका / ब्लॉक / मंडळ';
 
   @override
-  String get stateName => 'State';
+  String get stateName => 'राज्य';
 
   @override
-  String get district => 'District';
+  String get district => 'जिल्हा';
 
   @override
-  String get pincode => 'Pincode';
+  String get pincode => 'पिनकोड';
 
   @override
-  String get invalidPincode => 'Enter a 6-digit pincode';
+  String get invalidPincode => '6 अंकी पिनकोड टाका';
 
   @override
-  String get dateOfOccupancy => 'Date of occupancy';
+  String get dateOfOccupancy => 'राहण्यास सुरुवात केल्याची तारीख';
 
   @override
-  String get dateOfLeaving => 'Date of leaving';
+  String get dateOfLeaving => 'सोडल्याची तारीख';
 
   @override
   String get familyHelp =>
-      'Everyone who will live in the flat with you. Leave empty if you live alone.';
+      'फ्लॅटमध्ये तुमच्यासोबत राहणारे सर्वजण. एकटे राहत असाल तर रिकामे सोडा.';
 
   @override
-  String get member => 'Member';
+  String get member => 'सदस्य';
 
   @override
-  String get relationship => 'Relationship with the tenant';
+  String get relationship => 'भाडेकरूशी नाते';
 
   @override
-  String get addMember => 'Add family member';
+  String get addMember => 'कुटुंबातील सदस्य जोडा';
 
   @override
-  String get idDocument => 'Identity document';
+  String get idDocument => 'ओळखपत्र';
 
   @override
   String idTypeName(String d) {
     String _temp0 = intl.Intl.selectLogic(d, {
-      'AADHAAR': 'Aadhaar',
-      'PAN': 'PAN card',
-      'PASSPORT': 'Passport',
-      'VOTER_ID': 'Voter ID',
-      'DRIVING_LICENCE': 'Driving licence',
+      'AADHAAR': 'आधार',
+      'PAN': 'पॅन कार्ड',
+      'PASSPORT': 'पासपोर्ट',
+      'VOTER_ID': 'मतदार ओळखपत्र',
+      'DRIVING_LICENCE': 'वाहन परवाना',
       'other': '$d',
     });
     return '$_temp0';
   }
 
   @override
-  String get idLast4 => 'Last 4 characters of the ID number';
+  String get idLast4 => 'ओळख क्रमांकाची शेवटची 4 अक्षरे';
 
   @override
-  String get idLast4Rule => 'Enter the last 4 letters or digits';
+  String get idLast4Rule => 'शेवटची 4 अक्षरे किंवा अंक टाका';
 
   @override
-  String get tenantPhoto => 'Photo of the tenant';
+  String get tenantPhoto => 'भाडेकरूचा फोटो';
 
   @override
-  String get idScan => 'Scan of the identity document';
+  String get idScan => 'ओळखपत्राची स्कॅन';
 
   @override
-  String get imageRule => 'JPG or PNG, up to 5 MB';
+  String get imageRule => 'JPG किंवा PNG, 5 MB पर्यंत';
 
   @override
-  String get fileRule => 'PDF, JPG or PNG; PDF up to 10 MB, image up to 5 MB';
+  String get fileRule =>
+      'PDF, JPG किंवा PNG; PDF 10 MB पर्यंत, फोटो 5 MB पर्यंत';
 
   @override
-  String get uploaded => 'Uploaded';
+  String get uploaded => 'अपलोड झाले';
 
   @override
   String get policeDeclaration =>
@@ -1548,19 +1552,19 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get policeFilesNeeded =>
-      'Upload the tenant\'s photo and the identity document scan.';
+      'भाडेकरूचा फोटो आणि ओळखपत्राची स्कॅन अपलोड करा.';
 
   @override
   String get policeConfirmNeeded => 'सादर करण्यासाठी घोषणेवर खूण करा.';
 
   @override
-  String get policeSubmit => 'Submit application';
+  String get policeSubmit => 'अर्ज जमा करा';
 
   @override
-  String get policeSubmitted => 'Application submitted.';
+  String get policeSubmitted => 'अर्ज जमा झाला.';
 
   @override
-  String get back => 'Back';
+  String get back => 'मागे';
 
   @override
   String agr(String k) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'phone.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -51,20 +52,26 @@ class KpiCard extends StatelessWidget {
       fontFeatures: const [FontFeature.tabularFigures()],
       height: 1.2,
     );
-    return Material(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(large ? AppShape.card : AppShape.lg),
+        boxShadow: hero ? AppShape.raisedShadow : null,
+      ),
+      child: Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(large ? AppShape.card : AppShape.lg),
         onTap: onTap,
         child: Ink(
-          padding: large
+          padding: isPhone(context)
+              ? const EdgeInsets.all(14)
+              : large
               ? const EdgeInsets.symmetric(horizontal: 22, vertical: 20)
               : const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
             color: hero ? AppColors.primary : AppColors.surface,
             borderRadius: BorderRadius.circular(large ? AppShape.card : AppShape.lg),
             border: Border.all(color: hero ? AppColors.primary : AppColors.border),
-            boxShadow: hero ? AppShape.raisedShadow : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +91,10 @@ class KpiCard extends StatelessWidget {
                 ],
               ),
               SizedBox(height: large ? 10 : 6),
-              Text.rich(
+              // half-width tiles on phones: a long amount shrinks instead of breaking over two lines
+              _Fit(
+                on: isPhone(context),
+                child: Text.rich(
                 TextSpan(
                   text: value,
                   style: num,
@@ -100,7 +110,8 @@ class KpiCard extends StatelessWidget {
                       ),
                   ],
                 ),
-              ),
+                softWrap: !isPhone(context),
+              )),
               if (caption != null || tag != null) ...[
                 SizedBox(height: large ? 10 : 2),
                 Wrap(
@@ -128,8 +139,19 @@ class KpiCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
+}
+
+class _Fit extends StatelessWidget {
+  const _Fit({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => on ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: child) : child;
 }
 
 /// 30 px round ↗ button used on KPI tiles and cards ("Open …").
@@ -236,6 +258,8 @@ class MonthBars extends StatelessWidget {
 
 /// `.tbl` — grey header row with pill ends (12/500 #5E6270), 14 px cells, #F0EFF3 row lines, no card around it.
 /// Horizontal scroll below [minWidth]. Tapping a row calls [onTap]. [flex] sets column widths (default 1 each).
+/// On phones (MOB-03) each row is a card: [phoneTitle] as its title, [phoneTrailing] (the status) beside it, the other
+/// columns as label and value, and a column without a title (the buttons) at the bottom.
 class TableCard extends StatelessWidget {
   const TableCard({
     super.key,
@@ -246,6 +270,8 @@ class TableCard extends StatelessWidget {
     this.flex,
     this.minWidth = 720,
     this.dimmed,
+    this.phoneTitle = 0,
+    this.phoneTrailing,
   });
 
   final List<String> columns;
@@ -255,6 +281,77 @@ class TableCard extends StatelessWidget {
   final List<int>? flex;
   final double minWidth;
   final bool Function(int index)? dimmed; // cancelled rows at 60 %
+  final int phoneTitle;
+  final int? phoneTrailing;
+
+  /// A cell without its column alignment.
+  static Widget _bare(Widget w) => w is Align ? w.child! : w;
+
+  Widget _card(int r) {
+    final row = rows[r];
+    Widget fact(int i) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(columns[i], style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        const SizedBox(height: 2),
+        row[i],
+      ],
+    );
+    final facts = [for (var i = 0; i < columns.length; i++) if (i != phoneTitle && i != phoneTrailing && columns[i].isNotEmpty) i];
+    bool blank(Widget w) => w is SizedBox && w.child == null;
+    final buttons = [for (var i = 0; i < columns.length; i++) if (columns[i].isEmpty && !blank(row[i])) row[i]];
+    return Opacity(
+      opacity: dimmed?.call(r) == true ? 0.6 : 1,
+      child: Material(
+        color: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppShape.lg),
+          side: const BorderSide(color: AppColors.border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap == null ? null : () => onTap!(r),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(fontSize: 14, color: AppColors.text),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DefaultTextStyle.merge(
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          child: row[phoneTitle],
+                        ),
+                      ),
+                      if (phoneTrailing != null) ...[
+                        const SizedBox(width: 8),
+                        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: _bare(row[phoneTrailing!])),
+                      ],
+                    ],
+                  ),
+                  for (var i = 0; i < facts.length; i += 2) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: fact(facts[i])),
+                        const SizedBox(width: 12),
+                        Expanded(child: i + 1 < facts.length ? fact(facts[i + 1]) : const SizedBox()),
+                      ],
+                    ),
+                  ],
+                  for (final b in buttons) ...[const SizedBox(height: 10), b],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _cells(List<Widget> cells, {required bool head}) => Row(
     children: [
@@ -271,6 +368,13 @@ class TableCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < 700) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [for (var r = 0; r < rows.length; r++) _card(r)],
+      );
+    }
     final table = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -326,9 +430,9 @@ class PillTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(color: AppColors.surfaceAlt, borderRadius: BorderRadius.circular(isPhone(context) ? 24 : 999)),
     child: Wrap(
-      spacing: 6,
+      spacing: isPhone(context) ? 0 : 6,
       runSpacing: 4,
       children: [
         for (var i = 0; i < labels.length; i++)
@@ -339,7 +443,8 @@ class PillTabs extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               onTap: () => onSelect(i),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: isPhone(context) ? 14 : 7),
+                constraints: isPhone(context) ? const BoxConstraints(minWidth: 48, minHeight: 48) : null,
                 decoration: BoxDecoration(
                   color: i == selected ? AppColors.surface : Colors.transparent,
                   borderRadius: BorderRadius.circular(999),
@@ -373,7 +478,8 @@ class PillTabs extends StatelessWidget {
   );
 }
 
-/// KPI cards in equal-width, equal-height columns by window width: ≥ 1400 → 4, ≥ 1024 → 3, ≥ 600 → 2, else 1.
+/// KPI cards in equal-width, equal-height columns by window width: ≥ 1400 → 4, ≥ 1024 → 3, else 2.
+/// Below 600 px the blue (hero) tile and a left-over last tile take the full width.
 class KpiGrid extends StatelessWidget {
   const KpiGrid({super.key, required this.children, this.gap = 16});
 
@@ -384,13 +490,32 @@ class KpiGrid extends StatelessWidget {
       ? 4
       : windowWidth >= 1024
       ? 3
-      : windowWidth >= 600
-      ? 2
-      : 1;
+      : 2;
 
   @override
   Widget build(BuildContext context) {
-    final n = columnsFor(MediaQuery.sizeOf(context).width);
+    final width = MediaQuery.sizeOf(context).width;
+    final n = columnsFor(width);
+    if (width < 600) {
+      final first = children.isNotEmpty && children.first is KpiCard && (children.first as KpiCard).hero ? 1 : 0;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (first == 1) children.first,
+          for (var i = first; i < children.length; i += 2)
+            i + 1 == children.length
+                ? children[i]
+                : IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 12,
+                      children: [Expanded(child: children[i]), Expanded(child: children[i + 1])],
+                    ),
+                  ),
+        ],
+      );
+    }
     return Column(
       children: [
         for (var i = 0; i < children.length; i += n) ...[

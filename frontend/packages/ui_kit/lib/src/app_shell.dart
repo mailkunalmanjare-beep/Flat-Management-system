@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'line_icon.dart';
+import 'phone.dart';
 import 'theme.dart';
 
 /// A sidebar entry. [icon] is design path data ([DIcons]); [badge] is the navy count pill;
@@ -38,6 +39,7 @@ class AppShell extends StatelessWidget {
     this.largeTitle = false,
     this.generalLabel = 'GENERAL',
     this.back,
+    this.phone,
   });
 
   final String productName;
@@ -59,6 +61,9 @@ class AppShell extends StatelessWidget {
 
   /// Small link above the title ("← Back to bills").
   final (String, VoidCallback)? back;
+
+  /// MOB-03: bottom tabs on phones; null keeps the drawer.
+  final PhoneNav? phone;
 
   bool _active(NavItem i) => i.path == '/' ? currentPath == '/' : currentPath == i.path || currentPath.startsWith('${i.path}/');
 
@@ -175,6 +180,9 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (phone != null && isPhone(context)) {
+      return PhoneFrame(nav: phone!, onNavigate: onNavigate, title: title, subtitle: subtitle, actions: actions, child: child);
+    }
     return LayoutBuilder(
       builder: (context, c) {
         final drawer = c.maxWidth < 1024;
@@ -391,7 +399,7 @@ class TopBar extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, c) {
-        final small = c.maxWidth < 760;
+        final small = c.maxWidth < 760 * MediaQuery.textScalerOf(context).scale(14) / 14; // large text needs the compact bar sooner
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppShape.xl)),

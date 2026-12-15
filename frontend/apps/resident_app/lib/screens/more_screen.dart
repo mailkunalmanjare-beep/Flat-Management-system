@@ -29,7 +29,7 @@ class MoreScreen extends StatelessWidget {
           child: ListTile(
             leading: CircleAvatar(child: Text((me?.name ?? '?').characters.first.toUpperCase())),
             title: Text(me?.name ?? ''),
-            subtitle: Text([me?.email, me?.phone].whereType<String>().join(' · ')),
+            subtitle: Text([me?.email, me?.phone].whereType<String>().join(isPhone(context) ? '\n' : ' · ')),
           ),
         ),
         sectionTitle(context, t.myFlats),
@@ -42,6 +42,28 @@ class MoreScreen extends StatelessWidget {
               trailing: f['flat_id'] == session.flatId ? const Icon(Icons.check_circle, color: AppColors.primary) : null,
               onTap: () => session.selectFlat(f['flat_id'] as String),
             ),
+          ),
+        // the menu's "Your owner" card is not there on phones
+        if (isPhone(context))
+          FutureBuilder<Rec?>(
+            future: session.owner(),
+            builder: (context, o) {
+              final owner = o.data;
+              if (owner == null) return const SizedBox();
+              final phone = owner['phone'] as String?;
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                sectionTitle(context, t.yourOwner),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: Text((owner['name'] ?? owner['organization'] ?? t.owner) as String),
+                    subtitle: Text([if (owner['name'] != null) owner['organization'], if (phone != null) phoneLabel(phone)].whereType<String>().join(' · ')),
+                    trailing: phone == null ? null : const Icon(Icons.call_outlined, color: AppColors.primary),
+                    onTap: phone == null ? null : () => openUrl('tel:$phone', sameTab: true),
+                  ),
+                ),
+              ]);
+            },
           ),
         const SizedBox(height: 12),
         Card(
@@ -72,6 +94,7 @@ class MoreScreen extends StatelessWidget {
                 builder: (context, locale, _) => DropdownButton<String>(
                   value: locale?.languageCode ?? Localizations.localeOf(context).languageCode,
                   underline: const SizedBox(),
+                  style: Theme.of(context).textTheme.bodyLarge,
                   items: const [
                     DropdownMenuItem(value: 'en', child: Text('English')),
                     DropdownMenuItem(value: 'hi', child: Text('हिन्दी')),
@@ -134,21 +157,20 @@ class FamilyScreen extends StatelessWidget {
           if (list.isEmpty) EmptyState(icon: Icons.family_restroom, message: t.familyEmpty),
           for (final f in list)
             Card(
-              child: ListTile(
+              child: StatusTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text('${f['name']}${f['family_relation'] == null ? '' : ' · ${f['family_relation']}'}'),
-                subtitle: Text(f['phone'] as String? ?? ''),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  StatusChip(f['accepted_at'] == null ? t.invitePending : t.joined, f['accepted_at'] == null ? ChipTone.warning : ChipTone.success),
-                  if (session.isPrimary)
-                    IconButton(
-                      tooltip: t.remove,
-                      icon: const Icon(Icons.close),
-                      onPressed: () async {
-                        if (await runWrite(context, () => session.api.delete('/resident/family/${f['id']}'))) reload();
-                      },
-                    ),
-                ]),
+                subtitle: f['phone'] as String?,
+                status: StatusChip(f['accepted_at'] == null ? t.invitePending : t.joined, f['accepted_at'] == null ? ChipTone.warning : ChipTone.success),
+                action: session.isPrimary
+                    ? IconButton(
+                        tooltip: t.remove,
+                        icon: const Icon(Icons.close),
+                        onPressed: () async {
+                          if (await runWrite(context, () => session.api.delete('/resident/family/${f['id']}'))) reload();
+                        },
+                      )
+                    : null,
               ),
             ),
         ]),
@@ -192,9 +214,10 @@ class FamilyScreen extends StatelessWidget {
     final message = t.familyMessage(invite['appUrl'] as String? ?? '', name, phone);
     return showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
+      useSafeArea: false,
+      builder: (c) => AppDialog(
         icon: const Icon(Icons.check_circle, color: AppColors.success, size: 40),
-        title: Text(t.familyPinTitle(name)),
+        title: t.familyPinTitle(name),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(t.familyInvited),
           const SizedBox(height: 12),
@@ -235,6 +258,7 @@ class LeaseScreen extends StatelessWidget {
     Rec? agreement;
     return Loaded(
       key: ValueKey(session.flatId),
+      page: (session, t.myLease),
       load: () async {
         final r = await Future.wait([
           db
@@ -285,6 +309,7 @@ class LeaseScreen extends StatelessWidget {
         final deposit = dep is List ? (dep.isEmpty ? null : dep.first as Rec) : dep as Rec?;
         final held = deposit == null ? null : num2(deposit['received']) - num2(deposit['refunded']);
 
+        final dates = TextStyle(color: Colors.white, fontSize: isPhone(context) ? 17 : 22, fontWeight: FontWeight.w600);
         final period = AppCard(
           hero: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -294,8 +319,8 @@ class LeaseScreen extends StatelessWidget {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: Text(fmtDate(start), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600))),
-              Text(end == null ? t.noEndDate : fmtDate(end), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w600)),
+              Expanded(child: Text(fmtDate(start), style: dates)),
+              Text(end == null ? t.noEndDate : fmtDate(end), style: dates),
             ]),
             if (end != null) ...[
               const SizedBox(height: 14),
@@ -416,7 +441,7 @@ class LeaseScreen extends StatelessWidget {
               FilledButton(onPressed: () => _request(context, 'RENEW', t.newEndDate, reload), child: Text(t.requestRenewal)),
           ],
           child: LayoutBuilder(
-            builder: (context, box) => ListView(padding: panelPadding, children: [
+            builder: (context, box) => ListView(padding: panelPaddingOf(context), children: [
               if (box.maxWidth >= 1000)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(flex: 3, child: Column(children: [period, const SizedBox(height: 16), termsCard, ...history])),
@@ -484,11 +509,11 @@ class DocumentsScreen extends StatelessWidget {
           if (docs.isEmpty) EmptyState(icon: Icons.folder_outlined, message: t.noDocuments),
           for (final d in docs)
             Card(
-              child: ListTile(
+              child: StatusTile(
                 leading: const Icon(Icons.insert_drive_file_outlined),
                 title: Text(t.docType(d['doc_type'] as String)),
-                subtitle: Text('${d['file_name'] ?? ''} · ${fmtDate(d['created_at'])}'),
-                trailing: StatusChip(t.docStatus(d['status'] as String), switch (d['status']) {
+                subtitle: '${d['file_name'] ?? ''} · ${fmtDate(d['created_at'])}',
+                status: StatusChip(t.docStatus(d['status'] as String), switch (d['status']) {
                   'APPROVED' => ChipTone.success,
                   'REJECTED' => ChipTone.danger,
                   _ => ChipTone.warning,
@@ -514,6 +539,7 @@ class DocumentsScreen extends StatelessWidget {
           builder: (c, set) => Column(children: [
             DropdownButtonFormField<String>(
               initialValue: type,
+              style: Theme.of(context).textTheme.bodyLarge,
               items: [for (final d in const ['ID_PROOF', 'OTHER']) DropdownMenuItem(value: d, child: Text(t.docType(d)))],
               onChanged: (v) => type = v!,
             ),

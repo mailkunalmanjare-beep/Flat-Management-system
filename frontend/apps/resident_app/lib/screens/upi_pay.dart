@@ -280,7 +280,7 @@ class _UpiPayScreenState extends State<UpiPayScreen> {
                     key: const ValueKey('uploadScreenshot'),
                     icon: Icon(_fileKey == null ? Icons.upload_outlined : Icons.check_circle, size: 18,
                         color: _fileKey == null ? null : AppColors.success),
-                    label: Text(_fileName ?? t.uploadScreenshot, overflow: TextOverflow.ellipsis),
+                    label: _fileName == null ? Text(t.uploadScreenshot, textAlign: TextAlign.center) : Text(_fileName!, overflow: TextOverflow.ellipsis),
                     onPressed: _busy || _reading ? null : _upload,
                   ),
                   const SizedBox(height: 8),
@@ -312,7 +312,7 @@ class _UpiPayScreenState extends State<UpiPayScreen> {
                     onPressed: _busy || _reading ? null : _submit,
                     child: _busy
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : Text(t.sendForApproval),
+                        : Text(t.sendForApproval, textAlign: TextAlign.center),
                   ),
                   const SizedBox(height: 8),
                   Text(t.upiPendingNote, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),

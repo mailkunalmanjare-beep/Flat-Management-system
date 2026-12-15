@@ -31,16 +31,15 @@ class _NoticesScreenState extends State<NoticesScreen> {
     if (_unread(n)) _read(n).then((_) => reload(), onError: (_) {});
     await showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(n['title'] as String),
-        content: SizedBox(
-          width: 520,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      useSafeArea: false,
+      builder: (c) => AppDialog(
+        width: 520,
+        title: n['title'] as String,
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(fmtDateTime(n['published_at']), style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
             const SizedBox(height: 12),
             SelectableText(n['body'] as String),
-          ]),
-        ),
+        ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l10n(context).close))],
       ),
     );
@@ -51,6 +50,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
     final t = l10n(context);
     return Loaded(
       cacheKey: 'notices',
+      page: (session, t.navNotices),
       load: () async => (await db
               .from('notices')
               .select('id, title, body, published_at, notice_reads(user_id)')
@@ -82,7 +82,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
               ? EmptyState(icon: Icons.campaign_outlined, message: t.noticesEmpty)
               : LayoutBuilder(builder: (context, box) {
                   final cols = box.maxWidth >= 1100 ? 3 : (box.maxWidth >= 700 ? 2 : 1);
-                  return ListView(padding: panelPadding, children: [
+                  return ListView(padding: panelPaddingOf(context), children: [
                     for (var i = 0; i < list.length; i += cols)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 16),
@@ -137,7 +137,7 @@ class _NoticeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppShape.card),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(isPhone(context) ? 16 : 22),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               StatusChip(unread ? t.newBadge : t.read, unread ? ChipTone.primary : ChipTone.neutral),

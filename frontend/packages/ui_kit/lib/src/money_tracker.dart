@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'format.dart';
 import 'kpi.dart';
+import 'phone.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -153,7 +154,11 @@ class MonthTrackerTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String money(num v, bool show) => show ? inr(v, detail: true) : '—';
+    // twelve cards would be a long page: on phones only the months that have a bill
+    final rows = isPhone(context) ? this.rows.where((r) => r.billed > 0).toList() : this.rows;
+    if (rows.isEmpty) return Text(labels.state(MonthState.noBill), style: const TextStyle(color: AppColors.textMuted));
     return TableCard(
+      phoneTrailing: 6,
       minWidth: 860,
       numeric: const {1, 2, 3},
       flex: const [2, 2, 2, 2, 2, 2, 3, 2],

@@ -109,6 +109,7 @@ ThemeData buildAppTheme() {
     fontFamily: 'Poppins',
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
+    appBarTheme: const AppBarTheme(backgroundColor: AppColors.surface, surfaceTintColor: Colors.transparent, scrolledUnderElevation: 0),
     dividerColor: AppColors.divider,
     dividerTheme: const DividerThemeData(color: AppColors.divider, space: 1),
     textTheme: const TextTheme(
@@ -125,6 +126,8 @@ ThemeData buildAppTheme() {
       bodySmall: TextStyle(fontSize: 12, color: AppColors.textMuted),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      helperMaxLines: 3,
+      errorMaxLines: 3,
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -142,7 +145,7 @@ ThemeData buildAppTheme() {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(64, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
         shape: _pill,
         textStyle: btnText,
         elevation: 0,
@@ -155,7 +158,7 @@ ThemeData buildAppTheme() {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(64, 46),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         shape: _pill,
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.text,

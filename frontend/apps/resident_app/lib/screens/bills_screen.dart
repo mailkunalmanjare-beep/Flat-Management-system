@@ -45,6 +45,7 @@ class _BillsScreenState extends State<BillsScreen> {
     return Loaded(
       key: ValueKey('${session.flatId}:${session.moneyTick.value}'),
       cacheKey: 'bills:${session.flatId}',
+      page: (session, t.navBills),
       load: () async => (
         (await db
                 .from('invoices')
@@ -72,7 +73,16 @@ class _BillsScreenState extends State<BillsScreen> {
           title: t.navBills,
           subtitle: dues.isEmpty ? t.allPaidCheck : t.dueAcross(inr(due), dues.length),
           wide: true,
-          actions: [PillTabs(labels: [t.tabAll, t.tabUnpaid, t.tabOverdue, t.tabPaid], selected: _tab, onSelect: (i) => setState(() => _tab = i))],
+          actions: [
+            PillTabs(labels: [t.tabAll, t.tabUnpaid, t.tabOverdue, t.tabPaid], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
+            // no Payments entry in the bottom tabs
+            if (isPhone(context))
+              OutlinedButton.icon(
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: Text(t.navPayments),
+                onPressed: () => context.push('/payments'),
+              ),
+          ],
           child: LayoutBuilder(builder: (context, box) {
             final side = box.maxWidth >= 1100;
             final table = bills.isEmpty
@@ -82,6 +92,8 @@ class _BillsScreenState extends State<BillsScreen> {
                     numeric: const {3, 4},
                     flex: const [3, 3, 2, 3, 3, 3, 3],
                     minWidth: 760,
+                    phoneTitle: 1,
+                    phoneTrailing: 5,
                     onTap: (i) => side ? setState(() => _selected = bills[i]['id'] as String) : context.push('/bills/${bills[i]['id']}'),
                     rows: [
                       for (final b in bills)
@@ -98,7 +110,7 @@ class _BillsScreenState extends State<BillsScreen> {
                                   child: ProofGate(
                                     proof: proofs[b['id']],
                                     child: FilledButton(
-                                      style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+                                      style: isPhone(context) ? null : FilledButton.styleFrom(visualDensity: VisualDensity.compact),
                                       onPressed: () => context.go('/pay?invoice=${b['id']}'),
                                       child: Text(t.payNow),
                                     ),
@@ -108,9 +120,9 @@ class _BillsScreenState extends State<BillsScreen> {
                         ],
                     ],
                   );
-            if (!side || selected == null) return ListView(padding: panelPadding, children: [table]);
+            if (!side || selected == null) return ListView(padding: panelPaddingOf(context), children: [table]);
             return Padding(
-              padding: panelPadding,
+              padding: panelPaddingOf(context),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(flex: 3, child: SingleChildScrollView(child: table)),
                 const SizedBox(width: 20),
@@ -268,7 +280,7 @@ class BillScreen extends StatelessWidget {
   Widget build(BuildContext context) => ResidentShell(
         session: session,
         title: l10n(context).navBills,
-        child: ListView(padding: panelPadding, children: [BillDetail(session: session, invoiceId: invoiceId)]),
+        child: ListView(padding: panelPaddingOf(context), children: [BillDetail(session: session, invoiceId: invoiceId)]),
       );
 }
 
@@ -297,6 +309,7 @@ class PaymentsScreen extends StatelessWidget {
     return Loaded(
       key: ValueKey(session.flatId),
       cacheKey: 'payments:${session.flatId}',
+      page: (session, t.paymentsTitle),
       load: _load,
       builder: (context, data, reload) {
         final (payments, lease, invoices) = data;
@@ -317,6 +330,8 @@ class PaymentsScreen extends StatelessWidget {
                 numeric: const {4},
                 flex: const [4, 3, 3, 2, 3, 3],
                 minWidth: 640,
+                phoneTitle: 2,
+                phoneTrailing: 4,
                 onTap: (r) => context.go('/payments/${receipts[r]['id']}'),
                 rows: [
                   for (final p in receipts)
@@ -409,14 +424,14 @@ class PaymentsScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 1100
                 ? Padding(
-                    padding: panelPadding,
+                    padding: panelPaddingOf(context),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(flex: 5, child: SingleChildScrollView(child: table)),
                       const SizedBox(width: 20),
                       Expanded(flex: 3, child: SingleChildScrollView(child: Column(children: [depositCard, const SizedBox(height: 16), yearCard]))),
                     ]),
                   )
-                : ListView(padding: panelPadding, children: [depositCard, const SizedBox(height: 16), yearCard, const SizedBox(height: 20), table]),
+                : ListView(padding: panelPaddingOf(context), children: [depositCard, const SizedBox(height: 16), yearCard, const SizedBox(height: 20), table]),
           ),
         );
       },

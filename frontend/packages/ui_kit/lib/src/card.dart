@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'phone.dart';
 import 'theme.dart';
 
 /// `.card` — white, 1 px #ECEBEF border, radius 22, padding 22. [dark] = navy card, [hero] = primary card.
 class AppCard extends StatelessWidget {
-  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(22), this.dark = false, this.hero = false, this.color});
+  const AppCard({super.key, required this.child, this.padding, this.dark = false, this.hero = false, this.color});
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding; // null: 22, on phones 16
   final bool dark;
   final bool hero;
   final Color? color;
@@ -16,7 +17,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = color ?? (dark ? AppColors.navy : hero ? AppColors.primary : AppColors.surface);
     return Container(
-      padding: padding,
+      padding: padding ?? EdgeInsets.all(isPhone(context) ? 16 : 22),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppShape.card),

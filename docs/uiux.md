@@ -221,6 +221,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | Breakpoints (web) | Shell: ≥ 1024 sidebar (260 px) · < 1024 drawer from top-bar menu button · > 1920 main column max 1600 px, left-aligned. KPI grid (`KpiGrid`, by window width): ≥ 1400 → 4 per row · 1024–1399 → 3 · 600–1023 → 2 · < 600 → 1; equal width and height per row. Dashboard row 2: chart 2/3 + top overdue 1/3 at ≥ 1024, stacked below. Checked at 1280×720, 1440×900, 1920×1080, 768×1024 (`ui_kit/test/app_shell_layout_test.dart`) |
 | Motion | Card hover lift 2 px + shadow; 150–200 ms ease-out; respects reduce-motion |
 | Phones (resident/guard web apps) | Chrome on Android 8.0+ and Safari on iOS 16.4+; tested on a low-end 2 GB Android phone (shadows reduced if frame rate drops) |
+| Phone layout (MOB-03) | `isPhone` = narrower than 700 px or lower than 500 px. `AppShell(phone: PhoneNav)` gives the title bar and bottom tabs; `TableCard` rows become cards; forms use `AppDialog` (full screen, open with `useSafeArea: false`); status chips go under the text (`StatusTile`). Tenant side done; owner side keeps the drawer until Phase 3 |
 
 ## 9. Copy & localisation
 

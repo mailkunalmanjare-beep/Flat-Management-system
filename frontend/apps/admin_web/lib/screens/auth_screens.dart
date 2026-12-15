@@ -190,12 +190,15 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final small = const TextStyle(fontSize: 12, color: AppColors.textMuted);
+    // a finger needs more room than a mouse (MOB-03)
+    final link = isPhone(context) ? const EdgeInsets.symmetric(vertical: 15) : EdgeInsets.zero;
     return _AuthPage(
       title: t.welcomeBack,
       subtitle: t.chooseHowYouUse(productName),
       children: [
         if (widget.notice != null) ...[ErrorBanner(widget.notice!), const SizedBox(height: 12)],
-        Row(
+        IntrinsicHeight(child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _RoleCard(
@@ -217,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
-        ),
+        )),
         const SizedBox(height: 16),
         if (_resident)
           _ResidentSignIn(api: widget.session.api, onToken: widget.residentSignIn)
@@ -272,11 +275,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       label: t.password,
                       trailing: InkWell(
                         onTap: () => context.go('/forgot-password'),
-                        child: Text(t.forgotPassword, style: const TextStyle(fontSize: 12, color: AppColors.link)),
+                        child: Padding(
+                          padding: link,
+                          child: Text(t.forgotPassword, style: const TextStyle(fontSize: 12, color: AppColors.link)),
+                        ),
                       ),
                       child: TextFormField(
                         controller: _password,
-                        decoration: InputDecoration(hintText: t.passwordRule),
+                        // the rule is too long for a phone's field, and it only matters when choosing a password
+                        decoration: InputDecoration(hintText: isPhone(context) ? t.password : t.passwordRule),
                         obscureText: true,
                         autofillHints: const [AutofillHints.password],
                         validator: (v) => (v ?? '').isEmpty ? t.required : null,
@@ -294,11 +301,15 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 16),
           Wrap(
             alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('${t.newOwner} ', style: small),
               InkWell(
                 onTap: () => context.go('/signup'),
-                child: Text(t.createAccount, style: const TextStyle(fontSize: 12, color: AppColors.link)),
+                child: Padding(
+                  padding: link,
+                  child: Text(t.createAccount, style: const TextStyle(fontSize: 12, color: AppColors.link)),
+                ),
               ),
               Text(' · ${t.proTrial}', style: small),
             ],

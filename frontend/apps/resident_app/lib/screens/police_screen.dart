@@ -79,6 +79,7 @@ class _PoliceScreenState extends State<PoliceScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Row(children: [
                             Expanded(child: Text(t.policeVerification, style: Theme.of(context).textTheme.titleMedium)),
+                            const SizedBox(width: 8),
                             StatusChip(t.policeAppStatus(status!), switch (status) {
                               'APPROVED' => ChipTone.success,
                               'REJECTED' => ChipTone.danger,
@@ -103,7 +104,7 @@ class _PoliceScreenState extends State<PoliceScreen> {
                             FilledButton.icon(
                               key: const ValueKey('resubmitPolice'),
                               icon: const Icon(Icons.edit),
-                              label: Text(t.policeEditResubmit),
+                              label: Text(t.policeEditResubmit, textAlign: TextAlign.center),
                               onPressed: () => setState(() => _editing = true),
                             ),
                         ]),
@@ -156,15 +157,9 @@ class PoliceSummary extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final (k, v) in rows)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 150, child: Text(k, style: const TextStyle(color: AppColors.textMuted))),
-                Expanded(child: Text(v)),
-              ]),
-            ),
+            detailRow(context, k, Text(v)),
         ]),
       ),
     );
@@ -295,6 +290,7 @@ class PoliceFormState extends State<PoliceForm> {
           key: key,
           initialValue: value,
           isExpanded: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           decoration: InputDecoration(labelText: label),
           items: [for (final (v, l) in items) DropdownMenuItem(value: v, child: Text(l, overflow: TextOverflow.ellipsis))],
           onChanged: onChanged,
@@ -432,7 +428,10 @@ class PoliceFormState extends State<PoliceForm> {
           title: Text(title),
           isActive: _step >= i,
           state: _step > i ? StepState.complete : StepState.indexed,
-          content: Form(key: _forms[i], child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
+          content: Form(key: _forms[i], child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const SizedBox(height: 8), // the stepper cuts off the first field's label without it
+                ...children,
+              ])),
         );
     return Stepper(
       currentStep: _step,

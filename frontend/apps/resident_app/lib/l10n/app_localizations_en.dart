@@ -16,6 +16,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get genericError => 'Something went wrong. Please try again.';
 
   @override
+  String get offline => 'No internet connection. Check it and try again.';
+
+  @override
   String get retry => 'Retry';
 
   @override
