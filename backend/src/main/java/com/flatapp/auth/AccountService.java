@@ -35,9 +35,9 @@ public class AccountService {
 	}
 
 	/**
-	 * Creates the organization (on the invite's plan), its settings and the OWNER_ADMIN user in one transaction, and
-	 * marks the invite used. Only for a login the operator invited (ADR-042). The client must refresh its Supabase
-	 * session afterwards so the token hook adds org_id / app_role.
+	 * Creates the organization, its settings and the OWNER_ADMIN user in one transaction. Open to any login (ADR-047);
+	 * an open invite (ADR-042) still sets its plan and is marked used, otherwise the plan is FREE. The client must
+	 * refresh its Supabase session afterwards so the token hook adds org_id / app_role.
 	 */
 	@Transactional
 	public Organization onboard(UUID authUserId, String email, String loginPhone, String name, String phone, String orgName,
@@ -45,14 +45,13 @@ public class AccountService {
 		if (users.existsById(authUserId)) {
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_ONBOARDED", "This account is already set up");
 		}
-		var invite = invites.open(email, loginPhone, true).orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN,
-				"INVITE_REQUIRED", "This website is by invitation only. Sign in with the email or mobile number your invite was sent to."));
+		var invite = invites.open(email, loginPhone, true);
 		if (phone != null && users.findByPhoneAndDeletedAtIsNull(phone).isPresent()) {
 			throw new ApiException(HttpStatus.CONFLICT, "PHONE_TAKEN",
 					"This mobile number already has an account (for example as a tenant). Use a different number.", "phone");
 		}
 		Organization org = organizations.create(orgName, invoice);
-		organizations.setPlan(org.getId(), invite.planCode(), invite.validTill());
+		invite.ifPresent(i -> organizations.setPlan(org.getId(), i.planCode(), i.validTill()));
 		try {
 			users.saveAndFlush(AppUser.owner(authUserId, org.getId(), name.trim(), email, phone));
 		}
@@ -60,7 +59,7 @@ public class AccountService {
 			// Double submit or a race on the unique email/phone indexes: nothing is kept (rollback).
 			throw new ApiException(HttpStatus.CONFLICT, "ALREADY_ONBOARDED", "This account is already set up");
 		}
-		invites.accept(invite.id(), authUserId, org.getId());
+		invite.ifPresent(i -> invites.accept(i.id(), authUserId, org.getId()));
 		return org;
 	}
 

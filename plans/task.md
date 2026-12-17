@@ -121,6 +121,7 @@
 - [ ] Owner: add `https://flatapp-admin-three.vercel.app/**` to Supabase Auth redirect URLs (Google sign-in on the live site)
 - [ ] Speed: Supabase project is in Sydney (ap-southeast-2) — move to Mumbai (ap-south-1) for ~10× faster queries from India
 - [ ] Owner: add `http://localhost:5001/**` to Supabase Auth → URL Configuration → Redirect URLs, then do one live run: invite from the admin site → sign in on the resident app with that Google account → see bills
+- [ ] Deploy ADR-047 (owners join without an invitation): API on Render, then the owner website and a new app build — code and tests done 2026-12-18
 - [ ] Phone OTP sign-in (P2-RES-02): enable Twilio in Supabase Auth → Phone; invite SMS (P2-RES-01) goes out with the same keys
 - [ ] FCM web push (P2-RNT-02): Firebase project keys, `device_tokens` table, service worker
 - [ ] Razorpay keys for live Checkout (P2-RBL-03)
@@ -142,9 +143,15 @@
   - [ ] Real sign-in on a phone (owner with Google and with email, tenant)
 - [~] 2026-12-15 Phase 2 (MOB-03): phone design, tenant side: code, tests and APK 1 done; owner tries it on their phone
   - [x] 2026-12-15 Committed, pushed, websites deployed
-- [ ] Phase 3: phone design, owner side: daily screens → APK 2, the rest → APK 3
+- [~] 2026-12-15 Phase 3 (MOB-03): phone design, owner side: all screens (3a + 3b together), tests and APK 3 (`roomsOne-phase3.apk`) done; not deployed yet; owner tries it on their phone
+- [~] 2026-12-15 Login page: Google or mobile number only (P1-AUTH-03, ADR-046): built, APK `roomsOne-phase3-login.apk`
+  - [ ] Owner signs in with their owner account in the app **before** the website is deployed (else email-only owners are locked out)
 - [ ] Phase 4: push notifications (`device_tokens` migration, FCM)
-- [ ] Phase 5: signing, Google Play
+- [x] 2026-12-15 Upload key, signed bundle 1.0.0 (2) for the internal test (MOB-05); the owner uploads it and backs up `D:/dev/keys`
+- [ ] Phase 5: public release on Google Play; privacy policy link under More
+  - [x] 2026-12-16 Privacy policy live at https://flatapp-resident.vercel.app/privacy.html (`resident_app/web/privacy.html`)
+  - [ ] Link to the privacy policy under More, for tenants and owners
+  - [ ] Delete account for owners in the app (today only tenants have it; Google Play asks for it when an account can be created in the app)
 - [ ] iOS: own plan (needs a Mac or cloud build + Apple developer account)
 
 ## Backlog — M4 Phase 3

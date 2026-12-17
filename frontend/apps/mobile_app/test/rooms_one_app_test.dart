@@ -32,10 +32,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('signed out: the shared login with the app name', (tester) async {
+  testWidgets('signed out: the shared login, Google or mobile number only', (tester) async {
     await pump(tester);
     await become(tester, SessionStatus.signedOut);
-    expect(find.textContaining('roomsOne'), findsWidgets);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Sign in with mobile number'), findsOneWidget);
     expect(find.textContaining('FlatDesk'), findsNothing);
     expect(find.text('Resident'), findsOneWidget);
   });

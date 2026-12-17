@@ -18,13 +18,14 @@ const _flatJoin = 'flats(number,property_id,blocks(name),properties(name))';
 /// Status filter chips above a list.
 Widget filterChips(BuildContext context, List<String?> values, String? selected, ValueChanged<String?> onSelected) {
   final t = AppLocalizations.of(context);
-  return Wrap(
-    spacing: 8,
-    children: [
-      for (final v in values)
-        ChoiceChip(label: Text(v == null ? t.all : t.enumLabel(v)), selected: selected == v, onSelected: (_) => onSelected(v)),
-    ],
-  );
+  final chips = [
+    for (final v in values)
+      ChoiceChip(label: Text(v == null ? t.all : t.enumLabel(v)), selected: selected == v, onSelected: (_) => onSelected(v)),
+  ];
+  // one line to swipe on phones instead of three lines above the list
+  return isPhone(context)
+      ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(spacing: 8, children: chips))
+      : Wrap(spacing: 8, children: chips);
 }
 
 /// P1-OCC-01/07/08 occupants across all flats; leases ending soon flagged.
@@ -88,11 +89,12 @@ class _OccupantsScreenState extends State<OccupantsScreen> {
                   return [o['name'], o['phone'], o['email'], flatLabel(f), (f['properties'] as Map)['name']]
                       .any((s) => '${s ?? ''}'.toLowerCase().contains(q));
                 }).toList();
-          return ListView(padding: pagePadding, children: [
+          return ListView(padding: panelPaddingOf(context), children: [
             Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              SizedBox(
-                width: 420,
-                child: TextField(
+              filterBox(
+                context,
+                420,
+                TextField(
                   decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchOccupantsHint, isDense: true),
                   onChanged: (v) => setState(() => _q = v),
                 ),
@@ -154,11 +156,21 @@ class OccupantRow extends StatelessWidget {
     final narrow = MediaQuery.sizeOf(context).width < 900;
     const muted = TextStyle(fontSize: 12, color: AppColors.textMuted);
     final flat = '${flatLabel(f)} · ${(f['properties'] as Map)['name']}';
+    final chips = [
+      if (o['status'] == 'MOVED_OUT')
+        StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
+      else if (month != null)
+        StatusChip(monthStateLabel(t, month), monthTone(month)),
+      if (deposit != null && num2(deposit['amount']) > 0 && num2(deposit['received']) < num2(deposit['amount']))
+        StatusChip(t.depositDueChip, ChipTone.warning),
+      if (o['kind'] != 'FAMILY') kycChip(t, o),
+    ];
+    final small = isPhone(context);
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(children: [
+        padding: small ? const EdgeInsets.fromLTRB(14, 10, 2, 10) : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(crossAxisAlignment: small ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
           CircleAvatar(
             radius: 18,
             backgroundColor: AppColors.primarySoft,
@@ -170,7 +182,13 @@ class OccupantRow extends StatelessWidget {
             flex: 4,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(narrow ? '${phone ?? '—'} · $flat' : phone ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+              if (small) ...[
+                Text(flat, style: muted),
+                if (lease != null) Text('${inr(lease['monthly_rent'])} · ${t.paymentDayShort} ${ordinal(lease['due_day'] as int)}', style: const TextStyle(fontSize: 13)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 4, runSpacing: 4, children: chips),
+              ] else
+                Text(narrow ? '${phone ?? '—'} · $flat' : phone ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
             ]),
           ),
           if (!narrow)
@@ -178,27 +196,20 @@ class OccupantRow extends StatelessWidget {
               flex: 3,
               child: Text(flat, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
             ),
-          Expanded(
+          if (!small) Expanded(
             flex: 3,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(lease == null ? '—' : inr(lease['monthly_rent']), style: const TextStyle(fontWeight: FontWeight.w500)),
               if (lease != null) Text('${t.paymentDayShort} ${ordinal(lease['due_day'] as int)}', style: muted),
             ]),
           ),
-          Expanded(
-            flex: 4,
-            child: Wrap(spacing: 4, runSpacing: 4, children: [
-              if (o['status'] == 'MOVED_OUT')
-                StatusChip(t.enumLabel('MOVED_OUT'), ChipTone.neutral)
-              else if (month != null)
-                StatusChip(monthStateLabel(t, month), monthTone(month)),
-              if (deposit != null && num2(deposit['amount']) > 0 && num2(deposit['received']) < num2(deposit['amount']))
-                StatusChip(t.depositDueChip, ChipTone.warning),
-              if (o['kind'] != 'FAMILY') kycChip(t, o),
-            ]),
-          ),
+          if (!small)
+            Expanded(
+              flex: 4,
+              child: Wrap(spacing: 4, runSpacing: 4, children: chips),
+            ),
           SizedBox(
-            width: 44,
+            width: small ? 48 : 44,
             child: phone == null || phone.isEmpty
                 ? null
                 : IconButton(
@@ -208,7 +219,7 @@ class OccupantRow extends StatelessWidget {
                     onPressed: () => openUrl('tel:$phone', sameTab: true),
                   ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
+          if (!small) const Icon(Icons.chevron_right, color: AppColors.textMuted, size: 20),
         ]),
       ),
     );
@@ -259,7 +270,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         cacheKey: 'invoices:$_status',
         load: _load,
         builder: (context, rows, reload) => ListView(
-          padding: pagePadding,
+          padding: panelPaddingOf(context),
           children: [
             filterChips(context, const [null, 'UNPAID', 'PARTIAL', 'OVERDUE', 'PAID', 'CANCELLED'], _status, (v) {
               _status = v;
@@ -296,6 +307,7 @@ class InvoiceScreen extends StatelessWidget {
     final api = session.api;
     return Loaded(
       cacheKey: 'invoice:$invoiceId',
+      page: (session, t.navInvoices),
       load: _load,
       builder: (context, data, reload) {
         final (inv, items, payments) = data;
@@ -305,10 +317,7 @@ class InvoiceScreen extends StatelessWidget {
           if (await a) reload();
         }
 
-        return AdminShell(
-          session: session,
-          title: inv['invoice_no'] as String,
-          actions: [
+        final actions = [
             if (open) primary(t.recordPayment, Icons.payments_outlined, () => after(recordPaymentDialog(context, api, inv))),
             const SizedBox(width: 8),
             if (open) secondary(t.sendPaymentLink, Icons.link, () => paymentLinkDialog(context, api, inv)),
@@ -324,9 +333,13 @@ class InvoiceScreen extends StatelessWidget {
                 onPressed: () => after(cancelInvoiceDialog(context, api, inv)),
                 icon: const Icon(Icons.block, color: AppColors.danger),
               ),
-          ],
+          ];
+        return AdminShell(
+          session: session,
+          title: inv['invoice_no'] as String,
+          actions: isPhone(context) ? const [] : actions,
           child: ListView(
-            padding: pagePadding,
+            padding: panelPaddingOf(context),
             children: [
               AppCard(
                 child: Column(
@@ -337,7 +350,7 @@ class InvoiceScreen extends StatelessWidget {
                         Expanded(
                           child: TextButton(
                             style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: EdgeInsets.zero),
-                            onPressed: () => context.go('/flats/${inv['flat_id']}'),
+                            onPressed: () => openPage(context, '/flats/${inv['flat_id']}'),
                             child: Text(
                               '${((inv['flats'] as Map)['properties'] as Map)['name']} · ${flatLabel(inv['flats'] as Rec)}'
                               '${inv['occupants'] == null ? '' : ' · ${(inv['occupants'] as Map)['name']}'}',
@@ -368,8 +381,11 @@ class InvoiceScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (isPhone(context)) const SizedBox(height: 12),
+              phoneActions(context, actions),
               sectionTitle(context, t.lines),
               TableCard(
+                phoneTrailing: 3,
                 columns: [t.description, t.qty, t.rate, t.amount],
                 numeric: const {1, 2, 3},
                 rows: [
@@ -427,7 +443,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
         builder: (context, data, reload) {
           final (rows, waiting) = data;
           return Padding(
-            padding: pagePadding,
+            padding: panelPaddingOf(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Wrap(spacing: 8, children: [
                 ChoiceChip(label: Text(t.allPayments), selected: !_toApprove, onSelected: (_) => setState(() => _toApprove = false)),
@@ -503,6 +519,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       title: e == null ? t.addExpense : t.editExpense,
       fields: (set) => [
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: property,
           decoration: InputDecoration(labelText: t.property),
           items: [for (final p in properties) DropdownMenuItem(value: p['id'] as String, child: Text(p['name'] as String))],
@@ -553,16 +570,18 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           final (rows, properties) = data;
           final total = rows.fold<double>(0, (a, e) => a + num2(e['amount']));
           return ListView(
-            padding: pagePadding,
+            padding: panelPaddingOf(context),
             children: [
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 180,
-                    child: DropdownButtonFormField<String>(
+                  halfBox(
+                    context,
+                    180,
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: _month,
                       decoration: InputDecoration(labelText: t.month),
                       items: [
@@ -578,9 +597,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       },
                     ),
                   ),
-                  SizedBox(
-                    width: 200,
-                    child: DropdownButtonFormField<String?>(
+                  halfBox(
+                    context,
+                    200,
+                    DropdownButtonFormField<String?>(
+                      isExpanded: true,
                       initialValue: _category,
                       decoration: InputDecoration(labelText: t.category),
                       items: [
@@ -610,6 +631,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 EmptyState(icon: Icons.account_balance_wallet_outlined, message: t.noExpenses)
               else
                 TableCard(
+                  phoneTitle: 2,
+                  phoneTrailing: 4,
+                  flex: const [3, 4, 3, 4, 3, 4], // room for three buttons
                   columns: [t.date, t.property, t.category, t.vendorOptional, t.amount, ''],
                   numeric: const {4},
                   rows: [

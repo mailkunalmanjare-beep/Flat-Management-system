@@ -769,7 +769,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownerInvitesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Only people you invite can set up an organization on the owner website.'**
+  /// **'Anyone can set up an organization on the owner website (FREE plan). An invite starts them on the plan you choose.'**
   String get ownerInvitesSubtitle;
 
   /// No description provided for @newOwnerInvite.
@@ -889,7 +889,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownerInviteMessage.
   ///
   /// In en, this message translates to:
-  /// **'Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google, email or mobile OTP), then finish the set-up.'**
+  /// **'Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google or mobile OTP), then finish the set-up.'**
   String ownerInviteMessage(String name, String url, String contact);
 
   /// No description provided for @all.

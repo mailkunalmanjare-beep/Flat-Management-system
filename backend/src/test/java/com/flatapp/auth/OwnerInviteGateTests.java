@@ -1,12 +1,10 @@
 package com.flatapp.auth;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.never;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -14,12 +12,11 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import com.flatapp.common.ApiException;
 import com.flatapp.platform.InvoiceDetails;
 import com.flatapp.platform.Organization;
 import com.flatapp.platform.OrganizationService;
 
-/** P1-OPS-09 / ADR-042: only an invited login can set up an organization, and it starts on the invited plan. */
+/** ADR-047: any login can set up an organization (FREE plan); an invited one (ADR-042) starts on the invited plan. */
 class OwnerInviteGateTests {
 
 	final UserRepository users = mock(UserRepository.class);
@@ -29,12 +26,17 @@ class OwnerInviteGateTests {
 	final UUID me = UUID.randomUUID(), org = UUID.randomUUID(), inviteId = UUID.randomUUID();
 
 	@Test
-	void noInviteNoOrganization() {
+	void loginWithoutInviteGetsAnOrganizationOnTheFreePlan() {
 		given(invites.open("x@test.local", null, true)).willReturn(Optional.empty());
+		Organization o = mock(Organization.class);
+		given(o.getId()).willReturn(org);
+		given(orgs.create(any(), any())).willReturn(o);
 
-		assertThatThrownBy(() -> accounts.onboard(me, "x@test.local", null, "X", "+919876543210", "X Rentals", InvoiceDetails.DEFAULTS))
-			.isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("INVITE_REQUIRED"));
-		verifyNoInteractions(orgs);
+		accounts.onboard(me, "x@test.local", null, "X", "+919876543210", "X Rentals", InvoiceDetails.DEFAULTS);
+
+		verify(orgs).create("X Rentals", InvoiceDetails.DEFAULTS);
+		verify(orgs, never()).setPlan(any(), any(), any());
+		verify(invites, never()).accept(any(), any(), any());
 	}
 
 	@Test

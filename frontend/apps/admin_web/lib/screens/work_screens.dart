@@ -1,6 +1,5 @@
 import 'package:core/core.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import '../l10n/app_localizations.dart';
@@ -96,7 +95,7 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
       child: Loaded<List<Rec>>(
         cacheKey: 'complaints:$_status',
         load: _load,
-        builder: (context, rows, reload) => ListView(padding: pagePadding, children: [
+        builder: (context, rows, reload) => ListView(padding: panelPaddingOf(context), children: [
           filterChips(context, const [null, 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REOPENED'], _status, (v) {
             _status = v;
             _reload();
@@ -107,7 +106,8 @@ class _ComplaintsScreenState extends State<ComplaintsScreen> {
           else
             TableCard(
               columns: [t.title, t.flat, t.category, t.priority, t.age, t.status],
-              onTap: (i) => context.go('/complaints/${rows[i]['id']}'),
+              phoneTrailing: 5,
+              onTap: (i) => openPage(context, '/complaints/${rows[i]['id']}', reload),
               rows: [
                 for (final c in rows)
                   [
@@ -156,6 +156,7 @@ class ComplaintScreen extends StatelessWidget {
     final api = session.api;
     return Loaded(
       cacheKey: 'complaint:$complaintId',
+      page: (session, t.navComplaints),
       load: _load,
       builder: (context, data, reload) {
         final (c, thread, files) = data;
@@ -170,16 +171,17 @@ class ComplaintScreen extends StatelessWidget {
           if (ok) reload();
         }
 
-        return AdminShell(
-          session: session,
-          title: c['title'] as String,
-          actions: [
+        final actions = [
             for (final s in _next[c['status']] ?? const <String>[]) ...[
               secondary(t.enumLabel(s), Icons.arrow_forward, () => status(s)),
               const SizedBox(width: 8),
             ],
-          ],
-          child: ListView(padding: pagePadding, children: [
+          ];
+        return AdminShell(
+          session: session,
+          title: c['title'] as String,
+          actions: isPhone(context) ? const [] : actions,
+          child: ListView(padding: panelPaddingOf(context), children: [
             AppCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
@@ -208,6 +210,8 @@ class ComplaintScreen extends StatelessWidget {
                 ],
               ]),
             ),
+            if (isPhone(context)) const SizedBox(height: 12),
+            phoneActions(context, actions),
             sectionTitle(context, t.thread),
             for (final m in thread)
               Padding(
@@ -233,16 +237,30 @@ class ComplaintScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
                   TextField(controller: note, maxLines: 3, decoration: InputDecoration(labelText: t.addNote)),
-                  Row(children: [
-                    Checkbox(value: internal, onChanged: (v) => set(() => internal = v!)),
-                    Expanded(child: Text(t.internalNoteHelp)),
-                    primary(t.send, Icons.send, () async {
+                  () {
+                    final send = primary(t.send, Icons.send, () async {
                       if (note.text.trim().isEmpty) return;
                       if (await runWrite(context, () => api.post('/complaints/$complaintId/comments', {'body': note.text.trim(), 'internal': internal}))) {
                         reload();
                       }
-                    }),
-                  ]),
+                    });
+                    return isPhone(context)
+                        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            CheckboxListTile(
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: internal,
+                              onChanged: (v) => set(() => internal = v!),
+                              title: Text(t.internalNoteHelp),
+                            ),
+                            send,
+                          ])
+                        : Row(children: [
+                            Checkbox(value: internal, onChanged: (v) => set(() => internal = v!)),
+                            Expanded(child: Text(t.internalNoteHelp)),
+                            send,
+                          ]);
+                  }(),
                 ]),
               ),
             ),
@@ -281,6 +299,7 @@ class NoticesScreen extends StatelessWidget {
         enumField(context, t.audience, audience, const ['ALL', 'PROPERTY', 'FLATS'], (v) => set(() => audience = v)),
         if (audience == 'PROPERTY')
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: property,
             decoration: InputDecoration(labelText: t.property),
             items: [for (final p in props) DropdownMenuItem(value: p['id'] as String, child: Text(p['name'] as String))],
@@ -334,7 +353,7 @@ class NoticesScreen extends StatelessWidget {
           session: session,
           title: t.navNotices,
           child: Padding(
-            padding: pagePadding,
+            padding: panelPaddingOf(context),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: t.navNotices), Tab(text: t.messageLog)]),
               const SizedBox(height: 12),
@@ -358,8 +377,7 @@ class NoticesScreen extends StatelessWidget {
                           child: AppCard(
                             padding: const EdgeInsets.all(16),
                             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              const IconTile(Icons.campaign_outlined),
-                              const SizedBox(width: 12),
+                              if (!isPhone(context)) ...[const IconTile(Icons.campaign_outlined), const SizedBox(width: 12)],
                               Expanded(
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Text(n['title'] as String, style: Theme.of(context).textTheme.titleMedium),
@@ -392,6 +410,8 @@ class NoticesScreen extends StatelessWidget {
                         ? EmptyState(icon: Icons.sms_outlined, message: t.noMessages)
                         : SingleChildScrollView(
                             child: TableCard(
+                              phoneTitle: 2,
+                              phoneTrailing: 4,
                               columns: [t.date, t.channel, t.recipient, t.type, t.status, t.error],
                               rows: [
                                 for (final m in rows)
@@ -482,18 +502,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
         builder: (context, data, reload) {
           final (report, properties, flats) = data;
           final money = {...((report?['moneyColumns'] as List?) ?? const []).cast<int>()};
-          return ListView(padding: pagePadding, children: [
+          return ListView(padding: panelPaddingOf(context), children: [
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final r in reportNames) ChoiceChip(label: Text(t.reportName(r.replaceAll('-', '_'))), selected: _name == r, onSelected: (_) => _set(() => _name = r)),
             ]),
             const SizedBox(height: 12),
             Wrap(spacing: 12, runSpacing: 12, children: [
-              SizedBox(width: 180, child: dateField(context, t.from, _from, (d) => _set(() => _from = d))),
-              SizedBox(width: 180, child: dateField(context, t.to, _to, (d) => _set(() => _to = d))),
+              halfBox(context, 180, dateField(context, t.from, _from, (d) => _set(() => _from = d))),
+              halfBox(context, 180, dateField(context, t.to, _to, (d) => _set(() => _to = d))),
               if (_name != 'ledger')
-                SizedBox(
-                  width: 220,
-                  child: DropdownButtonFormField<String?>(
+                filterBox(
+                  context,
+                  220,
+                  DropdownButtonFormField<String?>(
+                    isExpanded: true,
                     initialValue: _property,
                     decoration: InputDecoration(labelText: t.property),
                     items: [
@@ -504,7 +526,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                 )
               else
-                SizedBox(width: 300, child: flatPicker(context, flats, _flat, (v) => _set(() => _flat = v))),
+                filterBox(context, 300, flatPicker(context, flats, _flat, (v) => _set(() => _flat = v))),
             ]),
             const SizedBox(height: 16),
             if (report == null)

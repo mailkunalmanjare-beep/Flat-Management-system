@@ -249,7 +249,7 @@
   "error": "Error",
   "retry": "Retry",
   "navOwnerInvites": "Owner invites",
-  "ownerInvitesSubtitle": "Only people you invite can set up an organization on the owner website.",
+  "ownerInvitesSubtitle": "Anyone can set up an organization on the owner website (FREE plan). An invite starts them on the plan you choose.",
   "newOwnerInvite": "Invite an owner",
   "noOwnerInvites": "No invites yet.",
   "ownerName": "Owner's name",
@@ -283,7 +283,7 @@
       }
     }
   },
-  "ownerInviteMessage": "Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google, email or mobile OTP), then finish the set-up.",
+  "ownerInviteMessage": "Hello {name}, you are invited to FlatDesk to manage your flats. Open {url} and sign in with {contact} (Google or mobile OTP), then finish the set-up.",
   "@ownerInviteMessage": {
     "placeholders": {
       "name": {

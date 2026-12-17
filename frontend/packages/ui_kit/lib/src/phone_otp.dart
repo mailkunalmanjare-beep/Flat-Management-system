@@ -108,7 +108,7 @@ class _PhoneOtpFormState extends State<PhoneOtpForm> {
             onPressed: _busy ? null : () => _run(() => widget.verify(_sentTo!, _code.text.trim())),
             child: Text(t.verify),
           ),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
             TextButton(onPressed: _busy ? null : _send, child: Text(t.resend)),
             const Text('·', style: TextStyle(color: AppColors.textMuted)),
             TextButton(onPressed: _busy ? null : () => setState(() => _sentTo = null), child: Text(t.useAnotherNumber)),

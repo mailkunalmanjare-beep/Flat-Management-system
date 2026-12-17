@@ -106,12 +106,6 @@ abstract class AppLocalizations {
   /// **'Log in'**
   String get loginTitle;
 
-  /// No description provided for @signupTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create your account'**
-  String get signupTitle;
-
   /// No description provided for @email.
   ///
   /// In en, this message translates to:
@@ -148,41 +142,11 @@ abstract class AppLocalizations {
   /// **'Log in'**
   String get loginButton;
 
-  /// No description provided for @signupButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Create account'**
-  String get signupButton;
-
-  /// No description provided for @forgotPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot password?'**
-  String get forgotPassword;
-
   /// No description provided for @noAccount.
   ///
   /// In en, this message translates to:
   /// **'New here? Create an account'**
   String get noAccount;
-
-  /// No description provided for @haveAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Already have an account? Log in'**
-  String get haveAccount;
-
-  /// No description provided for @checkEmailTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your email'**
-  String get checkEmailTitle;
-
-  /// No description provided for @checkEmailBody.
-  ///
-  /// In en, this message translates to:
-  /// **'We sent a link to {email}. Open it to verify your email, then log in.'**
-  String checkEmailBody(String email);
 
   /// No description provided for @backToLogin.
   ///
@@ -2416,23 +2380,11 @@ abstract class AppLocalizations {
   /// **'Automatic monthly invoices, reminders by SMS and WhatsApp, and a clear ledger for every flat.'**
   String get authBody;
 
-  /// No description provided for @termsLine.
-  ///
-  /// In en, this message translates to:
-  /// **'By continuing you agree to the Terms and the Privacy notice (DPDP Act).'**
-  String get termsLine;
-
   /// No description provided for @welcomeBack.
   ///
   /// In en, this message translates to:
   /// **'Welcome back'**
   String get welcomeBack;
-
-  /// No description provided for @chooseHowYouUse.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose how you use {name}.'**
-  String chooseHowYouUse(String name);
 
   /// No description provided for @roleOwner.
   ///
@@ -2481,36 +2433,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No account needed. Your owner adds you when your lease starts.'**
   String get residentNoAccount;
-
-  /// No description provided for @orWithEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'or with email'**
-  String get orWithEmail;
-
-  /// No description provided for @loginAsAdmin.
-  ///
-  /// In en, this message translates to:
-  /// **'Log in as admin'**
-  String get loginAsAdmin;
-
-  /// No description provided for @newOwner.
-  ///
-  /// In en, this message translates to:
-  /// **'New owner?'**
-  String get newOwner;
-
-  /// No description provided for @createAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Create an account'**
-  String get createAccount;
-
-  /// No description provided for @proTrial.
-  ///
-  /// In en, this message translates to:
-  /// **'14-day Pro trial'**
-  String get proTrial;
 
   /// No description provided for @roleSuperAdmin.
   ///
@@ -2691,12 +2613,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in with mobile number'**
   String get signInWithMobile;
-
-  /// No description provided for @signInWithEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with email'**
-  String get signInWithEmail;
 
   /// No description provided for @sendSmsCode.
   ///
@@ -3544,24 +3460,6 @@ abstract class AppLocalizations {
   /// **'Billed now for {months}: the tenant can pay it in the app'**
   String chargeBilledNow(String months);
 
-  /// No description provided for @inviteOnlyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'This website is by invitation only'**
-  String get inviteOnlyTitle;
-
-  /// No description provided for @inviteOnlyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'{app} sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.'**
-  String inviteOnlyBody(String app);
-
-  /// No description provided for @choosePassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a password (for your next sign-in)'**
-  String get choosePassword;
-
   /// No description provided for @certificate.
   ///
   /// In en, this message translates to:
@@ -3855,6 +3753,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The tenant has not added their details yet.'**
   String get agrTenantPending;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navBills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get navBills;
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Check it and try again.'**
+  String get offline;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
 }
 
 class _AppLocalizationsDelegate

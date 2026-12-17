@@ -6,6 +6,8 @@ import 'package:ui_kit/ui_kit.dart';
 import '../data/properties.dart';
 import '../l10n/app_localizations.dart';
 import 'building_view.dart';
+import 'common.dart';
+import 'shell.dart';
 
 /// Types offered on the Add flats form, in numbering order.
 const bulkTypes = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP'];
@@ -129,19 +131,15 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
     final tooMany = count > _maxFlats;
     final ok = count > 0 && !tooMany && !overPlan && !_busy && (_block != _new || _newName.text.trim().isNotEmpty);
 
-    return AlertDialog(
-      insetPadding: EdgeInsets.symmetric(horizontal: wide ? 40 : 12, vertical: 24),
-      title: Text('${t.addFlats} · ${widget.propertyName}'),
-      content: SizedBox(
-        width: wide ? 760 : 520,
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final title = '${t.addFlats} · ${widget.propertyName}';
+    final content = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const SizedBox(height: 8),
             // 1 · where and how tall
             Wrap(spacing: 16, runSpacing: 16, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              SizedBox(
-                width: 220,
-                child: DropdownButtonFormField<String?>(
+              filterBox(
+                context,
+                220,
+                DropdownButtonFormField<String?>(
                   initialValue: _block,
                   isExpanded: true,
                   decoration: InputDecoration(labelText: t.block),
@@ -154,9 +152,10 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
                 ),
               ),
               if (_block == _new)
-                SizedBox(
-                  width: 220,
-                  child: TextField(
+                filterBox(
+                  context,
+                  220,
+                  TextField(
                     controller: _newName,
                     autofocus: true,
                     maxLength: 40,
@@ -164,9 +163,10 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
-              SizedBox(
-                width: 150,
-                child: TextField(
+              filterBox(
+                context,
+                150,
+                TextField(
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)],
                   decoration: InputDecoration(labelText: t.howManyFloors),
@@ -197,33 +197,40 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
             const SizedBox(height: 24),
             // 3 · what will be created
             _preview(t, floors, flats),
-          ]),
-        ),
-      ),
-      actionsAlignment: MainAxisAlignment.spaceBetween,
-      actionsOverflowButtonSpacing: 8,
-      actions: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ]);
+    final messages = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (taken.isNotEmpty && count > 0)
               Text(t.usedNumbersSkipped, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
             if (tooMany) Text(t.maxFlatsAtOnce(_maxFlats), style: const TextStyle(fontSize: 13, color: AppColors.danger)),
             if (overPlan)
               Text(t.planLimitWarning(_room!.used + count, max), style: const TextStyle(fontSize: 13, color: AppColors.danger)),
-            if (_error != null) ErrorBanner(_error!.message, traceId: _error!.traceId),
-          ]),
-        ),
-        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: [
-          TextButton(onPressed: _busy ? null : () => Navigator.pop(context, 'single'), child: Text(t.addOneFlat)),
-          TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(t.cancel)),
-          FilledButton(
+            if (_error != null) ErrorBanner(errorText(context, _error!), traceId: _error!.traceId),
+          ]);
+    final single = TextButton(onPressed: _busy ? null : () => Navigator.pop(context, 'single'), child: Text(t.addOneFlat));
+    final create = FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
             onPressed: ok ? () => _save(flats) : null,
             child: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : Text(t.createFlats(count)),
-          ),
+          );
+    if (isPhone(context)) {
+      return AppDialog(title: title, content: content, actions: [
+        Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [messages, const SizedBox(height: 8), create, single]),
+      ]);
+    }
+    return AlertDialog(
+      insetPadding: EdgeInsets.symmetric(horizontal: wide ? 40 : 12, vertical: 24),
+      title: Text(title),
+      content: SizedBox(width: wide ? 760 : 520, child: SingleChildScrollView(child: content)),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
+      actionsOverflowButtonSpacing: 8,
+      actions: [
+        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: messages),
+        Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.end, children: [
+          single,
+          TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: Text(t.cancel)),
+          create,
         ]),
       ],
     );
@@ -295,7 +302,7 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
       ),
       if (editing)
         Padding(
-          padding: const EdgeInsets.only(left: 72, bottom: 10),
+          padding: EdgeInsets.only(left: isPhone(context) ? 0 : 72, bottom: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _typeSteppers(t, _own[floor]!, floorLabel(t, floor)),
             TextButton.icon(
@@ -315,7 +322,7 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
   Widget _typeSteppers(AppLocalizations t, List<int> row, String scope) => Wrap(spacing: 8, runSpacing: 8, children: [
         for (var i = 0; i < bulkTypes.length; i++)
           Container(
-            width: 100,
+            width: isPhone(context) ? 130 : 100,
             padding: const EdgeInsets.only(top: 6),
             decoration: BoxDecoration(
               color: row[i] > 0 ? AppColors.primarySoft : null,
@@ -335,7 +342,9 @@ class _AddFlatsDialogState extends State<AddFlatsDialog> {
     Widget button(IconData icon, String tip, VoidCallback? onPressed) => IconButton(
           tooltip: tip,
           icon: Icon(icon, size: 18),
-          constraints: const BoxConstraints.tightFor(width: 36, height: 40),
+          constraints: isPhone(context)
+              ? const BoxConstraints.tightFor(width: 48, height: 48)
+              : const BoxConstraints.tightFor(width: 36, height: 40),
           padding: EdgeInsets.zero,
           style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
           onPressed: onPressed,

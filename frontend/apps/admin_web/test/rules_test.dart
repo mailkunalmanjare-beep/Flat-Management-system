@@ -32,7 +32,8 @@ void main() {
   group('redirectFor', () {
     test('signed out users only see public pages', () {
       expect(redirectFor(SessionStatus.signedOut, false, '/'), '/login');
-      expect(redirectFor(SessionStatus.signedOut, false, '/signup'), isNull);
+      expect(redirectFor(SessionStatus.signedOut, false, '/forgot-password'), isNull);
+      expect(redirectFor(SessionStatus.signedOut, false, '/signup'), '/login'); // owners join by invitation
       expect(redirectFor(SessionStatus.signedOut, false, '/onboarding'), '/login');
     });
 

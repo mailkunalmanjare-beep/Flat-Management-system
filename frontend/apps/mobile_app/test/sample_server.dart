@@ -5,7 +5,9 @@ import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// MOB-03: a made-up tenant served from this device, so the real screens can be opened without an account.
+import 'sample_owner.dart';
+
+/// MOB-03: a made-up tenant (or, with [sampleOwner], their owner) served from this device, so the real screens can be opened without an account.
 /// Used by the layout tests and by `demo_main.dart` (emulators). Nothing here reaches the live project.
 Future<AppSession> sampleSession() async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -44,17 +46,30 @@ Future<AppSession> sampleSession() async {
       autoRefreshToken: false,
     ),
   );
+  await Supabase.instance.client.auth.recoverSession(jsonEncode(_session()));
+  return AppSession(api: ApiClient(dio: Dio(BaseOptions(baseUrl: '$base/api'))));
+}
+
+Map<String, dynamic> _session() {
   String part(Object o) => base64Url.encode(utf8.encode(jsonEncode(o))).replaceAll('=', '');
   final exp = DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch ~/ 1000;
-  await Supabase.instance.client.auth.recoverSession(jsonEncode({
-    'access_token': '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part({'sub': _user, 'exp': exp, 'aal': 'aal1'})}.c2ln',
+  return {
+    'access_token': '${part({'alg': 'HS256', 'typ': 'JWT'})}.${part({'sub': _user, 'exp': exp, 'aal': 'aal2'})}.c2ln',
     'refresh_token': 'sample',
     'token_type': 'bearer',
     'expires_in': 86400,
     'expires_at': exp,
-    'user': {'id': _user, 'aud': 'authenticated', 'app_metadata': {}, 'user_metadata': {}, 'created_at': _ago(300)},
-  }));
-  return AppSession(api: ApiClient(dio: Dio(BaseOptions(baseUrl: '$base/api'))));
+    'user': {
+      'id': _user,
+      'aud': 'authenticated',
+      'app_metadata': const {},
+      'user_metadata': const {},
+      'created_at': _ago(300),
+      'factors': [
+        {'id': 'f1', 'friendly_name': 'Authenticator 1765432100000', 'factor_type': 'totp', 'status': 'verified', 'created_at': _ago(9), 'updated_at': _ago(9)},
+      ],
+    },
+  };
 }
 
 class _NoStorage extends GotrueAsyncStorage {
@@ -72,6 +87,9 @@ const _flat = '00000000-0000-4000-8000-000000000305';
 /// Set by tests: police application / agreement in another state, and "no internet".
 String policeStatus = 'REJECTED';
 bool failEverything = false;
+
+/// True: the owner of the building is signed in instead of a tenant. Set it before [sampleSession].
+bool sampleOwner = false;
 
 String _ago(int days) => DateTime.now().toUtc().subtract(Duration(days: days)).toIso8601String();
 String _day(int days) => DateTime.now().add(Duration(days: days)).toIso8601String().substring(0, 10);
@@ -200,8 +218,11 @@ final _address = {'houseNo': '305, B Wing', 'street': 'Baner Road', 'colony': 'B
 (int, Object?) _answer(Uri uri, String accept) {
   if (failEverything) return (503, const {'message': 'down'});
   final p = uri.path;
+  if (p == '/auth/v1/token') return (200, _session()); // the Security page renews the session
+  if (sampleOwner && p == '/rest/v1/rpc/dashboard_summary') return (200, ownerDashboard);
+  if (sampleOwner && p.startsWith('/api/')) return (200, ownerApi(uri) ?? const <String, dynamic>{});
   if (p.startsWith('/rest/v1/')) {
-    var rows = _tables[p.substring(9)] ?? const [];
+    var rows = (sampleOwner ? ownerTables : _tables)[p.substring(9)] ?? const [];
     final q = uri.queryParameters;
     // the filters the screens rely on; everything else in the sample already belongs to this tenant
     bool keep(Map<String, dynamic> r, String k) {
@@ -213,7 +234,11 @@ final _address = {'houseNo': '305, B Wing', 'street': 'Baner Road', 'colony': 'B
       return true;
     }
 
-    rows = [for (final r in rows) if (['id', 'status', 'doc_type'].every((k) => keep(r, k))) r];
+    final filters = [
+      'id', 'status', 'doc_type',
+      if (sampleOwner) ...['kyc_status', 'kind', 'flat_id', 'property_id', 'invoice_id', 'complaint_id'],
+    ];
+    rows = [for (final r in rows) if (filters.every((k) => keep(r, k))) r];
     if (accept.contains('vnd.pgrst.object')) return rows.isEmpty ? (406, const {'message': 'no rows', 'code': 'PGRST116', 'details': '0 rows'}) : (200, rows.first);
     return (200, rows);
   }

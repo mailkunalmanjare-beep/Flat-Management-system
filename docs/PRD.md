@@ -95,13 +95,13 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P1-AUTH-01 | Owner signs up with name, email, password, phone | Must |
-| P1-AUTH-02 | Email verification required before first login | Must |
-| P1-AUTH-03 | Login with email + password; "Forgot password" by email link | Must |
-| P1-AUTH-04 | First login runs onboarding: organization name, owner name and mobile, first property. Invoice details (due day, invoice/receipt prefixes, UPI ID) are not asked: they start at defaults (5th, `INV`, `RCP`, no UPI) and are edited in Settings → Billing rules (changed 2026-12-06). Only for a login the operator invited (P1-OPS-09); anyone else sees "by invitation only" (2026-12-09) | Must |
+| P1-AUTH-01 | Owner joins with Google or a mobile number; no sign-up form (ADR-046, 2026-12-15); no invitation needed (ADR-047, 2026-12-18) | Must |
+| P1-AUTH-02 | Google or the SMS code proves the email or mobile number before the first login (ADR-046) | Must |
+| P1-AUTH-03 | Owner login: Continue with Google, or mobile number + SMS code; no email + password (ADR-046, 2026-12-15) | Must |
+| P1-AUTH-04 | First login runs onboarding: organization name, owner name and mobile, first property. Invoice details (due day, invoice/receipt prefixes, UPI ID) are not asked: they start at defaults (5th, `INV`, `RCP`, no UPI) and are edited in Settings → Billing rules (changed 2026-12-06). Open to any login on the FREE plan; an operator invite (P1-OPS-09) sets its plan (ADR-047, 2026-12-18) | Must |
 | P1-AUTH-05 | Profile edit: name, phone, photo; change password | Must |
 | P1-AUTH-06 | Optional two-factor (TOTP) for Owner Admin; Super Admin uses email + password only (ADR-041 amendment, 2026-12-09) | Should |
-| P1-AUTH-08 | "Continue with Google" on login and signup (Supabase Google provider); new Google users go through the same onboarding, where the phone number is asked | Should |
+| P1-AUTH-08 | "Continue with Google" on login (Supabase Google provider); new Google users go through the same onboarding, where the phone number is asked | Should |
 | P1-AUTH-07 | Session stays signed in until logout or 30 days of inactivity (Supabase session inactivity timeout); logout clears it | Must |
 
 **AC**

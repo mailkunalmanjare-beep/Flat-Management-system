@@ -101,16 +101,17 @@ class ProofCards extends StatelessWidget {
           final flat = (p['flats'] as Map?) ?? const {};
           final inv = p['invoices'] as Map?;
           final who = occ['name'] as String? ?? '';
-          final what = inv == null ? t.deposit : '${inv['invoice_no']}${inv['period'] == null ? '' : ' · ${inv['period']}'}';
+          final what = inv == null ? t.deposit : '${inv['invoice_no']}${inv['period'] == null ? '' : ' · ${fmtPeriod(inv['period'] as String)}'}';
           final place = [(flat['properties'] as Map?)?['name'], (flat['blocks'] as Map?)?['name'], flat['number']].whereType<String>().join(' · ');
           return Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppShape.md)),
             child: Wrap(spacing: 16, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              SizedBox(
-                width: 320,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              filterBox(
+                context,
+                320,
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('$who · $place', style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text('$what · UTR ${p['utr']} · ${fmtDate(p['created_at'])}', style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
                 ]),
@@ -226,7 +227,7 @@ class _UpiQrCardState extends State<UpiQrCard> {
         Text(t.upiQr, style: Theme.of(context).textTheme.titleMedium),
         Text(t.upiQrHint, style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
         const SizedBox(height: 12),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(spacing: 16, runSpacing: 12, children: [
           Container(
             width: 140,
             height: 140,
@@ -238,7 +239,6 @@ class _UpiQrCardState extends State<UpiQrCard> {
                     child: Image.network(_url!, fit: BoxFit.contain, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
                   ),
           ),
-          const SizedBox(width: 16),
           Wrap(direction: Axis.vertical, spacing: 8, children: [
             FilledButton.icon(
               key: const ValueKey('uploadQr'),

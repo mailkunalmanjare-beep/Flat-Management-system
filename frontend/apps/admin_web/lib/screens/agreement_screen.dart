@@ -45,15 +45,15 @@ class AgreementsScreen extends StatelessWidget {
       title: t.rentAgreement,
       subtitle: t.rentAgreementSubtitle(productName),
       actions: [
-        secondary(t.agrOwnerDetails, Icons.badge_outlined, () => context.go('/agreements/owner')),
-        primary(t.agrApply, Icons.add, () => context.go('/agreements/apply')),
+        secondary(t.agrOwnerDetails, Icons.badge_outlined, () => openPage(context, '/agreements/owner')),
+        primary(t.agrApply, Icons.add, () => openPage(context, '/agreements/apply')),
       ],
       child: Loaded<List<Rec>>(
         cacheKey: 'agreements',
         load: () async => (await db.from('rent_agreements').select(agreementSelect).order('sent_at', ascending: false)).cast<Rec>(),
         builder: (context, list, reload) => list.isEmpty
             ? EmptyState(icon: Icons.description_outlined, message: t.agrNone)
-            : ListView(padding: pagePadding, children: [AgreementTable(list: list, api: session.api, onChanged: reload)]),
+            : ListView(padding: panelPaddingOf(context), children: [AgreementTable(list: list, api: session.api, onChanged: reload)]),
       ),
     );
   }
@@ -70,6 +70,8 @@ class AgreementTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return TableCard(
+      phoneTitle: 1,
+      phoneTrailing: 3,
       columns: [t.flat, t.tenant, t.mobile, t.status, t.agrSentOn, t.rentAgreement],
       flex: const [2, 2, 2, 3, 2, 3],
       minWidth: 960,
@@ -80,10 +82,13 @@ class AgreementTable extends StatelessWidget {
             Text(flatLabel(a['flats'] as Rec?)),
             Text((a['occupants'] as Map?)?['name'] as String? ?? '—', style: const TextStyle(fontWeight: FontWeight.w600)),
             Text((a['occupants'] as Map?)?['phone'] as String? ?? '—'),
-            Badge(
-              isLabelVisible: a['owner_seen_at'] == null,
-              label: Text(t.newLabel),
-              child: StatusChip(t.agr(a['status'] as String), agreementTone(a['status'] as String)),
+            Padding(
+              padding: EdgeInsets.only(right: isPhone(context) && a['owner_seen_at'] == null ? 14 : 0), // room for the label inside the card
+              child: Badge(
+                isLabelVisible: a['owner_seen_at'] == null,
+                label: Text(t.newLabel),
+                child: StatusChip(t.agr(a['status'] as String), agreementTone(a['status'] as String)),
+              ),
             ),
             Text(fmtDate(a['sent_at'])),
             a['status'] != 'REGISTERED'
@@ -108,14 +113,13 @@ Future<void> showAgreement(BuildContext context, ApiClient api, Rec a) async {
   final seen = _seen(api, a);
   await showDialog<void>(
     context: context,
+    useSafeArea: false,
     builder: (c) {
       void open(String key) => openStored(c, api, key);
-      return AlertDialog(
-        title: Text('${t.rentAgreement} · ${flatLabel(a['flats'] as Rec?)}'),
-        content: SizedBox(
-          width: 640,
-          child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      return AppDialog(
+        title: '${t.rentAgreement} · ${flatLabel(a['flats'] as Rec?)}',
+        width: 640,
+        content: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Align(alignment: Alignment.centerLeft, child: StatusChip(t.agr(status), agreementTone(status))),
               if (status == 'REJECTED') ...[
                 const SizedBox(height: 8),
@@ -134,8 +138,6 @@ Future<void> showAgreement(BuildContext context, ApiClient api, Rec a) async {
               AgreementPartCard(title: t.agr('witness1'), part: own['witness'] as Map?, l: t.agr, onOpen: open),
               AgreementPartCard(title: t.agrDocs, part: own['property'] as Map?, l: t.agr, onOpen: open),
             ]),
-          ),
-        ),
         actions: [
           if (status == 'WAITING_TENANT')
             TextButton(

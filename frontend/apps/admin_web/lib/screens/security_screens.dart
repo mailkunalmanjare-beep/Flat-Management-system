@@ -107,12 +107,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
     String? error;
     final ok = await showDialog<bool>(
       context: context,
+      useSafeArea: false,
       builder: (c) => StatefulBuilder(
-        builder: (c, set) => AlertDialog(
-          title: Text(t.mfaSetupTitle),
-          content: SizedBox(
-            width: 440,
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        builder: (c, set) => AppDialog(
+          title: t.mfaSetupTitle,
+          width: 440,
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(t.mfaSetupBody),
               const SizedBox(height: 12),
               Text(t.mfaSecret, style: Theme.of(context).textTheme.bodySmall),
@@ -124,7 +124,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
               TextField(controller: code, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: t.mfaCode)),
               if (error != null) ...[const SizedBox(height: 8), ErrorBanner(error!)],
             ]),
-          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: Text(t.cancel)),
             FilledButton(
@@ -158,7 +157,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         load: _load,
         builder: (context, factors, reload) {
           final verified = factors.where((f) => f.status == FactorStatus.verified).toList();
-          return ListView(padding: pagePadding, children: [
+          return ListView(padding: panelPaddingOf(context), children: [
             AppCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t.mfaHeading, style: Theme.of(context).textTheme.titleMedium),

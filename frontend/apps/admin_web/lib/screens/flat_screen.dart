@@ -74,6 +74,7 @@ class _FlatScreenState extends State<FlatScreen> {
   Future<void> _edit(FlatData d, VoidCallback reload) async {
     final r = await showDialog<String>(
       context: context,
+      useSafeArea: false,
       builder: (_) => FlatDialog(repo: widget.repo, propertyId: d.propertyId, blocks: d.blocks, flat: d.flat),
     );
     if (!mounted || r == null) return;
@@ -85,6 +86,7 @@ class _FlatScreenState extends State<FlatScreen> {
     final t = AppLocalizations.of(context);
     return Loaded<FlatData>(
       cacheKey: 'flat:${widget.flatId}',
+      page: (widget.session, t.flat),
       load: _load,
       builder: (context, d, reload) {
         final f = d.flat;
@@ -95,20 +97,71 @@ class _FlatScreenState extends State<FlatScreen> {
           if (await action) reload();
         }
 
-        return AdminShell(
-          session: widget.session,
-          title: f.number,
-          actions: [
+        final phone = isPhone(context);
+        final actions = [
             if (d.leaseMissing)
               primary(t.addLease, Icons.description_outlined, () => after(leaseDialog(context, api, flatId: widget.flatId, occupants: d.tenants))),
             if (open.isNotEmpty) primary(t.recordPayment, Icons.payments_outlined, () => after(recordPaymentDialog(context, api, open.last))),
             const SizedBox(width: 8),
             secondary(t.editFlat, Icons.edit_outlined, () => _edit(d, reload)),
-          ],
+          ];
+        final tabs = TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+          Tab(text: t.tabOverview),
+          Tab(text: t.tabLease),
+          Tab(text: t.tabCharges),
+          Tab(text: t.navInvoices),
+          Tab(text: t.navPayments),
+          Tab(text: t.navComplaints),
+        ]);
+        final property = TextButton(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size(0, phone ? 48 : 32)),
+          onPressed: () => openPage(context, '/properties/${d.propertyId}', reload),
+          child: Text([f.propertyName ?? '', if (f.blockName != null) '${t.block} ${f.blockName}'].join(' · ')),
+        );
+        final people = Text(d.currentOccupants.map((o) => o['name']).join(', ').ifEmpty(t.noOccupant), style: text.bodySmall);
+        final balance = fact(context, t.balance, inr(due, detail: true), color: num2(d.balance?['overdue']) > 0 ? AppColors.danger : null);
+        final status = flatChip(t, f.status, leaseMissing: d.leaseMissing);
+
+        final payments = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ProofList(api: api, flatId: widget.flatId, hideEmpty: true, onDone: reload),
+          paymentTable(context, api, d.payments, reload),
+        ]);
+
+        return AdminShell(
+          session: widget.session,
+          title: f.number,
+          actions: phone ? const [] : actions,
           child: DefaultTabController(
             length: 6,
-            child: Padding(
-              padding: pagePadding,
+            // on phones the whole page scrolls, with the chosen tab's content under the tabs
+            child: phone ? ListView(padding: panelPaddingOf(context), children: [
+              AppCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [status, people]),
+                  property,
+                  balance,
+                ]),
+              ),
+              const SizedBox(height: 12),
+              phoneActions(context, actions),
+              tabs,
+              const SizedBox(height: 12),
+              Builder(builder: (context) {
+                final tab = DefaultTabController.of(context);
+                return ListenableBuilder(
+                  listenable: tab,
+                  builder: (context, _) => switch (tab.index) {
+                    0 => _overview(context, d, reload),
+                    1 => _lease(context, d, reload),
+                    2 => _charges(context, d, reload),
+                    3 => invoiceTable(context, api, d.invoices, reload, flatLevel: true),
+                    4 => payments,
+                    _ => _complaints(context, d),
+                  },
+                );
+              }),
+            ]) : Padding(
+              padding: panelPaddingOf(context),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 AppCard(
                   child: Row(children: [
@@ -117,27 +170,16 @@ class _FlatScreenState extends State<FlatScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(f.number, style: text.headlineSmall),
-                        TextButton(
-                          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
-                          onPressed: () => context.go('/properties/${d.propertyId}'),
-                          child: Text([f.propertyName ?? '', if (f.blockName != null) '${t.block} ${f.blockName}'].join(' · ')),
-                        ),
-                        Text(d.currentOccupants.map((o) => o['name']).join(', ').ifEmpty(t.noOccupant), style: text.bodySmall),
+                        property,
+                        people,
                       ]),
                     ),
-                    fact(context, t.balance, inr(due, detail: true), color: num2(d.balance?['overdue']) > 0 ? AppColors.danger : null),
-                    flatChip(t, f.status, leaseMissing: d.leaseMissing),
+                    balance,
+                    status,
                   ]),
                 ),
                 const SizedBox(height: 8),
-                TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
-                  Tab(text: t.tabOverview),
-                  Tab(text: t.tabLease),
-                  Tab(text: t.tabCharges),
-                  Tab(text: t.navInvoices),
-                  Tab(text: t.navPayments),
-                  Tab(text: t.navComplaints),
-                ]),
+                tabs,
                 const SizedBox(height: 12),
                 Expanded(
                   child: TabBarView(children: [
@@ -145,10 +187,7 @@ class _FlatScreenState extends State<FlatScreen> {
                     _lease(context, d, reload),
                     _charges(context, d, reload),
                     invoiceTable(context, api, d.invoices, reload, flatLevel: true),
-                    Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      ProofList(api: api, flatId: widget.flatId, hideEmpty: true, onDone: reload),
-                      Expanded(child: paymentTable(context, api, d.payments, reload)),
-                    ]),
+                    SingleChildScrollView(child: payments),
                     _complaints(context, d),
                   ]),
                 ),
@@ -159,6 +198,10 @@ class _FlatScreenState extends State<FlatScreen> {
       },
     );
   }
+
+  /// A tab's content: its own list, on phones a part of the page's list.
+  Widget _body(BuildContext context, List<Widget> children) =>
+      isPhone(context) ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children) : ListView(children: children);
 
   Widget _overview(BuildContext context, FlatData d, VoidCallback reload) {
     final t = AppLocalizations.of(context);
@@ -171,7 +214,7 @@ class _FlatScreenState extends State<FlatScreen> {
     final now = DateTime.now();
     final thisMonth = monthTracker(now.year, mine, d.payments, now)[now.month - 1].state;
     final years = {now.year, ...mine.map((i) => billMonth(i).year)}.toList()..sort((a, b) => b - a);
-    return ListView(children: [
+    return _body(context, [
       AppCard(
         child: Wrap(spacing: 24, runSpacing: 16, children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -271,7 +314,7 @@ class _FlatScreenState extends State<FlatScreen> {
       if (await a) reload();
     }
 
-    return ListView(children: [
+    return _body(context, [
       sectionTitle(context, t.occupants, actions: [
         secondary(t.addOccupant, Icons.person_add_alt, () => after(occupantDialog(context, api, flatId: widget.flatId))),
       ]),
@@ -281,7 +324,8 @@ class _FlatScreenState extends State<FlatScreen> {
           padding: const EdgeInsets.only(bottom: 8),
           child: AppCard(
             padding: const EdgeInsets.all(16),
-            child: Row(children: [
+            child: () {
+              final person = [
               CircleAvatar(
                   backgroundColor: AppColors.primarySoft,
                   child: Text((o['name'] as String).characters.first, style: const TextStyle(color: AppColors.primary))),
@@ -293,6 +337,8 @@ class _FlatScreenState extends State<FlatScreen> {
                       style: Theme.of(context).textTheme.bodySmall),
                 ]),
               ),
+              ];
+              final extras = [
               if (o['kind'] != 'FAMILY') ...[kycChip(t, o), const SizedBox(width: 4)],
               IconButton(tooltip: t.viewKyc, onPressed: () async {
                 await showKycDialog(context, api, o['id'] as String);
@@ -300,7 +346,15 @@ class _FlatScreenState extends State<FlatScreen> {
               }, icon: const Icon(Icons.verified_user_outlined)),
               IconButton(tooltip: t.addDocument, onPressed: () => after(documentDialog(context, api, o['id'] as String)), icon: const Icon(Icons.attach_file)),
               IconButton(tooltip: t.edit, onPressed: () => after(occupantDialog(context, api, occupant: o)), icon: const Icon(Icons.edit_outlined)),
-            ]),
+              ];
+              return isPhone(context)
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: person),
+                      const SizedBox(height: 8),
+                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: extras),
+                    ])
+                  : Row(children: [...person, ...extras]);
+            }(),
           ),
         ),
       const SizedBox(height: 8),
@@ -380,6 +434,7 @@ class _FlatScreenState extends State<FlatScreen> {
       ],
       sectionTitle(context, t.history),
       TableCard(
+        phoneTrailing: 4,
         columns: [t.occupant, t.startDate, t.endDate, t.monthlyRent, t.status, ''],
         numeric: const {3},
         rows: [
@@ -401,7 +456,7 @@ class _FlatScreenState extends State<FlatScreen> {
 
   Widget _charges(BuildContext context, FlatData d, VoidCallback reload) {
     final t = AppLocalizations.of(context);
-    return ListView(children: [
+    return _body(context, [
       sectionTitle(context, t.chargesHelp, actions: [
         secondary(t.addCharge, Icons.add, () async {
           if (await addChargeDialog(context, api, widget.flatId)) reload();
@@ -411,6 +466,7 @@ class _FlatScreenState extends State<FlatScreen> {
         EmptyState(icon: Icons.request_quote_outlined, message: t.noCharges)
       else
         TableCard(
+          phoneTrailing: 2,
           columns: [t.chargeType, t.calculation, t.rate, t.activeFrom, t.activeTo, ''],
           numeric: const {2},
           rows: [
@@ -448,8 +504,9 @@ class _FlatScreenState extends State<FlatScreen> {
     if (d.complaints.isEmpty) return EmptyState(icon: Icons.build_outlined, message: t.noComplaints);
     return SingleChildScrollView(
       child: TableCard(
+        phoneTrailing: 3,
         columns: [t.title, t.category, t.priority, t.status, t.raisedOn],
-        onTap: (i) => context.go('/complaints/${d.complaints[i]['id']}'),
+        onTap: (i) => openPage(context, '/complaints/${d.complaints[i]['id']}'),
         rows: [
           for (final c in d.complaints)
             [
@@ -475,9 +532,11 @@ Widget invoiceTable(BuildContext context, ApiClient api, List<Rec> invoices, Voi
   if (invoices.isEmpty) return EmptyState(icon: Icons.receipt_long_outlined, message: t.noInvoices);
   return SingleChildScrollView(
     child: TableCard(
+      phoneTitle: flatLevel ? 0 : 1,
+      phoneTrailing: flatLevel ? 5 : 6,
       columns: [t.invoiceNo, if (!flatLevel) t.flat, t.period, t.dueDate, t.total, t.balance, t.status],
       numeric: flatLevel ? const {3, 4} : const {4, 5},
-      onTap: (i) => context.go('/invoices/${invoices[i]['id']}'),
+      onTap: (i) => openPage(context, '/invoices/${invoices[i]['id']}', reload),
       rows: [
         for (final i in invoices)
           [
@@ -502,6 +561,8 @@ Widget paymentTable(BuildContext context, ApiClient api, List<Rec> payments, Voi
   final reversed = {for (final p in payments) if (p['reverses_payment_id'] != null) p['reverses_payment_id']};
   return SingleChildScrollView(
     child: TableCard(
+      phoneTitle: showFlat ? 2 : 0,
+      phoneTrailing: showFlat ? 5 : 4,
       columns: [t.date, t.receiptNo, if (showFlat) t.flat, t.type, t.mode, t.amount, ''],
       numeric: {showFlat ? 5 : 4},
       rows: [

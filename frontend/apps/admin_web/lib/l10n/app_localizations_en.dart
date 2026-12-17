@@ -15,9 +15,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Log in';
 
   @override
-  String get signupTitle => 'Create your account';
-
-  @override
   String get email => 'Email';
 
   @override
@@ -36,24 +33,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginButton => 'Log in';
 
   @override
-  String get signupButton => 'Create account';
-
-  @override
-  String get forgotPassword => 'Forgot password?';
-
-  @override
   String get noAccount => 'New here? Create an account';
-
-  @override
-  String get haveAccount => 'Already have an account? Log in';
-
-  @override
-  String get checkEmailTitle => 'Check your email';
-
-  @override
-  String checkEmailBody(String email) {
-    return 'We sent a link to $email. Open it to verify your email, then log in.';
-  }
 
   @override
   String get backToLogin => 'Back to login';
@@ -1431,16 +1411,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Automatic monthly invoices, reminders by SMS and WhatsApp, and a clear ledger for every flat.';
 
   @override
-  String get termsLine =>
-      'By continuing you agree to the Terms and the Privacy notice (DPDP Act).';
-
-  @override
   String get welcomeBack => 'Welcome back';
-
-  @override
-  String chooseHowYouUse(String name) {
-    return 'Choose how you use $name.';
-  }
 
   @override
   String get roleOwner => 'Owner / admin';
@@ -1467,21 +1438,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get residentNoAccount =>
       'No account needed. Your owner adds you when your lease starts.';
-
-  @override
-  String get orWithEmail => 'or with email';
-
-  @override
-  String get loginAsAdmin => 'Log in as admin';
-
-  @override
-  String get newOwner => 'New owner?';
-
-  @override
-  String get createAccount => 'Create an account';
-
-  @override
-  String get proTrial => '14-day Pro trial';
 
   @override
   String get roleSuperAdmin => 'Super admin';
@@ -1583,9 +1539,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInWithMobile => 'Sign in with mobile number';
-
-  @override
-  String get signInWithEmail => 'Sign in with email';
 
   @override
   String get sendSmsCode => 'Send code by SMS';
@@ -2123,17 +2076,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get inviteOnlyTitle => 'This website is by invitation only';
-
-  @override
-  String inviteOnlyBody(String app) {
-    return '$app sets up new owners by invitation. Ask us for an invite, then sign in with the email or mobile number the invite was sent to.';
-  }
-
-  @override
-  String get choosePassword => 'Choose a password (for your next sign-in)';
-
-  @override
   String get certificate => 'Certificate';
 
   @override
@@ -2369,4 +2311,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agrTenantPending => 'The tenant has not added their details yet.';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navBills => 'Bills';
+
+  @override
+  String get offline => 'No internet connection. Check it and try again.';
+
+  @override
+  String get search => 'Search';
 }

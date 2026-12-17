@@ -201,7 +201,8 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 ### Settings
 - `ListRowCard` list (Organization, Billing rules, Reminders, Subscription, Audit log) with RoundArrowButtons; inside each, `FormSection` cards; on/off settings as `Toggle` rows (like the Permission list in the reference).
 
-### Login / Sign up
+### Login
+- Title "Welcome back", the Owner / admin and Resident cards, then: owner = two outlined buttons (Continue with Google, Sign in with mobile number → number → 6-digit code); resident = full name + mobile number. No other links or legal line (ADR-046).
 - Split screen ≥ 1024 px: left = blue gradient panel with product name and one line ("Rent, dues and repairs in one place"); right = white card with the form. < 1024 px: form card only.
 
 ### Resident Home (P2) and visitor approval (P3)
@@ -221,7 +222,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | Breakpoints (web) | Shell: ≥ 1024 sidebar (260 px) · < 1024 drawer from top-bar menu button · > 1920 main column max 1600 px, left-aligned. KPI grid (`KpiGrid`, by window width): ≥ 1400 → 4 per row · 1024–1399 → 3 · 600–1023 → 2 · < 600 → 1; equal width and height per row. Dashboard row 2: chart 2/3 + top overdue 1/3 at ≥ 1024, stacked below. Checked at 1280×720, 1440×900, 1920×1080, 768×1024 (`ui_kit/test/app_shell_layout_test.dart`) |
 | Motion | Card hover lift 2 px + shadow; 150–200 ms ease-out; respects reduce-motion |
 | Phones (resident/guard web apps) | Chrome on Android 8.0+ and Safari on iOS 16.4+; tested on a low-end 2 GB Android phone (shadows reduced if frame rate drops) |
-| Phone layout (MOB-03) | `isPhone` = narrower than 700 px or lower than 500 px. `AppShell(phone: PhoneNav)` gives the title bar and bottom tabs; `TableCard` rows become cards; forms use `AppDialog` (full screen, open with `useSafeArea: false`); status chips go under the text (`StatusTile`). Tenant side done; owner side keeps the drawer until Phase 3 |
+| Phone layout (MOB-03) | `isPhone` = narrower than 700 px or lower than 500 px. `AppShell(phone: PhoneNav)` gives the title bar and bottom tabs; `TableCard` rows become cards; forms use `AppDialog` (full screen, open with `useSafeArea: false`); status chips go under the text (`StatusTile`). Owner helpers in `admin_web/screens/common.dart`: `filterBox` / `halfBox`, `fieldRow`, `phoneActions`, `ExtrasTile`, `openPage` (push on phones, so back returns to the list). Both sides done; the owner side is in English only |
 
 ## 9. Copy & localisation
 
@@ -246,7 +247,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 
 | App | Screen | PRD IDs | Stage |
 |---|---|---|---|
-| Admin | Sign up / Verify email / Login / Reset | P1-AUTH-01..03 | ⏳ |
+| Admin | Login (Google or mobile number, ADR-046) / Reset (not linked) | P1-AUTH-01..03 | ⏳ |
 | Admin | Onboarding | P1-AUTH-04 | ⏳ org name, your name, mobile only; invoice details moved to Settings → Billing rules (2026-12-06); first-property step pending; "Signed in as … · Use another account" (2026-12-08) |
 | Admin | Dashboard | P1-RPT-01..02 | ⏳ built, full-window responsive layout (2026-12-06), needs live data check |
 | Admin | Properties + form | P1-PROP-01..03 | ⏳ 2026-12-07: property page = building view per block; ⋮ on a block (Rename / Delete with its flats, refused while a flat has a tenant) and on each flat (Edit / Delete, occupied flats say "End the lease first"); flats outside any block: ⋮ → Delete all flats (2026-12-08) |
@@ -261,7 +262,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | Admin | Notices + messages log | P1-NOT-01..06 | ⏳ built |
 | Admin | Reports | P1-RPT-03..04 | ⏳ built |
 | Admin | Settings + subscription + audit | P1-SET-01..04 | ⏳ built (upgrade via operator) |
-| Operator / Owner invites | ops: Owner invites (list with Pending / Joined / Revoked, Invite an owner dialog: name, email, mobile, plan, valid till; Copy message, Resend email, Revoke with reason). Admin set-up page: "This website is by invitation only" card without an invite; name pre-filled and "Choose a password" for invite-email logins | P1-OPS-09 | ✅ built 2026-12-09 |
+| Operator / Owner invites | ops: Owner invites (list with Pending / Joined / Revoked, Invite an owner dialog: name, email, mobile, plan, valid till; Copy message, Resend email, Revoke with reason). Admin set-up page: open to every login (ADR-047); name pre-filled from an invite and "Choose a password" for invite-email logins | P1-OPS-09 | ✅ built 2026-12-09 |
 | Police verification | resident: More → Police verification (main tenant): intro, 4-step form, status card, edit & resubmit, Download certificate. Admin: Police verification page (flat, tenant, phone, status, Download + New badge, details dialog) and status line on the tenant page. Ops: list with status filter + badge, detail page with photo / ID scan, Approve & upload certificate, Reject with reason | P2-RNT-10, P1-ADM-12, P1-OPS-10 | ✅ built 2026-12-09 |
 | Rent agreement | admin: Rent agreement page (flat, tenant, phone, status, sent on, Download + New badge, details dialog with Edit / Cancel / Download), Apply page (flat, then only the missing steps: owner details, property documents, terms), Owner details page, status line on the tenant page. Resident: More → Rent agreement (main tenant, badge when it is their turn): status card, terms, one-page form, Download. Ops: list with status filter + badge, detail page with all documents, Mark in process, Register & upload, Reject with reason + who fixes it | P2-RNT-11, P1-ADM-13, P1-OPS-11 | ✅ built 2026-12-12 |
 | Operator | `apps/ops_web` (ADR-041): Login (email + password, no authenticator) → Dashboard (KPIs, new organizations per month, plans ending in 7 days, failed jobs) · Organizations (search, plan/status filters) → detail (contacts, plan + valid till, usage vs limits, suspend/reactivate with reason, who · what · when) · Users & support (search by mobile / name / email; disable / enable / remove resident, reason required) · Announcements (all or one plan, start/end, live/scheduled/ended) · Plans · Failed jobs. Admin site: announcement banner above every page (close = dismissed); old `/ops` page removed | P1-OPS-01..08 | ✅ built 2026-12-09 |

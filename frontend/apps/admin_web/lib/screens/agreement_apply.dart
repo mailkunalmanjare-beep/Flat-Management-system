@@ -12,7 +12,7 @@ import 'occupant_dialogs.dart';
 import 'shell.dart';
 
 /// A left-aligned column of form width.
-Widget _narrow(List<Widget> children) => ListView(padding: pagePadding, children: [
+Widget _narrow(BuildContext context, List<Widget> children) => ListView(padding: panelPaddingOf(context), children: [
       Align(
         alignment: Alignment.centerLeft,
         child: ConstrainedBox(
@@ -75,7 +75,7 @@ class _ApplyAgreementScreenState extends State<ApplyAgreementScreen> {
         builder: (context, leases, reload) {
           final noLease = leases.where((l) => l['flat_id'] == _flat).firstOrNull?['noLease'] as List<Rec>?;
           if (leases.isEmpty) return EmptyState(icon: Icons.door_front_door_outlined, message: t.agrNoTenants);
-          return _narrow([
+          return _narrow(context, [
             DropdownButtonFormField<String>(
               key: const ValueKey('agrFlat'),
               isExpanded: true,
@@ -251,12 +251,11 @@ class _ApplyFormState extends State<ApplyForm> {
         ],
       _ => [
           if (!_needOwner)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
+            ExtrasTile(
               leading: const Icon(Icons.check_circle, color: AppColors.success),
-              title: Text(t.agrOwnerDetails),
-              subtitle: Text(t.agrOwnerHelp),
-              trailing: TextButton(onPressed: widget.onOwnerDetails, child: Text(t.change)),
+              title: t.agrOwnerDetails,
+              subtitle: t.agrOwnerHelp,
+              extras: [TextButton(onPressed: widget.onOwnerDetails, child: Text(t.change))],
             ),
           for (final (k, v) in [('startDate', _start), ('endDate', _end)])
             _gap(AgreementDateField(
@@ -325,6 +324,7 @@ class _ApplyFormState extends State<ApplyForm> {
         padding: const EdgeInsets.all(8),
         child: Stepper(
           physics: const NeverScrollableScrollPhysics(),
+          margin: isPhone(context) ? const EdgeInsetsDirectional.only(start: 50, bottom: 24) : null,
           currentStep: _step,
           onStepContinue: _busy || (_steps[_step] == 'terms' && !_datesOk) ? null : _continue,
           controlsBuilder: (context, d) => Align(
@@ -460,8 +460,8 @@ class _OwnerDetailsScreenState extends State<OwnerDetailsScreen> {
       title: t.agrOwnerDetails,
       child: Loaded<Rec>(
         load: () => _api.get('/rent-agreements/profile'),
-        builder: (context, profile, _) => _narrow([
-          Align(
+        builder: (context, profile, _) => _narrow(context, [
+          if (!isPhone(context)) Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () => context.canPop() ? context.pop() : context.go('/agreements'),

@@ -70,30 +70,31 @@ class _Invites extends StatelessWidget {
               .order('created_at', ascending: false)
               .limit(300))
           .cast<Rec>(),
-      builder: (context, list, reload) => ListView(padding: pagePadding, children: [
-        Row(children: [
-          Expanded(child: Text(t.inviteHelp, style: const TextStyle(color: AppColors.textMuted))),
-          const SizedBox(width: 16),
-          primary(t.inviteTenant, Icons.person_add_alt, () async {
+      builder: (context, list, reload) => ListView(padding: panelPaddingOf(context), children: [
+        () {
+          final help = Text(t.inviteHelp, style: const TextStyle(color: AppColors.textMuted));
+          final button = primary(t.inviteTenant, Icons.person_add_alt, () async {
             if (await onboardDialog(context, api, inviteTenant: true)) reload();
-          }),
-        ]),
+          });
+          return isPhone(context)
+              ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [help, button])
+              : Row(children: [Expanded(child: help), const SizedBox(width: 16), button]);
+        }(),
         const SizedBox(height: 16),
         if (list.isEmpty) EmptyState(icon: Icons.mark_email_unread_outlined, message: t.noInvites),
         for (final i in list)
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: ListTile(
-              contentPadding: EdgeInsets.zero,
+            child: ExtrasTile(
+              spacing: 4,
               leading: Icon(i['relation'] == 'FAMILY' ? Icons.family_restroom : Icons.person_outline, color: AppColors.primary),
-              title: Text('${i['name']} · ${_flat(i['flats'] as Rec?)}'),
-              subtitle: Text([
+              title: '${i['name']} · ${_flat(i['flats'] as Rec?)}',
+              subtitle: [
                 if (i['relation'] == 'FAMILY') t.familyOf((i['occupants'] as Rec?)?['name'] as String? ?? ''),
                 i['phone'] as String? ?? '',
                 '${t.sentCount(i['sent_count'] as int)} · ${fmtDate(i['created_at'])}',
-              ].join('\n')),
-              isThreeLine: true,
-              trailing: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+              ].join('\n'),
+              extras: [
                 StatusChip(t.inviteState(state(i)), switch (state(i)) {
                   'JOINED' => ChipTone.success,
                   'SENT' => ChipTone.primary,
@@ -108,7 +109,7 @@ class _Invites extends StatelessWidget {
                     child: Text(state(i) == 'JOINED' ? t.removeAccess : t.revoke,
                         style: const TextStyle(color: AppColors.danger)),
                   ),
-              ]),
+              ],
             ),
           ),
       ]),
@@ -135,26 +136,24 @@ class _LeaseRequests extends StatelessWidget {
           .cast<Rec>(),
       builder: (context, list, reload) => list.isEmpty
           ? EmptyState(icon: Icons.inbox_outlined, message: t.noLeaseRequests)
-          : ListView(padding: pagePadding, children: [
+          : ListView(padding: panelPaddingOf(context), children: [
               for (final r in list)
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
+                  child: ExtrasTile(
                     leading: Icon(r['type'] == 'RENEW' ? Icons.autorenew : Icons.logout, color: AppColors.primary),
-                    title: Text('${_flat(r['flats'] as Rec?)} · ${t.leaseRequestLine(r['type'] as String, fmtDate(r['requested_date']))}'),
-                    subtitle: Text([
+                    title: '${_flat(r['flats'] as Rec?)} · ${t.leaseRequestLine(r['type'] as String, fmtDate(r['requested_date']))}',
+                    subtitle: [
                       t.requestedBy((r['users'] as Rec?)?['name'] as String? ?? '', fmtDate(r['created_at'])),
                       if (r['note'] != null) '“${r['note']}”',
                       if (r['decision_note'] != null) '→ ${r['decision_note']}',
-                    ].join('\n')),
-                    isThreeLine: true,
-                    trailing: r['status'] != 'PENDING'
-                        ? chip(context, r['status'] as String, (s) => s == 'APPROVED' ? ChipTone.success : ChipTone.neutral)
-                        : Wrap(spacing: 8, children: [
+                    ].join('\n'),
+                    extras: r['status'] != 'PENDING'
+                        ? [chip(context, r['status'] as String, (s) => s == 'APPROVED' ? ChipTone.success : ChipTone.neutral)]
+                        : [
                             secondary(t.reject, Icons.close, () => _decide(context, r, false, reload)),
                             primary(t.approve, Icons.check, () => _decide(context, r, true, reload)),
-                          ]),
+                          ],
                   ),
                 ),
             ]),
@@ -198,7 +197,7 @@ class _DocReview extends StatelessWidget {
           .cast<Rec>(),
       builder: (context, list, reload) => list.isEmpty
           ? EmptyState(icon: Icons.task_alt, message: t.noDocsToReview)
-          : ListView(padding: pagePadding, children: [
+          : ListView(padding: panelPaddingOf(context), children: [
               for (final o in list)
                 AppCard(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

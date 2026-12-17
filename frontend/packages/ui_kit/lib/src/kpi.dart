@@ -198,6 +198,8 @@ class MonthBars extends StatelessWidget {
   Widget build(BuildContext context) {
     final max = values.fold<double>(0, (a, b) => b > a ? b : a);
     final last = values.length - 1;
+    final room = MediaQuery.textScalerOf(context).scale(78); // the bubble and the month names
+    final narrow = isPhone(context);
     return Semantics(
       label: [for (var i = 0; i < values.length; i++) '${labels[i]} ${format(values[i])}'].join(', '),
       child: SizedBox(
@@ -208,7 +210,7 @@ class MonthBars extends StatelessWidget {
             for (var i = 0; i < values.length; i++)
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  padding: EdgeInsets.symmetric(horizontal: narrow ? 2 : 5),
                   child: Tooltip(
                     message: '${labels[i]}: ${format(values[i])}',
                     child: Column(
@@ -217,18 +219,21 @@ class MonthBars extends StatelessWidget {
                         if (i == last)
                           Container(
                             margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            padding: EdgeInsets.symmetric(horizontal: narrow ? 5 : 8, vertical: 3),
                             decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(8)),
-                            child: Text(
-                              (bubble ?? format)(values[i]),
-                              maxLines: 1,
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                (bubble ?? format)(values[i]),
+                                maxLines: 1,
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.white),
+                              ),
                             ),
                           ),
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 54),
                           child: Container(
-                            height: max == 0 ? 8 : 8 + (height - 78) * values[i] / max,
+                            height: max == 0 ? 8 : 8 + (height - room) * values[i] / max,
                             decoration: BoxDecoration(
                               color: i == last ? AppColors.primary : (i == last - 1 ? AppColors.primaryMid : AppColors.primaryMuted),
                               borderRadius: BorderRadius.circular(999),
@@ -238,6 +243,8 @@ class MonthBars extends StatelessWidget {
                         const SizedBox(height: 8),
                         Text(
                           labels[i],
+                          maxLines: 1,
+                          softWrap: false,
                           style: TextStyle(
                             fontSize: 12,
                             color: i == last ? AppColors.text : AppColors.textMuted,
@@ -287,7 +294,7 @@ class TableCard extends StatelessWidget {
   /// A cell without its column alignment.
   static Widget _bare(Widget w) => w is Align ? w.child! : w;
 
-  Widget _card(int r) {
+  Widget _card(BuildContext context, int r) {
     final row = rows[r];
     Widget fact(int i) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -298,6 +305,8 @@ class TableCard extends StatelessWidget {
       ],
     );
     final facts = [for (var i = 0; i < columns.length; i++) if (i != phoneTitle && i != phoneTrailing && columns[i].isNotEmpty) i];
+    // the smallest phones with large text: one value per line, so words do not break in the middle
+    final pair = (MediaQuery.sizeOf(context).width - 72) / 2 >= MediaQuery.textScalerOf(context).scale(110);
     bool blank(Widget w) => w is SizedBox && w.child == null;
     final buttons = [for (var i = 0; i < columns.length; i++) if (columns[i].isEmpty && !blank(row[i])) row[i]];
     return Opacity(
@@ -326,20 +335,20 @@ class TableCard extends StatelessWidget {
                           child: row[phoneTitle],
                         ),
                       ),
-                      if (phoneTrailing != null) ...[
+                      if (phoneTrailing != null && pair) ...[
                         const SizedBox(width: 8),
                         ConstrainedBox(constraints: const BoxConstraints(maxWidth: 170), child: _bare(row[phoneTrailing!])),
                       ],
                     ],
                   ),
-                  for (var i = 0; i < facts.length; i += 2) ...[
+                  if (phoneTrailing != null && !pair) ...[const SizedBox(height: 6), Align(alignment: Alignment.centerLeft, child: _bare(row[phoneTrailing!]))],
+                  for (var i = 0; i < facts.length; i += pair ? 2 : 1) ...[
                     const SizedBox(height: 10),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(child: fact(facts[i])),
-                        const SizedBox(width: 12),
-                        Expanded(child: i + 1 < facts.length ? fact(facts[i + 1]) : const SizedBox()),
+                        if (pair && i + 1 < facts.length) ...[const SizedBox(width: 12), Expanded(child: fact(facts[i + 1]))],
                       ],
                     ),
                   ],
@@ -372,7 +381,7 @@ class TableCard extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
-        children: [for (var r = 0; r < rows.length; r++) _card(r)],
+        children: [for (var r = 0; r < rows.length; r++) _card(context, r)],
       );
     }
     final table = Column(

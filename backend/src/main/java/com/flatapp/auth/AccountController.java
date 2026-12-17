@@ -52,7 +52,7 @@ class AccountController {
 	record InviteSummary(String name, String planCode) {
 	}
 
-	/** {@code onboarded = false} means: show the onboarding screen; {@code invite = null} there means "invitation only". */
+	/** {@code onboarded = false} means: show the onboarding screen; {@code invite} pre-fills the name (null = no invite, FREE plan). */
 	record Me(UUID userId, String email, boolean onboarded, String name, String phone, String role, OrgSummary organization,
 			InviteSummary invite) {
 	}

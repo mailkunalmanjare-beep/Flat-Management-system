@@ -21,7 +21,7 @@
 | 012 | Apps read simple lists directly from Supabase Data API | Accepted | 2026-12-02 |
 | 011 | Supabase Vault for per-organization secrets | Accepted | 2026-12-02 |
 | 010 | Twilio for OTP and SMS | Superseded by ADR-031 | 2026-12-01 |
-| 009 | Email + password for admins, phone OTP for residents/guards | Accepted | 2026-12-01 |
+| 009 | Email + password for admins, phone OTP for residents/guards | Changed by ADR-046 (owners) | 2026-12-01 |
 | 008 | Flutter for admin website and Android apps | Accepted; apps part superseded by ADR-019 | 2026-12-01 |
 | 007 | Supabase for database, auth and realtime | Accepted | 2026-12-01 |
 | 006 | Spring Boot as the backend | Accepted; version superseded by ADR-018 | 2026-12-01 |
@@ -285,6 +285,8 @@
 
 ### ADR-042 — Owners join by invitation only
 
+> **Changed by ADR-047 (2026-12-18):** invitations are optional.
+
 - **Date:** 2026-12-09 · **Status:** Accepted
 - **Context:** Anyone could sign up on the owner website and create an organization. The platform owner wants to choose who becomes an owner.
 - **Decision:** The operator invites an owner on the ops site (name, email and/or mobile, plan, valid till) into `owner_invites` (platform-wide, Spring-only: RLS on, no policies). `POST /onboarding` creates an organization only when an open invite matches the login's **own verified** email or phone (JWT claims, never typed values), applies the invited plan and marks the invite used, all in one transaction; otherwise 403 `INVITE_REQUIRED`, and `/me.invite = null` makes the set-up page show "by invitation only". Existing owners are unaffected. Email delivery uses Supabase Auth's invite (`/auth/v1/invite`, or `/otp` when the login already exists) through the owner's own Gmail SMTP configured in the Supabase dashboard (Supabase's built-in mailer reaches only team members, 2 an hour); an invite-email user chooses a password on the set-up page. A copyable message covers mobile-only invites and spam folders.
@@ -314,6 +316,21 @@
 - **New packages (mobile_app only):** `file_selector`, `image_picker`, `path_provider`, `shared_preferences`, `url_launcher` (flutter.dev), `share_plus`, `open_filex`. All support iOS. `file_selector` instead of `file_picker`: maintained by the Flutter team and shares its file type with `image_picker`.
 - **Alternatives:** Two apps (owner chose one); wrapping the websites in a WebView (no camera/UPI/notification quality, store rejection risk); native Kotlin (every screen written twice).
 - **Consequences:** Screens must work without a browser: no `package:web`, `dart:js_interop` or `Uri.base.origin` outside `main.dart` and conditional imports. A screen change reaches websites on deploy but phones only with a new release. `in.roomsone.app` can never change after publishing. Google sign-in on the phone needs the link above in Supabase → Auth → Redirect URLs.
+
+### ADR-046 — Owners sign in with Google or a mobile number only
+
+- **Date:** 2026-12-15 · **Status:** Accepted (changes ADR-009 and the "chooses a password" part of ADR-042 for owners; the operator website keeps email + password)
+- **Context:** The owner wants a shorter login page, in the app and on the owner website.
+- **Decision:** The Owner / admin card has two buttons: Continue with Google, and Sign in with mobile number (SMS code, ADR-031). Email + password, sign-up, "Forgot password?" and the legal line are gone from the page; the sign-up and verify-email pages are deleted, and an invited owner no longer chooses a password. The Resident card is unchanged (ADR-034).
+- **Alternatives:** One login for owners and tenants with SMS codes (the owner kept the two cards).
+- **Consequences:** An owner needs a Google account with the invited email, or a mobile number linked to the login: a number typed only in the profile is not linked, and an SMS login with it opens a new, empty account. Rescue: `/forgot-password` on the website still works but is not linked. Email stays enabled in Supabase for the operator. SMS sign-in depends on the gateway phone being online. Google Play needs the privacy policy inside the app: it goes under More in Phase 5.
+
+### ADR-047 — Owners can join without an invitation
+
+- **Date:** 2026-12-18 · **Status:** Accepted (changes ADR-042)
+- **Context:** The owner wants anyone to sign in with Google and start using the app, without an invite first.
+- **Decision:** `POST /onboarding` creates an organization for any login that is not set up yet, on the FREE plan. An open invite matching the login's own verified email or phone still sets its plan and is marked used. The set-up page always shows the form; operator invites stay as a way to give a paid plan.
+- **Consequences:** Anyone with a Google account or an Indian mobile number can create an organization; spam sign-ups are possible and are handled with the operator's disable / suspend tools (ADR-041). Undo: restore the `orElseThrow` in `AccountService.onboard` and the "by invitation only" card (git history).
 
 ---
 

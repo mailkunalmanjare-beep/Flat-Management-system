@@ -69,6 +69,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
     final result = await showDialog<String>(
       context: context,
       barrierDismissible: false, // a stray click must not lose a filled form
+      useSafeArea: false,
       builder: (_) => AddFlatsDialog(
         propertyName: property.name,
         blocks: blocks,
@@ -96,6 +97,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
   Future<void> _editFlat(List<BlockRow> blocks, [FlatRow? flat]) async {
     final saved = await showDialog<String>(
       context: context,
+      useSafeArea: false,
       builder: (_) => FlatDialog(repo: widget.repo, propertyId: widget.propertyId, blocks: blocks, flat: flat, blockId: _block),
     );
     if (saved != null) _reload();
@@ -103,7 +105,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
 
   Future<void> _import() async {
     final added = await showDialog<bool>(
-        context: context, builder: (_) => ImportFlatsDialog(repo: widget.repo, propertyId: widget.propertyId));
+        context: context, useSafeArea: false, builder: (_) => ImportFlatsDialog(repo: widget.repo, propertyId: widget.propertyId));
     if (added == true) _reload();
   }
 
@@ -256,7 +258,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
               );
           body = flats.isEmpty && blocks.isEmpty
               ? EmptyState(icon: Icons.door_front_door_outlined, message: t.noFlats, actionLabel: t.addFlats, onAction: () => _addFlats(snap.data!))
-              : ListView(padding: panelPadding, children: [
+              : ListView(padding: panelPaddingOf(context), children: [
                   Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     if (blocks.isNotEmpty)
                       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -277,7 +279,7 @@ class _PropertyScreenState extends State<PropertyScreen> {
                           PopupMenuItem(value: '', child: Text(t.allTypes)),
                           for (final ty in types) PopupMenuItem(value: ty, child: Text(typeLabel(t, ty))),
                         ],
-                        child: IgnorePointer(child: GreyPill(label: _type == null ? t.allTypes : typeLabel(t, _type!), dropdown: true)),
+                        child: IgnorePointer(child: GreyPill(height: isPhone(context) ? 48 : 38, label: _type == null ? t.allTypes : typeLabel(t, _type!), dropdown: true)),
                       ),
                   ]),
                   const SizedBox(height: 16),
@@ -287,7 +289,13 @@ class _PropertyScreenState extends State<PropertyScreen> {
                     building(null, blocks.isEmpty ? property.name : t.noBlock),
                 ]);
         }
-        return AdminShell(session: widget.session, title: title, actions: actions, child: body);
+        return Reload(
+          refresh: () async {
+            _reload();
+            await _load.then<void>((_) {}, onError: (_) {});
+          },
+          child: AdminShell(session: widget.session, title: title, actions: actions, child: body),
+        );
       },
     );
   }
@@ -347,13 +355,11 @@ class _FlatDialogState extends State<FlatDialog> {
     final t = AppLocalizations.of(context);
     final occupied = widget.flat?.status == 'OCCUPIED';
     String? optionalInt(String? v) => (v ?? '').trim().isEmpty || int.tryParse(v!.trim()) != null ? null : t.invalidNumber;
-    return AlertDialog(
-      title: Text(widget.flat == null ? t.addFlat : t.editFlat),
-      content: SizedBox(
-        width: 440,
-        child: Form(
+    return AppDialog(
+      title: widget.flat == null ? t.addFlat : t.editFlat,
+      width: 440,
+      content: Form(
           key: _form,
-          child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextFormField(
                 controller: _number,
@@ -364,6 +370,7 @@ class _FlatDialogState extends State<FlatDialog> {
               const SizedBox(height: 16),
               if (widget.blocks.isNotEmpty) ...[
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: _block,
                   decoration: InputDecoration(labelText: t.blockName),
                   items: [
@@ -377,6 +384,7 @@ class _FlatDialogState extends State<FlatDialog> {
               Row(children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _type,
                     decoration: InputDecoration(labelText: t.flatType),
                     items: [for (final ty in flatTypes) DropdownMenuItem(value: ty, child: Text(ty))],
@@ -403,6 +411,7 @@ class _FlatDialogState extends State<FlatDialog> {
               if (widget.flat != null) ...[
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _status,
                   decoration: InputDecoration(labelText: t.status),
                   items: [
@@ -413,8 +422,6 @@ class _FlatDialogState extends State<FlatDialog> {
                 ),
               ],
             ]),
-          ),
-        ),
       ),
       actions: [
         if (widget.flat != null)
@@ -466,11 +473,10 @@ class _ImportFlatsDialogState extends State<ImportFlatsDialog> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final r = _result;
-    return AlertDialog(
-      title: Text(t.importFlats),
-      content: SizedBox(
-        width: 520,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return AppDialog(
+      title: t.importFlats,
+      width: 520,
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(t.importHelp),
           TextButton.icon(
             onPressed: () => openUrl('${AppConfig.apiBaseUrl}/flats/import-template'),
@@ -496,7 +502,6 @@ class _ImportFlatsDialogState extends State<ImportFlatsDialog> {
               ),
           ],
         ]),
-      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context, (r?.created ?? 0) > 0), child: Text(t.close)),
         FilledButton(
@@ -596,12 +601,13 @@ class _FlatsScreenState extends State<FlatsScreen> {
             return q.isEmpty ||
                 '${label(f)} ${(f['properties'] as Map?)?['name']} ${f['occupant'] ?? ''}'.toLowerCase().contains(q);
           }).toList();
-          body = ListView(padding: panelPadding, children: [
+          body = ListView(padding: panelPaddingOf(context), children: [
             Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
               PillTabs(labels: [t.all, t.statusOccupied, t.statusVacant], selected: _tab, onSelect: (i) => setState(() => _tab = i)),
-              SizedBox(
-                width: 280,
-                child: TextField(
+              filterBox(
+                context,
+                280,
+                TextField(
                   decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.searchFlatsHint, isDense: true),
                   onChanged: (v) => setState(() => _q = v.trim()),
                 ),
@@ -612,6 +618,7 @@ class _FlatsScreenState extends State<FlatsScreen> {
               EmptyState(icon: Icons.door_front_door_outlined, message: t.noFlatsFound, actionLabel: t.navProperties, onAction: () => context.go('/properties'))
             else
               TableCard(
+                phoneTrailing: 5,
                 columns: [t.flatNumber, t.property, t.flatType, t.occupant, t.dueColumn, t.status],
                 numeric: const {4},
                 flex: const [2, 3, 2, 3, 2, 2],
@@ -638,7 +645,14 @@ class _FlatsScreenState extends State<FlatsScreen> {
               ),
           ]);
         }
-        return AdminShell(
+        return Reload(
+          refresh: () async {
+            setState(() {
+              _load = _fetch();
+            });
+            await _load.then<void>((_) {}, onError: (_) {});
+          },
+          child: AdminShell(
           session: widget.session,
           title: t.navFlats,
           actions: [
@@ -651,7 +665,7 @@ class _FlatsScreenState extends State<FlatsScreen> {
           ],
           subtitle: snap.hasData ? t.flatsCount(snap.data!.length, snap.data!.where((f) => f['status'] == 'OCCUPIED').length) : null,
           child: body,
-        );
+        ));
       },
     );
   }

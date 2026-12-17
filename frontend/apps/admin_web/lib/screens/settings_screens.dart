@@ -49,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
           builder: (context, data, reload) {
             final (settings, org, plans, audit, flatCount, messagesUsed) = data;
             return Padding(
-              padding: pagePadding,
+              padding: panelPaddingOf(context),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
                   Tab(text: t.organization),
@@ -92,9 +92,10 @@ class SettingsScreen extends StatelessWidget {
       sectionTitle(context, t.plans),
       Wrap(spacing: 16, runSpacing: 16, children: [
         for (final p in plans)
-          SizedBox(
-            width: 260,
-            child: TileCard(
+          filterBox(
+            context,
+            260,
+            TileCard(
               icon: p['code'] == org['plan_code'] ? Icons.check_circle_outline : Icons.workspace_premium_outlined,
               title: p['name'] as String,
               caption: t.planCaption(inr(p['price_per_flat']), p['max_flats'] == null ? t.unlimited : '${p['max_flats']}', p['monthly_messages'] as int),
@@ -115,6 +116,8 @@ class SettingsScreen extends StatelessWidget {
     if (rows.isEmpty) return EmptyState(icon: Icons.history, message: t.noAudit);
     return SingleChildScrollView(
       child: TableCard(
+        phoneTitle: 1,
+        phoneTrailing: 2,
         columns: [t.date, t.entity, t.action, t.changes],
         rows: [
           for (final a in rows)
@@ -122,7 +125,7 @@ class SettingsScreen extends StatelessWidget {
               Text(fmtDateTime(a['at'])),
               Text(t.enumLabel((a['entity'] as String).toUpperCase())),
               Text(t.enumLabel(a['action'] as String)),
-              SizedBox(width: 420, child: Text(_diff(a), maxLines: 2, overflow: TextOverflow.ellipsis)),
+              SizedBox(width: 420, child: Text(_diff(a), maxLines: isPhone(context) ? 6 : 2, overflow: TextOverflow.ellipsis)),
             ],
         ],
       ),
@@ -196,8 +199,9 @@ class _OrgTabState extends State<_OrgTab> {
               const SizedBox(height: 16),
               Text(t.logo, style: Theme.of(context).textTheme.labelLarge),
               const SizedBox(height: 8),
-              Row(children: [
+              Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Container(
+                  margin: const EdgeInsets.only(right: 8),
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(14)),
@@ -207,12 +211,9 @@ class _OrgTabState extends State<_OrgTab> {
                       ? const LineIcon(DIcons.house, size: 30, color: Colors.white, stroke: 1.8)
                       : ColoredBox(color: Colors.white, child: Image.network(_logoUrl!, width: 64, height: 64, fit: BoxFit.contain)),
                 ),
-                const SizedBox(width: 16),
                 secondary(t.uploadLogo, Icons.upload_outlined, _upload),
-                if (_logoKey != null) ...[
-                  const SizedBox(width: 8),
+                if (_logoKey != null)
                   TextButton(onPressed: () => setState(() => _logoKey = _logoUrl = null), child: Text(t.remove)),
-                ],
               ]),
               const SizedBox(height: 8),
               Text(t.logoRule, style: Theme.of(context).textTheme.bodySmall),
@@ -279,9 +280,7 @@ class _RulesTabState extends State<_RulesTab> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    Widget row(List<Widget> children) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: c)],
-        ]);
+    Widget row(List<Widget> children) => fieldRow(context, children);
     return Form(
       key: _form,
       child: ListView(children: [

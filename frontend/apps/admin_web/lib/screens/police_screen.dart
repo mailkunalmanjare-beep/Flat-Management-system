@@ -49,7 +49,7 @@ class PoliceScreen extends StatelessWidget {
         load: () async => (await db.from('police_verifications').select(policeSelect).order('submitted_at', ascending: false)).cast<Rec>(),
         builder: (context, list, reload) => list.isEmpty
             ? EmptyState(icon: Icons.local_police_outlined, message: t.noPoliceApplications)
-            : ListView(padding: pagePadding, children: [PoliceTable(list: list, session: session, onChanged: reload)]),
+            : ListView(padding: panelPaddingOf(context), children: [PoliceTable(list: list, session: session, onChanged: reload)]),
       ),
     );
   }
@@ -66,6 +66,8 @@ class PoliceTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return TableCard(
+      phoneTitle: 1,
+      phoneTrailing: 3,
       columns: [t.flat, t.tenant, t.mobile, t.status, t.submittedOn, t.certificate],
       flex: const [2, 2, 2, 3, 2, 3],
       minWidth: 960,
@@ -116,12 +118,11 @@ Future<void> showPoliceDetails(BuildContext context, Rec v) {
   final family = (d['family'] as List? ?? const []).map((f) => '${f['firstName']} (${f['relationship']})').join(', ');
   return showDialog(
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text('${t.policeVerification} · ${flatLabel(v['flats'] as Rec?)}'),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    useSafeArea: false,
+    builder: (c) => AppDialog(
+      title: '${t.policeVerification} · ${flatLabel(v['flats'] as Rec?)}',
+      width: 560,
+      content: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Align(alignment: Alignment.centerLeft, child: StatusChip(t.policeAppStatus(v['status'] as String), policeTone(v['status'] as String))),
             if (v['reject_reason'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t.reasonWas(v['reject_reason'] as String))),
             const SizedBox(height: 8),
@@ -136,8 +137,6 @@ Future<void> showPoliceDetails(BuildContext context, Rec v) {
             fact(context, t.familyMembers, family.isEmpty ? '—' : family),
             fact(context, t.submittedOn, fmtDate(v['submitted_at'])),
           ]),
-        ),
-      ),
       actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(t.close))],
     ),
   );

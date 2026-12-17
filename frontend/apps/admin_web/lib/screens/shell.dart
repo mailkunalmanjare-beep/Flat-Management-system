@@ -10,12 +10,32 @@ import 'common.dart';
 /// The property picked in the top bar (null = all). Pages that filter by property listen to it.
 final selectedProperty = ValueNotifier<String?>(null);
 
+/// MOB-03: the page a phone's back button goes to when nothing was opened on top of another page; null on Home.
+String? parentOf(String path) => switch (path) {
+      '/' => null,
+      '/flats' || '/properties' || '/invoices' || '/payments' || '/complaints' || '/more' => '/',
+      _ when path.lastIndexOf('/') > 0 => path.substring(0, path.lastIndexOf('/')),
+      _ => '/more',
+    };
+
+/// Opens a page: on phones on top of this one, so the back button returns here ([then] runs after that, to reload).
+void openPage(BuildContext context, String path, [VoidCallback? then]) {
+  if (!isPhone(context)) return context.go(path);
+  context.push(path).then((_) {
+    if (context.mounted) then?.call();
+  });
+}
+
 /// Sidebar counts and the property list, refreshed at most once a minute (the database is ~300 ms away).
+typedef ShellCounts = (int overdue, int complaints, List<Rec> properties, int police, int agreements, int proofs);
+
+const ShellCounts _noCounts = (0, 0, <Rec>[], 0, 0, 0);
+
 class _ShellData {
   static DateTime _at = DateTime(2000);
-  static Future<(int, int, List<Rec>, int, int)>? _future;
+  static Future<ShellCounts>? _future;
 
-  static Future<(int, int, List<Rec>, int, int)> get() {
+  static Future<ShellCounts> get() {
     if (_future == null || DateTime.now().difference(_at) > const Duration(seconds: 60)) {
       _at = DateTime.now();
       _future = () async {
@@ -27,13 +47,15 @@ class _ShellData {
           db.from('police_verifications').select('id').eq('status', 'APPROVED').isFilter('owner_seen_at', null).count(CountOption.exact),
           // ADR-044: rent agreements that changed since the owner last looked
           db.from('rent_agreements').select('id').neq('status', 'WAITING_TENANT').isFilter('owner_seen_at', null).count(CountOption.exact),
+          // ADR-037: UPI screenshots waiting for approval
+          db.from('payment_proofs').select('id').eq('status', 'PENDING').count(CountOption.exact),
         ]);
         return ((r[0] as PostgrestResponse).count, (r[1] as PostgrestResponse).count, (r[2] as List).cast<Rec>(),
-            (r[3] as PostgrestResponse).count, (r[4] as PostgrestResponse).count);
+            (r[3] as PostgrestResponse).count, (r[4] as PostgrestResponse).count, (r[5] as PostgrestResponse).count);
       }()
         ..catchError((_) {
           _future = null; // retry on the next page
-          return (0, 0, <Rec>[], 0, 0);
+          return _noCounts;
         });
     }
     return _future!;
@@ -44,6 +66,9 @@ class _ShellData {
 
 /// Call after a write that changes sidebar counts (payment, complaint status).
 void refreshShellCounts() => _ShellData.invalidate();
+
+/// The same counts for the More page.
+Future<ShellCounts> shellCounts() => _ShellData.get();
 
 /// Sidebar + top bar + page panel around every signed-in page (Main.dc.html).
 class AdminShell extends StatelessWidget {
@@ -82,13 +107,39 @@ class AdminShell extends StatelessWidget {
       db.from('invoices').select('id').ilike('invoice_no', like).limit(1),
     ]);
     if (!context.mounted) return;
-    if (r[0].isNotEmpty) return context.go('/flats/${r[0].first['id']}');
-    if (r[1].isNotEmpty) return context.go('/flats/${r[1].first['flat_id']}');
-    if (r[2].isNotEmpty) return context.go('/invoices/${r[2].first['id']}');
+    if (r[0].isNotEmpty) return openPage(context, '/flats/${r[0].first['id']}');
+    if (r[1].isNotEmpty) return openPage(context, '/flats/${r[1].first['flat_id']}');
+    if (r[2].isNotEmpty) return openPage(context, '/invoices/${r[2].first['id']}');
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.searchNoMatch(q))));
   }
 
-  void _help(BuildContext context) {
+  /// Phones have no search box in a top bar: the same search in a small dialog.
+  Future<void> _askSearch(BuildContext context) async {
+    final t = AppLocalizations.of(context);
+    final c = TextEditingController();
+    final q = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        content: SizedBox(
+          width: 400,
+          child: TextField(
+            controller: c,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(labelText: t.searchHint),
+            onSubmitted: (v) => Navigator.pop(d, v),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(t.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(d, c.text), child: Text(t.search)),
+        ],
+      ),
+    );
+    if (q != null && context.mounted) await _search(context, q);
+  }
+
+  static void help(BuildContext context) {
     final t = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
@@ -103,15 +154,51 @@ class AdminShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return FutureBuilder<(int, int, List<Rec>, int, int)>(
+    final path = GoRouterState.of(context).matchedLocation;
+    final up = parentOf(path);
+    final first = ModalRoute.of(context)?.isFirst ?? true; // false: opened on top of another page
+    final phone = isPhone(context);
+    final reload = Reload.maybeOf(context);
+    final body = phone && reload != null ? pullToRefresh(reload, child) : child;
+    return PopScope(
+      canPop: up == null || !first,
+      onPopInvokedWithResult: (done, _) {
+        if (!done) context.go(up!);
+      },
+      child: FutureBuilder<ShellCounts>(
       future: _ShellData.get(),
       builder: (context, snap) {
-        final (overdue, complaints, properties, police, agreements) = snap.data ?? (0, 0, <Rec>[], 0, 0);
+        final (overdue, complaints, properties, police, agreements, proofs) = snap.data ?? _noCounts;
         String? badge(int n) => n > 0 ? '$n' : null;
+        // two lists that belong to one tab
+        final pair = switch (path) {
+          '/flats' || '/properties' => (const ['/flats', '/properties'], [t.navFlats, t.navProperties], const [null, null]),
+          '/invoices' || '/payments' => (const ['/invoices', '/payments'], [t.navInvoices, t.navPayments], [null, badge(proofs)]),
+          _ => null,
+        };
         return AppShell(
+          phone: PhoneNav(
+            selected: switch (path.split('/')[1]) { '' => 0, 'flats' || 'properties' => 1, 'invoices' || 'payments' => 2, 'complaints' => 3, _ => 4 },
+            tabs: [
+              NavItem(DIcons.home, t.navHome, '/'),
+              NavItem(DIcons.flats, t.navFlats, '/flats'),
+              NavItem(DIcons.invoices, t.navBills, '/invoices', badge: badge(proofs)),
+              NavItem(DIcons.complaints, t.navComplaints, '/complaints', badge: badge(complaints)),
+              NavItem(DIcons.dashboard, t.moreActions, '/more', badge: badge(police + agreements)),
+            ],
+            // a main tab has no back arrow
+            onBack: up == null || up == '/' && first ? null : () => first ? context.go(up) : context.pop(),
+            actions: [
+              IconButton(
+                tooltip: t.search,
+                onPressed: () => _askSearch(context),
+                icon: const Icon(Icons.search, size: 24, color: AppColors.text),
+              ),
+            ],
+          ),
           productName: session.me?.brand ?? productName,
           logoUrl: session.me?.logoUrl,
-          currentPath: GoRouterState.of(context).matchedLocation,
+          currentPath: path,
           onNavigate: context.go,
           title: title,
           subtitle: subtitle,
@@ -132,7 +219,7 @@ class AdminShell extends StatelessWidget {
           ],
           general: [
             NavItem(DIcons.settings, t.navSettings, '/settings'),
-            NavItem(DIcons.help, t.navHelp, '#help', onTap: () => _help(context)),
+            NavItem(DIcons.help, t.navHelp, '#help', onTap: () => help(context)),
             NavItem(DIcons.logout, t.signOut, '#logout', onTap: session.signOut),
           ],
           promo: PromoCard(
@@ -174,28 +261,45 @@ class AdminShell extends StatelessWidget {
           ),
           actions: actions,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            AnnouncementBanner(api: session.api),
-            Expanded(child: child),
+            Padding(
+              padding: phone ? const EdgeInsets.fromLTRB(16, 8, 16, 0) : EdgeInsets.zero,
+              child: AnnouncementBanner(api: session.api),
+            ),
+            if (phone && pair != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: PillTabs(labels: pair.$2, counts: pair.$3, selected: pair.$1.indexOf(path), onSelect: (i) => context.go(pair.$1[i])),
+              ),
+            Expanded(child: body),
           ]),
         );
       },
+      ),
     );
   }
 }
 
+/// No internet: the web and the phone report it with different exceptions.
+bool isOffline(Object e) =>
+    (e is ApiFailure && e.code == 'NETWORK') ||
+    RegExp('SocketException|ClientException|HandshakeException|AuthRetryableFetch|Connection closed').hasMatch('$e');
+
+String errorText(BuildContext context, Object e) => isOffline(e) ? AppLocalizations.of(context).offline : switch (e) {
+      ApiFailure f => f.message,
+      PostgrestException p => p.message,
+      _ => AppLocalizations.of(context).genericError,
+    };
+
 /// Shows a load error with its trace id and a retry button.
 Widget loadError(BuildContext context, Object error, VoidCallback retry) {
   final t = AppLocalizations.of(context);
-  final (msg, trace) = switch (error) {
-    ApiFailure e => (e.message, e.traceId),
-    PostgrestException e => (e.message, null),
-    _ => (t.genericError, null),
-  };
+  final trace = error is ApiFailure && !isOffline(error) ? error.traceId : null;
   return Center(
-    child: ConstrainedBox(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       constraints: const BoxConstraints(maxWidth: 480),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ErrorBanner(msg, traceId: trace),
+        ErrorBanner(errorText(context, error), traceId: trace),
         TextButton(onPressed: retry, child: Text(t.retry)),
       ]),
     ),
@@ -210,7 +314,7 @@ Future<bool> runWrite(BuildContext context, Future<void> Function() action) asyn
     return true;
   } on ApiFailure catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message), duration: const Duration(seconds: 8)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e)), duration: const Duration(seconds: 8)));
     }
     return false;
   }

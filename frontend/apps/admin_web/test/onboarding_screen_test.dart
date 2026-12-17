@@ -26,7 +26,7 @@ void main() {
     expect(session.status, SessionStatus.signedOut);
   });
 
-  testWidgets('P1-OPS-09: only an invited login gets the set-up form', (tester) async {
+  testWidgets('ADR-047: every login gets the set-up form; an invite pre-fills the name', (tester) async {
     tester.view.physicalSize = const Size(1280, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -45,11 +45,10 @@ void main() {
     }
 
     await tester.pumpWidget(page({'onboarded': false, 'invite': null}));
-    expect(find.byKey(const ValueKey('inviteOnly')), findsOneWidget);
-    expect(find.text('Finish setup'), findsNothing);
+    expect(find.text('Finish setup'), findsOneWidget);
 
     await tester.pumpWidget(page({'onboarded': false, 'invite': {'name': 'Asha Patil', 'planCode': 'PRO'}}));
-    expect(find.byKey(const ValueKey('inviteOnly')), findsNothing);
+    expect(find.text('Finish setup'), findsOneWidget);
     expect(find.text('Asha Patil'), findsOneWidget, reason: 'name pre-filled from the invite');
   });
 }

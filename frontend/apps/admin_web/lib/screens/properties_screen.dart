@@ -22,10 +22,12 @@ class PropertiesScreen extends StatefulWidget {
 class _PropertiesScreenState extends State<PropertiesScreen> {
   late Future<List<PropertySummary>> _load = remember('properties', widget.repo.list());
 
-  void _reload() => setState(() => _load = remember('properties', widget.repo.list()));
+  void _reload() => setState(() {
+        _load = remember('properties', widget.repo.list());
+      });
 
   Future<void> _edit([PropertySummary? p]) async {
-    final id = await showDialog<String>(context: context, builder: (_) => PropertyDialog(repo: widget.repo, property: p));
+    final id = await showDialog<String>(context: context, useSafeArea: false, builder: (_) => PropertyDialog(repo: widget.repo, property: p));
     if (id == null || !mounted) return;
     // a new property has no flats yet: go straight to adding them (P1-PROP-09)
     p == null ? context.go('/properties/$id?add=1') : _reload();
@@ -34,7 +36,12 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return AdminShell(
+    return Reload(
+      refresh: () async {
+        _reload();
+        await _load.then<void>((_) {}, onError: (_) {});
+      },
+      child: AdminShell(
       session: widget.session,
       title: t.propertiesTitle,
       actions: [
@@ -55,13 +62,7 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
           if (items.isEmpty) {
             return EmptyState(icon: Icons.apartment_outlined, message: t.noProperties, actionLabel: t.addProperty, onAction: _edit);
           }
-          return GridView.extent(
-            padding: const EdgeInsets.fromLTRB(8, 8, 24, 24),
-            maxCrossAxisExtent: 320,
-            mainAxisSpacing: 24,
-            crossAxisSpacing: 24,
-            childAspectRatio: 1.35,
-            children: [
+          final tiles = [
               for (final p in items)
                 TileCard(
                   icon: Icons.apartment_outlined,
@@ -73,13 +74,25 @@ class _PropertiesScreenState extends State<PropertiesScreen> {
                     onPressed: () => _edit(p),
                   ),
                   footer: Text(t.flatsSummary(p.flatCount, p.occupied), style: Theme.of(context).textTheme.bodySmall),
-                  onTap: () => context.go('/properties/${p.id}'),
+                  onTap: () => openPage(context, '/properties/${p.id}', _reload),
                 ),
-            ],
+            ];
+          if (isPhone(context)) {
+            return ListView(padding: panelPaddingOf(context), children: [
+              for (final tile in tiles) Padding(padding: const EdgeInsets.only(bottom: 12), child: tile),
+            ]);
+          }
+          return GridView.extent(
+            padding: const EdgeInsets.fromLTRB(8, 8, 24, 24),
+            maxCrossAxisExtent: 320,
+            mainAxisSpacing: 24,
+            crossAxisSpacing: 24,
+            childAspectRatio: 1.35,
+            children: tiles,
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -142,13 +155,11 @@ class _PropertyDialogState extends State<PropertyDialog> {
             validator: validate == null ? null : (v) => validate(v ?? ''),
           ),
         );
-    return AlertDialog(
-      title: Text(widget.property == null ? t.addProperty : t.editProperty),
-      content: SizedBox(
-        width: 440,
-        child: Form(
+    return AppDialog(
+      title: widget.property == null ? t.addProperty : t.editProperty,
+      width: 440,
+      content: Form(
           key: _form,
-          child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               field(_name, t.propertyName, validate: (v) => v.trim().isEmpty ? t.required : null),
               field(_address, t.address),
@@ -161,8 +172,6 @@ class _PropertyDialogState extends State<PropertyDialog> {
                   type: TextInputType.number,
                   validate: (v) => v.trim().isEmpty || RegExp(r'^[1-9]\d{5}$').hasMatch(v.trim()) ? null : t.invalidPincode),
             ]),
-          ),
-        ),
       ),
       actions: [
         if (widget.property != null)

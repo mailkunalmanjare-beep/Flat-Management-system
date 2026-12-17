@@ -49,6 +49,8 @@ class BuildingView extends StatelessWidget {
     // flats without a floor go last
     final order = floors.keys.toList()..sort((a, b) => a == null ? 1 : b == null ? -1 : b.compareTo(a));
     final narrow = MediaQuery.sizeOf(context).width < 600;
+    final phone = isPhone(context);
+    const floorStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textSecondary);
     int count(String status) => flats.where((f) => f.status == status).length;
 
     return AppCard(
@@ -78,13 +80,24 @@ class BuildingView extends StatelessWidget {
           const Divider(height: 1, color: AppColors.divider),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: phone
+                // the floor above its flats, which share the whole width
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(floorLabel(t, floor), style: floorStyle),
+                    const SizedBox(height: 6),
+                    LayoutBuilder(builder: (context, c) {
+                      final n = (c.maxWidth / 140).floor().clamp(2, 6);
+                      return Wrap(spacing: 8, runSpacing: 8, children: [
+                        for (final f in floors[floor]!..sort(_byNumber)) _tile(t, f, width: (c.maxWidth - 8 * (n - 1)) / n, menu: false),
+                      ]);
+                    }),
+                  ])
+                : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(
                 width: narrow ? 62 : 92,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: Text(floorLabel(t, floor),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColors.textSecondary)),
+                  child: Text(floorLabel(t, floor), style: floorStyle),
                 ),
               ),
               Expanded(
@@ -136,7 +149,8 @@ class BuildingView extends StatelessWidget {
     return byLength != 0 ? byLength : a.number.compareTo(b.number);
   }
 
-  Widget _tile(AppLocalizations t, FlatRow f) {
+  /// No [menu] on phones (too small to tap): the flat's page has Edit and Archive.
+  Widget _tile(AppLocalizations t, FlatRow f, {double width = 132, bool menu = true}) {
     // colour never alone: the last line always says it
     final (Color bg, Color fg, String state) = switch (f.status) {
       _ when f.leaseMissing => (AppColors.warningSoft, AppColors.warning, t.leaseMissing),
@@ -159,7 +173,7 @@ class BuildingView extends StatelessWidget {
         child: InkWell(
           onTap: () => onOpen(f),
           child: Container(
-            width: 132,
+            width: width,
             constraints: const BoxConstraints(minHeight: 76),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -169,7 +183,7 @@ class BuildingView extends StatelessWidget {
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
                 Text(typeLabel(t, f.type), style: line.copyWith(fontSize: 11, color: AppColors.textSecondary)),
-                if (onEditFlat != null || onDeleteFlat != null) _flatMenu(t, f),
+                if (menu && (onEditFlat != null || onDeleteFlat != null)) _flatMenu(t, f),
               ]),
               if (f.occupant != null && (f.status == 'OCCUPIED' || f.leaseMissing))
                 Text(f.occupant!, maxLines: 1, overflow: TextOverflow.ellipsis, style: line),

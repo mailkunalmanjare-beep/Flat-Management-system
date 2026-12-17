@@ -385,7 +385,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ownerInvitesSubtitle =>
-      'Only people you invite can set up an organization on the owner website.';
+      'Anyone can set up an organization on the owner website (FREE plan). An invite starts them on the plan you choose.';
 
   @override
   String get newOwnerInvite => 'Invite an owner';
@@ -451,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String ownerInviteMessage(String name, String url, String contact) {
-    return 'Hello $name, you are invited to FlatDesk to manage your flats. Open $url and sign in with $contact (Google, email or mobile OTP), then finish the set-up.';
+    return 'Hello $name, you are invited to FlatDesk to manage your flats. Open $url and sign in with $contact (Google or mobile OTP), then finish the set-up.';
   }
 
   @override

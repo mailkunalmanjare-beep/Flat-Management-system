@@ -17,10 +17,13 @@ typedef Rec = Map<String, dynamic>;
 /// With [cacheKey] the last result shows instantly when the page is opened again and is refreshed in the
 /// background (the database is a few hundred ms away). Put every filter that changes the data into the key.
 class Loaded<T> extends StatefulWidget {
-  const Loaded({super.key, required this.load, required this.builder, this.cacheKey});
+  const Loaded({super.key, required this.load, required this.builder, this.cacheKey, this.page});
 
   final Future<T> Function() load;
   final String? cacheKey;
+
+  /// A [Loaded] around a whole page: the menu and this title also show while loading and on an error.
+  final (AppSession, String title)? page;
   final Widget Function(BuildContext context, T data, VoidCallback reload) builder;
 
   @override
@@ -70,6 +73,22 @@ class _LoadedState<T> extends State<Loaded<T>> {
         _future = _fetch(cached: false);
       });
 
+  /// Pull to refresh: what is on the page stays until the new data is there, also when that fails.
+  Future<void> _refresh() async {
+    try {
+      final v = await _fetch(cached: false);
+      if (mounted) {
+        setState(() {
+          _future = Future.value(v);
+        });
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(context, e))));
+    }
+  }
+
+  Widget _frame(Widget child) => widget.page == null ? child : AdminShell(session: widget.page!.$1, title: widget.page!.$2, child: child);
+
   @override
   void didUpdateWidget(covariant Loaded<T> old) {
     super.didUpdateWidget(old);
@@ -80,15 +99,108 @@ class _LoadedState<T> extends State<Loaded<T>> {
   Widget build(BuildContext context) => FutureBuilder<T>(
         future: _future,
         builder: (context, s) {
-          if (s.hasError) return loadError(context, s.error!, _reload);
-          if (!s.hasData) return const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator()));
-          return widget.builder(context, s.data as T, _reload);
+          if (s.hasError) return _frame(loadError(context, s.error!, _reload));
+          if (!s.hasData) return _frame(const Center(child: Padding(padding: EdgeInsets.all(48), child: CircularProgressIndicator())));
+          final content = widget.builder(context, s.data as T, _reload);
+          // around a page: the shell inside picks this up; inside a page: refresh here
+          if (widget.page != null) return Reload(refresh: _refresh, child: content);
+          return isPhone(context) && context.findAncestorWidgetOfExactType<PhoneFrame>() != null ? pullToRefresh(_refresh, content) : content;
         },
       );
 }
 
-/// Page body padding used by every list page (the panel's 28 px inset).
-const pagePadding = panelPadding;
+/// Lets the page frame inside a [Loaded] pull to refresh.
+class Reload extends InheritedWidget {
+  const Reload({super.key, required this.refresh, required super.child});
+
+  final Future<void> Function() refresh;
+
+  static Future<void> Function()? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<Reload>()?.refresh;
+
+  @override
+  bool updateShouldNotify(Reload old) => false;
+}
+
+/// Also works for a list inside tabs (one level deeper).
+Widget pullToRefresh(Future<void> Function() refresh, Widget child) => RefreshIndicator(
+      onRefresh: refresh,
+      notificationPredicate: (n) => n.depth < 2 && n.metrics.axis == Axis.vertical,
+      child: child,
+    );
+
+/// A filter of [width] on large screens, the whole line on phones.
+Widget filterBox(BuildContext context, double width, Widget child) =>
+    SizedBox(width: isPhone(context) ? double.infinity : width, child: child);
+
+/// Like [filterBox], but two short filters (a month, a date) share a line on phones when they fit.
+Widget halfBox(BuildContext context, double width, Widget child) {
+  final half = (MediaQuery.sizeOf(context).width - 44) / 2;
+  return SizedBox(
+    width: !isPhone(context) ? width : half >= MediaQuery.textScalerOf(context).scale(155) ? half : double.infinity,
+    child: child,
+  );
+}
+
+/// A detail page's buttons: in the header on large screens, on phones a block inside the page that scrolls away with it.
+Widget phoneActions(BuildContext context, List<Widget> actions) => !isPhone(context)
+    ? const SizedBox.shrink()
+    : Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Wrap(spacing: 8, runSpacing: 8, children: [for (final a in actions) if (a is! SizedBox || a.child != null) a]),
+      );
+
+/// A list row with chips, amounts or buttons: at the right where there is room, else (phones, narrow cards) under the text.
+class ExtrasTile extends StatelessWidget {
+  const ExtrasTile({super.key, required this.leading, required this.title, this.subtitle, this.extras = const [], this.onTap, this.spacing = 8});
+
+  final Widget leading;
+  final String title;
+  final String? subtitle;
+  final List<Widget> extras;
+  final VoidCallback? onTap;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) => _build(context, c.maxWidth < 420));
+
+  Widget _build(BuildContext context, bool narrow) {
+    final row = Wrap(spacing: spacing, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: extras);
+    final sub = subtitle == null || subtitle!.isEmpty ? null : Text(subtitle!);
+    if (!narrow && !isPhone(context)) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: leading,
+        title: Text(title),
+        subtitle: sub,
+        isThreeLine: subtitle?.contains('\n') ?? false,
+        trailing: extras.isEmpty ? null : row,
+        onTap: onTap,
+      );
+    }
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          leading,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: Theme.of(context).textTheme.bodyLarge),
+              if (sub != null) DefaultTextStyle.merge(style: Theme.of(context).textTheme.bodySmall, child: sub),
+              if (extras.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: row),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Fields side by side; on phones under each other.
+Widget fieldRow(BuildContext context, List<Widget> children, {double gap = 12}) => isPhone(context)
+    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: children)
+    : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: gap, children: [for (final c in children) Expanded(child: c)]);
 
 /// A dialog with a form: validates, runs [onSave] (API errors shown inline, dialog stays open), pops true on success.
 Future<bool> showFormDialog(
@@ -106,20 +218,17 @@ Future<bool> showFormDialog(
   ApiFailure? error;
   final ok = await showDialog<bool>(
     context: context,
+    useSafeArea: false,
     builder: (c) => StatefulBuilder(
-      builder: (c, set) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: width,
-          child: Form(
-            key: form,
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final f in fields(set)) Padding(padding: const EdgeInsets.only(bottom: 12), child: f),
-                if (error != null) ErrorBanner(error!.message, traceId: error!.traceId),
-              ]),
-            ),
-          ),
+      builder: (c, set) => AppDialog(
+        title: title,
+        width: width,
+        content: Form(
+          key: form,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final f in fields(set)) Padding(padding: const EdgeInsets.only(bottom: 12), child: f),
+            if (error != null) ErrorBanner(errorText(c, error!), traceId: isOffline(error!) ? null : error!.traceId),
+          ]),
         ),
         actions: [
           TextButton(onPressed: busy ? null : () => Navigator.pop(c, false), child: Text(t.cancel)),
@@ -162,6 +271,7 @@ Widget textField(TextEditingController c, String label,
 Widget enumField(BuildContext context, String label, String? value, List<String> values, ValueChanged<String?> onChanged,
         {bool required = true}) =>
     DropdownButtonFormField<String>(
+      isExpanded: true,
       initialValue: value,
       decoration: InputDecoration(labelText: label),
       items: [for (final v in values) DropdownMenuItem(value: v, child: Text(AppLocalizations.of(context).enumLabel(v)))],
@@ -296,18 +406,26 @@ Widget contactButtons(BuildContext context, String? phone, String message) {
 
 /// Section title used inside pages.
 Widget sectionTitle(BuildContext context, String text, {List<Widget> actions = const []}) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 12),
-      child: Row(children: [
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
-        ...actions,
-      ]),
+      padding: EdgeInsets.only(top: isPhone(context) ? 16 : 8, bottom: 12),
+      child: isPhone(context)
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(text, style: Theme.of(context).textTheme.titleMedium),
+              if (actions.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 8, runSpacing: 8, children: [for (final a in actions) if (a is! SizedBox) a])],
+            ])
+          : Row(children: [
+              Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+              ...actions,
+            ]),
     );
 
 /// A label/value pair used in fact rows.
 Widget fact(BuildContext context, String label, String value, {Color? color}) {
   final text = Theme.of(context).textTheme;
+  // two per line on phones when an amount like ₹1,25,000.00 fits in half a card, else one
+  final half = (MediaQuery.sizeOf(context).width - 92) / 2;
+  final width = !isPhone(context) ? 170.0 : half >= MediaQuery.textScalerOf(context).scale(130) ? half.clamp(0.0, 220.0) : double.infinity;
   return SizedBox(
-    width: 170,
+    width: width,
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(label, style: text.bodySmall?.copyWith(color: AppColors.textMuted)),
       const SizedBox(height: 4),

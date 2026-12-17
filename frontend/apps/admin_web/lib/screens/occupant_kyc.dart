@@ -88,9 +88,11 @@ class KycReviewCard extends StatelessWidget {
         Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, color: fg),
           const SizedBox(width: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w600)),
+            ),
           ),
         ]),
         if (status == 'SUBMITTED') ...[
@@ -160,10 +162,7 @@ class TenantProfile extends StatelessWidget {
             if (docs.every((d) => d['doc_type'] != type)) (type, null),
           for (final d in docs) (d['doc_type'] as String, d),
         ];
-        return ListView(
-          shrinkWrap: shrinkWrap,
-          padding: EdgeInsets.zero,
-          children: [
+        final children = [
             KycReviewCard(api: api, o: o, onDone: reload),
             Row(
               children: [
@@ -207,27 +206,23 @@ class TenantProfile extends StatelessWidget {
               ],
             ),
             for (final (type, d) in rows)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
+              ExtrasTile(
+                spacing: 0,
                 leading: Icon(
                   d == null ? Icons.insert_drive_file_outlined : Icons.description,
                   color: d == null ? AppColors.textMuted : AppColors.primary,
                 ),
-                title: Text(t.enumLabel(type)),
-                subtitle: Text(
-                  d == null
+                title: t.enumLabel(type),
+                subtitle: d == null
                       ? t.notUploaded
                       : [
                           if (d['id_last4'] != null) 'XXXX ${d['id_last4']}',
                           d['file_name'] ?? '',
                           fmtDate(d['created_at']),
                         ].where((s) => s != '').join(' · '),
-                ),
-                trailing: d == null
-                    ? null
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+                extras: d == null
+                    ? const []
+                    : [
                           StatusChip(t.enumLabel(d['status'] as String), _docTone(d['status'])),
                           IconButton(
                             tooltip: t.open,
@@ -245,10 +240,11 @@ class TenantProfile extends StatelessWidget {
                             ),
                           ),
                         ],
-                      ),
               ),
-          ],
-        );
+          ];
+        return shrinkWrap
+            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children)
+            : ListView(padding: EdgeInsets.zero, children: children);
       },
     );
   }
@@ -266,13 +262,11 @@ class OccupantScreen extends StatelessWidget {
     final t = AppLocalizations.of(context);
     return Loaded<Rec>(
       cacheKey: 'occupant:$occupantId',
+      page: (session, t.tenantProfile),
       load: () async => await db.from('occupants').select('name,phone,flat_id').eq('id', occupantId).single(),
       builder: (context, o, _) {
         final phone = o['phone'] as String?;
-        return AdminShell(
-          session: session,
-          title: o['name'] as String,
-          actions: [
+        final actions = [
             if (phone != null && phone.isNotEmpty)
               OutlinedButton.icon(
                 onPressed: () => openUrl('tel:$phone', sameTab: true),
@@ -284,9 +278,14 @@ class OccupantScreen extends StatelessWidget {
               icon: const Icon(Icons.door_front_door_outlined),
               label: Text(t.openFlat),
             ),
-          ],
-          child: ListView(padding: pagePadding, children: [
-            Align(
+          ];
+        return AdminShell(
+          session: session,
+          title: o['name'] as String,
+          actions: isPhone(context) ? const [] : actions,
+          child: ListView(padding: panelPaddingOf(context), children: [
+            phoneActions(context, actions),
+            if (!isPhone(context)) Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 key: const ValueKey('occupantBack'),
@@ -306,14 +305,13 @@ class OccupantScreen extends StatelessWidget {
 
 Future<void> showKycDialog(BuildContext context, ApiClient api, String occupantId) => showDialog(
   context: context,
+  useSafeArea: false,
   builder: (context) {
     final t = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(t.tenantProfile),
-      content: SizedBox(
-        width: 680,
-        child: TenantProfile(api: api, occupantId: occupantId, shrinkWrap: true),
-      ),
+    return AppDialog(
+      title: t.tenantProfile,
+      width: 680,
+      content: TenantProfile(api: api, occupantId: occupantId, shrinkWrap: true),
       actions: [
         TextButton(
           onPressed: () async {

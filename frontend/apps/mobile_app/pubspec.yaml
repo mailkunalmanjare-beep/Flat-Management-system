@@ -1,7 +1,8 @@
 name: mobile_app
 description: roomsOne for Android, one app for owners and tenants (ADR-045). Screens come from admin_web and resident_app.
 publish_to: none
-version: 0.1.0+1
+# the number after + must go up for every Google Play upload
+version: 1.0.0+3
 resolution: workspace
 
 environment:

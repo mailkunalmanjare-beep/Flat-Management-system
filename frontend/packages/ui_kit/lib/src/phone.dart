@@ -82,7 +82,7 @@ class PhoneFrame extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
-                  ...actions,
+                  for (final a in actions) if (a is! SizedBox || a.child != null) a, // no spacers: the Wrap has its own
                 ],
               ),
             ),
@@ -200,7 +200,8 @@ class AppDialog extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: actions.length > 2
                       ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: actions.reversed.toList())
-                      : Row(spacing: 10, children: [for (final a in actions) Expanded(child: a)]),
+                      // the main button is the wider one
+                      : Row(spacing: 10, children: [for (final a in actions) Expanded(flex: a is FilledButton ? 5 : 3, child: a)]),
                 ),
             ],
           ),

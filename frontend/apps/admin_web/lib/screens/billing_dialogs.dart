@@ -58,6 +58,7 @@ Future<bool> generateDialog(BuildContext context, ApiClient api, List<Rec> prope
     fields: (set) => [
       Text(t.generateHelp),
       DropdownButtonFormField<String?>(
+        isExpanded: true,
         initialValue: property,
         decoration: InputDecoration(labelText: t.property),
         items: [
@@ -67,6 +68,7 @@ Future<bool> generateDialog(BuildContext context, ApiClient api, List<Rec> prope
         onChanged: (v) => set(() => property = v),
       ),
       DropdownButtonFormField<String>(
+        isExpanded: true,
         initialValue: period,
         decoration: InputDecoration(labelText: t.month),
         items: [
@@ -82,15 +84,13 @@ Future<bool> generateDialog(BuildContext context, ApiClient api, List<Rec> prope
     final errors = (result!['errors'] as List).cast<String>();
     await showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t.generateDone(result!['created'] as int)),
-        content: SizedBox(
-          width: 420,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      useSafeArea: false,
+      builder: (c) => AppDialog(
+        title: t.generateDone(result!['created'] as int),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.alreadyBilled(result!['alreadyBilled'] as int)),
             for (final e in errors) Padding(padding: const EdgeInsets.only(top: 8), child: ErrorBanner(e)),
           ]),
-        ),
         actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(t.close))],
       ),
     );
@@ -114,23 +114,34 @@ Future<bool> adhocDialog(BuildContext context, ApiClient api, {String? flatId}) 
       if (flatId == null) flatPicker(context, flats, flat, (v) => set(() => flat = v)),
       dateField(context, t.dueDate, due, (d) => set(() => due = d)),
       for (final (i, l) in lines.indexed)
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-              width: 150,
-              child: enumField(context, t.chargeType, l.type.value, const ['RENT', ...chargeTypes], (v) => l.type.value = v)),
-          const SizedBox(width: 8),
-          Expanded(child: textField(l.desc, t.description, validator: (v) => requiredText(context, v))),
-          const SizedBox(width: 8),
-          SizedBox(
-              width: 70,
-              child: textField(l.qty, t.qty, validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0 ? null : t.invalidNumber)),
-          const SizedBox(width: 8),
-          SizedBox(width: 110, child: textField(l.rate, t.rate, prefix: '₹ ', validator: (v) => moneyText(context, v, allowZero: true))),
-          IconButton(
+        () {
+          const decimal = TextInputType.numberWithOptions(decimal: true);
+          final type = enumField(context, t.chargeType, l.type.value, const ['RENT', ...chargeTypes], (v) => l.type.value = v);
+          final desc = textField(l.desc, t.description, validator: (v) => requiredText(context, v));
+          final qty = textField(l.qty, t.qty, keyboard: decimal, validator: (v) => (double.tryParse(v ?? '') ?? 0) > 0 ? null : t.invalidNumber);
+          final rate = textField(l.rate, t.rate, prefix: '₹ ', keyboard: decimal, validator: (v) => moneyText(context, v, allowZero: true));
+          final remove = IconButton(
               tooltip: t.remove,
               onPressed: lines.length == 1 ? null : () => set(() => lines.removeAt(i)),
-              icon: const Icon(Icons.close)),
-        ]),
+              icon: const Icon(Icons.close));
+          return isPhone(context)
+              ? Column(spacing: 12, children: [
+                  Row(children: [Expanded(child: type), if (lines.length > 1) remove]),
+                  desc,
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [Expanded(flex: 2, child: qty), Expanded(flex: 3, child: rate)]),
+                  if (i < lines.length - 1) const Divider(),
+                ])
+              : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 150, child: type),
+                  const SizedBox(width: 8),
+                  Expanded(child: desc),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 70, child: qty),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 110, child: rate),
+                  remove,
+                ]);
+        }(),
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
@@ -192,6 +203,10 @@ Future<bool> recordPaymentDialog(BuildContext context, ApiClient api, Rec invoic
             return double.parse(amountOf(amount)) > balance + 0.001 ? t.amountExceedsDue(inr(balance, detail: true)) : null;
           },
         ),
+        // four words do not fit beside each other on a phone
+        if (isPhone(context))
+          enumField(context, t.mode, mode, const ['CASH', 'UPI', 'CHEQUE', 'BANK'], (v) => set(() => mode = v))
+        else
         SegmentedButton<String>(
           segments: [for (final m in const ['CASH', 'UPI', 'CHEQUE', 'BANK']) ButtonSegment(value: m, label: Text(t.enumLabel(m)))],
           selected: {mode!},
@@ -304,8 +319,8 @@ Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId)
     fields: (set) => [
       SegmentedButton<bool>(
         segments: [
-          ButtonSegment(value: false, label: Text(t.oneTimeCharge), icon: const Icon(Icons.receipt_outlined)),
-          ButtonSegment(value: true, label: Text(t.monthlyCharge), icon: const Icon(Icons.event_repeat)),
+          ButtonSegment(value: false, label: Text(t.oneTimeCharge), icon: isPhone(context) ? null : const Icon(Icons.receipt_outlined)),
+          ButtonSegment(value: true, label: Text(t.monthlyCharge), icon: isPhone(context) ? null : const Icon(Icons.event_repeat)),
         ],
         selected: {monthly},
         onSelectionChanged: (v) => set(() {
@@ -324,6 +339,7 @@ Future<bool> addChargeDialog(BuildContext context, ApiClient api, String flatId)
       }),
       if (monthly)
         DropdownButtonFormField<DateTime>(
+          isExpanded: true,
           initialValue: from,
           decoration: InputDecoration(labelText: t.fromMonth),
           items: [for (final m in months) DropdownMenuItem(value: m, child: Text(fmtPeriod(period(m))))],

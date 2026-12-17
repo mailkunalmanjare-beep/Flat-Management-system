@@ -45,18 +45,16 @@ Future<void> showInviteCreated(BuildContext context, {required String name, requ
       );
   return showDialog<void>(
     context: context,
-    builder: (c) => AlertDialog(
+    useSafeArea: false,
+    builder: (c) => AppDialog(
       icon: const Icon(Icons.check_circle, color: AppColors.success, size: 40),
-      title: Text(t.inviteCreated),
-      content: SizedBox(
-        width: 420,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      title: t.inviteCreated,
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           line(t.signInName, name),
           line(t.mobile, phone),
           const SizedBox(height: 8),
           Text(t.nameExactHelp, style: Theme.of(context).textTheme.bodySmall),
         ]),
-      ),
       actions: [
         TextButton.icon(
           icon: const Icon(Icons.copy),
@@ -217,6 +215,7 @@ Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String f
     fields: (set) => [
       if (lease == null)
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: occupant,
           decoration: InputDecoration(labelText: t.occupant),
           items: [for (final o in occupants) DropdownMenuItem(value: o['id'] as String, child: Text(o['name'] as String))],
@@ -235,10 +234,9 @@ Future<bool> leaseDialog(BuildContext context, ApiClient api, {required String f
         const SizedBox(width: 12),
         Expanded(child: textField(grace, t.graceDaysLease, keyboard: TextInputType.number, validator: (v) => intIn(v, 0, 15))),
       ]),
-      Row(children: [
-        Expanded(child: textField(maintenance, t.maintenancePerMonth, prefix: '₹ ', keyboard: TextInputType.number, validator: optionalMoney)),
-        const SizedBox(width: 12),
-        Expanded(child: textField(water, t.waterPerMonth, prefix: '₹ ', keyboard: TextInputType.number, validator: optionalMoney)),
+      fieldRow(context, [
+        textField(maintenance, t.maintenancePerMonth, prefix: '₹ ', keyboard: TextInputType.number, validator: optionalMoney),
+        textField(water, t.waterPerMonth, prefix: '₹ ', keyboard: TextInputType.number, validator: optionalMoney),
       ]),
       textField(increase, t.rentIncrease, keyboard: TextInputType.number,
           validator: (v) => ((double.tryParse(v ?? '') ?? -1) >= 0 && double.parse(v!) <= 100) ? null : t.invalidNumber),
@@ -348,18 +346,16 @@ Future<bool> moveOutDialog(BuildContext context, ApiClient api, Rec lease) async
     final r = result!;
     await showDialog<void>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(t.settlement),
-        content: SizedBox(
-          width: 420,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+      useSafeArea: false,
+      builder: (c) => AppDialog(
+        title: t.settlement,
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
             _line(t.depositHeld, inr(r['depositHeld'], detail: true)),
             for (final d in (r['deductions'] as List)) _line(d['label'] as String, '− ${inr(d['amount'], detail: true)}'),
             _line(t.duesFromDeposit, '− ${inr(r['duesPaidFromDeposit'], detail: true)}'),
             _line(t.refund, inr(r['refund'], detail: true), bold: true),
             if (num2(r['duesLeft']) > 0) _line(t.duesLeft, inr(r['duesLeft'], detail: true), color: AppColors.danger),
           ]),
-        ),
         actions: [
           TextButton(onPressed: () => openPdf(c, api, '/leases/${lease['id']}/settlement', 'settlement'), child: Text(t.downloadPdf)),
           FilledButton(onPressed: () => Navigator.pop(c), child: Text(t.close)),
@@ -506,44 +502,32 @@ Future<bool> tenantForm(BuildContext context, ApiClient api,
       if (tenant != null && needsLease()) Text(t.tenantNoLease(tenant!['name'] as String), style: const TextStyle(color: AppColors.warning)),
       textField(name, t.fullName, hint: 'Rahul Sharma', validator: (v) => requiredText(context, v)),
       if (inviteTenant) Text(t.nameExactHelp, style: Theme.of(context).textTheme.bodySmall),
-      Row(children: [
-        Expanded(
-          child: textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
-            final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
-            return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
+      fieldRow(context, [
+        textField(phone, t.mobile, prefix: '+91 ', keyboard: TextInputType.phone, hint: '9876543210', validator: (v) {
+          final p = (v ?? '').replaceAll(RegExp(r'\s'), '');
+          return RegExp(r'^[6-9]\d{9}$').hasMatch(p) ? null : t.tenDigitMobile;
+        }),
+        if (!inviteTenant && tenant == null)
+          textField(email, t.email, keyboard: TextInputType.emailAddress, validator: (v) {
+            final e = (v ?? '').trim();
+            return e.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e) ? null : t.invalidEmail;
           }),
-        ),
-        if (!inviteTenant && tenant == null) ...[
-          const SizedBox(width: 12),
-          Expanded(
-            child: textField(email, t.email, keyboard: TextInputType.emailAddress, validator: (v) {
-              final e = (v ?? '').trim();
-              return e.isEmpty || RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e) ? null : t.invalidEmail;
-            }),
-          ),
-        ],
       ]),
       if (!inviteTenant || needsLease()) ...[
         Padding(padding: const EdgeInsets.only(top: 8), child: Text(t.rentAndPayment, style: Theme.of(context).textTheme.titleSmall)),
-        Row(children: [
-          Expanded(child: dateField(context, t.leaseStartDate, start, (d) => set(() => start = d))),
-          const SizedBox(width: 12),
-          Expanded(child: dateField(context, t.endDateOptional, end, (d) => set(() => end = d), first: start, required: false)),
+        fieldRow(context, [
+          dateField(context, t.leaseStartDate, start, (d) => set(() => start = d)),
+          dateField(context, t.endDateOptional, end, (d) => set(() => end = d), first: start, required: false),
         ]),
-        Row(children: [
-          Expanded(
-            child: textField(rent, t.monthlyRent, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
-              final n = num.tryParse(v?.trim() ?? '');
-              return n == null || n <= 0 ? t.rentRequired : null;
-            }),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: textField(deposit, t.depositAmount, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
-              final n = num.tryParse(v?.trim() ?? '');
-              return n == null || n < 0 ? t.invalidNumber : null;
-            }),
-          ),
+        fieldRow(context, [
+          textField(rent, t.monthlyRent, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
+            final n = num.tryParse(v?.trim() ?? '');
+            return n == null || n <= 0 ? t.rentRequired : null;
+          }),
+          textField(deposit, t.depositAmount, prefix: '₹ ', keyboard: TextInputType.number, validator: (v) {
+            final n = num.tryParse(v?.trim() ?? '');
+            return n == null || n < 0 ? t.invalidNumber : null;
+          }),
         ]),
         Row(children: [
           Expanded(child: textField(dueDay, t.paymentDay, keyboard: TextInputType.number, validator: (v) => intIn(v, 1, 28))),
