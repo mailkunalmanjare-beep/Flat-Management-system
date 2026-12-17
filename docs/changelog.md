@@ -7,7 +7,7 @@
 
 ## [Unreleased]
 
-- P1-AUTH-01, P1-AUTH-04 (ADR-047): owners no longer need an invitation. Any Google or mobile login can set up an organization on the FREE plan; an open operator invite still pre-fills the name and sets its plan. "By invitation only" and `INVITE_REQUIRED` are gone. Not deployed yet. Tests: OwnerInviteGateTests, onboarding_screen_test.
+- P1-AUTH-01, P1-AUTH-04 (ADR-047): owners no longer need an invitation. Any Google or mobile login can set up an organization on the FREE plan; an open operator invite still pre-fills the name and sets its plan. "By invitation only" and `INVITE_REQUIRED` are gone. Deployed 2026-12-18 (API, owner and operator websites); app 1.0.0 (4) built. Tests: OwnerInviteGateTests, onboarding_screen_test.
 - MOB-05: privacy policy page for Google Play, `frontend/apps/resident_app/web/privacy.html` (served at `/privacy.html` on the resident website). Deployed 2026-12-16.
 - MOB-05 (first part): release builds of roomsOne are signed with the upload key in `D:/dev/keys` instead of the debug key, and stop when the key or the server addresses are missing; `build-release.cmd` makes the bundle and the APK. Version 1.0.0 (2) for the internal test on Google Play.
 - P1-AUTH-03 (ADR-046): the login page is shorter, in the app and on the owner website: owners sign in with Google or a mobile number (SMS code); email + password, sign-up, "Forgot password?" and the legal line are gone. Invited owners no longer choose a password. The resident login is unchanged. Fixed: "Resend" and "Use another number" ran off narrow screens. Test: resident_login_tab_test.

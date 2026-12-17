@@ -121,7 +121,7 @@
 - [ ] Owner: add `https://flatapp-admin-three.vercel.app/**` to Supabase Auth redirect URLs (Google sign-in on the live site)
 - [ ] Speed: Supabase project is in Sydney (ap-southeast-2) — move to Mumbai (ap-south-1) for ~10× faster queries from India
 - [ ] Owner: add `http://localhost:5001/**` to Supabase Auth → URL Configuration → Redirect URLs, then do one live run: invite from the admin site → sign in on the resident app with that Google account → see bills
-- [ ] Deploy ADR-047 (owners join without an invitation): API on Render, then the owner website and a new app build — code and tests done 2026-12-18
+- [x] ADR-047 deployed 2026-12-18: API (Render), owner and operator websites; app 1.0.0+4 built for Google Play
 - [ ] Phone OTP sign-in (P2-RES-02): enable Twilio in Supabase Auth → Phone; invite SMS (P2-RES-01) goes out with the same keys
 - [ ] FCM web push (P2-RNT-02): Firebase project keys, `device_tokens` table, service worker
 - [ ] Razorpay keys for live Checkout (P2-RBL-03)
