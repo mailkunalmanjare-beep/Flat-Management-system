@@ -327,6 +327,8 @@
 - **Alternatives:** One login for owners and tenants with SMS codes (the owner kept the two cards).
 - **Consequences:** An owner needs a Google account with the invited email, or a mobile number linked to the login: a number typed only in the profile is not linked, and an SMS login with it opens a new, empty account. Rescue: `/forgot-password` on the website still works but is not linked. Email stays enabled in Supabase for the operator. SMS sign-in depends on the gateway phone being online. Google Play needs the privacy policy inside the app: it goes under More in Phase 5.
 
+- **Amended 2026-12-20 (owner's decision):** the Owner / admin card also has email + password, because Google is not set up on the new project and SMS depends on one phone. Logins are made in Supabase (Authentication → Users); there is still no sign-up or "Forgot password?" on the page.
+
 ### ADR-047 — Owners can join without an invitation
 
 - **Date:** 2026-12-18 · **Status:** Accepted (changes ADR-042)

@@ -202,7 +202,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 - `ListRowCard` list (Organization, Billing rules, Reminders, Subscription, Audit log) with RoundArrowButtons; inside each, `FormSection` cards; on/off settings as `Toggle` rows (like the Permission list in the reference).
 
 ### Login
-- Title "Welcome back", three cards: Owner / admin, Resident and Operator (opens the operator website; not in the phone app), then: owner = two outlined buttons (Continue with Google, Sign in with mobile number → number → 6-digit code); resident = full name + mobile number. No other links or legal line (ADR-046).
+- Title "Welcome back", three cards: Owner / admin, Resident and Operator (opens the operator website; not in the phone app), then: owner = email + password with Log in, then two outlined buttons (Continue with Google, Sign in with mobile number → number → 6-digit code); resident = full name + mobile number. No other links or legal line (ADR-046).
 - Split screen ≥ 1024 px: left = blue gradient panel with product name and one line ("Rent, dues and repairs in one place"); right = white card with the form. < 1024 px: form card only.
 
 ### Resident Home (P2) and visitor approval (P3)

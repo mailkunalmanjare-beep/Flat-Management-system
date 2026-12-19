@@ -115,11 +115,11 @@ test('search opens the flat', async () => {
 
 describe('login (ADR-046, ADR-033)', () => {
   const login = async (p: Partial<React.ComponentProps<typeof LoginScreen>> = {}) => { demo.signedIn = false; await db.auth.signOut(); await show(<LoginScreen s={new AppSession()} {...p} />); await settle(); };
-  test.each([320, 1280])('the owner has only Google and mobile number (%i px)', async (w) => {
+  test.each([320, 1280])('the owner has email + password, Google and mobile number (%i px)', async (w) => {
     size(w);
     const otp = jest.spyOn(db.auth, 'signInWithOtp');
     await login();
-    for (const gone of [/Choose how/, /assword/, /email/, /Create an account/, /By continuing/]) expect(has(gone)).toBe(false);
+    for (const gone of [/Choose how/, /Forgot/, /Create an account/, /By continuing/]) expect(has(gone)).toBe(false);
     await tapText('Sign in with mobile number');
     expect(has('Continue with Google')).toBe(true);
     await type('otpPhone', '9876543210');
@@ -129,6 +129,17 @@ describe('login (ADR-046, ADR-033)', () => {
     await tapText('Resident');
     expect(screen.getByTestId('residentName')).toBeTruthy();
     otp.mockRestore();
+  });
+  test('the owner signs in with email and password; mistakes and a refusal are shown', async () => {
+    const signIn = jest.spyOn(db.auth, 'signInWithPassword');
+    await login();
+    await type('email', 'asha'); await tap('ownerSignIn');
+    expect([has(t.invalidEmail), has(t.required), signIn.mock.calls.length]).toEqual([true, true, 0]);
+    await type('email', ' asha@example.in '); await type('password', 'wrong'); await tap('ownerSignIn');
+    expect([signIn.mock.calls[0][0], alerts()]).toEqual([{ email: 'asha@example.in', password: 'wrong' }, 1]);
+    await tapText('Resident');
+    expect([screen.queryByTestId('email'), screen.queryByTestId('password')]).toEqual([null, null]);
+    signIn.mockRestore();
   });
   test('the first screen has three logins; Operator opens the operator website', async () => {
     await login();

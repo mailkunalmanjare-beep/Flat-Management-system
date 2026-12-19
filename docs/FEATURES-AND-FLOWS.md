@@ -293,7 +293,7 @@ In the organization and support pages the operator sees only counts and owner co
 
 ### 6.1 A new owner starts
 
-1. Opens the owner website or the app and chooses Google or mobile number.
+1. Opens the owner website or the app and chooses Google, mobile number, or email and password (a login made in Supabase).
 2. Fills in business name, full name and mobile.
 3. The organization starts with a **14-day Pro trial**, then moves to Free. An operator invite starts it on the invited plan instead.
 4. Adds the first property, then its flats (one by one, whole building, or Excel).

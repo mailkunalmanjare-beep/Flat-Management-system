@@ -1,4 +1,4 @@
-// Port of admin_web/lib/screens/auth_screens.dart. ADR-046: owners sign in with Google or a mobile number, tenants with name + mobile.
+// Port of admin_web/lib/screens/auth_screens.dart. ADR-046: owners sign in with email + password, Google or a mobile number, tenants with name + mobile.
 import * as WebBrowser from 'expo-web-browser';
 import React, { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -61,6 +61,7 @@ export function LoginScreen({ residentSignIn, notice }: { s: AppSession; residen
       </View>
       {resident ? <ResidentSignIn onToken={residentSignIn} /> : (
         <>
+          <EmailSignIn />
           {g.error && <ErrorBanner message={g.error} />}
           <Choice icon={<GoogleLogo />} label={t.continueWithGoogle} onPress={() => g.run(google)} />
           {byPhone ? (
@@ -70,6 +71,18 @@ export function LoginScreen({ residentSignIn, notice }: { s: AppSession; residen
         </>
       )}
     </Page>
+  );
+}
+function EmailSignIn() {
+  const f = useForm({ email: '', password: '' }), g = useGuard();
+  const go = async () => { if (f.ok()) await g.run(async () => { const { error } = await db.auth.signInWithPassword({ email: f.v.email.trim(), password: f.v.password }); if (error) throw error; }); };
+  return (
+    <>
+      <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" autoComplete="email" rule={(v) => !Rules.email(v.trim()) && t.invalidEmail} />
+      <PasswordField f={f} k="password" label={t.password} autoComplete="current-password" rule={(v) => !v && t.required} enter={go} />
+      {g.error && <ErrorBanner message={g.error} />}
+      <Btn testID="ownerSignIn" label={t.loginButton} onPress={go} />
+    </>
   );
 }
 /** ADR-033/034: full name (capitals must match) + mobile. The tenant website gets the session's token in the address fragment, which never reaches a server. */

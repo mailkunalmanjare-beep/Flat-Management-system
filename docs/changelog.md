@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- ADR-046: owners can sign in with email and password again, next to Google and mobile number.
 - The owner website's first screen has three logins: Owner / admin, Resident and Operator (opens the operator website; not shown in the phone app).
 - ADR-041: the operator website asks only for a password, no email.
 - ADR-048, web first: owner, tenant and operator websites rebuilt in React Native Web (`app/`) on Supabase Edge Functions (`supabase/functions/`) and the new Supabase project; same pages, rules and addresses as before. Database migrations 0026–0028. The Android app waits.
