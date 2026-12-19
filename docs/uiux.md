@@ -202,7 +202,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 - `ListRowCard` list (Organization, Billing rules, Reminders, Subscription, Audit log) with RoundArrowButtons; inside each, `FormSection` cards; on/off settings as `Toggle` rows (like the Permission list in the reference).
 
 ### Login
-- Title "Welcome back", the Owner / admin and Resident cards, then: owner = two outlined buttons (Continue with Google, Sign in with mobile number → number → 6-digit code); resident = full name + mobile number. No other links or legal line (ADR-046).
+- Title "Welcome back", three cards: Owner / admin, Resident and Operator (opens the operator website; not in the phone app), then: owner = two outlined buttons (Continue with Google, Sign in with mobile number → number → 6-digit code); resident = full name + mobile number. No other links or legal line (ADR-046).
 - Split screen ≥ 1024 px: left = blue gradient panel with product name and one line ("Rent, dues and repairs in one place"); right = white card with the form. < 1024 px: form card only.
 
 ### Resident Home (P2) and visitor approval (P3)
@@ -242,6 +242,8 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 ---
 
 ## Screen status
+
+> 2026-12-20 (ADR-048): every screen below also exists in `app/src/{owner,tenant,ops}` (React Native Web) with the same layout and texts; those are the live ones.
 
 > Update when a screen moves stage. Stages: ⬜ not started · ✏️ designed · ⏳ building · ✅ shipped.
 

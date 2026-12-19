@@ -18,9 +18,9 @@ insert into public.flats (id, org_id, property_id, number, type) values
 insert into public.occupants (id, org_id, flat_id, name, kind) values
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', 'Priya', 'TENANT'),
   ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'Ravi', 'TENANT');
-insert into public.leases (org_id, flat_id, occupant_id, start_date, monthly_rent) values
-  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2026-01-01', 15000),
-  ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', '2026-01-01', 9000);
+insert into public.leases (org_id, flat_id, occupant_id, start_date, monthly_rent, due_day, grace_days) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2026-01-01', 15000, 5, 3),
+  ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000b2', '2026-01-01', 9000, 5, 3);
 insert into public.invoices (id, org_id, flat_id, invoice_no, kind, period, issue_date, due_date, subtotal, total) values
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1',
    'INV/2026-27/0001', 'MONTHLY', '2026-04', '2026-03-31', '2026-04-05', 15000, 15000),
@@ -37,8 +37,8 @@ insert into public.expenses (org_id, property_id, category, amount, expense_date
   ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b0', 'REPAIR', 900, '2026-04-02');
 
 -- constraints ------------------------------------------------------------------------------------
-select throws_ok($$insert into public.leases (org_id, flat_id, occupant_id, start_date, monthly_rent) values
-  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2026-02-01', 1)$$,
+select throws_ok($$insert into public.leases (org_id, flat_id, occupant_id, start_date, monthly_rent, due_day, grace_days) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2026-02-01', 1, 5, 3)$$,
   '23505', null, 'P1-OCC-03: only one ACTIVE lease per flat');
 select throws_ok($$insert into public.invoices (org_id, flat_id, invoice_no, kind, period, issue_date, due_date) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', 'INV/2026-27/0099', 'MONTHLY', '2026-04', '2026-04-01', '2026-04-05')$$,
@@ -78,7 +78,7 @@ select results_eq($$select (public.dashboard_summary('2026-04') ->> 'expenses'):
 select throws_ok($$insert into public.payments (org_id, invoice_id, amount, mode) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a3', 1, 'CASH')$$,
   '42501', null, 'apps cannot insert payments');
-select is_empty($$update public.invoices set status = 'PAID' returning id$$, 'apps cannot update invoices');
+select throws_ok($$update public.invoices set status = 'PAID' returning id$$, '42501', null, 'apps cannot update invoices');
 
 -- RLS: a resident has no admin read (their own policies come in Phase 2)
 select set_config('request.jwt.claims', json_build_object(

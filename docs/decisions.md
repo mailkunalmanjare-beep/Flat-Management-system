@@ -283,6 +283,8 @@
 
 - **Amended 2026-12-09 (owner's decision):** the operator signs in with email + password only; no authenticator step, and `Tenant.superAdmin` checks the role only (no `aal2`). Risk: the operator account rests on one password, so it must be long and unique. Undo by restoring the `aal2` check and the setup page (git history, commit before this one).
 
+- **Amended 2026-12-20 (owner's decision):** the operator page asks only for the password. The login behind it is fixed, `operator@flatapp-ops.vercel.app` (`config.operatorLogin`), created in Supabase Auth by the owner. Risk: the address is visible in the web code, so the password is the only protection and must be long and private.
+
 ### ADR-042 — Owners join by invitation only
 
 > **Changed by ADR-047 (2026-12-18):** invitations are optional.
@@ -331,6 +333,15 @@
 - **Context:** The owner wants anyone to sign in with Google and start using the app, without an invite first.
 - **Decision:** `POST /onboarding` creates an organization for any login that is not set up yet, on the FREE plan. An open invite matching the login's own verified email or phone still sets its plan and is marked used. The set-up page always shows the form; operator invites stay as a way to give a paid plan.
 - **Consequences:** Anyone with a Google account or an Indian mobile number can create an organization; spam sign-ups are possible and are handled with the operator's disable / suspend tools (ADR-041). Undo: restore the `orElseThrow` in `AccountService.onboard` and the "by invitation only" card (git history).
+
+### ADR-048 — React Native apps and Supabase Edge Functions, on a new project
+
+- **Date:** 2026-12-19 · **Status:** Accepted, in progress (replaces ADR-006, ADR-008, ADR-019, ADR-020, ADR-028 and ADR-045 when the switch is done)
+- **Context:** The owner wants React Native instead of Flutter and Supabase Edge Functions instead of Spring Boot on Render, on a new Supabase project in Mumbai (`zjycdbtlbmyapgwlhzul`). The old project in Sydney no longer answers; the owner chose to start fresh, without its data.
+- **Decision:** One Expo app (Android for owner + tenant; three web builds) and Edge Functions in TypeScript (Hono, `postgres`) that keep the paths, JSON and error codes of the Spring API. Only Edge Functions write; apps read under RLS. Money is whole paise in code. Plan, checklists and gates: `plans/react-native-supabase.md`.
+- **Alternatives:** Writing through supabase-js from the functions (no transactions, so unsafe for money); keeping Spring on Render (the owner wants one platform).
+- **Consequences:** Functions have 2 s of CPU and 256 MB, so large files are made in small steps or in the app. Flutter and Spring stay in the repo until the switch is complete. New dependencies: Expo, React Native Web, supabase-js, Hono, postgres, pdf-lib, jose (tokens), fflate, jsQR. Excel files are written by our own small module (`_shared/xlsx.ts`) and pages by our own router (`app/src/core/nav.ts`), so no library is needed for either.
+- **Amendment (2026-12-20):** web first. The owner skipped the Android app for now; the three websites replace the Flutter ones at the same addresses. The Android build still fails on Windows (native build paths longer than 260 characters); its code stays in `app/`.
 
 ---
 

@@ -1,0 +1,40 @@
+// Ports of admin_web/lib/{app,router}.dart: the owner app's pages and who may see them.
+import React, { useEffect } from 'react';
+import type { Nav } from '../core/nav';
+import { ownerRedirect } from '../core/redirects';
+import type { AppSession } from '../core/session';
+import { use } from '../core/store';
+import { LoadingScreen } from '../ui/auth';
+import { Routes } from '../ui/routes';
+import { isWeb, productName } from '../ui/theme';
+import { AgreementsScreen } from './agreement';
+import { ApplyAgreementScreen, OwnerDetailsScreen } from './agreement_apply';
+import { ForgotPasswordScreen, LoginScreen, NewPasswordScreen } from './auth';
+import { FlatScreen } from './flat';
+import { HomeScreen, MoreScreen } from './home';
+import { OccupantScreen } from './kyc';
+import { ExpensesScreen, InvoiceScreen, InvoicesScreen, OccupantsScreen, PaymentsScreen } from './money';
+import { OnboardingScreen } from './onboarding';
+import { PoliceScreen } from './police';
+import { FlatsScreen, PropertiesScreen, PropertyScreen } from './properties';
+import { ResidentsScreen } from './residents';
+import { MfaScreen, SecurityScreen } from './security';
+import { SettingsScreen } from './settings';
+import { OwnerCtx, parentOf } from './ui';
+import { ComplaintScreen, ComplaintsScreen, NoticesScreen, ReportsScreen } from './work';
+
+const pages = {
+  '/': () => <HomeScreen />, '/more': () => <MoreScreen />, '/security': () => <SecurityScreen />, '/properties': () => <PropertiesScreen />, '/properties/:id': () => <PropertyScreen />, '/flats': () => <FlatsScreen />, '/flats/:id': () => <FlatScreen />,
+  '/occupants': () => <OccupantsScreen />, '/occupants/:id': () => <OccupantScreen />, '/invoices': () => <InvoicesScreen />, '/invoices/:id': () => <InvoiceScreen />, '/payments': () => <PaymentsScreen />, '/expenses': () => <ExpensesScreen />,
+  '/complaints': () => <ComplaintsScreen />, '/complaints/:id': () => <ComplaintScreen />, '/residents': () => <ResidentsScreen />, '/police': () => <PoliceScreen />, '/agreements': () => <AgreementsScreen />, '/agreements/apply': () => <ApplyAgreementScreen />, '/agreements/owner': () => <OwnerDetailsScreen />,
+  '/notices': () => <NoticesScreen />, '/reports': () => <ReportsScreen />, '/settings': () => <SettingsScreen />,
+};
+type Props = { s: AppSession; nav: Nav; residentSignIn?: (refreshToken: string) => Promise<unknown>; notice?: string | null };
+export function OwnerApp({ s, nav, residentSignIn, notice }: Props) {
+  use(s);
+  nav.parentOf = parentOf;
+  const brand = s.me?.organization?.brand ?? productName;
+  useEffect(() => { if (isWeb && typeof document !== 'undefined') document.title = brand; }, [brand]);
+  const table = { ...pages, '/login': () => <LoginScreen s={s} residentSignIn={residentSignIn} notice={notice} />, '/forgot-password': () => <ForgotPasswordScreen />, '/reset-password': () => <NewPasswordScreen s={s} />, '/mfa': () => <MfaScreen s={s} />, '/onboarding': () => <OnboardingScreen s={s} /> };
+  return <OwnerCtx.Provider value={s}><Routes nav={nav} table={table} redirect={(p) => ownerRedirect(s.status, s.recovering, p)} loading={<LoadingScreen error={s.error} onRetry={s.reload} onSignOut={s.signOut} />} /></OwnerCtx.Provider>;
+}

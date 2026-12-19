@@ -6,6 +6,8 @@
 
 ---
 
+> **Since 2026-12-20 (ADR-048) the live system is:** one Expo / React Native Web code base in `app/` built as three websites (owner, tenant, operator) on Vercel, and three Supabase Edge Functions in `supabase/functions/`: `api` (all app requests, same paths and JSON as the Spring API), `hooks` (Razorpay webhook, SMS codes) and `worker` (queue jobs, called by Cron). Supabase project `zjycdbtlbmyapgwlhzul`. Only the Edge Functions write. Where the sections below say Flutter or Spring Boot, they describe the previous version, kept in `frontend/` and `backend/`.
+
 ## 1. One-line summary
 
 Flutter apps log in and read through **Supabase**, send every write to **Spring Boot**, and move files straight to **Supabase Storage** with signed URLs. Supabase holds the data, auth, realtime, schedules and queues; Spring Boot owns business rules, money and outside integrations.

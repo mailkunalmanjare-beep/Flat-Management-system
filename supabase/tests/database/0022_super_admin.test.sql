@@ -5,11 +5,10 @@ select plan(5);
 
 insert into public.plans (code, name) values ('FREE', 'Free'), ('PRO', 'Pro') on conflict do nothing;
 insert into public.organizations (id, name, plan_code) values ('00000000-0000-0000-0000-0000000000a1', 'Org A', 'FREE');
-insert into public.announcements (message, plan_code, ends_at) values
-  ('everyone', null, now() + interval '1 day'),
-  ('pro only', 'PRO', now() + interval '1 day'),
-  ('ended', null, now() - interval '1 second');
-update public.announcements set starts_at = now() - interval '2 days' where message = 'ended';
+insert into public.announcements (message, plan_code, starts_at, ends_at) values
+  ('everyone', null, now(), now() + interval '1 day'),
+  ('pro only', 'PRO', now(), now() + interval '1 day'),
+  ('ended', null, now() - interval '2 days', now() - interval '1 second');
 
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated',

@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+- The owner website's first screen has three logins: Owner / admin, Resident and Operator (opens the operator website; not shown in the phone app).
+- ADR-041: the operator website asks only for a password, no email.
+- ADR-048, web first: owner, tenant and operator websites rebuilt in React Native Web (`app/`) on Supabase Edge Functions (`supabase/functions/`) and the new Supabase project; same pages, rules and addresses as before. Database migrations 0026–0028. The Android app waits.
+- Fixed: the owner menu badges (overdue, complaints, payments to approve) never showed, because the count asked for a column that does not exist.
+- Docs: `docs/FEATURES-AND-FLOWS.md`, every built feature and flow of all apps in plain English, written from the code, with a list of what is not built.
+- Docs: proposed plan to move the apps to React Native and the API to Supabase Edge Functions on the new Mumbai project, `plans/react-native-supabase.md`. Nothing converted yet.
 - P1-AUTH-01, P1-AUTH-04 (ADR-047): owners no longer need an invitation. Any Google or mobile login can set up an organization on the FREE plan; an open operator invite still pre-fills the name and sets its plan. "By invitation only" and `INVITE_REQUIRED` are gone. Deployed 2026-12-18 (API, owner and operator websites); app 1.0.0 (4) built. Tests: OwnerInviteGateTests, onboarding_screen_test.
 - MOB-05: privacy policy page for Google Play, `frontend/apps/resident_app/web/privacy.html` (served at `/privacy.html` on the resident website). Deployed 2026-12-16.
 - MOB-05 (first part): release builds of roomsOne are signed with the upload key in `D:/dev/keys` instead of the debug key, and stop when the key or the server addresses are missing; `build-release.cmd` makes the bundle and the APK. Version 1.0.0 (2) for the internal test on Google Play.

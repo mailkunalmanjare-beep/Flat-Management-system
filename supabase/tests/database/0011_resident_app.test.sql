@@ -21,9 +21,9 @@ insert into public.occupants (id, org_id, flat_id, name, kind, status) values
   ('00000000-0000-0000-0000-0000000000a9', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', 'Old', 'TENANT', 'MOVED_OUT'),
   ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4', 'Amit', 'TENANT', 'ACTIVE'),
   ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'Ravi', 'TENANT', 'ACTIVE');
-insert into public.leases (org_id, flat_id, occupant_id, start_date, monthly_rent) values
-  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2026-01-01', 15000),
-  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a5', '2026-01-01', 12000);
+insert into public.leases (org_id, flat_id, occupant_id, start_date, monthly_rent, due_day, grace_days) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '2026-01-01', 15000, 5, 3),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a4', '00000000-0000-0000-0000-0000000000a5', '2026-01-01', 12000, 5, 3);
 
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000e1', 'priya@example.com');
 insert into public.users (id, org_id, role, name, email, auth_method) values
@@ -77,7 +77,7 @@ select is_empty('select * from public.resident_invites', 'no admin read of invit
 select throws_ok($$insert into public.complaints (org_id, property_id, category, title) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a0', 'OTHER', 'x')$$,
   '42501', null, 'apps cannot write complaints (Spring only)');
-select is_empty($$update public.notifications set read_at = now() returning id$$, 'apps cannot mark notifications read directly');
+select throws_ok($$update public.notifications set read_at = now() returning id$$, '42501', null, 'apps cannot mark notifications read directly');
 
 -- another resident of org A without linked flats sees nothing
 select set_config('request.jwt.claims', json_build_object(

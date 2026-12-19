@@ -341,11 +341,11 @@
         "enabled": true,
         "uri": "pg-functions://postgres/public/custom_access_token_hook"
       },
-      // ADR-031: Supabase makes the SMS code; our API delivers it through the SMS Gateway for Android.
+      // ADR-031: Supabase makes the SMS code; the `hooks` function delivers it through the SMS Gateway for Android.
       "send_sms": {
         "enabled": true,
-        "uri": "env(SUPABASE_SMS_HOOK_URI)",          // e.g. https://<api>/api/v1/webhooks/supabase/send-sms
-        "secrets": "env(SUPABASE_SMS_HOOK_SECRET)"    // "v1,whsec_…", the same value the API reads
+        "uri": "env(SUPABASE_SMS_HOOK_URI)",          // https://<project>.supabase.co/functions/v1/hooks/send-sms
+        "secrets": "env(SUPABASE_SMS_HOOK_SECRET)"    // "v1,whsec_…", the same value the function reads
       }
     },
 
@@ -508,5 +508,12 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // ADR-048. The code checks every login, signature or key itself: new-style keys are no JWTs and preflight calls carry no login.
+  "functions": {
+    "api": { "verify_jwt": false },
+    "hooks": { "verify_jwt": false },
+    "worker": { "verify_jwt": false }
   }
 }

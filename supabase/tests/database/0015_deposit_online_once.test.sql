@@ -11,8 +11,8 @@ insert into public.flats (id, org_id, property_id, number, type) values
   ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c0', '00000000-0000-0000-0000-0000000000c1', '1', '1BHK');
 insert into public.occupants (id, org_id, flat_id, name, kind) values
   ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000c0', '00000000-0000-0000-0000-0000000000c2', 'A', 'TENANT');
-insert into public.leases (id, org_id, flat_id, occupant_id, start_date, monthly_rent) values
-  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-0000000000c0', '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c3', '2026-01-01', 10000);
+insert into public.leases (id, org_id, flat_id, occupant_id, start_date, monthly_rent, due_day, grace_days) values
+  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-0000000000c0', '00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000c3', '2026-01-01', 10000, 5, 3);
 insert into public.deposits (id, org_id, lease_id, amount) values
   ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-0000000000c0', '00000000-0000-0000-0000-0000000000c4', 20000);
 insert into public.invoices (id, org_id, flat_id, occupant_id, invoice_no, kind, period, issue_date, due_date, subtotal, total) values

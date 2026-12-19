@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="#1F6FEB">
+  <meta name="robots" content="{{robots}}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FlatDesk">
+  <link rel="apple-touch-icon" href="/icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://zjycdbtlbmyapgwlhzul.supabase.co" crossorigin>
+  <title>{{title}}</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #E9E8EC; }
+    body { overflow: hidden; }
+    #root { display: flex; height: 100%; flex: 1; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; font: 600 20px system-ui, -apple-system, "Segoe UI", sans-serif; color: #1B1B1F; }
+    #splash .mark { width: 56px; height: 56px; border-radius: 16px; background: #1F6FEB; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    #splash .spin { width: 28px; height: 28px; border: 3px solid #C9D9F8; border-top-color: #1F6FEB; border-radius: 50%; animation: s .8s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <noscript>Please turn on JavaScript to use this website.</noscript>
+  <!-- The loading screen; the app replaces it when it starts -->
+  <div id="root"><div id="splash"><div class="mark">F</div>{{title}}<div class="spin"></div></div></div>
+</body>
+</html>

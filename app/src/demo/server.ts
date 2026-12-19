@@ -1,0 +1,56 @@
+// The sample data behind the app's real screens, in place of `fetch`: for tests and for looking at every screen without an account.
+import type { Rec } from '../core/money';
+import { opsApi } from './ops';
+import { ownerApi, ownerDashboard, ownerTables } from './owner';
+import { tenantApi, tenantTables, USER } from './tenant';
+
+/** Who is signed in, answers a test changes by path ("/me", "invoices"), "no internet", and every write that was sent. */
+export const demo = { who: 'tenant' as 'tenant' | 'owner' | 'ops', signedIn: true, fail: false, answers: {} as Record<string, unknown>, sent: [] as { method: string; path: string; body: any }[] };
+export const resetDemo = (who: typeof demo.who = 'tenant') => Object.assign(demo, { who, signedIn: true, fail: false, answers: {}, sent: [] });
+
+const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+function session() {
+  const exp = Math.floor(Date.now() / 1000) + 86400, at = new Date().toISOString();
+  return {
+    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER, exp, aal: 'aal2' })}.c2ln`, refresh_token: 'sample', token_type: 'bearer', expires_in: 86400, expires_at: exp,
+    user: { id: USER, aud: 'authenticated', email: 'sample@example.com', app_metadata: {}, user_metadata: {}, created_at: at, factors: [{ id: 'f1', friendly_name: 'Authenticator 1765432100000', factor_type: 'totp', status: 'verified', created_at: at, updated_at: at }] },
+  };
+}
+/** The filters the screens rely on; everything else in the sample already belongs to this person. */
+function keep(r: Rec, k: string, f: string): boolean {
+  if (!(k in r)) return true;
+  const v = String(r[k]), list = (x: string) => x.slice(1, -1).split(',').map((s) => s.replaceAll('"', ''));
+  if (f.startsWith('eq.')) return v === f.slice(3);
+  if (f.startsWith('neq.')) return v !== f.slice(4);
+  if (f.startsWith('in.')) return list(f.slice(3)).includes(v);
+  if (f.startsWith('not.in.')) return !list(f.slice(7)).includes(v);
+  return true;
+}
+const FILTERS = ['id', 'status', 'doc_type'], OWNER = [...FILTERS, 'kyc_status', 'kind', 'flat_id', 'property_id', 'invoice_id', 'complaint_id'];
+
+export async function sampleFetch(input: any, init: any = {}): Promise<Response> {
+  const url = new URL(typeof input === 'string' ? input : (input.url ?? String(input))), p = url.pathname, method = init.method ?? 'GET', q = Object.fromEntries(url.searchParams.entries());
+  const answer = (status: number, body?: unknown, count = 0) => new Response(body === undefined || status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Content-Range': `*/${count}` } });
+  if (demo.fail) throw new TypeError('Network request failed');
+  if (p.includes('/auth/v1/')) {
+    if (p.endsWith('/token')) return demo.signedIn || url.search.includes('grant_type=refresh_token') ? answer(200, session()) : answer(400, { code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    return p.endsWith('/user') ? answer(200, session().user) : answer(200, {});
+  }
+  if (p.includes('/rest/v1/')) {
+    const table = p.split('/rest/v1/')[1], accept = new Headers(init.headers).get('accept') ?? '', owner = demo.who !== 'tenant';
+    if (table === 'rpc/dashboard_summary') return answer(200, demo.answers[table] ?? ownerDashboard);
+    if (table === 'invoices' && q.deleted_at) return answer(400, { code: '42703', message: 'column invoices.deleted_at does not exist' }); // like the real one
+    const all = (demo.answers[table] ?? (owner ? ownerTables : tenantTables)[table] ?? []) as Rec[], found = all.filter((r) => (owner ? OWNER : FILTERS).every((k) => q[k] === undefined || keep(r, k, q[k])));
+    if (method === 'HEAD') return answer(200, undefined, found.length);
+    if (accept.includes('vnd.pgrst.object')) return found.length ? answer(200, found[0]) : answer(406, { message: 'no rows', code: 'PGRST116', details: '0 rows' });
+    return answer(200, found);
+  }
+  const path = p.split('/functions/v1/api/v1')[1];
+  if (path === undefined) return answer(200, {}); // a signed upload address
+  if (method !== 'GET') { const b = init.body; demo.sent.push({ method, path: path + url.search, body: typeof b === 'string' ? JSON.parse(b) : b }); }
+  const given = demo.answers[`${method} ${path}`] ?? demo.answers[path];
+  if (given instanceof Response) return given.clone() as Response;
+  if (given !== undefined) return answer(200, given);
+  if (method === 'POST' && path === '/files/upload-url') return answer(200, { url: 'https://files.test/upload', key: 'sample/' + demo.sent.length });
+  return answer(200, (demo.who === 'owner' ? ownerApi(path, q) : demo.who === 'ops' ? opsApi(path, q) : tenantApi()[path]) ?? {});
+}

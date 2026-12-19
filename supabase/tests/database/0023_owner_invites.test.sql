@@ -9,7 +9,7 @@ insert into public.owner_invites (name, email, plan_code) values ('Asha', 'asha@
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated',
   'org_id', gen_random_uuid(), 'app_role', 'OWNER_ADMIN')::text, true);
-select is_empty('select * from public.owner_invites', 'owners cannot read invites');
+select throws_ok('select * from public.owner_invites', '42501', null, 'owners cannot read invites');
 reset role;
 select throws_ok($$insert into public.owner_invites (name, email, plan_code) values ('Asha 2', 'asha@test.local', 'PRO')$$,
   '23505', null, 'one open invite per email');

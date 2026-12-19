@@ -46,10 +46,10 @@ select results_eq('select name from public.organizations', $$values ('Org A')$$,
 select results_eq('select name from public.users', $$values ('Owner A')$$, 'owner A sees only org A users');
 select results_eq('select org_id from public.org_settings',
   $$values ('00000000-0000-0000-0000-00000000000a'::uuid)$$, 'owner A sees only org A settings');
-select is_empty('select * from public.number_sequences', 'apps cannot read number sequences');
+select throws_ok('select * from public.number_sequences', '42501', null, 'apps cannot read number sequences');
 
 select throws_ok($$insert into public.organizations (name) values ('Hack')$$, '42501', null, 'apps cannot insert');
-select is_empty($$update public.users set name = 'x' returning id$$, 'apps cannot update (no rows visible to update)');
+select throws_ok($$update public.users set name = 'x' returning id$$, '42501', null, 'apps cannot update');
 select throws_ok($$select public.next_number('00000000-0000-0000-0000-00000000000a', 'INVOICE', '2026-27')$$,
   '42501', null, 'apps cannot call next_number');
 

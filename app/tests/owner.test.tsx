@@ -1,0 +1,396 @@
+// Ports of admin_web/test/* and mobile_app/test/owner_screens_test.dart.
+import React from 'react';
+import { View } from 'react-native';
+import type { Rec } from '../src/core/money';
+import type { Nav } from '../src/core/nav';
+import { AppSession, db } from '../src/core/session';
+import { demo, resetDemo } from '../src/demo/server';
+import { openUrl } from '../src/device';
+import t from '../src/l10n/owner';
+import { AgreementTable } from '../src/owner/agreement';
+import { ApplyForm } from '../src/owner/agreement_apply';
+import { OwnerApp } from '../src/owner/app';
+import { LoginScreen } from '../src/owner/auth';
+import { AddFlats, planFlats } from '../src/owner/add_flats';
+import { BuildingView, type Flat } from '../src/owner/building';
+import { KycReviewCard } from '../src/owner/kyc';
+import { OccupantRow } from '../src/owner/money';
+import { firstBillDue, showInvited, tenantForm } from '../src/owner/occupant_dialogs';
+import { OnboardingScreen } from '../src/owner/onboarding';
+import { PoliceTable } from '../src/owner/police';
+import { AiCheck, ProofCards } from '../src/owner/proofs';
+import { counts, OwnerCtx, parentOf } from '../src/owner/ui';
+import { openDialog } from '../src/ui/overlay';
+import { act, alerts, fireEvent, texts, newNav, screen, settle, show, signedIn, size, tap, tapText, type } from './kit';
+
+const PATHS = ['/', '/flats', '/properties', '/properties/prop1', '/flats/flat31', '/flats/flat34', '/invoices', '/invoices/inv0', '/invoices/inv3', '/payments',
+  '/complaints', '/complaints/c1', '/complaints/c2', '/more', '/occupants', '/occupants/occ0', '/occupants/occ3', '/residents', '/notices',
+  '/expenses', '/reports', '/police', '/agreements', '/agreements/owner', '/agreements/apply?flat=flat31', '/settings', '/security'];
+/** What to tap on a page, in order, and a text that must be there afterwards. */
+const TAPS: [path: string, taps: string[], then: string | RegExp][] = [
+  ['/properties', [t.addProperty], t.propertyName], ['/properties/prop1', [t.addFlats], 'How many floors?'], ['/flats/flat31', ['Lease'], t.moveOut], ['/flats/flat31', ['Charges'], 'Add charge'], ['/flats/flat31', ['Invoices'], 'INV/2026/0040'],
+  ['/flats/flat31', ['Payments'], 'RCT/2026/0030'], ['/flats/flat31', ['Complaints'], 'Kitchen sink is leaking and the cabinet below is wet'], ['/flats/flat31', ['Edit flat'], 'Flat number'], ['/flats/flat31', ['Charges', 'Add charge'], t.chargeType],
+  ['/flats/flat31', ['Lease', 'Add occupant'], t.fullName], ['/flats/flat31', ['Lease', 'Move out'], t.moveOut], ['/flats/flat34', ['Add lease'], 'Monthly rent'], ['/occupants', ['Add occupant'], 'Flat'],
+  ['/invoices', ['Generate now'], t.month], ['/invoices', ['Ad hoc invoice'], 'Flat'], ['/invoices/inv0', ['Record payment'], 'Amount'], ['/payments', ['To approve (2)'], /UTR 412345678901/], ['/complaints', ['New complaint'], 'Title'],
+  ['/residents', ['Invite tenant'], 'Flat'], ['/residents', ['Lease requests'], 'We would like to stay one more year with the same rent.'], ['/notices', ['New notice'], 'Title'], ['/notices', ['Messages log'], '+919822010001'],
+  ['/expenses', ['Add expense'], 'Amount'], ['/police', ['Priyanka Raghunathan Deshmukh'], /Haveli/], ['/agreements', ['Priyanka Raghunathan Deshmukh'], 'Ramesh Chandrakant Patil'], ['/settings', ['Billing rules'], t.dueDay], ['/settings', ['Subscription'], 'Professional'], ['/settings', ['Audit log'], 'Invoice'],
+];
+let nav: Nav, s: AppSession;
+async function open(path = '/', width = 360, scale = 1) {
+  size(width, scale);
+  s = await signedIn();
+  nav = newNav(path);
+  await show(<OwnerApp s={s} nav={nav} />);
+  await settle();
+  expect(s.status).toBe('ready');
+}
+const go = async (path: string) => { await act(async () => nav.go(path)); await settle(); };
+const label = async (l: string) => { const all = screen.getAllByLabelText(l); await fireEvent.press(all[all.length - 1]); await settle(); };
+const sent = () => demo.sent.map((x) => x.path.split('?')[0]);
+const has = (x: string | RegExp) => screen.queryAllByText(x).length > 0 || screen.queryAllByLabelText(x).length > 0;
+beforeEach(() => { resetDemo('owner'); counts.reset(); size(1280); });
+
+describe.each([[320, 1.3], [360, 1], [600, 1], [1280, 1], [1500, 1.3]])('at %i px, text x%f', (width, scale) => {
+  test('every screen opens', async () => {
+    await open('/', width, scale);
+    for (const path of PATHS) {
+      await go(path);
+      expect([path, nav.full]).toEqual([path, path]);
+      expect([path, screen.queryAllByTestId('spinner').length, alerts()]).toEqual([path, 0, 0]);
+      expect([path, texts(/undefined|NaN|\[object/)]).toEqual([path, []]);
+    }
+  });
+  test('tabs and forms open', async () => {
+    const bad: unknown[] = [];
+    for (const [path, taps, then] of TAPS) {
+      await open(path, width, scale);
+      for (const x of taps) await tapText(x);
+      if (!has(then) && !has(then + ' *')) bad.push([path, taps, then]);
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+test('where back goes', () => {
+  expect(['/', '/payments', '/flats/x', '/occupants/x', '/occupants', '/agreements/apply'].map(parentOf)).toEqual([null, '/', '/flats', '/occupants', '/more', '/agreements']);
+});
+test('back: an opened page closes, a page goes to its list, a tab goes Home, Home leaves the app', async () => {
+  await open();
+  const back = async () => { let r = true; await act(async () => { r = nav.back(); }); await settle(); return r; };
+  await tapText(/^301 · /);
+  expect(nav.path).toBe('/flats/flat31');
+  await back(); expect(nav.path).toBe('/');
+  await tapText('More'); await tapText('Expenses');
+  expect(nav.path).toBe('/expenses');
+  await back(); expect(nav.path).toBe('/more');
+  await go('/occupants/occ0');
+  await back(); expect(nav.path).toBe('/occupants');
+  await back(); await back(); expect(nav.path).toBe('/');
+  expect(await back()).toBe(false);
+});
+test('no internet: the tabs stay, a plain message and Try again', async () => {
+  await open();
+  demo.fail = true;
+  await go('/invoices/inv4');
+  for (let i = 0; i < 40 && !has('Try again'); i++) await settle(100);
+  expect(has('Try again')).toBe(true);
+  expect(has('Flats')).toBe(true);
+  demo.fail = false;
+  await tapText('Try again');
+  expect(has('INV/2026/0036')).toBe(true);
+}, 30000);
+test('from one flat to another shows the other one', async () => {
+  await open('/flats/flat31');
+  await go('/flats/flat32');
+  expect(has(/302/)).toBe(true);
+  expect(has(/301/)).toBe(false);
+});
+test('search opens the flat', async () => {
+  await open();
+  await label('Search');
+  await type('searchText', '301');
+  await tapText('Search');
+  expect(nav.path).toMatch(/^\/flats\//);
+});
+
+describe('login (ADR-046, ADR-033)', () => {
+  const login = async (p: Partial<React.ComponentProps<typeof LoginScreen>> = {}) => { demo.signedIn = false; await db.auth.signOut(); await show(<LoginScreen s={new AppSession()} {...p} />); await settle(); };
+  test.each([320, 1280])('the owner has only Google and mobile number (%i px)', async (w) => {
+    size(w);
+    const otp = jest.spyOn(db.auth, 'signInWithOtp');
+    await login();
+    for (const gone of [/Choose how/, /assword/, /email/, /Create an account/, /By continuing/]) expect(has(gone)).toBe(false);
+    await tapText('Sign in with mobile number');
+    expect(has('Continue with Google')).toBe(true);
+    await type('otpPhone', '9876543210');
+    await tap('sendCode');
+    expect(otp).toHaveBeenCalledWith({ phone: '+919876543210' });
+    expect(has(/\+919876543210/)).toBe(true);
+    await tapText('Resident');
+    expect(screen.getByTestId('residentName')).toBeTruthy();
+    otp.mockRestore();
+  });
+  test('the first screen has three logins; Operator opens the operator website', async () => {
+    await login();
+    expect([has('Owner / admin'), has('Resident'), has('Operator'), screen.getAllByRole('radio').length]).toEqual([true, true, true, 2]);
+    await tapText('Operator');
+    expect(openUrl).toHaveBeenLastCalledWith('https://flatapp-ops.vercel.app', true);
+  });
+  test('a resident has two fields and no Google; a refusal is shown', async () => {
+    await login({ notice: 'Your access has ended' });
+    expect(has('Your access has ended')).toBe(true);
+    await tapText('Resident');
+    expect(has(/Google/)).toBe(false);
+    demo.answers['/resident/login'] = new Response(JSON.stringify({ code: 'WRONG_LOGIN', message: 'Name or mobile number is not right.' }), { status: 401 });
+    await type('residentName', 'Rahul Sharma'); await type('residentPhone', '9876543210'); await tap('residentSignIn');
+    expect(demo.sent[0].body).toEqual({ name: 'Rahul Sharma', phone: '+919876543210' });
+    expect(has('Name or mobile number is not right.')).toBe(true);
+  });
+  test('the website hands a resident over with the token in the fragment; the phone app signs in itself', async () => {
+    demo.answers['/resident/login'] = { refreshToken: 'a/b' };
+    const fill = async () => { await tapText('Resident'); await type('residentName', 'R'); await type('residentPhone', '9876543210'); await tap('residentSignIn'); };
+    await login(); await fill();
+    expect(openUrl).toHaveBeenLastCalledWith(expect.stringMatching(/\/#rt=a%2Fb$/), true);
+    const own = jest.fn(async () => {});
+    await login({ residentSignIn: own }); await fill();
+    expect(own).toHaveBeenCalledWith('a/b');
+  });
+});
+describe('onboarding (ADR-047)', () => {
+  test('every login gets the set-up form; an invite fills the name; another account can be used', async () => {
+    demo.answers['/me'] = { onboarded: false, invite: { name: 'Asha Patil', planCode: 'PRO' } };
+    const a = await signedIn();
+    await show(<OnboardingScreen s={a} />);
+    expect(screen.getByTestId('name').props.value).toBe('Asha Patil');
+    await tapText('Finish setup');
+    expect(demo.sent).toEqual([]);
+    await type('org', 'Green Park'); await type('phone', '98765 43210'); await tapText('Finish setup');
+    expect(demo.sent[0]).toEqual({ method: 'POST', path: '/onboarding', body: { name: 'Asha Patil', phone: '+919876543210', organizationName: 'Green Park' } });
+    await tap('useAnotherAccount');
+    expect(a.status).toBe('signedOut');
+  });
+});
+
+const flat = (number: string, floor: number | null, more: Partial<Flat> = {}): Flat => ({ id: number, block_id: null, number, floor, type: '1BHK', area_sqft: null, status: 'VACANT', due: 0, overdue: 0, leaseMissing: false, occupant: null, ...more });
+describe('add flats (P1-PROP-09)', () => {
+  test('numbers each floor, smallest type first, ground as 001; used numbers are skipped', () => {
+    const plan = planFlats({ 2: [0, 0, 0, 1, 0, 0], 0: [0, 0, 0, 0, 0, 2], 1: [1, 0, 1, 0, 0, 0], 12: [0, 1, 0, 0, 0, 0] }, new Set());
+    expect(plan.map((f) => `${f.number} ${f.floor} ${f.type}`)).toEqual(['001 0 SHOP', '002 0 SHOP', '101 1 1RK', '102 1 2BHK', '201 2 3BHK', '1201 12 1BHK']);
+    expect(planFlats({ 1: [0, 2, 0, 0, 0, 0] }, new Set(['101', '103'])).map((f) => f.number)).toEqual(['102', '104']);
+  });
+  const each = 'Flats on each floor';
+  let saved: Rec | undefined;
+  const form = async (p: { max?: number; flats?: Flat[]; blockId?: string } = {}) => {
+    saved = undefined;
+    await show(<View />);
+    void openDialog((close) => <AddFlats propertyName="Tower" blocks={[{ id: 'b1', name: 'A' }]} flats={p.flats ?? []} blockId={p.blockId} planRoom={async () => ({ used: 0, max: p.max ?? null })} save={async (b) => { saved = b; }} close={close} />);
+    await settle();
+  };
+  const numbers = () => saved!.flats.map((f: Rec) => `${f.number} ${f.type}`);
+  test.each([1400, 390])('one row of types fills every floor; one floor can differ (%i px)', async (w) => {
+    size(w);
+    await form();
+    await type('floors', '2'); await tapText('Has a ground floor');
+    await label(`More 1BHK, ${each}`); await label(`More 2BHK, ${each}`);
+    expect(has('Create 6 flats')).toBe(true);
+    expect(has('Preview · 6 flats')).toBe(true);
+    await tap('edit2'); await label('More Shop, Floor 2');
+    expect(has('Create 7 flats')).toBe(true);
+    expect(has('Own layout')).toBe(true);
+    await tapText('Same as other floors');
+    expect(has('Create 6 flats')).toBe(true);
+    await tap('edit2'); await label('More Shop, Floor 2'); await tapText('Create 7 flats');
+    expect(numbers()).toEqual(['001 1BHK', '002 2BHK', '101 1BHK', '102 2BHK', '201 1BHK', '202 2BHK', '203 SHOP']);
+  });
+  test('warns and stays locked past the plan limit', async () => {
+    await form({ max: 1 });
+    await type('floors', '1'); await label(`More 1BHK, ${each}`); await label(`More 1BHK, ${each}`);
+    expect(has(/your plan allows 1/)).toBe(true);
+    await tapText('Create 2 flats');
+    expect(saved).toBeUndefined();
+  });
+  test('a number used in another block is still free here', async () => {
+    await form({ flats: [flat('101', 1), flat('102', 1, { block_id: 'b1' })], blockId: 'b1' });
+    await type('floors', '1'); await label(`More 1BHK, ${each}`); await label(`More 1BHK, ${each}`);
+    expect(has('Numbers already used in this block are skipped.')).toBe(true);
+    await tapText('Create 2 flats');
+    expect(numbers()).toEqual(['101 1BHK', '103 1BHK']);
+  });
+});
+describe('building view', () => {
+  test('menus: rename or delete the block, edit a flat; an occupied flat cannot be deleted', async () => {
+    const calls: string[] = [];
+    await show(<BuildingView title="A" flats={[flat('101', 1), flat('102', 1, { status: 'OCCUPIED' })]} matches={() => true} onOpen={(f) => calls.push('open ' + f.number)} onRenameBlock={() => calls.push('rename')} onDeleteBlock={() => calls.push('delete block')} onEditFlat={(f) => calls.push('edit ' + f.number)} onDeleteFlat={(f) => calls.push('delete ' + f.number)} />);
+    await label('Block options'); await tapText('Rename block');
+    await tap('flatMenu101'); await tapText('Delete');
+    await tap('flatMenu102');
+    expect(has('End the lease before deleting this flat')).toBe(true);
+    await tapText('Edit');
+    expect(calls).toEqual(['rename', 'delete 101', 'edit 102']);
+  });
+  test('top floor first, flats without a floor last, a tap opens the flat; lease missing is not vacant', async () => {
+    const opened = jest.fn();
+    await show(<BuildingView title="A" flats={[flat('001', 0), flat('X', null), flat('201', 2, { status: 'OCCUPIED' }), flat('101', 1, { leaseMissing: true, occupant: 'Kunal' })]} matches={() => true} onOpen={opened} />);
+    expect(screen.getAllByText(/^(Floor \d|Ground|Other)$/).map((x) => x.props.children)).toEqual(['Floor 2', 'Floor 1', 'Ground', 'Other']);
+    expect(has('4 flats · 1 occupied · 3 vacant')).toBe(true);
+    expect(has('Lease missing')).toBe(true);
+    expect(has('Kunal')).toBe(true);
+    await tapText('201');
+    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ number: '201' }));
+  });
+});
+
+test('first bill due date follows the server rule (ADR-040)', () => {
+  const due = (start: string, day: number) => firstBillDue(start, day, '2026-12-20');
+  expect([due('2026-12-20', 5), due('2026-12-25', 5), due('2027-01-01', 5), due('2026-08-01', 28), due('2026-08-01', 5)]).toEqual(['2026-12-20', '2026-12-25', '2027-01-05', '2026-12-28', '2026-12-20']);
+});
+test('after an invite: the exact name and mobile to pass on, no PIN (ADR-034)', async () => {
+  await show(<View />);
+  void showInvited({ name: 'Rahul Sharma', phone: '+919876543210', invite: { id: 'i1', appUrl: 'https://app.test' } });
+  await settle();
+  expect([has('Rahul Sharma'), has('+919876543210'), has(/exactly like this/), has(/PIN/)]).toEqual([true, true, true, false]);
+});
+describe('invite tenant never leaves a tenant without a lease', () => {
+  const start = async (status: string, people: Rec[] = []) => {
+    demo.answers['/occupants/onboard'] = { id: 'x', occupantId: 'new1' };
+    for (const p of ['/occupants', '/occupants/x/invite', '/occupants/new1/invite', '/occupants/o1/invite']) demo.answers[p] = { id: 'x', appUrl: 'https://app.test' };
+    await show(<View />);
+    void tenantForm({
+      inviteTenant: true, flats: [{ id: 'f1', number: '305', status, blocks: null, properties: { name: 'Sunrise' } }],
+      occupantsOf: async () => { const b = demo.sent.find((x) => x.path.endsWith('/onboard'))?.body; return [...people, ...(b ? [{ id: 'new1', name: b.name, phone: b.phone, kind: 'TENANT' }] : [])]; },
+    });
+    await settle();
+    await tap('flat'); await tapText(/305/);
+  };
+  const who = async () => { await type('name', 'Asha Patil'); await type('phone', '9876543210'); };
+  test('vacant flat: rent is asked and tenant + lease are saved together', async () => {
+    await start('VACANT');
+    await who(); await tap('save');
+    expect(sent()).toEqual([]);
+    await type('rent', '15000'); await tap('save');
+    expect(sent()).toEqual(['/invites/check', '/occupants/onboard', '/occupants/new1/invite']);
+    expect(demo.sent[1].body).toMatchObject({ monthlyRent: 15000, flatId: 'f1' });
+  });
+  test('a tenant already there without a lease only gets the lease', async () => {
+    await start('VACANT', [{ id: 'o1', name: 'Kunal', phone: '+919876543210', kind: 'TENANT' }]);
+    expect(has(/has no lease yet/)).toBe(true);
+    await type('rent', '15000'); await tap('save');
+    expect(sent()).toEqual(['/invites/check', '/leases', '/occupants/o1/invite']);
+    expect(demo.sent[1].body.occupantId).toBe('o1');
+  });
+  test('occupied flat: no rent fields, no second lease', async () => {
+    await start('OCCUPIED');
+    expect(screen.queryByTestId('rent')).toBeNull();
+    await who(); await tap('save');
+    expect(sent()).toEqual(['/invites/check', '/occupants', '/occupants/x/invite']);
+  });
+  test('a failed invite can be tried again without a second tenant or lease', async () => {
+    await start('VACANT');
+    const ok = demo.answers['/occupants/new1/invite'];
+    demo.answers['/occupants/new1/invite'] = new Response(JSON.stringify({ code: 'X', message: 'Invite failed' }), { status: 409 });
+    await who(); await type('rent', '15000'); await tap('save');
+    expect(has('Invite failed')).toBe(true);
+    demo.answers['/occupants/new1/invite'] = ok;
+    await tap('save');
+    expect(sent()).toEqual(['/invites/check', '/occupants/onboard', '/occupants/new1/invite', '/invites/check', '/occupants/new1/invite']);
+  });
+});
+describe('KYC review (ADR-036)', () => {
+  test('a rejection needs a reason', async () => {
+    const done = jest.fn();
+    await show(<KycReviewCard o={{ id: 'o1', name: 'Rahul', kyc_status: 'SUBMITTED' }} onDone={done} />);
+    expect(has('KYC submitted — waiting for your review')).toBe(true);
+    await tap('rejectKyc'); await tap('save');
+    expect(demo.sent).toEqual([]);
+    await type('rejectReason', 'PAN photo blurry'); await tap('save');
+    expect(demo.sent).toEqual([{ method: 'POST', path: '/occupants/o1/kyc/review', body: { approve: false, reason: 'PAN photo blurry' } }]);
+    expect(done).toHaveBeenCalled();
+  });
+  test('decided: no buttons, just the state', async () => {
+    await show(<KycReviewCard o={{ id: 'o1', name: 'Rahul', kyc_status: 'REJECTED', kyc_reject_reason: 'PAN blurry' }} onDone={() => {}} />);
+    expect(has('KYC rejected: PAN blurry')).toBe(true);
+    expect(screen.queryByTestId('approveKyc')).toBeNull();
+  });
+});
+test('occupant row: details and call, a tap opens the person (P1-OCC-01)', async () => {
+  const tapped = jest.fn();
+  await show(<OccupantRow o={{ id: 'o1', name: 'Rahul Sharma', phone: '+919876543210', status: 'ACTIVE', flats: { number: '905', blocks: { name: 'A' }, properties: { name: 'Green Park' } }, leases: [], invoices: [] }} onPress={tapped} />);
+  expect([has('Rahul Sharma'), has('+919876543210'), has('A-905 · Green Park')]).toEqual([true, true, true]);
+  await tap('callo1');
+  expect(openUrl).toHaveBeenLastCalledWith('tel:+919876543210', true);
+  await tapText('Rahul Sharma');
+  expect(tapped).toHaveBeenCalled();
+});
+describe('payment screenshots (ADR-037, ADR-038)', () => {
+  const proof = { id: 'p1', amount: 3870.97, utr: '123456789012', file_key: 'proofs/o/x.png', created_at: '2026-12-08T10:00:00Z', occupants: { name: 'ganesh' }, flats: { number: '101', properties: { name: 'Sai Heights' } }, invoices: { invoice_no: 'INV-1', period: '2026-12' } };
+  test('reject needs a reason; approve asks first', async () => {
+    const done = jest.fn();
+    await show(<ProofCards rows={[proof]} onDone={done} />);
+    expect([has(/ganesh · Sai Heights · 101/), has(/UTR 123456789012/)]).toEqual([true, true]);
+    await tap('rejectProof-p1'); await tap('save');
+    expect(demo.sent).toEqual([]);
+    await type('rejectPaymentReason', 'Amount not received'); await tap('save');
+    expect(demo.sent).toEqual([{ method: 'POST', path: '/payment-proofs/p1/reject', body: { reason: 'Amount not received' } }]);
+    expect(done).toHaveBeenCalledTimes(1);
+    await tap('approveProof-p1');
+    expect(has(/Did you receive it/)).toBe(true);
+    expect(demo.sent).toHaveLength(1);
+    await tap('confirm');
+    expect(sent()[1]).toBe('/payment-proofs/p1/approve');
+    expect(done).toHaveBeenCalledTimes(2);
+  });
+  test('warnings show as chips; a clean read shows verified', async () => {
+    await show(<><AiCheck read={{ ok: true, utr: '123456789012' }} flags={[]} /><AiCheck read={{ ok: true, utr: '999999999999', payeeUpi: 'x@ybl' }} flags={['UTR_CHANGED', 'PAYEE_MISMATCH']} /><AiCheck read={null} flags={['READ_FAILED']} /></>);
+    for (const x of ['Screenshot verified ✓', 'UTR changed by resident (screenshot: 999999999999)', 'Paid to another UPI ID (x@ybl)', "Couldn't verify screenshot"]) expect([x, has(x)]).toEqual([x, true]);
+  });
+});
+const page = async (ui: React.ReactElement) => { s = await signedIn(); await show(<OwnerCtx.Provider value={s}>{ui}</OwnerCtx.Provider>); await settle(); };
+test('police certificate: download only for a verified tenant (ADR-043)', async () => {
+  const r = (id: string, status: string, certificate_key: string | null) => ({ id, status, submitted_at: '2026-12-09T10:00:00Z', certificate_key, owner_seen_at: null, occupants: { name: 'Asha Patil', phone: '+919876543210' }, flats: { number: '101', properties: { name: 'Sunrise' } } });
+  await page(<PoliceTable list={[r('a', 'SUBMITTED', null), r('b', 'APPROVED', 'police/o/c.pdf')]} onChanged={() => {}} />);
+  expect([has('Submitted'), has('Verified')]).toEqual([true, true]);
+  expect(screen.queryByTestId('download-a')).toBeNull();
+  expect(screen.getByTestId('download-b')).toBeTruthy();
+});
+describe('rent agreement (ADR-044)', () => {
+  const profile = { owner: { name: 'Owner' }, witness: { name: 'W1' } }, docs = { proofType: 'INDEX_II', ownershipKey: 'agreements/o/i.pdf', electricityKey: 'agreements/o/e.pdf' };
+  const apply = (o: { saved?: boolean; open?: Rec; onDone?: (m: string) => void } = {}) => page(<ApplyForm flatId="f1" onDone={o.onDone ?? (() => {})} onOwnerDetails={() => {}} prefill={{
+    flat: 'Sunrise · 101', propertyId: 'p1', propertyAddress: 'MG Road, Pune', areaSqft: 850.5, lease: { id: 'l1', startDate: '2026-12-01', endDate: null, rent: 15000, deposit: 50000 }, tenant: { name: 'Asha Patil', phone: '+919876543210' },
+    profile: o.saved === false ? null : profile, propertyDocs: o.saved === false ? null : docs, open: o.open ?? null,
+  }} />);
+  const open = (status: string, fixBy?: string) => ({ id: 'a1', status, fixBy, rejectReason: 'Wrong rent', ownerPart: { terms: { startDate: '2026-12-01', endDate: '2027-10-31', rent: 14000, deposit: 50000 }, witness: { name: 'W1' } } });
+  test('download only once registered', async () => {
+    const r = (id: string, status: string) => ({ id, flat_id: 'f', status, sent_at: '2026-12-12T10:00:00Z', owner_seen_at: 'x', owner_part: {}, agreement_key: status === 'REGISTERED' ? 'agreements/o/r.pdf' : null, occupants: { name: 'Asha', phone: '+919876543210' }, flats: { number: '101' } });
+    await page(<AgreementTable list={[r('a', 'SUBMITTED'), r('b', 'REGISTERED')]} onChanged={() => {}} />);
+    expect(has('Registered')).toBe(true);
+    expect(screen.queryByTestId('download-a')).toBeNull();
+    expect(screen.getByTestId('download-b')).toBeTruthy();
+  });
+  test('with everything saved only the terms are asked, filled from the lease', async () => {
+    const done = jest.fn();
+    await apply({ onDone: done });
+    expect([screen.queryByTestId('agrNext-owner'), screen.queryByTestId('agrNext-docs')]).toEqual([null, null]);
+    expect(has('Period: 11 months')).toBe(true);
+    await tap('agrNext-terms');
+    const { method, path, body } = demo.sent[0];
+    expect([method, path, body.flatId, body.witness ?? null]).toEqual(['POST', '/rent-agreements', 'f1', null]);
+    expect(body.terms).toMatchObject({ endDate: '2027-10-31', months: 11, rent: '15000' });
+    expect(done).toHaveBeenCalled();
+  });
+  test('the first time owner details are asked and needed', async () => {
+    await apply({ saved: false });
+    await tap('agrNext-owner');
+    expect(demo.sent).toEqual([]);
+    expect(screen.getAllByText('Upload this document')).toHaveLength(4);
+  });
+  test('locked once the tenant has submitted; open again when sent back to the owner', async () => {
+    await apply({ open: open('SUBMITTED') });
+    expect(screen.queryByTestId('agrNext-terms')).toBeNull();
+    await apply({ open: open('REJECTED', 'TENANT') });
+    expect(screen.queryByTestId('agrNext-terms')).toBeNull();
+    await apply({ open: open('REJECTED', 'OWNER') });
+    expect(has('Reason: Wrong rent')).toBe(true);
+    await tap('agrNext-terms');
+    expect([demo.sent[0].method, demo.sent[0].path]).toEqual(['PUT', '/rent-agreements/a1']);
+  });
+});
