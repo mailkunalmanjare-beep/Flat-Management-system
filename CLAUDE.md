@@ -6,8 +6,9 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 
 - **Live code:** `app/` (Expo / React Native Web, TypeScript: owner, tenant and operator websites) + `supabase/functions/` (Edge Functions `api`, `hooks`, `worker`; Hono + `postgres`). Supabase project `zjycdbtlbmyapgwlhzul`. Commands: `app/README.md`.
 - **Previous version, not live:** `frontend/` (Flutter) and `backend/` (Spring Boot on Render). Change them only when asked. Below, read "Spring" as "Edge Functions" and "Flutter" as `app/`; the rules (org scoping, RLS, money, secrets, last 4 digits) are the same. Money is whole paise in TypeScript.
-- **Tests:** `cd app && npm run check`; server: `bash supabase/tests/local-db.sh && bash supabase/tests/server.sh` (local Postgres on :54399, no Docker).
-- **Deploy (only when the user asks):** migration first, then functions (`npx supabase functions deploy --remote --no-verify-jwt`; without `--no-verify-jwt` sign-in breaks), then websites: build with `app/scripts/build-web.mjs` into `D:/dev/web/<owner|tenant|ops>` (keep its `.vercel` folder) and run `npx vercel deploy --prod --yes` there. The sites keep their addresses (table in "Deploy" below). Vercel skips folders named `node_modules`; the build script moves the icon font out of one.
+- **New computer or new chat:** read `HANDOFF.md` (setup, what is done, what is next).
+- **Tests:** `cd app && npm run check`; server: `bash scripts/test-server.sh db` (local Postgres on :54399, no Docker; leave out `db` when it already runs and there is no new migration).
+- **Deploy (only when the user asks):** migration first (`bash scripts/supabase.sh db push --remote --dry-run`, then with `--yes`; needs the owner's OK), then functions (`bash scripts/supabase.sh functions deploy --remote --no-verify-jwt --yes`; without `--no-verify-jwt` sign-in breaks), then websites (`bash scripts/deploy-web.sh <owner|tenant|ops>`). The sites keep their addresses (table in "Deploy" below). Vercel skips folders named `node_modules`; the build script moves the icon font out of one.
 - The Android build of `app/` does not work yet on Windows (path limit); it waits.
 
 ## Read before any work

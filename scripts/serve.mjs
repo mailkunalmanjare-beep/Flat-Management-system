@@ -1,0 +1,4 @@
+// node serve.mjs <folder> <port>: a website folder with index.html for every page address
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const [root, port] = process.argv.slice(2), T = { '.html': 'text/html', '.js': 'text/javascript', '.ttf': 'font/ttf', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon', '.css': 'text/css' };
+http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(path.normalize(root)) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(root, 'index.html'); r.writeHead(200, { 'Content-Type': T[path.extname(f)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); }).listen(+port, '127.0.0.1', () => console.log('http://localhost:' + port));
