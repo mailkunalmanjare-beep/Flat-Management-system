@@ -550,16 +550,17 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
     await open('/meters');
     await tap('meterPhoto');
     expect(body('/meter-readings/scan')).toEqual({ fileKey: 'sample/1', qr: 'qr' });
-    expect([screen.getByTestId('reading').props.value, has('118'), has('₹1,003.00'), has(/Check this number/)]).toEqual(['8530', true, true, true]);
-    await type('rate', '9'); await settle();
+    expect([screen.getByTestId('reading').props.value, has('118 units × ₹8.50'), has('₹1,003.00'), has(/Check this number/)]).toEqual(['8530', true, true, true]);
+    await tap('moreOptions'); await type('rate', '9'); await settle();
     expect(has('₹1,062.00')).toBe(true);
     await tap('save');
     expect(body('/meter-readings')).toMatchObject({ flatId: 'flat32', reading: '8530', rate: '9', bill: true, newMeter: false, photoKey: 'sample/1', aiReading: 8530 });
     expect(has('Light bill made: ₹1,062.00')).toBe(true);
     await tapText('Share on WhatsApp');
     expect(decodeURIComponent((openUrl as jest.Mock).mock.calls.at(-1)[0])).toMatch(/Last reading: 8412\nThis reading: 8530\nUnits used: 118 × ₹9\nAmount: ₹1,062\.00/);
+    expect(has('1 left. Next: B Wing-303')).toBe(true);
     await tap('nextMeter');
-    expect(has('New reading')).toBe(true);
+    expect([has('New reading'), screen.getByTestId('reading').props.value]).toEqual([true, '648']);
   });
   test('photo not read, no sticker: the owner chooses the flat and types', async () => {
     demo.answers['/meter-readings/scan'] = { flatId: null, reading: null, problem: 'NOT_READ' };
@@ -572,10 +573,10 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
   test('the upload fails (no network in the basement): typing still works', async () => {
     demo.answers['/files/upload-url'] = new Response(JSON.stringify({ code: 'X', message: 'Upload failed' }), { status: 500 });
     await open('/meters');
-    await tapText(/^Read this month/); await tap('meterPhotoflat31');
+    await tap('meterPhotoflat32');
     expect(has(/could not be read/)).toBe(true);
-    await type('reading', '1400'); await tap('save');
-    expect(body('/meter-readings')).toMatchObject({ flatId: 'flat31', reading: '1400', photoKey: null });
+    await type('reading', '8500'); await tap('save');
+    expect(body('/meter-readings')).toMatchObject({ flatId: 'flat32', reading: '8500', photoKey: null });
   });
   test('a lower number is stopped until the meter is marked as changed', async () => {
     await open('/meters');
@@ -585,6 +586,29 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
     await tap('newMeter'); await tap('save');
     expect(body('/meter-readings')).toMatchObject({ reading: '10', newMeter: true });
     expect(has('Reading saved')).toBe(true);
+  });
+  test('typing goes from flat to flat; a reading far above the usual is questioned', async () => {
+    await open('/meters');
+    expect([has('1 of 3 meters read'), has('To read (2)'), has('Not paid (2)'), has('Empty flats (10)')]).toEqual([true, true, true, true]);
+    await tap('meterType');
+    expect(has('B Wing-302')).toBe(true);
+    await type('reading', '8912'); await settle();
+    expect(has(/500 units is much more than usual \(about 100\)/)).toBe(true);
+    await type('reading', '8500'); await settle();
+    expect([has(/much more than usual/), has('Save and bill ₹748.00')]).toEqual([false, true]);
+    await tap('save'); await tap('nextMeter'); await type('reading', '600'); await tap('save');
+    expect([body('/meter-readings').flatId, has(/Every meter is read/), screen.queryByTestId('nextMeter')]).toEqual(['flat33', true, null]);
+  });
+  test('not paid: a reminder to the tenant; search; a new owner sees the three steps', async () => {
+    await open('/meters');
+    await tap('show-due'); await label('Message on WhatsApp');
+    expect(decodeURIComponent((openUrl as jest.Mock).mock.calls.at(-1)[0])).toMatch(/Mohammed.*₹816 .*B Wing-302/);
+    await type('meterSearch', 'priyanka'); await settle();
+    expect([screen.queryByTestId('meterflat31') != null, screen.queryByTestId('meterflat32')]).toEqual([true, null]);
+    for (const f of demo.owner.flats) f.meter_readings = [];
+    demo.owner.org_settings[0].electricity_rate = null;
+    await go('/'); await go('/meters');
+    expect([has('Start in 3 steps'), has('Set the price of one unit')]).toEqual([true, true]);
   });
   test('price per unit, stickers and deleting a mistake', async () => {
     await open('/meters');

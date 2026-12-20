@@ -150,7 +150,10 @@ How the Android app behaves:
 - **Take meter photo**: the flat and the reading fill in. The owner checks them with the photo, or types them.
 - Shows last reading, this reading, units, price per unit and amount. Saving makes the tenant's bill and offers a WhatsApp message and the next meter.
 - The first reading of a flat only starts the count. A changed meter starts again. A vacant flat gets a reading without a bill.
-- Lists which meters are read this month, and each flat's history with photos. The newest reading can be deleted; its unpaid bill is cancelled.
+- Top of the page: meters read this month, units used, bills made and money not paid. A new owner sees 3 starting steps.
+- Lists: To read, Read, Not paid (with a WhatsApp reminder) and Empty flats, with search. Each flat's history has photos and bars of units used.
+- Warns when a reading is more than double the usual use. After saving, it goes on to the next flat.
+- The newest reading can be deleted; its unpaid bill is cancelled.
 - Price per unit is saved once and can be changed for one reading.
 
 ### Payments

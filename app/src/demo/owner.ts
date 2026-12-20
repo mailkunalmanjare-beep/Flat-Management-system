@@ -50,9 +50,11 @@ const _flats: Rec[] = [
   },
 ];
 
-/** Light bills: two meters read this month, two last month, the rest never. */
-const _meter = (flat: string, reading: number, units: number | null, on: string, i = 0): Rec => ({ id: `mr-${flat}-${i}`, flat_id: flat, read_on: on, reading, units, rate: units ? 8.5 : null, amount: units ? units * 8.5 : null, photo_key: units ? 'm' : null, invoices: units ? { id: 'inv0', invoice_no: 'INV/2026/0041', status: i ? 'PAID' : 'UNPAID' } : null });
-const _meters: Rec[] = [_meter('flat31', 1365.5, 125.5, `${_month(0)}-01`), _meter('flat31', 1240, null, `${_month(1)}-01`, 1), _meter('flat32', 8412, 96, `${_month(1)}-01`), _meter('flat33', 530, null, `${_month(1)}-01`)];
+/** Light bills: one meter read this month, the others last month, the rest never. */
+const _meter = (flat: string, reading: number, units: number | null, on: string, i: number | string = 0, status = 'UNPAID'): Rec => ({ id: `mr-${flat}-${i}`, flat_id: flat, read_on: on, reading, units, rate: units ? 8.5 : null, amount: units ? units * 8.5 : null, photo_key: units ? 'm' : null, invoices: units ? { id: 'inv0', invoice_no: 'INV/2026/0041', status, total: units * 8.5, amount_paid: status === 'PAID' ? units * 8.5 : 0 } : null });
+/** Newest first; the oldest one only starts the count. */
+const _history = (flat: string, reading: number, used: number[], from: number, status: string): Rec[] => [...used, null].map((u, i) => { const r = _meter(flat, reading, u, `${_month(from + i)}-01`, i, i ? 'PAID' : status); reading -= u ?? 0; return r; });
+const _meters: Rec[] = [..._history('flat31', 1365.5, [125.5, 118, 131, 96, 102], 0, 'UNPAID'), ..._history('flat32', 8412, [96, 104, 88, 110], 1, 'OVERDUE'), ..._history('flat33', 530, [], 1, 'PAID')];
 for (const f of _flats) f.meter_readings = _meters.filter((m) => m.flat_id === f.id);
 
 const _flatOf = (id: string): Rec => _flats.find((f) => f.id === id)!;
@@ -567,7 +569,7 @@ function meterSave(l: Tables, method: string, path: string, b: Rec): Rec {
   else {
     const last = b.newMeter ? null : newest(b.flatId), units = last ? Number(b.reading) - last.reading : null, lease = l.leases.some((x) => x.flat_id === b.flatId && x.status === 'ACTIVE');
     const amount = b.bill && lease && units ? Math.round(units * Number(b.rate) * 100) / 100 : null;
-    l.meter_readings.unshift({ ..._meter(b.flatId, Number(b.reading), null, b.readOn, ++made), units, amount, rate: amount && Number(b.rate), photo_key: b.photoKey, invoices: amount && { id: 'inv0', invoice_no: 'INV/2026/0042', status: 'UNPAID' } });
+    l.meter_readings.unshift({ ..._meter(b.flatId, Number(b.reading), null, b.readOn, ++made), units, amount, rate: amount && Number(b.rate), photo_key: b.photoKey, invoices: amount && { id: 'inv0', invoice_no: 'INV/2026/0042', status: 'UNPAID', total: amount, amount_paid: 0 } });
     out = { id: l.meter_readings[0].id, invoiceId: amount && 'inv0', units, amount };
   }
   for (const f of l.flats) f.meter_readings = l.meter_readings.filter((m) => m.flat_id === f.id);

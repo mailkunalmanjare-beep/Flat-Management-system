@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P3-OPR-06: Light bills page made simpler: this month's progress, units, bills and unpaid total with one photo button; lists To read / Read / Not paid (WhatsApp reminder) / Empty flats, search; 3 starting steps for a new owner; reading form with one large number and the bill amount on the Save button, warning when use is far above usual; goes on to the next flat; bars of units used.
 - P3-OPR-06 (ADR-049): **Light bills**. Print a sticker for each meter, take a photo of the meter: the flat and the reading fill in, last reading, units and amount are shown, and saving makes the tenant's bill. Price per unit, read / not read this month, history with photos, changed meter, delete a mistake, WhatsApp message; typing works without a photo. Migration 0029. Live 2026-12-20. New server dependency `qrcode-generator`.
 - P2-RES-01, 02, 04 (ADR-050): tenants and family members sign in with a login ID (mobile number) and a password made when they are added. New: "Share login" on the tenant's page and "New password" in Invites. Name + mobile sign-in is gone; tenants invited before need a new password.
 - Fixed: the call button did nothing on a computer. It now shows the number to copy or open in WhatsApp; on a phone it dials.
