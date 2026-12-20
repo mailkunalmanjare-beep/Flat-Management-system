@@ -171,12 +171,12 @@ test('signs in with name and mobile only; the name keeps its capitals; errors ar
   await settle();
   expect(screen.getByText(/Your access to the flat has ended/)).toBeTruthy();
   expect(screen.queryByText(/Google/)).toBeNull();
-  demo.answers['POST /resident/login'] = new Response(JSON.stringify({ code: 'WRONG_LOGIN', message: 'Name or mobile number is not right.' }), { status: 400 });
-  await type('loginName', '  Rahul  Sharma ');
+  demo.answers['POST /resident/login'] = new Response(JSON.stringify({ code: 'WRONG_LOGIN', message: 'Login ID or password is not right.' }), { status: 400 });
   await type('loginPhone', '98765 43210');
+  await type('loginPassword', ' KMPT4827');
   await tap('loginButton');
-  expect(sent('/resident/login')[0].body).toEqual({ name: 'Rahul  Sharma', phone: '+919876543210' });
-  expect(screen.getByText('Name or mobile number is not right.')).toBeTruthy();
+  expect(sent('/resident/login')[0].body).toEqual({ phone: '+919876543210', password: 'KMPT4827' });
+  expect(screen.getByText('Login ID or password is not right.')).toBeTruthy();
 });
 test('not a tenant: the right page', async () => {
   size(360);

@@ -13,6 +13,7 @@ import { ForgotPasswordScreen, LoginScreen, NewPasswordScreen } from './auth';
 import { FlatScreen } from './flat';
 import { HomeScreen, MoreScreen } from './home';
 import { OccupantScreen } from './kyc';
+import { MetersScreen } from './meters';
 import { ExpensesScreen, InvoiceScreen, InvoicesScreen, OccupantsScreen, PaymentsScreen } from './money';
 import { OnboardingScreen } from './onboarding';
 import { PoliceScreen } from './police';
@@ -25,7 +26,7 @@ import { ComplaintScreen, ComplaintsScreen, NoticesScreen, ReportsScreen } from 
 
 const pages = {
   '/': () => <HomeScreen />, '/more': () => <MoreScreen />, '/security': () => <SecurityScreen />, '/properties': () => <PropertiesScreen />, '/properties/:id': () => <PropertyScreen />, '/flats': () => <FlatsScreen />, '/flats/:id': () => <FlatScreen />,
-  '/occupants': () => <OccupantsScreen />, '/occupants/:id': () => <OccupantScreen />, '/invoices': () => <InvoicesScreen />, '/invoices/:id': () => <InvoiceScreen />, '/payments': () => <PaymentsScreen />, '/expenses': () => <ExpensesScreen />,
+  '/occupants': () => <OccupantsScreen />, '/occupants/:id': () => <OccupantScreen />, '/invoices': () => <InvoicesScreen />, '/invoices/:id': () => <InvoiceScreen />, '/payments': () => <PaymentsScreen />, '/meters': () => <MetersScreen />, '/expenses': () => <ExpensesScreen />,
   '/complaints': () => <ComplaintsScreen />, '/complaints/:id': () => <ComplaintScreen />, '/residents': () => <ResidentsScreen />, '/police': () => <PoliceScreen />, '/agreements': () => <AgreementsScreen />, '/agreements/apply': () => <ApplyAgreementScreen />, '/agreements/owner': () => <OwnerDetailsScreen />,
   '/notices': () => <NoticesScreen />, '/reports': () => <ReportsScreen />, '/settings': () => <SettingsScreen />,
 };

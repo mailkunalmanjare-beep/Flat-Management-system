@@ -8,7 +8,7 @@ import { tenantRedirect } from '../core/redirects';
 import { use } from '../core/store';
 import { AuthLayout, LoadingScreen } from '../ui/auth';
 import { Btn, ErrorBanner, T } from '../ui/base';
-import { Field, useForm } from '../ui/form';
+import { Field, PasswordField, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { Routes } from '../ui/routes';
 import { C, isWeb, productName } from '../ui/theme';
@@ -38,14 +38,14 @@ export function TenantApp({ s, nav }: { s: TenantSession; nav: Nav }) {
   return <TenantCtx.Provider value={s}><Routes nav={nav} table={pages} redirect={(p) => tenantRedirect(s.status, p)} loading={<LoadingScreen error={s.app.error} onRetry={s.app.reload} onSignOut={s.signOut} />} /></TenantCtx.Provider>;
 }
 
-/** P2-RES-02 sign-in (ADR-034): full name (capitals must match) + mobile number; the server answers with a session. */
+/** P2-RES-02 sign-in (ADR-050): mobile number + the password the owner shared; the server answers with a session. */
 function LoginScreen() {
-  const { s, t } = useTenant(), f = useForm({ loginName: '', loginPhone: '' }), [error, setError] = React.useState<string | null>(null);
+  const { s, t } = useTenant(), f = useForm({ loginPhone: '', loginPassword: '' }), [error, setError] = React.useState<string | null>(null);
   const go = async () => {
     if (!f.ok()) return;
     setError(null);
     try {
-      const r = await s.api.post('/resident/login', { name: f.v.loginName.trim(), phone: indianMobile(f.v.loginPhone) });
+      const r = await s.api.post('/resident/login', { phone: indianMobile(f.v.loginPhone), password: f.v.loginPassword.trim() });
       await s.app.setSession(r.refreshToken);
     } catch (e) { setError(errorText(e)); }
   };
@@ -53,8 +53,8 @@ function LoginScreen() {
     <AuthLayout tagline={t.tagline} title={t.signInTitle} subtitle={t.signInHint}>
       <View style={{ gap: 16 }}>
         {error ? <ErrorBanner message={error} /> : s.accessEnded && <ErrorBanner testID="accessEnded" message={t.accessEnded} />}
-        <Field f={f} k="loginName" label={t.fullName} help={t.nameCaseHint} autoCapitalize="words" autoComplete="name" rule={(v) => !v.trim() && t.required} />
-        <Field f={f} k="loginPhone" label={t.mobile} prefix="+91" inputMode="tel" autoComplete="tel" rule={(v) => !indianMobile(v) && t.invalidMobile} enter={go} />
+        <Field f={f} k="loginPhone" label={t.loginId} prefix="+91" inputMode="tel" autoComplete="tel" rule={(v) => !indianMobile(v) && t.invalidMobile} />
+        <PasswordField f={f} k="loginPassword" label={t.password} autoComplete="current-password" rule={(v) => !v.trim() && t.required} enter={go} />
         <Btn testID="loginButton" label={t.signInTitle} onPress={go} />
       </View>
     </AuthLayout>

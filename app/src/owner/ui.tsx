@@ -7,9 +7,10 @@ import type { MonthState, Rec } from '../core/money';
 import type { Nav } from '../core/nav';
 import { api, db, rows, type AppSession } from '../core/session';
 import { Store, use } from '../core/store';
-import { mimeOf, openUrl, pickFile, saveBytes } from '../device';
+import { mimeOf, openUrl, pickFile, saveBytes, type Picked as PickedFile } from '../device';
 import t from '../l10n/owner';
 import { Btn, Chip, Col, IconBtn, IconTile, Row, T } from '../ui/base';
+import { call } from '../ui/call';
 import { PillTabs, type TrackerLabels } from '../ui/data';
 import { Input, SelectField, type FormState } from '../ui/form';
 import { D, Ic } from '../ui/icons';
@@ -128,7 +129,7 @@ export function Frame({ title, children, subtitle, actions, wide }: FrameProps) 
         actions: <IconBtn d={D.search} size={24} label={t.search} onPress={() => askSearch(nav)} />,
       }}
       menu={[
-        item(D.dashboard, t.navDashboard, '/'), item(D.properties, t.navProperties, '/properties'), item(D.flats, t.navFlats, '/flats'), item(D.occupants, t.navOccupants, '/occupants'), item(D.invoices, t.navInvoices, '/invoices', c.overdue), item(D.payments, t.navPayments, '/payments'),
+        item(D.dashboard, t.navDashboard, '/'), item(D.properties, t.navProperties, '/properties'), item(D.flats, t.navFlats, '/flats'), item(D.occupants, t.navOccupants, '/occupants'), item(D.invoices, t.navInvoices, '/invoices', c.overdue), item(D.payments, t.navPayments, '/payments'), item(D.bolt, t.navMeters, '/meters'),
         item(D.expenses, t.navExpenses, '/expenses'), item(D.complaints, t.navComplaints, '/complaints', c.complaints), item(D.notices, t.navNotices, '/notices'), item(D.file, t.policeVerification, '/police', c.police), item(D.file, t.rentAgreement, '/agreements', c.agreements), item(D.reports, t.navReports, '/reports'),
       ]}
       general={[item(D.settings, t.navSettings, '/settings'), { d: D.help, label: t.navHelp, path: '#help', onPress: help }, { d: D.logout, label: t.signOut, path: '#logout', onPress: s.signOut }]}
@@ -186,9 +187,9 @@ export function Section({ title, children }: { title: string; children?: ReactNo
 export const Fact = ({ label, value, c }: { label: string; value: string; c?: string }) => <View style={{ minWidth: 130, flexGrow: 1, flexBasis: 130, maxWidth: 240 }}><T s={13} c={C.textMuted}>{label}</T><T s={16} w={600} c={c}>{value}</T></View>;
 export const Facts = ({ children }: { children: ReactNode }) => <Row wrap top style={{ columnGap: 24, rowGap: 14 }}>{children}</Row>;
 /** Call + WhatsApp buttons. WhatsApp opens a chat with `message` typed in; the owner presses send there. */
-export function ContactButtons({ phone, message }: { phone?: string | null; message: string }) {
+export function ContactButtons({ phone, name, message }: { phone?: string | null; name: string; message: string }) {
   if (!phone) return null;
-  return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => openUrl('tel:' + phone, true)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)} /></Row>;
+  return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(phone, name, t)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)} /></Row>;
 }
 
 // ---- rules and formats ----
@@ -226,11 +227,15 @@ export async function pickAndUpload(kind: string, { images = false, max = 0, too
     const f = await pickFile(images ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png');
     if (!f) return;
     if (max && f.bytes.length > max) throw new ApiFailure('FILE_TOO_LARGE', tooLarge);
-    const type = /\.(pdf|png)$/i.test(f.name) ? mimeOf(f.name) : 'image/jpeg', u = await api.post('/files/upload-url', { kind, contentType: type, size: f.bytes.length });
-    await api.putToStorage(u.url, f.bytes, type);
-    out = { key: u.key, name: f.name };
+    out = { key: await upload(kind, f), name: f.name };
   });
   return out;
+}
+/** Stores a picked file with a signed URL; its key. */
+export async function upload(kind: string, f: PickedFile): Promise<string> {
+  const type = /\.(pdf|png)$/i.test(f.name) ? mimeOf(f.name) : 'image/jpeg', u = await api.post('/files/upload-url', { kind, contentType: type, size: f.bytes.length });
+  await api.putToStorage(u.url, f.bytes, type);
+  return u.key;
 }
 export const openStored = async (key: string) => openUrl((await api.get('/files/download-url', { key })).url);
 /** Saves a stored file instead of showing it. */

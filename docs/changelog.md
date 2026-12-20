@@ -7,6 +7,9 @@
 
 ## [Unreleased]
 
+- P3-OPR-06 (ADR-049): **Light bills**. Print a sticker for each meter, take a photo of the meter: the flat and the reading fill in, last reading, units and amount are shown, and saving makes the tenant's bill. Price per unit, read / not read this month, history with photos, changed meter, delete a mistake, WhatsApp message; typing works without a photo. Migration 0029. Live 2026-12-20. New server dependency `qrcode-generator`.
+- P2-RES-01, 02, 04 (ADR-050): tenants and family members sign in with a login ID (mobile number) and a password made when they are added. New: "Share login" on the tenant's page and "New password" in Invites. Name + mobile sign-in is gone; tenants invited before need a new password.
+- Fixed: the call button did nothing on a computer. It now shows the number to copy or open in WhatsApp; on a phone it dials.
 - Fixed: the sample owner account showed the FREE plan limit (10 flats) although it is on the unlimited plan. It now also keeps the properties, blocks and flats you add, change or delete until the page is refreshed.
 - P1-PROP-09: adding floors and flats is much simpler. A new building is a few plain questions (floors, flats on each floor, type) with the building drawn as you answer; tap a flat to change it on every floor or only there. New: "Add a floor" on top of a building (copies the floor below and continues its numbers), "+" on every floor, numbering 1, 2, 3…, delete the top floor. "Add flats" asks what to add.
 - ADR-046: owners can sign in with email and password again, next to Google and mobile number.

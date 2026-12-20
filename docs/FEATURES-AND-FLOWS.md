@@ -55,8 +55,8 @@ How the Android app behaves:
 
 ### Tenant and family
 
-- Sign in with **full name + mobile number**, exactly as the owner saved them. Capital letters must match. Extra spaces do not matter.
-- No password, PIN, Google or SMS code.
+- Sign in with a **login ID (the mobile number) and a password**. The password is made when the owner adds the tenant.
+- A lost password cannot be looked up: the owner makes a new one. No Google or SMS code.
 - Every 5th wrong try locks that number for 15 minutes.
 - One mobile number belongs to one person. A number already used by someone else is refused when the owner types it.
 - One tenant can have more than one flat of the same owner, and switches between them.
@@ -144,6 +144,15 @@ How the Android app behaves:
 - One-off ("ad hoc") invoice with several lines: description, quantity, rate.
 - Record a payment, send a Razorpay payment link by SMS or WhatsApp (or copy it), download the PDF, cancel with a reason.
 
+### Light bills
+
+- **Print stickers**: an A4 sheet per building; each flat's sticker has a QR code and a number. Paste it beside the meter.
+- **Take meter photo**: the flat and the reading fill in. The owner checks them with the photo, or types them.
+- Shows last reading, this reading, units, price per unit and amount. Saving makes the tenant's bill and offers a WhatsApp message and the next meter.
+- The first reading of a flat only starts the count. A changed meter starts again. A vacant flat gets a reading without a bill.
+- Lists which meters are read this month, and each flat's history with photos. The newest reading can be deleted; its unpaid bill is cancelled.
+- Price per unit is saved once and can be changed for one reading.
+
 ### Payments
 
 - All payments, and a **To approve** tab with tenants' UPI screenshots.
@@ -171,7 +180,7 @@ How the Android app behaves:
 
 ### Resident app (invites and requests)
 
-- **Invites**: see who has not signed in, joined, is locked or revoked. Share the details by WhatsApp or copy, send again, remove access.
+- **Invites**: see who has not signed in, joined, is locked or revoked. Share the login ID and password by WhatsApp or copy, make a new password, remove access.
 - **Lease requests**: renewal or notice to vacate. Approve or reject with a note. The lease itself is then changed on the flat page.
 - **KYC to review**: tenants waiting for a decision.
 
@@ -307,7 +316,7 @@ In the organization and support pages the operator sees only counts and owner co
 3. The server checks that the mobile number is free.
 4. Person, lease and deposit are saved together. The flat becomes Occupied.
 5. The first bill is made at once if its time has come.
-6. The invite is saved. The tenant gets an SMS if messages are left in the plan, and the owner can share the details by WhatsApp.
+6. The invite is saved. The tenant gets an SMS if messages are left in the plan, and the owner shares the login ID and password by WhatsApp. The SMS does not have the password.
 
 ### 6.3 Tenant signs in the first time
 
@@ -563,7 +572,7 @@ Parts of the new version:
 - **Three server functions:** `api` (all requests of the apps), `hooks` (Razorpay and SMS codes), `worker` (background jobs).
 - **40 database tables** with row-level security.
 
-Outside services: Supabase (database, login, files, live updates, schedules), SMS Gateway for Android (SMS), WhatsApp Cloud API, Razorpay (owner's own account), OpenAI (reading screenshots), Google (owner sign-in).
+Outside services: Supabase (database, login, files, live updates, schedules), SMS Gateway for Android (SMS), WhatsApp Cloud API, Razorpay (owner's own account), OpenAI (reading screenshots and meter photos), Google (owner sign-in).
 
 Other documents: [PRD.md](PRD.md) (requirements), [architecture.md](architecture.md), [database.md](database.md), [uiux.md](uiux.md), [decisions.md](decisions.md).
 
@@ -592,5 +601,5 @@ Other documents: [PRD.md](PRD.md) (requirements), [architecture.md](architecture
 
 - Guard app: visitors, guest passes, parcels, vehicles, patrols, SOS
 - Sub-admins with permissions; staff, attendance and salary; vendors
-- Parking slots, meter readings, shared bills
+- Parking slots, water meters, shared bills
 - UPI AutoPay, e-sign, move-in and move-out checklists, amenity booking

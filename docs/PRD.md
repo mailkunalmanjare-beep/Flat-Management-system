@@ -282,10 +282,10 @@ Super Admin works on a separate website (`flatapp-ops`) with email + password; i
 
 | ID | Requirement | Priority |
 |---|---|---|
-| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number, plus start date, rent, deposit, payment day and grace when the flat has no lease (tenant + lease saved together); shares the sign-in details (SMS / WhatsApp) — ADR-034. A number used by an owner, another owner's resident or a different person is refused before saving with a clear message (409 `PHONE_IN_USE`, ADR-039) | Must |
-| P2-RES-02 | Resident signs in with full name (exact capitals, extra spaces ignored) + mobile number; no PIN, Google, email or SMS code for residents (ADR-034). Every 5th wrong try locks the number 15 min. One number = one person's account: a different name with a number that already has an account is refused like a wrong name (ADR-039). Owners keep Google / email / phone code | Must |
+| P2-RES-01 | Admin invites a tenant with flat, full name (case-sensitive) and mobile number, plus start date, rent, deposit, payment day and grace when the flat has no lease (tenant + lease saved together); shares the login ID and password — ADR-050. A number used by an owner, another owner's resident or a different person is refused before saving with a clear message (409 `PHONE_IN_USE`, ADR-039) | Must |
+| P2-RES-02 | Resident signs in with login ID (mobile number) + the password made by the server at the invite (ADR-050); no Google, email or SMS code for residents. Every 5th wrong try locks the number 15 min. One number = one person's account (ADR-039). Owners keep Google / email / phone code | Must |
 | P2-RES-03 | One resident can be linked to more than one flat; a flat switcher appears | Must |
-| P2-RES-04 | Primary resident adds family members (name, relation, mobile); each signs in the same way with their own name + mobile | Should |
+| P2-RES-04 | Primary resident adds family members (name, relation, mobile); each signs in the same way with their own mobile + password | Should |
 | P2-RES-05 | Admin sees invite status: not signed in yet, joined, locked (15 min), revoked (invites never expire) | Must |
 | P2-RES-06 | Moving out removes app access to that flat immediately, closes the invites and signs the resident out (login page: "Your access to the flat has ended", ADR-039) | Must |
 
@@ -391,7 +391,7 @@ Super Admin works on a separate website (`flatapp-ops`) with email + password; i
 | P3-OPR-03 | Staff register, attendance, monthly salary (recorded as expense) | Should |
 | P3-OPR-04 | Vendor directory; assign complaints to staff or vendor (vendor notified by SMS) | Should |
 | P3-OPR-05 | Vehicles and parking slots per flat | Should |
-| P3-OPR-06 | Meter readings per flat per month → units × rate added to the invoice | Must |
+| P3-OPR-06 | Electricity meter readings per flat: sticker + photo fills in flat and reading (the owner confirms, or types it); units × price per unit becomes an ad hoc bill for the tenant; first reading and changed meter bill nothing; last reading kept per flat (ADR-049, built 2026-12-20) | Must |
 | P3-OPR-07 | Shared bills split across flats (equal, by sq ft, or by occupants) → invoice lines | Must |
 | P3-OPR-08 | UPI AutoPay mandate for monthly rent | Should |
 | P3-OPR-09 | Rent agreement from template + e-sign | Should |

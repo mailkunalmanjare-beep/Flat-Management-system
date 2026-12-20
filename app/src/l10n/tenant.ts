@@ -19,7 +19,7 @@ export const en = {
   signOut: "Sign out",
   language: "Language",
   signInTitle: "Sign in",
-  signInHint: "Use your full name exactly as your owner saved it and your mobile number.",
+  signInHint: "Use the login ID and password your owner gave you.",
   continueWithGoogle: "Continue with Google",
   or: "or",
   email: "Email",
@@ -330,14 +330,18 @@ export const en = {
   monthsOf: (done: V, total: V) => `${done} of ${total} months`,
   onRenewal: (pct: V) => `${pct}% on renewal`,
   fullName: "Full name",
-  nameCaseHint: "Capital letters must match, e.g. Rahul Sharma",
+  loginId: "Login ID (mobile number)",
+  password: "Password",
+  callTitle: (name: V) => `Call ${name}`,
+  callHelp: "Dial this number on your phone.",
+  copyNumber: "Copy number",
+  callFromHere: "Call from this computer",
   familyPinTitle: (name: V) => `Sign-in details for ${name}`,
   copyDetails: "Copy details",
   copied: "Copied",
-  familyMessage: (url: V, name: V, phone: V) => `You can now use our flat in the resident app: ${url}
-Name: ${name}
-Mobile: ${phone}
-Type the name exactly like this.`,
+  familyMessage: (url: V, loginId: V, password: V) => `You can now use our flat in the resident app: ${url}
+Login ID: ${loginId}
+Password: ${password}`,
   detailsSaved: "Details saved",
   fixHighlighted: "Please fix the highlighted fields",
   editDetails: "Edit details",
@@ -459,7 +463,7 @@ export const hi: typeof en = {
   signOut: "साइन आउट",
   language: "भाषा",
   signInTitle: "साइन इन करें",
-  signInHint: "अपना पूरा नाम ठीक वैसे ही लिखें जैसे मालिक ने सेव किया है, और अपना मोबाइल नंबर।",
+  signInHint: "मालिक से मिली लॉगिन आईडी और पासवर्ड डालें।",
   continueWithGoogle: "Google से जारी रखें",
   or: "या",
   email: "ईमेल",
@@ -770,14 +774,18 @@ export const hi: typeof en = {
   monthsOf: (done: V, total: V) => `${total} में से ${done} महीने`,
   onRenewal: (pct: V) => `नवीनीकरण पर ${pct}%`,
   fullName: "पूरा नाम",
-  nameCaseHint: "बड़े अक्षर भी मिलने चाहिए, जैसे Rahul Sharma",
+  loginId: "लॉगिन आईडी (मोबाइल नंबर)",
+  password: "पासवर्ड",
+  callTitle: (name: V) => `${name} को कॉल करें`,
+  callHelp: "अपने फ़ोन से यह नंबर मिलाएँ।",
+  copyNumber: "नंबर कॉपी करें",
+  callFromHere: "इस कंप्यूटर से कॉल करें",
   familyPinTitle: (name: V) => `${name} के साइन इन विवरण`,
   copyDetails: "विवरण कॉपी करें",
   copied: "कॉपी हो गया",
-  familyMessage: (url: V, name: V, phone: V) => `अब आप रेज़िडेंट ऐप में हमारा फ़्लैट देख सकते हैं: ${url}
-नाम: ${name}
-मोबाइल: ${phone}
-नाम ठीक ऐसे ही लिखें।`,
+  familyMessage: (url: V, loginId: V, password: V) => `अब आप रेज़िडेंट ऐप में हमारा फ़्लैट देख सकते हैं: ${url}
+लॉगिन आईडी: ${loginId}
+पासवर्ड: ${password}`,
   detailsSaved: "विवरण सेव हो गया",
   fixHighlighted: "कृपया लाल रंग वाले फ़ील्ड ठीक करें",
   editDetails: "विवरण बदलें",
@@ -899,7 +907,7 @@ export const mr: typeof en = {
   signOut: "साइन आउट",
   language: "भाषा",
   signInTitle: "साइन इन करा",
-  signInHint: "मालकाने सेव्ह केले तसेच तुमचे पूर्ण नाव आणि तुमचा मोबाइल नंबर वापरा.",
+  signInHint: "मालकाने दिलेला लॉगिन आयडी आणि पासवर्ड टाका.",
   continueWithGoogle: "Google ने पुढे जा",
   or: "किंवा",
   email: "ईमेल",
@@ -1210,14 +1218,18 @@ export const mr: typeof en = {
   monthsOf: (done: V, total: V) => `${total} पैकी ${done} महिने`,
   onRenewal: (pct: V) => `नूतनीकरणावर ${pct}%`,
   fullName: "पूर्ण नाव",
-  nameCaseHint: "कॅपिटल अक्षरेही जुळली पाहिजेत, उदा. Rahul Sharma",
+  loginId: "लॉगिन आयडी (मोबाइल नंबर)",
+  password: "पासवर्ड",
+  callTitle: (name: V) => `${name} यांना कॉल करा`,
+  callHelp: "तुमच्या फोनवरून हा नंबर डायल करा.",
+  copyNumber: "नंबर कॉपी करा",
+  callFromHere: "या संगणकावरून कॉल करा",
   familyPinTitle: (name: V) => `${name} साठी साइन इन तपशील`,
   copyDetails: "तपशील कॉपी करा",
   copied: "कॉपी झाले",
-  familyMessage: (url: V, name: V, phone: V) => `आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: ${url}
-नाव: ${name}
-मोबाइल: ${phone}
-नाव अगदी असेच लिहा.`,
+  familyMessage: (url: V, loginId: V, password: V) => `आता तुम्ही रेसिडेंट ॲपमध्ये आमचा फ्लॅट पाहू शकता: ${url}
+लॉगिन आयडी: ${loginId}
+पासवर्ड: ${password}`,
   detailsSaved: "तपशील सेव्ह झाले",
   fixHighlighted: "कृपया लाल केलेली फील्ड दुरुस्त करा",
   editDetails: "तपशील बदला",

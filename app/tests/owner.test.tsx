@@ -25,7 +25,7 @@ import { openDialog } from '../src/ui/overlay';
 import { act, alerts, fireEvent, texts, newNav, screen, settle, show, signedIn, size, tap, tapText, type } from './kit';
 
 const PATHS = ['/', '/flats', '/properties', '/properties/prop1', '/flats/flat31', '/flats/flat34', '/invoices', '/invoices/inv0', '/invoices/inv3', '/payments',
-  '/complaints', '/complaints/c1', '/complaints/c2', '/more', '/occupants', '/occupants/occ0', '/occupants/occ3', '/residents', '/notices',
+  '/complaints', '/complaints/c1', '/complaints/c2', '/more', '/occupants', '/occupants/occ0', '/occupants/occ3', '/residents', '/meters', '/notices',
   '/expenses', '/reports', '/police', '/agreements', '/agreements/owner', '/agreements/apply?flat=flat31', '/settings', '/security'];
 /** What to tap on a page, in order, and a text that must be there afterwards. */
 const TAPS: [path: string, taps: string[], then: string | RegExp][] = [
@@ -128,7 +128,7 @@ describe('login (ADR-046, ADR-033)', () => {
     expect(otp).toHaveBeenCalledWith({ phone: '+919876543210' });
     expect(has(/\+919876543210/)).toBe(true);
     await tapText('Resident');
-    expect(screen.getByTestId('residentName')).toBeTruthy();
+    expect(screen.getByTestId('residentPassword')).toBeTruthy();
     otp.mockRestore();
   });
   test('the owner signs in with email and password; mistakes and a refusal are shown', async () => {
@@ -153,14 +153,14 @@ describe('login (ADR-046, ADR-033)', () => {
     expect(has('Your access has ended')).toBe(true);
     await tapText('Resident');
     expect(has(/Google/)).toBe(false);
-    demo.answers['/resident/login'] = new Response(JSON.stringify({ code: 'WRONG_LOGIN', message: 'Name or mobile number is not right.' }), { status: 401 });
-    await type('residentName', 'Rahul Sharma'); await type('residentPhone', '9876543210'); await tap('residentSignIn');
-    expect(demo.sent[0].body).toEqual({ name: 'Rahul Sharma', phone: '+919876543210' });
-    expect(has('Name or mobile number is not right.')).toBe(true);
+    demo.answers['/resident/login'] = new Response(JSON.stringify({ code: 'WRONG_LOGIN', message: 'Login ID or password is not right.' }), { status: 401 });
+    await type('residentPhone', '9876543210'); await type('residentPassword', 'kmpt4827 '); await tap('residentSignIn');
+    expect(demo.sent[0].body).toEqual({ phone: '+919876543210', password: 'kmpt4827' });
+    expect(has('Login ID or password is not right.')).toBe(true);
   });
   test('the website hands a resident over with the token in the fragment; the phone app signs in itself', async () => {
     demo.answers['/resident/login'] = { refreshToken: 'a/b' };
-    const fill = async () => { await tapText('Resident'); await type('residentName', 'R'); await type('residentPhone', '9876543210'); await tap('residentSignIn'); };
+    const fill = async () => { await tapText('Resident'); await type('residentPhone', '9876543210'); await type('residentPassword', 'x'); await tap('residentSignIn'); };
     await login(); await fill();
     expect(openUrl).toHaveBeenLastCalledWith(expect.stringMatching(/\/#rt=a%2Fb$/), true);
     const own = jest.fn(async () => {});
@@ -359,11 +359,14 @@ test('first bill due date follows the server rule (ADR-040)', () => {
   const due = (start: string, day: number) => firstBillDue(start, day, '2026-12-20');
   expect([due('2026-12-20', 5), due('2026-12-25', 5), due('2027-01-01', 5), due('2026-08-01', 28), due('2026-08-01', 5)]).toEqual(['2026-12-20', '2026-12-25', '2027-01-05', '2026-12-28', '2026-12-20']);
 });
-test('after an invite: the exact name and mobile to pass on, no PIN (ADR-034)', async () => {
+test('after an invite: website, login ID and password to share; the WhatsApp text has all three (ADR-050)', async () => {
   await show(<View />);
-  void showInvited({ name: 'Rahul Sharma', phone: '+919876543210', invite: { id: 'i1', appUrl: 'https://app.test' } });
+  void showInvited({ name: 'Rahul Sharma', phone: '+919876543210', invite: { id: 'i1', appUrl: 'https://app.test', password: 'KMPT4827' } });
   await settle();
-  expect([has('Rahul Sharma'), has('+919876543210'), has(/exactly like this/), has(/PIN/)]).toEqual([true, true, true, false]);
+  expect([has('https://app.test'), has('9876543210'), has('KMPT4827')]).toEqual([true, true, true]);
+  await tapText('Share on WhatsApp');
+  const url = decodeURIComponent((openUrl as jest.Mock).mock.calls.at(-1)[0]);
+  expect(url).toMatch(/^https:\/\/wa\.me\/919876543210\?text=Hello Rahul Sharma.*https:\/\/app\.test\nLogin ID: 9876543210\nPassword: KMPT4827/);
 });
 describe('invite tenant never leaves a tenant without a lease', () => {
   const start = async (status: string, people: Rec[] = []) => {
@@ -507,5 +510,90 @@ describe('rent agreement (ADR-044)', () => {
     expect(has('Reason: Wrong rent')).toBe(true);
     await tap('agrNext-terms');
     expect([demo.sent[0].method, demo.sent[0].path]).toEqual(['PUT', '/rent-agreements/a1']);
+  });
+});
+
+describe('call button', () => {
+  const device = jest.requireMock('../src/device');
+  test('a phone dials at once', async () => {
+    await open('/occupants');
+    await tap('callocc0');
+    expect(openUrl).toHaveBeenLastCalledWith('tel:+919822010000', true);
+  });
+  test('a computer shows the number, to copy or send to WhatsApp', async () => {
+    device.canCall.mockReturnValue(false);
+    try {
+      await open('/occupants', 1280);
+      (openUrl as jest.Mock).mockClear();
+      await tap('callocc0');
+      expect([has('98220 10000'), has(/^Call Priyanka/), (openUrl as jest.Mock).mock.calls.length]).toEqual([true, true, 0]);
+      await tapText('WhatsApp');
+      expect(openUrl).toHaveBeenLastCalledWith('https://wa.me/919822010000');
+      await tapText('Copy number');
+      expect(jest.requireMock('expo-clipboard').setStringAsync).toHaveBeenLastCalledWith('+919822010000');
+    } finally { device.canCall.mockReturnValue(true); }
+  });
+});
+test('share login from the tenant page: asks first, then shows a new password (ADR-050)', async () => {
+  await open('/occupants/occ0');
+  await tap('shareLogin');
+  expect([has(/old password stops working/), sent()]).toEqual([true, []]);
+  await tap('confirm');
+  expect([sent(), has('KMPT4827')]).toEqual([['/invites/i0/password'], true]);
+  await go('/occupants/occ1'); // never invited
+  await tap('shareLogin');
+  expect(sent().at(-1)).toBe('/occupants/occ1/invite');
+});
+describe('light bills (P3-OPR-06, ADR-049)', () => {
+  const body = (path: string) => demo.sent.filter((x) => x.path === path).at(-1)?.body;
+  test('photo → flat and reading → units × price → bill; then the next meter', async () => {
+    await open('/meters');
+    await tap('meterPhoto');
+    expect(body('/meter-readings/scan')).toEqual({ fileKey: 'sample/1', qr: 'qr' });
+    expect([screen.getByTestId('reading').props.value, has('118'), has('₹1,003.00'), has(/Check this number/)]).toEqual(['8530', true, true, true]);
+    await type('rate', '9'); await settle();
+    expect(has('₹1,062.00')).toBe(true);
+    await tap('save');
+    expect(body('/meter-readings')).toMatchObject({ flatId: 'flat32', reading: '8530', rate: '9', bill: true, newMeter: false, photoKey: 'sample/1', aiReading: 8530 });
+    expect(has('Light bill made: ₹1,062.00')).toBe(true);
+    await tapText('Share on WhatsApp');
+    expect(decodeURIComponent((openUrl as jest.Mock).mock.calls.at(-1)[0])).toMatch(/Last reading: 8412\nThis reading: 8530\nUnits used: 118 × ₹9\nAmount: ₹1,062\.00/);
+    await tap('nextMeter');
+    expect(has('New reading')).toBe(true);
+  });
+  test('photo not read, no sticker: the owner chooses the flat and types', async () => {
+    demo.answers['/meter-readings/scan'] = { flatId: null, reading: null, problem: 'NOT_READ' };
+    await open('/meters');
+    await tap('meterPhoto');
+    expect([has(/could not be read/), has(/sticker was not found/)]).toEqual([true, true]);
+    await tap('save');
+    expect([body('/meter-readings'), has('Required')]).toEqual([undefined, true]);
+  });
+  test('the upload fails (no network in the basement): typing still works', async () => {
+    demo.answers['/files/upload-url'] = new Response(JSON.stringify({ code: 'X', message: 'Upload failed' }), { status: 500 });
+    await open('/meters');
+    await tapText(/^Read this month/); await tap('meterPhotoflat31');
+    expect(has(/could not be read/)).toBe(true);
+    await type('reading', '1400'); await tap('save');
+    expect(body('/meter-readings')).toMatchObject({ flatId: 'flat31', reading: '1400', photoKey: null });
+  });
+  test('a lower number is stopped until the meter is marked as changed', async () => {
+    await open('/meters');
+    await tap('meterflat32'); await tap('typeReading');
+    await type('reading', '10'); await tap('save');
+    expect([has(/Less than the last reading \(8412\)/), body('/meter-readings')]).toEqual([true, undefined]);
+    await tap('newMeter'); await tap('save');
+    expect(body('/meter-readings')).toMatchObject({ reading: '10', newMeter: true });
+    expect(has('Reading saved')).toBe(true);
+  });
+  test('price per unit, stickers and deleting a mistake', async () => {
+    await open('/meters');
+    await tap('meterRate'); await type('rate', '7.25'); await tap('save');
+    expect([body('/settings/electricity-rate'), has('₹7.25 per unit')]).toEqual([{ rate: '7.25' }, true]);
+    await tap('meterStickers');
+    expect(screen.getByTestId('printStickers')).toBeTruthy();
+    await tapText('Close');
+    await tap('meterflat32'); await tap('deleteReading'); await tap('confirm');
+    expect(demo.sent.at(-1)).toMatchObject({ method: 'DELETE', path: '/meter-readings/mr-flat32-0' });
   });
 });

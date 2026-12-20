@@ -427,7 +427,7 @@ create policy resident_read on invoices for select
 | Table | Key columns | Notes |
 |---|---|---|
 | `resident_invites` | occupant_id, flat_id, relation (PRIMARY, FAMILY), name, email, phone, expires_at, sent_count, accepted_at, revoked_at, failed_logins, locked_until | ADR-033: name (case-sensitive) + phone + PIN sign-in; no expiry (expires_at unused); `locked_until = 'infinity'` until Reset PIN; FAMILY rows are the family members |
-| `resident_invite_pins` | invite_id (pk), org_id, pin_hash (BCrypt), created_at | RLS on, **no policies**: only Spring reads it (ADR-033) |
+| `resident_invite_pins` | invite_id (pk), org_id, pin_hash (scrypt, `salt:hash`), created_at | The tenant's password (ADR-050). RLS on, **no policies**: only the server reads it |
 | `user_flats` | user_id, flat_id, relation (PRIMARY, FAMILY) | PK (user_id, flat_id); RLS source for residents |
 | `complaint_comments` | complaint_id, author_id, body, file_keys text[] | Realtime |
 | ~~`complaint_ratings`~~ | — | columns `complaints.rating`, `complaints.feedback` instead (ADR-026) |
@@ -445,7 +445,7 @@ create policy resident_read on invoices for select
 | Gate | `guard_shifts`, `visitors`, `visitor_entries`, `preapproved_passes`, `daily_helps`, `daily_help_flats`, `daily_help_attendance`, `parcels`, `sos_alerts`, `patrol_checkpoints`, `patrol_logs` | offline tables have `client_uuid uuid unique`; `visitor_entries` + `sos_alerts` in Realtime publication |
 | Staff | `staff`, `staff_attendance`, `vendors`, `complaint_assignments` | |
 | Parking | `vehicles` (unique org + number), `parking_slots`, `vehicle_logs` | |
-| Utilities | `meter_readings` (unique flat + meter_type + period), `shared_bills`, `shared_bill_splits` | |
+| Utilities | `meter_readings` ✅ built (flat_id, occupant_id, read_on, reading, previous, units, rate, amount, photo_key, ai_reading, invoice_id, deleted_at; the newest row per flat is its last reading; resident reads own), `shared_bills`, `shared_bill_splits` | |
 | Lease | `autopay_mandates`, `lease_templates`, `lease_documents`, `move_checklists`, `checklist_items` | |
 | Amenities | `amenities`, `amenity_bookings` | exclusion constraint on `tstzrange(start_at, end_at)` per amenity |
 
@@ -475,6 +475,7 @@ create policy resident_read on invoices for select
 
 | # | File | Phase | What it does | Status |
 |---|---|---|---|---|
+| 0029 | `20261220090000_meter_readings.sql` | 3 | `meter_readings` (RLS: admin, resident own), `flats.meter_code`, `org_settings.electricity_rate`; test `0030_meter_readings.test.sql` (ADR-049) | ✅ new project 2026-12-20 |
 | 0028 | `20261219110000_worker_cron.sql` | 2 | `pg_net` + Cron job `queue-worker`: every 10 s calls the `worker` Edge Function while a queue has a due message (address and key in Vault: `worker_url`, `worker_key`); cron history purge (ADR-048) | ✅ new project 2026-12-19 |
 | 0027 | `20261219100000_rate_hits.sql` | 2 | `rate_hits` (key, at): hourly limits shared by all function instances; server only, no policies (ADR-048) | ✅ new project 2026-12-19 |
 | 0026 | `20261219090000_lock_functions_grants.sql` | 2 | Explicit privileges: `notify_flat` no longer callable by app users, visitors read nothing, signed-in users only read under RLS (ADR-048) | ✅ new project 2026-12-19 |

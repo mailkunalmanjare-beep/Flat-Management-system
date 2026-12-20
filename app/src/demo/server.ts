@@ -26,7 +26,7 @@ function keep(r: Rec, k: string, f: string): boolean {
   if (f.startsWith('not.in.')) return !list(f.slice(7)).includes(v);
   return true;
 }
-const FILTERS = ['id', 'status', 'doc_type'], OWNER = [...FILTERS, 'code', 'kyc_status', 'kind', 'flat_id', 'property_id', 'invoice_id', 'complaint_id'];
+const FILTERS = ['id', 'status', 'doc_type'], OWNER = [...FILTERS, 'code', 'kyc_status', 'kind', 'flat_id', 'property_id', 'invoice_id', 'complaint_id', 'occupant_id'];
 
 export async function sampleFetch(input: any, init: any = {}): Promise<Response> {
   const url = new URL(typeof input === 'string' ? input : (input.url ?? String(input))), p = url.pathname, method = init.method ?? 'GET', q = Object.fromEntries(url.searchParams.entries());
@@ -51,6 +51,7 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
   const given = demo.answers[`${method} ${path}`] ?? demo.answers[path];
   if (given instanceof Response) return given.clone() as Response;
   if (given !== undefined) return answer(200, given);
+  if (method === 'GET' && path === '/meters/stickers') return answer(409, { code: 'SAMPLE_REFUSED', message: 'This is the demo. On your own account the sticker PDF opens here.' });
   if (method !== 'GET' && demo.who === 'owner') {
     try {
       const saved = ownerSave(demo.owner, method, path, demo.sent[demo.sent.length - 1].body);

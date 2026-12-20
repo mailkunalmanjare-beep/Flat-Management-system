@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { addDays, daysBetween, fmtDate, indianMobile, inr, num, ordinal, phoneLabel, toDate, today } from '../core/format';
 import { openUrl } from '../device';
 import { Btn, Card, Chip, Col, EmptyState, H2, IconBtn, Initials, Line, Row, SectionTitle, T, Tile } from '../ui/base';
+import { call } from '../ui/call';
 import { Field, FormDialog, pickDate, Select, SelectField, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { Loaded, useLoad } from '../ui/loaded';
@@ -29,7 +30,7 @@ export function MoreScreen() {
         <SectionTitle>{t.myFlats}</SectionTitle>
         {s.flats.map((f) => <Card key={f.flat_id} pad={12}><Tile icon="apartment" title={s.flatLabel(f)} sub={f.relation === 'PRIMARY' ? t.primaryTenant : t.familyMember} onPress={() => s.selectFlat(f.flat_id)} trail={f.flat_id === s.flatId && <Ic n="check_circle" color={C.primary} />} /></Card>)}
         {/* the menu's "Your owner" card is not there on phones */}
-        {phone && o && <><SectionTitle>{t.yourOwner}</SectionTitle><Card pad={12}><Tile icon="person_outline" title={o.name ?? o.organization ?? t.owner} sub={[o.name && o.organization, o.phone && phoneLabel(o.phone)].filter(Boolean).join(' · ')} trail={o.phone && <Ic n="call_outlined" color={C.primary} />} onPress={o.phone ? () => openUrl('tel:' + o.phone, true) : undefined} /></Card></>}
+        {phone && o && <><SectionTitle>{t.yourOwner}</SectionTitle><Card pad={12}><Tile icon="person_outline" title={o.name ?? o.organization ?? t.owner} sub={[o.name && o.organization, o.phone && phoneLabel(o.phone)].filter(Boolean).join(' · ')} trail={o.phone && <Ic n="call_outlined" color={C.primary} />} onPress={o.phone ? () => call(o.phone, o.name ?? t.owner, t) : undefined} /></Card></>}
         <Card pad={12}>
           {link('verified_user_outlined', t.myProfile, '/more/profile')}{link('description_outlined', t.lease, '/more/lease')}{link('family_restroom', t.family, '/more/family')}{link('folder_outlined', t.documents, '/more/documents')}
           {s.isPrimary && link('local_police_outlined', t.policeVerification, '/more/police')}{s.isPrimary && link('description_outlined', t.rentAgreement, '/more/agreement', s.agreementDue)}
@@ -45,7 +46,7 @@ export function MoreScreen() {
   );
 }
 
-/** P2-RES-04 / ADR-033: the main tenant adds family members, who sign in with their name and mobile (ADR-034). */
+/** P2-RES-04 / ADR-033: the main tenant adds family members, who sign in with their mobile and a password (ADR-050). */
 export function FamilyScreen() {
   const { s, t } = useTenant();
   const q = useLoad(() => rows(db.from('resident_invites').select('id, name, family_relation, phone, accepted_at, revoked_at').eq('flat_id', s.flatId!).is('revoked_at', null).order('created_at')), 'family:' + s.flatId);
@@ -72,7 +73,7 @@ export function FamilyScreen() {
 }
 function AddFamily({ s, close }: { s: TenantSession; close: (m?: Rec) => void }) {
   const t = useT(), f = useForm({ name: '', relation: '', phone: '' });
-  const save = async () => { const name = f.v.name.trim().replace(/\s+/g, ' '), phone = indianMobile(f.v.phone)!, r = await s.api.post('/resident/family', { flatId: s.flatId, name, relation: f.v.relation.trim(), phone }); return { name, phone, appUrl: r.appUrl ?? '' }; };
+  const save = async () => { const name = f.v.name.trim().replace(/\s+/g, ' '), phone = indianMobile(f.v.phone)!, r = await s.api.post('/resident/family', { flatId: s.flatId, name, relation: f.v.relation.trim(), phone }); return { name, phone, appUrl: r.appUrl ?? '', password: r.password ?? '' }; };
   return (
     <FormDialog title={t.addFamily} saveLabel={t.send} cancelLabel={t.cancel} f={f} close={close} save={save}>
       <Field f={f} k="name" label={t.fullName} autoCapitalize="words" rule={(v) => !v.trim() && t.required} />
@@ -81,13 +82,14 @@ function AddFamily({ s, close }: { s: TenantSession; close: (m?: Rec) => void })
     </FormDialog>
   );
 }
+const loginId = (phone: string) => phone.replace('+91', '');
 /** The new member's sign-in details, to share. */
 function SignInDetails({ m, close }: { m: Rec; close: () => void }) {
-  const t = useT(), text = t.familyMessage(m.appUrl, m.name, m.phone);
+  const t = useT(), text = t.familyMessage(m.appUrl, loginId(m.phone), m.password);
   return (
     <Dialog title={t.familyPinTitle(m.name)} icon={<Ic n="check_circle" color={C.success} size={40} />} close={close}
       actions={[{ kind: 'text', icon: 'copy', label: t.copyDetails, onPress: async () => { await setStringAsync(text); toast(t.copied); } }, { icon: 'chat_outlined', label: 'WhatsApp', onPress: () => openUrl(`https://wa.me/${m.phone.replaceAll('+', '')}?text=${encodeURIComponent(text)}`) }]}>
-      <T>{t.familyInvited}</T><T sel style={{ marginTop: 12 }}>{`${t.fullName}: ${m.name}\n${t.mobile}: ${m.phone}`}</T>
+      <T>{t.familyInvited}</T><T sel style={{ marginTop: 12 }}>{`${t.loginId}: ${loginId(m.phone)}\n${t.password}: ${m.password}`}</T>
     </Dialog>
   );
 }

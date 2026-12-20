@@ -1,18 +1,34 @@
 // Ports of ui_kit/lib/src/web_io_browser.dart and resident_app/lib/razorpay_checkout.dart.
-import { type CheckoutOptions, type CheckoutResult, type Picked } from './types';
+import { words, type CheckoutOptions, type CheckoutResult, type Picked } from './types';
 export * from './types';
 
-export function pickFile(accept: string): Promise<Picked | null> {
+export function pickFile(accept: string, camera = false): Promise<Picked | null> {
   return new Promise((done) => {
     const i = document.createElement('input');
     i.type = 'file'; i.accept = accept;
+    if (camera) i.setAttribute('capture', 'environment'); // phones open the back camera at once; computers ignore it
     i.onchange = async () => { const f = i.files?.[0]; done(f ? { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) } : null); };
     i.addEventListener('cancel', () => done(null));
     i.click();
   });
 }
+/** A photo from the camera (`camera`) or the saved ones, made small enough to send quickly from a basement. `uri` shows it. */
+export async function pickPhoto(camera: boolean): Promise<Picked | null> {
+  const f = await pickFile('image/*', camera);
+  if (!f) return null;
+  const img = await createImageBitmap(new Blob([f.bytes as any])).catch(() => null);
+  if (!img) throw new Error(words.badPhoto);
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  const small = await new Promise<Blob | null>((done) => c.toBlob(done, 'image/jpeg', 0.85));
+  if (!small) throw new Error(words.badPhoto);
+  return { name: 'photo.jpg', bytes: new Uint8Array(await small.arrayBuffer()), uri: URL.createObjectURL(small) };
+}
+/** True on phones and tablets: a tel: link opens the dialer there, and usually does nothing on a computer. */
+export const canCall = () => /Android|iPhone|iPod/i.test(navigator.userAgent);
 /** `sameTab` for tel: links, so no empty tab stays behind. */
-export function openUrl(url: string, sameTab = false) { window.open(url, sameTab ? '_self' : '_blank', sameTab ? undefined : 'noopener'); }
+export function openUrl(url: string, sameTab = false) { if (sameTab) window.location.href = url; else window.open(url, '_blank', 'noopener'); }
 
 export async function saveBytes(name: string, bytes: Uint8Array, mime: string, open = false) {
   const url = URL.createObjectURL(new Blob([bytes as any], { type: mime }));

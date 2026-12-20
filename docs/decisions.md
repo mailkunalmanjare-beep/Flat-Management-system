@@ -226,7 +226,7 @@
 - **Consequences:** A PIN is as safe as the channel the owner shares it on; Reset PIN is the recovery path (no self-service). Typing the name differently from the owner (capitals) fails, by design. Sign-in costs four Auth API calls (~1 s). A mobile number used by an owner/admin account cannot be a resident (`OTHER_ACCOUNT`). Render needs `RESIDENT_LOGIN_SECRET`.
 
 ### ADR-034 — Residents sign in with full name + mobile only (PIN removed)
-- **Date:** 2026-12-08 · **Status:** Accepted · supersedes the PIN part of ADR-033 (the Supabase session flow stays)
+- **Date:** 2026-12-08 · **Status:** Superseded by ADR-050 · superseded the PIN part of ADR-033 (the Supabase session flow stays)
 - **Context:** The owner found the PIN step too much for tenants and asked for name + mobile only, accepting that anyone who knows both can open the account.
 - **Decision:** `POST /api/v1/resident/login {name, phone}` matches open invites of that mobile (active occupant) with the exact name (capitals kept, spaces collapsed). Every 5th wrong try in a row locks the number 15 minutes; no permanent lock. The invite, Reset PIN and family dialogs show no PIN; `POST /invites/{id}/reset-pin` is removed. `resident_invite_pins` stays in the schema, unused (migrations are additive).
 - **Alternatives:** Keep the PIN (ADR-033); SMS code (owner asked to drop it).
@@ -344,6 +344,23 @@
 - **Alternatives:** Writing through supabase-js from the functions (no transactions, so unsafe for money); keeping Spring on Render (the owner wants one platform).
 - **Consequences:** Functions have 2 s of CPU and 256 MB, so large files are made in small steps or in the app. Flutter and Spring stay in the repo until the switch is complete. New dependencies: Expo, React Native Web, supabase-js, Hono, postgres, pdf-lib, jose (tokens), fflate, jsQR. Excel files are written by our own small module (`_shared/xlsx.ts`) and pages by our own router (`app/src/core/nav.ts`), so no library is needed for either.
 - **Amendment (2026-12-20):** web first. The owner skipped the Android app for now; the three websites replace the Flutter ones at the same addresses. The Android build still fails on Windows (native build paths longer than 260 characters); its code stays in `app/`.
+
+### ADR-049 — Light bills from a photo of the meter
+
+- **Date:** 2026-12-20 · **Status:** Accepted
+- **Context:** Owners walk to every flat's electricity meter each month, write the number down, subtract and multiply by hand. They want to take a photo and get the bill.
+- **Decision:** A printed sticker beside each meter has a QR code and a 6-digit number (5 random digits + a check digit, unique per organization, never changes). The app reads the QR code itself; OpenAI (`OPENAI_METER_MODEL`, default `gpt-4o`; same `OPENAI_API_KEY` as ADR-038) reads the number on the meter, and the sticker's digits when the QR code is not sharp. The owner sees the photo and confirms. The server works out units × price and makes a normal ad hoc ELECTRICITY invoice. `meter_readings` keeps every reading with its photo. The usual price per unit is in `org_settings.electricity_rate` and can be changed per reading. The first reading and a changed meter bill nothing; only the newest reading can be deleted, which cancels its unpaid bill. 300 photo readings per user per hour.
+- **New dependency (server only):** `qrcode-generator` 1.4.4 (MIT, no dependencies of its own) draws the QR code in the PDF.
+- **Alternatives:** Recognising the flat from the meter's serial number (hard to read, must be typed in once); adding units to the next monthly bill (later and harder to check); saving without the owner's check (a misread digit becomes a wrong bill).
+- **Consequences:** Without the key, without credit or without internet for the photo, the owner types the number and everything else works. Meter photos go to OpenAI. One electricity meter per flat; water meters and shared meters wait.
+
+### ADR-050 — Tenants sign in with a login ID and a password
+
+- **Date:** 2026-12-20 · **Status:** Accepted (replaces ADR-034)
+- **Context:** The owner wants each new tenant to get a login ID and password to share with the link. Name + mobile could be guessed by a neighbour.
+- **Decision:** Login ID = the mobile number. The server makes the password at every invite (4 letters + 4 digits, no look-alikes, capitals do not matter) and returns it once; only a scrypt hash is kept in `resident_invite_pins`, which no app user can read. "New password" (`POST /invites/{id}/password`) replaces a lost one; account and flats stay. Family members get their own. The 15-minute lock after every 5th wrong try stays.
+- **Alternatives:** The tenant chooses a password (one more step, and forgotten passwords need an SMS); sending it by SMS (the message log would hold it as plain text, so the SMS has only the link and login ID).
+- **Consequences:** Invites from before this change have no password: the owner presses "New password" or "Share login" once. The password is as safe as the chat it is shared in.
 
 ---
 

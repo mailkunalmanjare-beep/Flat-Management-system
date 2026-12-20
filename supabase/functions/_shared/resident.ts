@@ -8,7 +8,7 @@ import { today } from "./dates.ts";
 import { db, refused, type Sql, tx } from "./db.ts";
 import { downloadUrl } from "./files.ts";
 import { admin, body, type Env, fail, forget, found, id, invalid, isUuid, none, notFound, pdfResponse, resident, type Tenant, trim } from "./http.ts";
-import { addFamily, invite, normalizeName, removeFamily, requireFreeNumber, residentLogin, revoke } from "./invite.ts";
+import { addFamily, invite, normalizeName, removeFamily, requireFreeNumber, resetPassword, residentLogin, revoke } from "./invite.ts";
 import { num, paise } from "./money.ts";
 import { notifyUser } from "./notify.ts";
 import { activeLease, addDocument, depositOfLease, reviewKyc, updateResidentProfile } from "./occupant.ts";
@@ -119,10 +119,10 @@ const DOCUMENT = obj({
 });
 
 export function residentRoutes(app: Hono<Env>) {
-  // --- signing in (ADR-033): login is public, join answers 404 NO_INVITE = "Ask your owner for an invite"
+  // --- signing in (ADR-050): login is public, join answers 404 NO_INVITE = "Ask your owner for an invite"
   app.post("/resident/login", async (c) => {
-    const r = await body(c, obj({ name: text({ max: 100 }), phone: MOBILE }));
-    return c.json(await residentLogin(r.name, r.phone));
+    const r = await body(c, obj({ phone: MOBILE, password: text({ max: 60 }) }));
+    return c.json(await residentLogin(r.phone, r.password));
   });
   app.post("/resident/join", async (c) => {
     const [{ n }] = await db`select count(*) as n from user_flats where user_id = ${c.get("claims").sub}`;
@@ -269,6 +269,7 @@ export function residentRoutes(app: Hono<Env>) {
     await requireFreeNumber(t.orgId, r.occupantId, normalizeName(r.name), r.phone);
     return none(c);
   });
+  app.post("/invites/:id/password", async (c) => c.json(await resetPassword(admin(c), id(c))));
   app.post("/invites/:id/revoke", async (c) => {
     const t = admin(c);
     await tx(t.userId, (sql) => revoke(sql, t.orgId, id(c)));

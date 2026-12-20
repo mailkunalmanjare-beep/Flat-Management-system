@@ -154,6 +154,15 @@
   - [ ] Delete account for owners in the app (today only tenants have it; Google Play asks for it when an account can be created in the app)
 - [ ] iOS: own plan (needs a Mac or cloud build + Apple developer account)
 
+## Light bills and tenant passwords (2026-12-20)
+
+- [x] Light bills: stickers, meter photo, units × price, bill — P3-OPR-06, ADR-049
+- [x] Tenant login ID + password, Share login, New password — P2-RES-01/02/04, ADR-050
+- [x] Call button on computers
+- [x] 2026-12-20 Put live: migration 0029, functions, owner + tenant websites
+- [ ] Owner sets `OPENAI_API_KEY` in Supabase → Edge Functions → Secrets; then try real meter photos and tune the prompt or model
+- [ ] After going live: new password for tenants invited before
+
 ## Backlog — M4 Phase 3
 
 See PRD §8 (P3-*).

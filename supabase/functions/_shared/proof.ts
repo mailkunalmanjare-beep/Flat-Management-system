@@ -1,10 +1,10 @@
 // Port of payment/PaymentProof*, ScreenshotReader (ADR-037, ADR-038): a resident pays the owner's UPI ID, then sends the screenshot, UTR and
 // amount for one bill or the deposit. The owner approves (a normal UPI payment, reference = UTR) or rejects with a reason.
-import { Buffer } from "node:buffer";
 import type { Hono } from "npm:hono@4.13.27";
+import { aiReady, readPhoto } from "./ai.ts";
 import { addDays, isDate, today } from "./dates.ts";
 import { db, refused, type Sql, tx } from "./db.ts";
-import { isKey, readFile } from "./files.ts";
+import { isKey } from "./files.ts";
 import { admin, body, type Env, env, fail, found, id, invalid, none, owner, resident, type Tenant, trim } from "./http.ts";
 import { inr, paise, rupees } from "./money.ts";
 import { receiptSms } from "./notice.ts";
@@ -39,31 +39,9 @@ const FIELDS = {
   payeeName: maybeText,
   app: maybeText,
 };
-/** Never throws: no key, a timeout or an odd answer gives FAILED. */
 async function readScreenshot(orgId: string, fileKey: string): Promise<Read> {
-  const key = env("OPENAI_API_KEY");
-  if (!key) return FAILED;
-  try {
-    const image = `data:image/${fileKey.endsWith(".png") ? "png" : "jpeg"};base64,` + Buffer.from(await readFile(orgId, fileKey)).toString("base64");
-    const content = [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image, detail: "high" } }];
-    const schema = { type: "object", additionalProperties: false, properties: FIELDS, required: Object.keys(FIELDS) };
-    const r = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(25_000),
-      body: JSON.stringify({
-        model: env("OPENAI_MODEL", "gpt-4o-mini"),
-        temperature: 0,
-        messages: [{ role: "user", content }],
-        response_format: { type: "json_schema", json_schema: { name: "upi_payment", strict: true, schema } },
-      }),
-    });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return parse(JSON.parse((await r.json()).choices[0].message.content));
-  } catch (e) {
-    console.warn("Screenshot read failed: " + (e instanceof Error ? e.message : "error")); // the key is never in the message
-    return FAILED;
-  }
+  const a = await readPhoto(orgId, fileKey, { name: "upi_payment", model: env("OPENAI_MODEL", "gpt-4o-mini"), prompt: PROMPT, fields: FIELDS });
+  return a ? parse(a) : FAILED;
 }
 function parse(a: Record<string, unknown>): Read {
   const t = (k: string) => typeof a[k] === "string" ? trim(a[k] as string) : null;
@@ -166,7 +144,7 @@ export function proofRoutes(app: Hono<Env>) {
   app.post("/resident/payment-proofs/read", async (c) => {
     const t = resident(c), { fileKey } = await body(c, obj({ fileKey: KEY }));
     requireProofKey(t, fileKey);
-    return c.json(env("OPENAI_API_KEY") && await allow("read:" + t.userId, 10) ? await readScreenshot(t.orgId, fileKey) : FAILED);
+    return c.json(aiReady() && await allow("read:" + t.userId, 10) ? await readScreenshot(t.orgId, fileKey) : FAILED);
   });
   app.post("/payment-proofs/:id/approve", async (c) => c.json(await approve(admin(c), id(c))));
   app.post("/payment-proofs/:id/reject", async (c) => {

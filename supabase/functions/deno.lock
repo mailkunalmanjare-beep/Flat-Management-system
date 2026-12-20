@@ -5,7 +5,8 @@
     "npm:hono@4.13.27": "4.13.27",
     "npm:jose@5.10.0": "5.10.0",
     "npm:pdf-lib@1.17.1": "1.17.1",
-    "npm:postgres@3.4.11": "3.4.11"
+    "npm:postgres@3.4.11": "3.4.11",
+    "npm:qrcode-generator@1.4.4": "1.4.4"
   },
   "npm": {
     "@pdf-lib/standard-fonts@1.0.0": {
@@ -43,6 +44,9 @@
     },
     "postgres@3.4.11": {
       "integrity": "sha512-Nq+91BoO4YpEuINyPO+Vq61gyZSqLnhYxxlmTM4yFnJNljC8awbwLlIfUyWlLFLb05Vkx3pPfv6FSvCu/CA2CA=="
+    },
+    "qrcode-generator@1.4.4": {
+      "integrity": "sha512-HM7yY8O2ilqhmULxGMpcHSF1EhJJ9yBj8gvDEuZ6M+KGJ0YY2hKpnXvRD+hZPLrDVck3ExIGhmPtSdcjC+guuw=="
     },
     "tslib@1.14.1": {
       "integrity": "sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg=="

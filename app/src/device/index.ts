@@ -28,8 +28,14 @@ export async function pickFile(accept: string): Promise<Picked | null> {
     if (r.canceled) return null;
     return { name: r.assets[0].name, uri: r.assets[0].uri, bytes: await read(r.assets[0].uri) };
   }
-  if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
-  const r = await (from === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], quality: 1 });
+  return photo(from === 'camera');
+}
+/** A photo from the camera or the gallery, as a JPEG small enough to send. `uri` shows it. */
+export const pickPhoto = (camera: boolean): Promise<Picked | null> => photo(camera);
+export const canCall = () => true;
+async function photo(camera: boolean): Promise<Picked | null> {
+  if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
+  const r = await (camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], quality: 1 });
   if (r.canceled) return null;
   const a = r.assets[0], ctx = ImageManipulator.manipulate(a.uri);
   if (Math.max(a.width, a.height) > MAX) ctx.resize(a.width >= a.height ? { width: MAX } : { height: MAX });

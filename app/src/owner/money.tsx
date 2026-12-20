@@ -5,7 +5,7 @@ import { addDays, fmtDate, fmtPeriod, inr, isoDate, isoMonth, num, ordinal, toDa
 import { monthTracker, type Rec } from '../core/money';
 import { api, db, row, rows } from '../core/session';
 import { use } from '../core/store';
-import { openUrl } from '../device';
+import { call } from '../ui/call';
 import { Btn, Card, Chip, ChoiceChip, Col, EmptyState, IconBtn, Initials, Line, Row, T } from '../ui/base';
 import { monthTone, Table } from '../ui/data';
 import { DateField, Field, FormDialog, Select, SelectField, useForm } from '../ui/form';
@@ -79,7 +79,7 @@ export function OccupantRow({ o, onPress }: { o: Rec; onPress: () => void }) {
         {!phone && <View style={{ flex: 3, minWidth: 0 }}><T w={500}>{lease ? inr(lease.monthly_rent) : '—'}</T>{pay && <T s={12} c={C.textMuted}>{pay}</T>}</View>}
         {!phone && <View style={{ flex: 4, minWidth: 0 }}>{chips}</View>}
       </Pressable>
-      <View style={{ width: 48, paddingTop: phone ? 4 : 0 }}>{!!o.phone && <IconBtn testID={'call' + o.id} n="call_outlined" color={C.success} label={t.callTip} onPress={() => openUrl('tel:' + o.phone, true)} />}</View>
+      <View style={{ width: 48, paddingTop: phone ? 4 : 0 }}>{!!o.phone && <IconBtn testID={'call' + o.id} n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(o.phone, o.name, t)} />}</View>
       {!phone && <Ic n="chevron_right" size={20} color={C.textMuted} />}
     </Row>
   );

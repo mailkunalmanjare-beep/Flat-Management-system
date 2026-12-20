@@ -3,7 +3,7 @@ import type { Hono } from "npm:hono@4.13.27";
 import { admin, ApiException, body, type Env, env, fail, invalid, member, notFound, supabaseUrl } from "./http.ts";
 import { int, need, obj, text } from "./valid.ts";
 
-export const KINDS = ["documents", "complaints", "expenses", "profiles", "logos", "proofs", "qr", "police", "agreements"];
+export const KINDS = ["documents", "complaints", "expenses", "profiles", "logos", "proofs", "qr", "police", "agreements", "meters"];
 const TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 const MB = 1024 * 1024, BUCKET = "files";
 

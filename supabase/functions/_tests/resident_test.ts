@@ -1,6 +1,6 @@
 // Ported from InviteRulesTests, ResidentLoginControllerTests, KycReviewControllerTests, ResidentFlowDevDbTests; plus the rules of InviteService and ResidentService.
 import { unzipSync } from "npm:fflate@0.8.4";
-import { assert, bill, call, client, db, fails, home, json, login, logs, net, ok, owner, phone, resident, row, setToday, test } from "./kit.ts";
+import { assert, bill, call, client, db, fails, home, json, login, logs, net, ok, owner, type Owner, phone, resident, row, setToday, test } from "./kit.ts";
 import { SUPA } from "./env.ts";
 import { normalizeName, phoneConflict } from "../_shared/invite.ts";
 import { removeAccount } from "../_shared/invite.ts";
@@ -30,7 +30,9 @@ net.push(async (u, r) => {
     return x ? json({ access_token: "a:" + x.id, refresh_token: "r:" + x.id }) : json({}, 400);
   }
 });
-const signIn = (name: string, ph: string) => call("POST", "/resident/login", { name, phone: ph });
+const signIn = (password: string, ph: string) => call("POST", "/resident/login", { password, phone: ph });
+/** Invites the home's tenant; the password to sign in with. */
+const invite = async (o: Owner, occupant: string, b?: unknown): Promise<string> => ok(await o.post(`/occupants/${occupant}/invite`, b), 201).password;
 const idOf = (r: { body: any }) => r.body.accessToken.slice(2) as string;
 
 test("names ignore spaces but not capitals", () => {
@@ -54,65 +56,86 @@ test("one mobile number is one person's account", () => {
   assert.equal(c(null, "Rahul", "RAHUL"), null);
 });
 
-test("invite → sign in with name and mobile → the flat is linked; the second time is the same account", async () => {
+test("invite → sign in with the mobile number and password → the flat is linked; the second time is the same account", async () => {
   const o = await owner(), p = phone(), h = await home(o, { phone: p });
   const i = ok(await o.post(`/occupants/${h.occupant}/invite`, { name: " Priya  Shah " }), 201);
   assert.equal(i.appUrl, "https://flatapp-resident.vercel.app");
   const l = (await logs(o.org))[0];
-  assert.match(l.body, /^Hello Priya Shah, you are invited to the resident app for flat .* Sign in with your name and this mobile number\.$/);
-  const a = ok(await signIn("  Priya   Shah ", p)), sub = a.accessToken.slice(2);
+  assert.match(l.body, new RegExp(`^Hello Priya Shah, you are invited to the resident app for flat .* Login ID: ${p.slice(3)}\\. Ask the person who invited you for the password\\.$`));
+  assert.match(i.password, /^[A-HJKMNP-Z]{4}[2-9]{4}$/);
+  assert.deepEqual([i.loginId, l.body.includes(i.password)], [p.slice(3), false]); // never in a message log
+  assert.doesNotMatch((await row(db`select pin_hash from resident_invite_pins where invite_id = ${i.id}`)).pinHash, new RegExp(i.password));
+  const a = ok(await signIn(` ${i.password.toLowerCase()} `, p)), sub = a.accessToken.slice(2);
   assert.equal(a.refreshToken, "r:" + sub);
   assert.equal(auth.get(sub)!.password, password(sub));
   assert.deepEqual(await row(db`select role, org_id, name, phone from users where id = ${sub}`), { role: "RESIDENT", orgId: o.org, name: "Priya Shah", phone: p });
   assert.equal((await row(db`select user_id from occupants where id = ${h.occupant}`)).userId, sub);
   const r = await client({ sub });
   assert.deepEqual(ok(await r.post("/resident/join")), { flats: 1 });
-  assert.equal(idOf(await signIn("Priya Shah", p)), sub);
+  assert.equal(idOf(await signIn(i.password, p)), sub);
+  // a new password: the old one stops, the account and its flat stay
+  const again = ok(await o.post(`/invites/${i.id}/password`));
+  assert.deepEqual([again.id, again.loginId, again.appUrl], [i.id, p.slice(3), i.appUrl]);
+  fails(await signIn(i.password, p), 401, "WRONG_LOGIN");
+  assert.equal(idOf(await signIn(again.password, p)), sub);
+  assert.deepEqual(ok(await r.post("/resident/join")), { flats: 1 });
+  fails(await (await owner()).post(`/invites/${i.id}/password`), 404, "NOT_FOUND");
+  fails(await r.post(`/invites/${i.id}/password`), 403, "FORBIDDEN");
   ok(await o.post(`/invites/${i.id}/revoke`), 204);
+  fails(await o.post(`/invites/${i.id}/password`), 404, "NOT_FOUND");
   fails(await o.post(`/invites/${i.id}/revoke`), 404, "NOT_FOUND");
-  fails(await signIn("Priya Shah", p), 401, "WRONG_LOGIN");
+  fails(await signIn(again.password, p), 401, "WRONG_LOGIN");
   fails(await r.post("/resident/join"), 404, "NO_INVITE");
 });
 test("every wrong answer is the same; five in a row lock the number for 15 minutes", async () => {
   const o = await owner(), p = phone(), h = await home(o, { phone: p });
-  fails(await signIn("Ravi Kumar", p), 401, "WRONG_LOGIN"); // not invited
-  ok(await o.post(`/occupants/${h.occupant}/invite`), 201); // no body: the occupant's own name and number
+  fails(await signIn("KMPT2345", p), 401, "WRONG_LOGIN"); // not invited
+  const pw = await invite(o, h.occupant); // no body: the occupant's own name and number
   const messages = new Set<string>();
-  for (const [a, b] of [["ravi kumar", p], ["Ravi", p], ["Ravi Kumar", "+919999999999"], ["RAVI KUMAR", p]]) messages.add(fails(await signIn(a, b), 401, "WRONG_LOGIN").message);
+  for (const [a, b] of [["Ravi Kumar", p], ["x", p], [pw, "+919999999999"], [pw.slice(0, 7), p]]) messages.add(fails(await signIn(a, b), 401, "WRONG_LOGIN").message);
   assert.equal(messages.size, 1);
-  ok(await signIn("Ravi Kumar", p)); // a right answer starts the count again
+  ok(await signIn(pw, p)); // a right answer starts the count again
   for (let i = 0; i < 5; i++) fails(await signIn("x", p), 401, "WRONG_LOGIN");
-  fails(await signIn("Ravi Kumar", p), 429, "TOO_MANY_TRIES");
+  fails(await signIn(pw, p), 429, "TOO_MANY_TRIES");
   await db`update resident_invites set locked_until = now() - interval '1 minute' where phone = ${p}`;
-  ok(await signIn("Ravi Kumar", p));
-  for (const b of [{ name: "Rahul" }, { name: "Rahul", phone: "98765" }, { name: "", phone: p }]) {
+  ok(await signIn(pw, p));
+  for (const b of [{ password: pw }, { password: pw, phone: "98765" }, { password: "", phone: p }, { name: "Ravi Kumar", phone: p }]) {
     fails(await call("POST", "/resident/login", b), 400, "VALIDATION_FAILED");
   }
 });
+test("two flats with one owner: either password opens both; an invite without a password opens nothing", async () => {
+  const o = await owner(), p = phone(), a = await home(o, { phone: p }), b = await home(o, { phone: p });
+  const one = await invite(o, a.occupant), two = await invite(o, b.occupant);
+  const sub = idOf(await signIn(two, p));
+  assert.equal((await db`select 1 from user_flats where user_id = ${sub}`).length, 2);
+  assert.equal(idOf(await signIn(one, p)), sub);
+  const q = phone(), c = await home(o, { phone: q, name: "Old Invite" });
+  await db`insert into resident_invites ${db({ orgId: o.org, occupantId: c.occupant, flatId: c.flat, name: "Old Invite", phone: q })}`;
+  fails(await signIn("Old Invite", q), 401, "WRONG_LOGIN");
+});
 test("when Supabase Auth is down nothing is half done and the next try works", async () => {
   const o = await owner(), p = phone(), h = await home(o, { phone: p });
-  ok(await o.post(`/occupants/${h.occupant}/invite`), 201);
+  const pw = await invite(o, h.occupant);
   down = true;
   try {
-    fails(await signIn("Ravi Kumar", p), 502, "AUTH_ERROR");
+    fails(await signIn(pw, p), 502, "AUTH_ERROR");
   } finally {
     down = false;
   }
-  ok(await signIn("Ravi Kumar", p));
+  ok(await signIn(pw, p));
 });
 test("a number in use by someone else is refused before anything is saved", async () => {
   const o = await owner(), p = phone(), h = await home(o, { phone: p }), other = await owner(), h2 = await home(o, { name: "Meena", phone: phone() });
   ok(await o.post("/invites/check", { name: "Ravi Kumar", phone: p }), 204);
-  ok(await o.post(`/occupants/${h.occupant}/invite`), 201);
-  ok(await signIn("Ravi Kumar", p));
+  ok(await signIn(await invite(o, h.occupant), p));
   assert.match(fails(await o.post("/invites/check", { name: "Meena", phone: p }), 409, "PHONE_IN_USE", "phone").message, /Ravi Kumar/);
   fails(await o.post(`/occupants/${h2.occupant}/invite`, { phone: p }), 409, "PHONE_IN_USE", "phone");
   fails(await other.post("/invites/check", { name: "Ravi Kumar", phone: p }), 409, "PHONE_IN_USE");
   const ownerPhone = (await row(db`select phone from users where id = ${o.id}`)).phone;
   fails(await o.post("/invites/check", { name: "Ravi Kumar", phone: ownerPhone }), 409, "PHONE_IN_USE");
   // an invite from before this rule must never open another person's account
-  await db`insert into resident_invites ${db({ orgId: o.org, occupantId: h2.occupant, flatId: h2.flat, name: "Meena", phone: p })}`;
-  fails(await signIn("Meena", p), 401, "WRONG_LOGIN");
+  const old = await row(db`insert into resident_invites ${db({ orgId: o.org, occupantId: h2.occupant, flatId: h2.flat, name: "Meena", phone: p })} returning id`);
+  fails(await signIn(ok(await o.post(`/invites/${old.id}/password`)).password, p), 401, "WRONG_LOGIN");
   fails(await other.post(`/occupants/${h.occupant}/invite`), 404, "NOT_FOUND");
   await db`update occupants set phone = null where id = ${h2.occupant}`;
   fails(await o.post(`/occupants/${h2.occupant}/invite`), 400, "CONTACT_REQUIRED", "phone");
@@ -120,7 +143,7 @@ test("a number in use by someone else is refused before anything is saved", asyn
 test("family members: only the main tenant adds and removes them", async () => {
   const o = await owner(), h = await home(o, { phone: phone() }), r = await resident(o, h), p = phone();
   const i = ok(await r.post("/resident/family", { flatId: h.flat, name: "Sita Kumar", relation: "Spouse", phone: p }), 201);
-  const f = await client({ sub: idOf(await signIn("Sita Kumar", p)) });
+  const f = await client({ sub: idOf(await signIn(i.password, p)) });
   assert.deepEqual(ok(await f.post("/resident/join")), { flats: 1 });
   assert.equal((await row(db`select user_id from occupants where id = ${h.occupant}`)).userId, r.id); // still the main tenant
   fails(await f.post("/resident/family", { flatId: h.flat, name: "X", phone: phone() }), 403, "PRIMARY_ONLY");
@@ -131,14 +154,12 @@ test("family members: only the main tenant adds and removes them", async () => {
 });
 test("the operator's account removal frees the number; an owner's account is refused", async () => {
   const o = await owner(), p = phone(), h = await home(o, { phone: p });
-  ok(await o.post(`/occupants/${h.occupant}/invite`), 201);
-  const sub = idOf(await signIn("Ravi Kumar", p));
+  const sub = idOf(await signIn(await invite(o, h.occupant), p));
   await tx(null, (sql) => removeAccount(sql, sub, "asked"));
   assert.equal((await row(db`select active, status_reason from users where id = ${sub}`)).active, false);
   fails(await (await client({ sub })).post("/resident/join"), 403, "ACCOUNT_DISABLED");
   await assert.rejects(tx(null, (sql) => removeAccount(sql, o.id, "x")), { code: "NOT_A_RESIDENT" });
-  ok(await o.post(`/occupants/${h.occupant}/invite`, { name: "Someone Else" }), 201);
-  assert.notEqual(idOf(await signIn("Someone Else", p)), sub);
+  assert.notEqual(idOf(await signIn(await invite(o, h.occupant, { name: "Someone Else" }), p)), sub);
 });
 
 test("complaints: raise, chat, rate; another flat or complaint is 404", async () => {

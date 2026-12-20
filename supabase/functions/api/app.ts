@@ -6,6 +6,7 @@ import { billingRoutes } from "../_shared/billing.ts";
 import { fileRoutes } from "../_shared/files.ts";
 import { complaintRoutes } from "../_shared/complaint.ts";
 import { createApp, type Env } from "../_shared/http.ts";
+import { meterRoutes } from "../_shared/meter.ts";
 import { noticeRoutes } from "../_shared/notice.ts";
 import { occupantRoutes } from "../_shared/occupant.ts";
 import { opsRoutes } from "../_shared/ops.ts";
@@ -22,6 +23,6 @@ export const app = createApp(/^\/api\/(health|v1\/(flats\/import-template|reside
 app.get("/api/health", (c) => c.json({ status: "UP" }));
 const v1 = new Hono<Env>();
 const modules = [accountRoutes, fileRoutes, platformRoutes, propertyRoutes, occupantRoutes, billingRoutes, paymentRoutes, noticeRoutes, razorpayRoutes,
-  proofRoutes, complaintRoutes, reportRoutes, residentRoutes, policeRoutes, agreementRoutes, opsRoutes];
+  proofRoutes, complaintRoutes, reportRoutes, residentRoutes, policeRoutes, agreementRoutes, meterRoutes, opsRoutes];
 for (const add of modules) add(v1);
 app.route("/api/v1", v1);

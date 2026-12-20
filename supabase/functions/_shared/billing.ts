@@ -62,7 +62,7 @@ export async function openInvoices(orgId: string, flatId: string, sql: Sql = db)
 }
 
 /** One invoice with its lines and the next number, in the caller's transaction. */
-async function save(sql: Sql, orgId: string, flatId: string, l: LeaseInfo | null, kind: string, period: string | null, due: string, lines: Line[],
+export async function save(sql: Sql, orgId: string, flatId: string, l: LeaseInfo | null, kind: string, period: string | null, due: string, lines: Line[],
   createdBy: string | null): Promise<string> {
   const issueDate = today(), sum = rupees(total(lines));
   const row = {
@@ -182,7 +182,7 @@ const monthlyFrom = async (sql: Sql, orgId: string, flatId: string, period: stri
     order by period for update`).map(toInvoice);
 
 // --- cancel (P1-BILL-10), move-out (P1-OCC-06) ---------------------------------------------------------
-const cancelRow = (sql: Sql, invoiceId: string, reason: string) =>
+export const cancelRow = (sql: Sql, invoiceId: string, reason: string) =>
   sql`update invoices set status = 'CANCELLED', cancel_reason = ${reason.trim()}, cancelled_at = now() where id = ${invoiceId}`;
 /** ADR-040: issued bills stay as they are; unpaid monthly bills for months after the move-out month are cancelled. */
 export async function closeAfterMoveOut(sql: Sql, orgId: string, flatId: string, endedOn: string) {

@@ -85,21 +85,21 @@ function EmailSignIn() {
     </>
   );
 }
-/** ADR-033/034: full name (capitals must match) + mobile. The tenant website gets the session's token in the address fragment, which never reaches a server. */
+/** ADR-050: mobile number + the password the owner shared. The tenant website gets the session's token in the address fragment, which never reaches a server. */
 function ResidentSignIn({ onToken }: { onToken?: (refreshToken: string) => Promise<unknown> }) {
-  const f = useForm({ residentName: '', residentPhone: '' }), g = useGuard();
+  const f = useForm({ residentPhone: '', residentPassword: '' }), g = useGuard();
   const go = async () => {
     if (!f.ok()) return;
     await g.run(async () => {
-      const { refreshToken } = await api.post('/resident/login', { name: f.v.residentName.trim(), phone: indianMobile(f.v.residentPhone) });
+      const { refreshToken } = await api.post('/resident/login', { phone: indianMobile(f.v.residentPhone), password: f.v.residentPassword.trim() });
       await (onToken ? onToken(refreshToken) : openUrl(`${config.residentAppUrl}/#rt=${encodeURIComponent(refreshToken)}`, true));
     });
   };
   return (
     <>
       <View style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.md, backgroundColor: C.surfaceAlt }}><T s={13} c={C.textLabel}>{t.residentSignInHint}</T></View>
-      <Field f={f} k="residentName" label={t.fullName} help={t.nameCaseHint} placeholder="Rahul Sharma" autoCapitalize="words" autoComplete="name" rule={(v) => !v.trim() && t.required} />
-      <Field f={f} k="residentPhone" label={t.mobile} prefix="+91" placeholder="9876543210" inputMode="tel" autoComplete="tel" rule={(v) => !indianMobile(v) && t.invalidMobile} enter={go} />
+      <Field f={f} k="residentPhone" label={t.loginId} prefix="+91" placeholder="9876543210" inputMode="tel" autoComplete="tel" rule={(v) => !indianMobile(v) && t.invalidMobile} />
+      <PasswordField f={f} k="residentPassword" label={t.password} autoComplete="current-password" rule={(v) => !v.trim() && t.required} enter={go} />
       {g.error && <ErrorBanner message={g.error} />}
       <Btn testID="residentSignIn" label={t.loginAsResident} onPress={go} />
     </>

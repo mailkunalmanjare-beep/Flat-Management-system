@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { fmtDate } from '../core/format';
 import type { Rec } from '../core/money';
 import { api, db, row, rows } from '../core/session';
-import { openUrl } from '../device';
+import { call } from '../ui/call';
 import { Btn, Card, Chip, Col, Detail, IconBtn, Line, Row, T } from '../ui/base';
 import { Field, FormDialog, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
@@ -13,7 +13,7 @@ import { confirm, Dialog, openDialog } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { C, R, tone, usePhone, type Tone } from '../ui/theme';
 import { AgreementStatusLine } from './agreement';
-import { documentDialog, occupantDialog } from './occupant_dialogs';
+import { documentDialog, occupantDialog, shareLogin } from './occupant_dialogs';
 import { PoliceStatusLine } from './police';
 import { downloadStored, ExtrasTile, Frame, Load, openStored, Page, PhoneActions, t, useActions, useOwner, write } from './ui';
 
@@ -72,11 +72,11 @@ export function TenantProfile({ id }: { id: string }) {
 }
 /** P1-OCC-01: one tenant's page, opened from the Occupants list. */
 export function OccupantScreen() {
-  const { nav } = useOwner(), { id } = usePage(), q = useLoad(async () => (await row(db.from('occupants').select('name,phone,flat_id').eq('id', id).single()))!, 'occupant:' + id, { keep: true });
+  const { nav } = useOwner(), { id } = usePage(), q = useLoad(async () => (await row(db.from('occupants').select('name,phone,flat_id,status').eq('id', id).single()))!, 'occupant:' + id, { keep: true });
   return <Load of={q} title={t.tenantProfile}>{(o) => <Person o={o} id={id} openFlat={() => nav.push('/flats/' + o.flat_id)} back={() => { nav.back(); }} />}</Load>;
 }
 function Person({ o, id, openFlat, back }: { o: Rec; id: string; openFlat: () => void; back: () => void }) {
-  const phone = usePhone(), actions = <>{o.phone && <Btn kind="outlined" icon="call_outlined" label={t.callTip} onPress={() => openUrl('tel:' + o.phone, true)} />}<Btn icon="door_front_door_outlined" label={t.openFlat} onPress={openFlat} /></>;
+  const phone = usePhone(), actions = <>{o.phone && <Btn kind="outlined" icon="call_outlined" label={t.callTip} onPress={() => call(o.phone, o.name, t)} />}{o.status === 'ACTIVE' && o.phone && <Btn testID="shareLogin" kind="outlined" icon="vpn_key" label={t.shareLogin} onPress={() => shareLogin(id, o)} />}<Btn icon="door_front_door_outlined" label={t.openFlat} onPress={openFlat} /></>;
   return (
     <Frame title={o.name} actions={useActions(actions)}>
       <Page><PhoneActions>{actions}</PhoneActions>{!phone && <Btn kind="text" testID="occupantBack" icon="arrow_back" label={t.back} style={{ alignSelf: 'flex-start' }} onPress={back} />}<Card><TenantProfile id={id} /></Card></Page>

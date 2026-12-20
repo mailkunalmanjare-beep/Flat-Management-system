@@ -87,6 +87,28 @@ export class Pdf {
     }
     return this;
   }
+  /** Two per line, five lines a page, each with a cutting line: QR code at the left, flat and meter number at the right. */
+  stickers(list: { title: string; top: string; code: string; size: number; dark: (r: number, c: number) => boolean }[]) {
+    const w = (W - 2 * M) / 2, h = (H - 2 * M) / 5, qr = 108;
+    list.forEach((s, n) => {
+      if (n && n % 10 === 0) this.newPage();
+      const x = M + (n % 2) * w, top = H - M - Math.floor(n % 10 / 2) * h, one = qr / s.size, tx = x + qr + 26, room = w - qr - 36;
+      this.page.drawRectangle({ x, y: top - h, width: w, height: h, borderColor: MUTED, borderWidth: 0.7, borderDashArray: [4, 4] });
+      for (let r = 0; r < s.size; r++) {
+        for (let c = 0; c < s.size; c++) {
+          if (s.dark(r, c)) this.page.drawRectangle({ x: x + 14 + c * one, y: top - 22 - (r + 1) * one, width: one + 0.15, height: one + 0.15, color: BLACK });
+        }
+      }
+      const big: Style = { size: 26, bold: true };
+      while (big.size > 9 && this.bold.widthOfTextAtSize(this.clean(s.title), big.size) > room) big.size--;
+      this.put(this.wrap(s.top, SMALL, room)[0], SMALL, tx, top - 32);
+      this.put(this.wrap(s.title, big, room)[0], big, tx, top - 62);
+      this.put("METER", SMALL, tx, top - 86);
+      this.put(s.code, { size: 22, bold: true }, tx, top - 108);
+      this.put("Paste beside the meter. Keep this sticker and the meter number in one photo.", { size: 6, color: MUTED }, x + 14, top - h + 10);
+    });
+    return this;
+  }
   private row(cells: Cell[], widths: number[], bg?: RGB, header?: Cell[]) {
     const unit = (W - 2 * M) / widths.reduce((a, b) => a + b, 0), cols = widths.map((w) => w * unit);
     const lines = cells.map((c, i) => this.wrap(c.text ?? "", c.style, cols[i] - 2 * PAD));

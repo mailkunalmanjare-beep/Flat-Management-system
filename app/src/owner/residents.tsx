@@ -11,7 +11,7 @@ import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { openDialog } from '../ui/overlay';
 import { C, usePhone, type Tone } from '../ui/theme';
-import { onboardDialog } from './occupant_dialogs';
+import { newPassword, onboardDialog } from './occupant_dialogs';
 import { ExtrasTile, flatLabel, Frame, Load, Page, refreshCounts, Status, t, useOwner, write } from './ui';
 
 const FLAT = 'flats(number, blocks(name), properties(name))';
@@ -36,7 +36,7 @@ function Invites() {
           {list.map((i) => {
             const s = stateOf(i), family = i.relation === 'FAMILY';
             return <Item key={i.id} icon={icon(family ? 'family_restroom' : 'person_outline')} title={`${i.name} · ${flatLabel(i.flats)}`} sub={[family && t.familyOf(i.occupants?.name ?? ''), i.phone, `${t.sentCount(i.sent_count)} · ${fmtDate(i.created_at)}`].filter(Boolean).join('\n')}
-              extras={<><Chip label={t.inviteState(s)} t={inviteTone(s)} />{s !== 'REVOKED' && <Btn kind="text" small danger label={s === 'JOINED' ? t.removeAccess : t.revoke} onPress={async () => { if (await write(() => api.post(`/invites/${i.id}/revoke`, {}))) await reload(); }} />}</>} />;
+              extras={<><Chip label={t.inviteState(s)} t={inviteTone(s)} />{s !== 'REVOKED' && <Btn testID={'newPassword' + i.id} kind="text" small icon="vpn_key" label={t.makePassword} onPress={() => newPassword(i)} />}{s !== 'REVOKED' && <Btn kind="text" small danger label={s === 'JOINED' ? t.removeAccess : t.revoke} onPress={async () => { if (await write(() => api.post(`/invites/${i.id}/revoke`, {}))) await reload(); }} />}</>} />;
           })}
         </>
       )}

@@ -50,6 +50,11 @@ const _flats: Rec[] = [
   },
 ];
 
+/** Light bills: two meters read this month, two last month, the rest never. */
+const _meter = (flat: string, reading: number, units: number | null, on: string, i = 0): Rec => ({ id: `mr-${flat}-${i}`, flat_id: flat, read_on: on, reading, units, rate: units ? 8.5 : null, amount: units ? units * 8.5 : null, photo_key: units ? 'm' : null, invoices: units ? { id: 'inv0', invoice_no: 'INV/2026/0041', status: i ? 'PAID' : 'UNPAID' } : null });
+const _meters: Rec[] = [_meter('flat31', 1365.5, 125.5, `${_month(0)}-01`), _meter('flat31', 1240, null, `${_month(1)}-01`, 1), _meter('flat32', 8412, 96, `${_month(1)}-01`), _meter('flat33', 530, null, `${_month(1)}-01`)];
+for (const f of _flats) f.meter_readings = _meters.filter((m) => m.flat_id === f.id);
+
 const _flatOf = (id: string): Rec => _flats.find((f) => f.id === id)!;
 
 const _lease = {
@@ -143,6 +148,7 @@ export const ownerTables: Tables = {
   ],
   'blocks': [{..._wing, 'property_id': 'prop1'}],
   'flats': _flats,
+  'meter_readings': _meters,
   'v_flat_balance': [
     {'flat_id': 'flat31', 'property_id': 'prop1', 'due': 229092, 'overdue': 129046, 'next_due_date': _day(5)},
     {'flat_id': 'flat32', 'property_id': 'prop1', 'due': 18500, 'overdue': 0, 'next_due_date': _day(5)},
@@ -170,6 +176,7 @@ export const ownerTables: Tables = {
       'ended_on': _day(-330),
       'monthly_rent': 98000,
     },
+    ...[1, 3].map((i) => ({ ..._lease, 'id': `lease${i + 1}`, 'flat_id': _home(i), 'occupant_id': `occ${i}`, 'end_date': _day(200), 'occupants': {'name': _people[i], 'phone': `+91982201000${i}`}, 'flats': _flatOf(_home(i)) })),
   ],
   'occupants': [
     ..._people.map((name, i) => (
@@ -353,6 +360,7 @@ export const ownerTables: Tables = {
     ...[0, 2].map((i) => (
       {
         'id': `i${i}`,
+        'occupant_id': `occ${i}`,
         'name': _people[i],
         'relation': i == 0 ? 'PRIMARY' : 'FAMILY',
         'phone': `+91982201000${i + 1}`,
@@ -442,6 +450,7 @@ export const ownerTables: Tables = {
   ],
   'org_settings': [
     {
+      'electricity_rate': 8.5,
       'due_day': 5,
       'lead_days': 5,
       'grace_days': 5,
@@ -511,10 +520,13 @@ export const ownerDashboard: Rec = {
 };
 
 /** A copy that the demo may change. */
-export const sampleOwner = (): Tables => ({ ...ownerTables, ...JSON.parse(JSON.stringify({ properties: ownerTables.properties, blocks: ownerTables.blocks, flats: ownerTables.flats })) });
+export const sampleOwner = (): Tables => ({ ...ownerTables, ...JSON.parse(JSON.stringify({ properties: ownerTables.properties, blocks: ownerTables.blocks, flats: ownerTables.flats, meter_readings: ownerTables.meter_readings, org_settings: ownerTables.org_settings })) });
 let made = 0;
 /** Adds, changes or deletes a property, block or flat in the sample, with the server's main refusals (property.ts). null = some other request. */
 export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}): Rec | null {
+  if (/^\/(occupants\/[^/]+\/invite|invites\/[^/]+\/password)$/.test(path)) return { id: 'i1', appUrl: 'https://flatapp-resident.vercel.app', password: 'KMPT4827' };
+  if (path === '/settings/electricity-rate') { l.org_settings[0].electricity_rate = Number(b.rate); return {}; }
+  if (path.startsWith('/meter-readings')) return meterSave(l, method, path, b);
   const [, kind, id, bulk] = path.match(/^\/(properties|blocks|flats)(?:\/([^/]+))?(\/flats\/bulk)?$/) ?? [];
   if (!kind) return null;
   const old = l[kind].find((r) => r.id === id), inside = l.flats.filter((f) => f[kind === 'blocks' ? 'block_id' : 'property_id'] === id);
@@ -542,6 +554,24 @@ export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}):
   }
   for (const p of l.properties) p.flats = l.flats.filter((f) => f.property_id === p.id).map((f) => ({ status: f.status }));
   return { id: out.id, created: out.created };
+}
+/** The server's rules of meter.ts, shortened. Every photo "shows" the next flat to read, 118 units further. */
+function meterSave(l: Tables, method: string, path: string, b: Rec): Rec {
+  const newest = (flat: string) => l.meter_readings.find((m) => m.flat_id === flat);
+  if (path.endsWith('/scan')) {
+    const f = l.flats.find((x) => x.status === 'OCCUPIED' && !newest(x.id)?.read_on.startsWith(_month(0))) ?? l.flats[0];
+    return { flatId: f.id, reading: (newest(f.id)?.reading ?? 2000) + 118, problem: null };
+  }
+  let out: Rec = {};
+  if (method === 'DELETE') l.meter_readings = l.meter_readings.filter((m) => !path.endsWith('/' + m.id));
+  else {
+    const last = b.newMeter ? null : newest(b.flatId), units = last ? Number(b.reading) - last.reading : null, lease = l.leases.some((x) => x.flat_id === b.flatId && x.status === 'ACTIVE');
+    const amount = b.bill && lease && units ? Math.round(units * Number(b.rate) * 100) / 100 : null;
+    l.meter_readings.unshift({ ..._meter(b.flatId, Number(b.reading), null, b.readOn, ++made), units, amount, rate: amount && Number(b.rate), photo_key: b.photoKey, invoices: amount && { id: 'inv0', invoice_no: 'INV/2026/0042', status: 'UNPAID' } });
+    out = { id: l.meter_readings[0].id, invoiceId: amount && 'inv0', units, amount };
+  }
+  for (const f of l.flats) f.meter_readings = l.meter_readings.filter((m) => m.flat_id === f.id);
+  return out;
 }
 const REPORT: Rec = {
       'columns': ['Property', 'Flat', 'Tenant', 'Period', 'Billed', 'Collected', 'Balance'],

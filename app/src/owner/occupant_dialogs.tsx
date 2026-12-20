@@ -10,7 +10,7 @@ import { openUrl } from '../device';
 import { Btn, Col, IconBtn, Row, T } from '../ui/base';
 import { Bind, Check, DateField, Field, FormDialog, SelectField, useForm, type FormState } from '../ui/form';
 import { Ic } from '../ui/icons';
-import { Dialog, openDialog, toast } from '../ui/overlay';
+import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
 import { C, R } from '../ui/theme';
 import { payModes } from './billing_dialogs';
 import { allFlats, amount, amountOf, fetched, FieldRow, FlatField, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
@@ -32,15 +32,23 @@ const Invite = ({ f }: { f: FormState<any> }) => <Check on={f.v.invite} label={t
 /** The current people of a flat (tenants, family, owner living there). */
 const occupantsOf = (flatId: string) => rows(db.from('occupants').select('id, name, phone, kind').eq('flat_id', flatId).eq('status', 'ACTIVE').is('deleted_at', null).order('created_at'));
 
-/** ADR-034: the sign-in details (name + mobile) after an invite. `invite` is the server's answer: {id, appUrl}. */
+/** ADR-050: the login ID and password after an invite. `invite` is the server's answer: {id, appUrl, password}. The password is shown only now. */
 export function showInvited({ name, phone, invite }: { name: string; phone: string; invite: Rec }) {
-  const message = t.inviteMessage(name, invite.appUrl ?? '', phone), line = (k: string, v: string) => <Row gap={8} style={{ paddingVertical: 4 }}><View style={{ width: 80 }}><T c={C.textMuted}>{k}</T></View><View style={{ flex: 1 }}><T w={600} sel>{v}</T></View></Row>;
+  const message = t.inviteMessage(name, invite.appUrl ?? '', local(phone), invite.password ?? ''), line = (k: string, v: string) => <Row gap={8} style={{ paddingVertical: 4 }}><View style={{ width: 130 }}><T c={C.textMuted}>{k}</T></View><View style={{ flex: 1 }}><T w={600} sel>{v}</T></View></Row>;
   return openDialog((close) => (
     <Dialog title={t.inviteCreated} icon={<Ic n="check_circle" size={40} color={C.success} />} close={() => close()} actions={[
       { label: t.close, kind: 'text', onPress: () => close() }, { label: t.copyDetails, icon: 'copy', kind: 'text', onPress: async () => { await Clipboard.setStringAsync(message); toast(t.detailsCopied); } },
       { label: t.shareWhatsapp, icon: 'chat_outlined', onPress: () => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`) },
-    ]}>{line(t.signInName, name)}{line(t.mobile, phone)}<T s={13} c={C.textMuted} style={{ marginTop: 8 }}>{t.nameExactHelp}</T></Dialog>
+    ]}>{line(t.website, invite.appUrl ?? '')}{line(t.loginId, local(phone))}{line(t.password, invite.password ?? '')}<T s={13} c={C.textMuted} style={{ marginTop: 8 }}>{t.passwordOnce}</T></Dialog>
   ));
+}
+/** The sign-in details again: the password is not kept, so the tenant gets a new one. Invites the tenant when that was never done. */
+export async function shareLogin(id: string, { name, phone }: Rec): Promise<void> {
+  const had = await row(db.from('resident_invites').select('id, name, phone').eq('occupant_id', id).eq('relation', 'PRIMARY').is('revoked_at', null).limit(1).maybeSingle());
+  if (had) await newPassword(had); else await showInvited({ name, phone, invite: await api.post(`/occupants/${id}/invite`, { name, phone }) });
+}
+export async function newPassword({ id, name, phone }: Rec): Promise<void> {
+  if (await confirm({ title: t.makePassword, body: t.newPasswordHelp(name), ok: t.makePassword, cancel: t.cancel })) await showInvited({ name, phone, invite: await api.post(`/invites/${id}/password`, {}) });
 }
 
 /** P1-OCC-01 add / edit occupant. The tenant fills in everything else through KYC in the resident app.
@@ -239,7 +247,7 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
     <FormDialog title={inviteTenant ? t.inviteTenant : t.addOccupant} saveLabel={inviteTenant ? t.inviteTenant : undefined} width={640} close={close} f={f} save={save}>
       <T c={C.textMuted}>{inviteTenant ? t.inviteHelp : t.occupantShortHelp}</T>{!flats.length && <T c={C.danger}>{t.noVacantFlats}</T>}
       <FlatField f={f} flats={flats} onChange={(id) => void pickFlat(id)} />{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}
-      <Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" help={inviteTenant ? t.nameExactHelp : undefined} rule={required} />
+      <Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} />
       <FieldRow><Mobile f={f} />{!inviteTenant && !v.tenant && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</FieldRow>
       {(!inviteTenant || needsLease()) && (
         <Col gap={14}>

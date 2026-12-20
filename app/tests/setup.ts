@@ -3,7 +3,7 @@ jest.mock('@react-native-async-storage/async-storage', () => require('@react-nat
 jest.mock('../src/core/live', () => ({ watch: () => () => {}, useLive: () => {} }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
 jest.mock('../src/device', () => ({
-  ...jest.requireActual('../src/device/types'), pickFile: jest.fn(async () => ({ name: 'photo.jpg', bytes: new Uint8Array([1, 2, 3]) })), openUrl: jest.fn(), saveBytes: jest.fn(), readQr: jest.fn(async () => 'qr'), canCheckout: false, openCheckout: jest.fn(),
+  ...jest.requireActual('../src/device/types'), pickFile: jest.fn(async () => ({ name: 'photo.jpg', bytes: new Uint8Array([1, 2, 3]) })), pickPhoto: jest.fn(async () => ({ name: 'photo.jpg', bytes: new Uint8Array([1, 2, 3]), uri: 'photo.jpg' })), canCall: jest.fn(() => true), openUrl: jest.fn(), saveBytes: jest.fn(), readQr: jest.fn(async () => 'qr'), canCheckout: false, openCheckout: jest.fn(),
 }));
 (globalThis as any).fetch = sampleFetch;
 beforeEach(() => void resetDemo());
