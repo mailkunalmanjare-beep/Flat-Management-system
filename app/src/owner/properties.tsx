@@ -15,8 +15,8 @@ import { Dialog, MoreMenu, openDialog, toast } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { Pill } from '../ui/shell';
 import { C, usePhone } from '../ui/theme';
-import { AddFlats } from './add_flats';
-import { BuildingView, FlatChip, flatStatusLabel, typeLabel, type Flat } from './building';
+import { AddFlats, numberingOf, planFlats } from './add_flats';
+import { BuildingView, byNumber, FlatChip, flatStatusLabel, floorLabel, typeLabel, type Flat } from './building';
 import { ask, FieldRow, Filter, Filters, flatLabel, Frame, Load, Page, refreshCounts, required, t, useOwner, write } from './ui';
 
 const TYPES = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE', 'OTHER'];
@@ -99,11 +99,38 @@ export function PropertyScreen() {
   const { nav } = useOwner(), { id, query } = usePage(), phone = usePhone(), [block, setBlock] = useState<string | null>(null), [type, setType] = useState<string | null>(null), [tab, setTab] = useState(0), asked = useRef(false);
   const q = useLoad(() => loadProperty(id), 'property:' + id, { keep: true }), { reload } = q;
   const changed = async (f: () => Promise<unknown>) => { if (await write(f)) await reload(); };
-  const editFlat = async (blocks: Rec[], flat?: Flat) => { if (await openDialog((close) => <FlatDialog propertyId={id} blocks={blocks} flat={flat} blockId={block} close={close} />)) await reload(); };
-  const addFlats = async ({ property, blocks, flats }: Loaded) => {
-    const r = await openDialog<string>((close) => <AddFlats propertyName={property.name} blocks={blocks} flats={flats} blockId={block} planRoom={planRoom} save={(b) => api.post(`/properties/${id}/flats/bulk`, b)} close={close} />);
-    if (r === 'saved') await reload();
-    if (r === 'single') await editFlat(blocks);
+  const editFlat = async (blocks: Rec[], flat?: Flat, start?: Partial<Flat>) => { if (await openDialog((close) => <FlatDialog propertyId={id} blocks={blocks} flat={flat} start={start} blockId={block} close={close} />)) await reload(); };
+  const importFlats = async () => { if (await openDialog<boolean>((close) => <ImportFlats propertyId={id} close={close} />)) await reload(); };
+  /** A building = a block, or the flats without one. */
+  const buildings = ({ property, blocks, flats }: Loaded) => {
+    const loose = flats.filter((f) => !f.block_id);
+    return [...blocks.map((b) => ({ id: b.id as string | null, name: b.name as string, flats: flats.filter((f) => f.block_id === b.id) })), ...(loose.length ? [{ id: null, name: blocks.length ? t.noBlock : (property.name as string), flats: loose }] : [])];
+  };
+  const build = async (mode: 'new' | 'wing' | 'floor', d: Loaded, on?: ReturnType<typeof buildings>[number]) => {
+    const r = await openDialog<string>((close) => <AddFlats title={mode === 'floor' ? t.addFloorTo(on!.id || !d.blocks.length ? on!.name : t.looseFlats) : mode === 'wing' ? t.addWing : `${t.addFlats} · ${d.property.name}`} mode={mode} had={on?.flats ?? []} wings={d.blocks.map((b) => b.name)} planRoom={planRoom} save={(b) => api.post(`/properties/${id}/flats/bulk`, { blockId: on?.id ?? null, ...b })} close={close} />);
+    if (r === 'saved') { refreshCounts(); await reload(); }
+    if (r === 'excel') await importFlats();
+  };
+  /** The next free number on that floor, like its neighbours. */
+  const addFlatOn = (d: Loaded, b: ReturnType<typeof buildings>[number], floor: number) => {
+    const type = b.flats.filter((f) => f.floor === floor).sort(byNumber).pop()?.type ?? '2BHK', [next] = planFlats({ [floor]: [{ type }] }, b.flats.map((f) => f.number), numberingOf(b.flats));
+    return editFlat(d.blocks, undefined, { ...next, block_id: b.id });
+  };
+  /** An empty property: straight to its building. Otherwise ask what to add. */
+  const addFlats = async (d: Loaded) => {
+    const all = buildings(d);
+    if (!all.length) return build('new', d);
+    const what = await openDialog<() => unknown>((close) => (
+      <Dialog small title={t.whatToAdd} close={() => close()}>
+        <View>
+          {all.map((b) => <Tile key={String(b.id)} icon="layers" title={all.length < 2 ? t.addFloor : t.addFloorTo(b.id ? b.name : t.looseFlats)} sub={t.addFloorHelp} onPress={() => close(() => build('floor', d, b))} />)}
+          <Tile icon="door_front_door_outlined" title={t.addOneFlat} sub={t.addOneFlatHelp} onPress={() => close(() => editFlat(d.blocks))} />
+          <Tile icon="apartment_outlined" title={t.addWing} sub={t.addWingHelp} onPress={() => close(() => build('wing', d))} />
+          <Tile icon="upload_file" title={t.importFlats} sub={t.importFlatsHelp} onPress={() => close(() => importFlats())} />
+        </View>
+      </Dialog>
+    ));
+    await what?.();
   };
   useEffect(() => {
     if (query.add !== '1' || !q.data || asked.current) return;
@@ -112,7 +139,6 @@ export function PropertyScreen() {
     void addFlats(q.data).then(() => nav.full === here && nav.replace('/properties/' + id)); // drop ?add=1, so a refresh doesn't reopen the form
   }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const blockName = async (title: string, initial = '') => { const v = (await openDialog<string>((close) => <BlockName title={title} initial={initial} close={close} />))?.trim(); return v && v !== initial ? v : null; };
-  const addBlock = async () => { const name = await blockName(t.addBlock); if (name) await changed(() => api.post(`/properties/${id}/blocks`, { name })); };
   const rename = async (b: Rec) => { const name = await blockName(t.renameBlock, b.name); if (name) await changed(() => api.put('/blocks/' + b.id, { name })); };
   const occupied = (l: Flat[]) => l.filter((f) => f.status === 'OCCUPIED').map((f) => f.number).sort();
   /** The block goes with its flats; flats with a tenant stop it (the server checks the same), so say which. */
@@ -122,7 +148,7 @@ export function PropertyScreen() {
     if (!(await ask(inside.length ? t.deleteBlockAndFlatsConfirm(b.name, inside.length) : t.deleteBlockConfirm(b.name), t.delete))) return;
     await changed(async () => { await api.delete('/blocks/' + b.id); setBlock((x) => (x === b.id ? null : x)); });
   };
-  /** Flats outside any block go one by one. */
+  /** A floor, or the flats outside any block: they go one by one. */
   const deleteAll = async (name: string, inside: Flat[]) => {
     const busy = occupied(inside);
     if (busy.length) return message(t.deleteAllFlats, t.blockHasTenants(name, busy.join(', ')));
@@ -134,12 +160,12 @@ export function PropertyScreen() {
   const matches = (f: Flat) => (!type || f.type === type) && (tab === 1 ? f.status === 'VACANT' : tab === 2 ? f.status === 'OCCUPIED' : tab === 3 ? f.status !== 'VACANT' && f.due > 0 : true);
   const d = q.data;
   return (
-    <Frame title={d?.property.name ?? t.propertiesTitle} actions={d && <><Btn icon="add" label={t.addFlats} onPress={() => void addFlats(d)} /><MoreMenu label={t.moreActions} items={[{ label: t.addOneFlat, onPress: () => void editFlat(d.blocks) }, { label: t.addBlock, onPress: addBlock }, { label: t.importFlats, onPress: async () => { if (await openDialog<boolean>((close) => <ImportFlats propertyId={id} close={close} />)) await reload(); } }]} /></>}>
+    <Frame title={d?.property.name ?? t.propertiesTitle} actions={d && <Btn icon="add" label={t.addFlats} onPress={() => void addFlats(d)} />}>
       <Load of={q}>
-        {({ property, blocks, flats }) => {
-          const types = TYPES.filter((x) => flats.some((f) => f.type === x)), loose = flats.filter((f) => !f.block_id), looseName = blocks.length ? t.noBlock : property.name;
+        {(d) => {
+          const { blocks, flats } = d, all = buildings(d), types = TYPES.filter((x) => flats.some((f) => f.type === x));
           const view = { matches, onOpen: (f: Flat) => nav.push('/flats/' + f.id), onEditFlat: (f: Flat) => void editFlat(blocks, f), onDeleteFlat: deleteFlat };
-          if (!flats.length && !blocks.length) return <EmptyState icon="door_front_door_outlined" message={t.noFlats} action={t.addFlats} onAction={() => void addFlats({ property, blocks, flats })} />;
+          if (!flats.length && !blocks.length) return <EmptyState icon="door_front_door_outlined" message={t.noFlats} action={t.addFlats} onAction={() => void addFlats(d)} />;
           return (
             <Page>
               <Row wrap gap={12}>
@@ -147,8 +173,10 @@ export function PropertyScreen() {
                 <PillTabs labels={[t.all, t.statusVacant, t.statusOccupied, t.filterDue]} selected={tab} onSelect={setTab} />
                 {types.length > 1 && <Pill h={phone ? 48 : 38} label={type ? typeLabel(type) : t.allTypes} items={[{ label: t.allTypes, on: !type, onPress: () => setType(null) }, ...types.map((x) => ({ label: typeLabel(x), on: x === type, onPress: () => setType(x) }))]} />}
               </Row>
-              {blocks.filter((b) => !block || b.id === block).map((b) => { const inside = flats.filter((f) => f.block_id === b.id); return <BuildingView key={b.id} title={b.name} flats={inside} {...view} onRenameBlock={() => rename(b)} onDeleteBlock={() => deleteBlock(b, inside)} />; })}
-              {!block && loose.length > 0 && <BuildingView title={looseName} flats={loose} {...view} onDeleteAll={() => deleteAll(looseName, loose)} />}
+              {all.filter((b) => !block || b.id === block).map((b) => (
+                <BuildingView key={String(b.id)} title={b.name} flats={b.flats} {...view} onAddFloor={() => build('floor', d, b)} onAddFlat={(floor) => addFlatOn(d, b, floor)} onDeleteFloor={(floor) => deleteAll(floorLabel(floor), b.flats.filter((f) => f.floor === floor))}
+                  {...(b.id ? { onRenameBlock: () => rename(b), onDeleteBlock: () => deleteBlock(b, b.flats) } : { onDeleteAll: () => deleteAll(b.name, b.flats) })} />
+              ))}
             </Page>
           );
         }}
@@ -161,8 +189,8 @@ function BlockName({ title, initial, close }: { title: string; initial: string; 
   return <Dialog small title={title} width={360} close={() => close()} actions={[{ label: t.cancel, kind: 'text', onPress: () => close() }, { label: t.save, testID: 'save', onPress: go }]}><Field f={f} k="blockName" label={t.blockName} maxLength={40} autoFocus enter={go} /></Dialog>;
 }
 /** Closes with 'saved' or 'archived'. */
-export function FlatDialog({ propertyId, blocks, flat, blockId = null, close }: { propertyId: string; blocks: Rec[]; flat?: Flat; blockId?: string | null; close: (v?: 'saved' | 'archived') => void }) {
-  const f = useForm({ number: flat?.number ?? '', block: flat?.block_id ?? blockId, type: flat?.type ?? '2BHK', floor: flat?.floor?.toString() ?? '', area: flat?.area_sqft == null ? '' : String(num(flat.area_sqft)), status: flat?.status ?? 'VACANT' }), occupied = flat?.status === 'OCCUPIED';
+export function FlatDialog({ propertyId, blocks, flat, start, blockId = null, close }: { propertyId: string; blocks: Rec[]; flat?: Flat; /** Filled in for a new flat. */ start?: Partial<Flat>; blockId?: string | null; close: (v?: 'saved' | 'archived') => void }) {
+  const f = useForm({ number: (flat ?? start)?.number ?? '', block: start ? (start.block_id ?? null) : (flat?.block_id ?? blockId), type: (flat ?? start)?.type ?? '2BHK', floor: (flat ?? start)?.floor?.toString() ?? '', area: flat?.area_sqft == null ? '' : String(num(flat.area_sqft)), status: flat?.status ?? 'VACANT' }), occupied = flat?.status === 'OCCUPIED';
   const save = async () => {
     if (!f.ok()) return;
     const v = f.v, body = { propertyId, blockId: v.block, number: v.number.trim(), floor: v.floor.trim() ? +v.floor : null, type: v.type, areaSqft: v.area.trim() ? +v.area : null, ...(flat ? { status: v.status } : {}) };
@@ -175,7 +203,7 @@ export function FlatDialog({ propertyId, blocks, flat, blockId = null, close }: 
       <Col gap={14}>
         <Field f={f} k="number" label={t.flatNumber} placeholder="A-101" autoFocus={!flat} rule={required} />
         {blocks.length > 0 && <SelectField f={f} k="block" label={t.blockName} options={[{ value: null, label: t.noBlock }, ...blocks.map((b) => ({ value: b.id, label: b.name }))]} />}
-        <FieldRow gap={16}><SelectField f={f} k="type" label={t.flatType} options={TYPES.map((x) => ({ value: x, label: x }))} /><Field f={f} k="floor" label={t.floor} inputMode="text" rule={(v) => !!v.trim() && !/^-?\d{1,3}$/.test(v.trim()) && t.invalidNumber} /></FieldRow>
+        <FieldRow gap={16}><SelectField f={f} k="type" label={t.flatType} options={TYPES.map((x) => ({ value: x, label: typeLabel(x) }))} /><Field f={f} k="floor" label={t.floor} help={t.floorHelp} inputMode="text" rule={(v) => !!v.trim() && !/^-?\d{1,3}$/.test(v.trim()) && t.invalidNumber} /></FieldRow>
         <Field f={f} k="area" label={t.area} inputMode="decimal" rule={(v) => !!v.trim() && !(+v > 0) && t.invalidNumber} />
         {flat && <SelectField f={f} k="status" label={t.status} off={occupied} options={(occupied ? ['OCCUPIED'] : ['VACANT', 'MAINTENANCE']).map((x) => ({ value: x, label: flatStatusLabel(x) }))} />}
       </Col>

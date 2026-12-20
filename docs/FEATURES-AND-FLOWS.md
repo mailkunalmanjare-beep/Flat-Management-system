@@ -97,7 +97,8 @@ How the Android app behaves:
 - Each block is drawn **like the real building**, floor by floor, with colours and text for vacant, occupied, maintenance, paid, due and overdue.
 - Filter by status, dues and flat type. Flats that do not match fade.
 - Blocks or wings: add, rename, delete. Deleting a block deletes its flats too, but is refused while a flat has a tenant.
-- Add one flat, or **a whole building at once**: number of floors, ground floor, flats of each type per floor, a different layout for single floors, and a live preview. Up to 300 flats at a time.
+- **A whole building at once** with a few questions: floors, flats on each floor, type, what is on the ground floor, how flats are numbered (101, 102… or 1, 2, 3…). The building is drawn while answering; tap a flat to change its type or number, on every floor or only there. Up to 300 flats at a time.
+- **Add a floor** on top of a building: same flats as the floor below, numbers continue. **+** on a floor adds one flat there with the next number filled in. The top floor can be deleted while it has no tenants.
 - **Import flats from Excel**: download the template, fill it, upload it. Up to 1,000 rows at a time. Bad rows are skipped and listed with the reason. Missing blocks are created.
 - Delete all flats outside any block.
 

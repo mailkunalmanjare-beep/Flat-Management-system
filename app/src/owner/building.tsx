@@ -11,34 +11,45 @@ import { flatTone, t } from './ui';
 /** A flat as the pages use it: `due`/`overdue` from v_flat_balance, the tenant's name, and whether that tenant has no lease yet. */
 export type Flat = { id: string; block_id: string | null; number: string; floor: number | null; type: string; area_sqft: number | null; status: string; due: number; overdue: number; occupant: string | null; leaseMissing: boolean };
 export const floorLabel = (f: number | null) => (f == null ? t.otherFloor : f === 0 ? t.groundFloor : f < 0 ? t.basementN(-f) : t.floorN(f));
-export const typeLabel = (type: string) => (type === 'SHOP' ? t.shop : type);
+export const typeLabel = (type: string) => (type === 'SHOP' ? t.shop : type === 'OFFICE' ? t.office : type);
 export const flatStatusLabel = (s: string) => (s === 'OCCUPIED' ? t.statusOccupied : s === 'MAINTENANCE' ? t.statusMaintenance : t.statusVacant);
 /** "Lease missing": a tenant lives there without one (the stored status stays Vacant, P1-PROP-05). */
 export const FlatChip = ({ status, leaseMissing }: { status: string; leaseMissing?: boolean }) => (leaseMissing ? <Chip label={t.leaseMissing} t="warning" /> : <Chip label={flatStatusLabel(status)} t={flatTone(status)} />);
 /** 2 before 10, 99 before 101. */
-const byNumber = (a: Flat, b: Flat) => a.number.length - b.number.length || (a.number < b.number ? -1 : 1);
+export const byNumber = (a: Flat, b: Flat) => a.number.length - b.number.length || (a.number < b.number ? -1 : 1);
 
 type On = (f: Flat) => unknown;
-type Props = { title: string; flats: Flat[]; matches: (f: Flat) => boolean; onOpen: On; onRenameBlock?: () => unknown; onDeleteBlock?: () => unknown; onDeleteAll?: () => unknown; onEditFlat?: On; onDeleteFlat?: On };
+type Props = { title: string; flats: Flat[]; matches: (f: Flat) => boolean; onOpen: On; onRenameBlock?: () => unknown; onDeleteBlock?: () => unknown; onDeleteAll?: () => unknown; onEditFlat?: On; onDeleteFlat?: On; onAddFloor?: () => unknown; onAddFlat?: (floor: number) => unknown; onDeleteFloor?: (floor: number) => unknown };
 /** Flats that fail `matches` fade, so the building keeps its shape. */
-export function BuildingView({ title, flats, matches, onOpen, onRenameBlock, onDeleteBlock, onDeleteAll, onEditFlat, onDeleteFlat }: Props) {
+export function BuildingView({ title, flats, matches, onOpen, onRenameBlock, onDeleteBlock, onDeleteAll, onEditFlat, onDeleteFlat, onAddFloor, onAddFlat, onDeleteFloor }: Props) {
   const phone = usePhone(), narrow = useWindowDimensions().width < 600, [w, setW] = useState(300), n = Math.min(6, Math.max(2, Math.floor(w / 140))), count = (s: string) => flats.filter((f) => f.status === s).length;
   const floors = [...new Set(flats.map((f) => f.floor))].sort((a, b) => (a == null ? 1 : b == null ? -1 : b - a));
+  const highest = floors[0], dropTop = onDeleteFloor && floors.length > 1 && highest != null ? () => onDeleteFloor(highest) : undefined, width = phone ? (w - 8 * (n - 1)) / n : 118;
   // no menu on phones (too small to tap): the flat's page has Edit and Archive
-  const tiles = (floor: number | null) => <Row wrap top gap={8}>{flats.filter((f) => f.floor === floor).sort(byNumber).map((f) => <Tile key={f.id} f={f} faded={!matches(f)} onOpen={onOpen} width={phone ? (w - 8 * (n - 1)) / n : 132} onEdit={phone ? undefined : onEditFlat} onDelete={phone ? undefined : onDeleteFlat} />)}</Row>;
+  const tiles = (floor: number | null) => <Row wrap top gap={8}>{flats.filter((f) => f.floor === floor).sort(byNumber).map((f) => <Tile key={f.id} f={f} faded={!matches(f)} onOpen={onOpen} width={width} onEdit={phone ? undefined : onEditFlat} onDelete={phone ? undefined : onDeleteFlat} />)}</Row>;
+  const plus = (floor: number | null) => onAddFlat && floor != null && <Add label={t.addFlatOn(floorLabel(floor))} width={44} height={phone ? 36 : 76} onPress={() => onAddFlat(floor)} />;
   return (
     <Card pad={narrow ? 14 : 22} gap={8}>
       <Row>
         <Row wrap between flex style={{ columnGap: 12 }}><T s={16} w={600} h>{title}</T><T s={13} c={C.textMuted}>{t.blockSummary(flats.length, count('OCCUPIED'), count('VACANT'))}</T></Row>
-        {(onRenameBlock || onDeleteBlock || onDeleteAll) && <MoreMenu label={t.blockOptions} items={[onRenameBlock && { icon: 'edit_outlined', label: t.renameBlock, onPress: onRenameBlock }, onDeleteBlock && { icon: 'delete_outline', label: t.deleteBlock, onPress: onDeleteBlock, danger: true }, onDeleteAll && { icon: 'delete_outline', label: t.deleteAllFlats, onPress: onDeleteAll, danger: true }]} />}
+        {(onRenameBlock || onDeleteBlock || onDeleteAll || dropTop) && <MoreMenu label={t.blockOptions} items={[onRenameBlock && { icon: 'edit_outlined', label: t.renameBlock, onPress: onRenameBlock }, dropTop && { icon: 'delete_outline', label: t.deleteFloor(floorLabel(highest)), onPress: dropTop, danger: true }, onDeleteBlock && { icon: 'delete_outline', label: t.deleteBlock, onPress: onDeleteBlock, danger: true }, onDeleteAll && { icon: 'delete_outline', label: t.deleteAllFlats, onPress: onDeleteAll, danger: true }]} />}
       </Row>
+      {onAddFloor && <Add testID="addFloor" label={t.addFloor} text height={44} onPress={onAddFloor} />}
       <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {floors.map((floor) => {
           const name = <T s={13} w={500} c={C.textSecondary}>{floorLabel(floor)}</T>;
-          return <View key={String(floor)}><Line />{phone ? <View style={{ paddingVertical: 10, gap: 6 }}>{name}{tiles(floor)}</View> : <Row top style={{ paddingVertical: 10 }}><View style={{ width: narrow ? 62 : 92, paddingTop: 12 }}>{name}</View><View style={{ flex: 1 }}>{tiles(floor)}</View></Row>}</View>;
+          return <View key={String(floor)}><Line />{phone ? <View style={{ paddingVertical: 10, gap: 6 }}><Row between>{name}{plus(floor)}</Row>{tiles(floor)}</View> : <Row top gap={8} style={{ paddingVertical: 10 }}><View style={{ width: narrow ? 62 : 92, paddingTop: 12 }}>{name}</View><View style={{ flex: 1 }}>{tiles(floor)}</View>{plus(floor)}</Row>}</View>;
         })}
       </View>
     </Card>
+  );
+}
+/** A dashed place where something new can go. */
+function Add({ label, text, width, height, onPress, testID }: { label: string; text?: boolean; width?: number; height: number; onPress: () => unknown; testID?: string }) {
+  return (
+    <Pressable testID={testID} role="button" aria-label={label} onPress={() => void onPress()} style={({ pressed }) => ({ width, minHeight: height, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: R.sm, borderWidth: 1, borderStyle: 'dashed', borderColor: C.primary, opacity: pressed ? 0.6 : 1 })}>
+      <Ic n="add" size={20} color={C.primary} />{text && <T w={500} c={C.primary}>{label}</T>}
+    </Pressable>
   );
 }
 /** Colour never alone: the last line always says it. */

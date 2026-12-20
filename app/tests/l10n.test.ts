@@ -15,5 +15,5 @@ test('every language has every text, of the same kind', () => {
     expect(Object.keys(l).sort()).toEqual(k);
     for (const x of k) expect([x, typeof l[x], l[x].length > 0]).toEqual([x, typeof (en as any)[x], true]);
   }
-  expect(Object.keys(owner).length).toBe(616);
+  expect(Object.keys(owner).length).toBe(637);
 });

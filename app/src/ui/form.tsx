@@ -51,7 +51,7 @@ export function Input({ value, onChange, label, help, error, prefix, suffix, lin
     <Frame label={label} help={help} error={error} focus={focus} off={off}>
       <Row>
         {prefix && <T c={C.textSecondary} style={{ paddingLeft: 14 }}>{prefix}</T>}
-        <TextInput {...p} aria-label={label ?? p.placeholder} aria-invalid={!!error} value={value} onChangeText={onChange} editable={!off} multiline={lines > 1} numberOfLines={lines > 1 ? lines : undefined} placeholderTextColor={C.textMuted}
+        <TextInput {...p} aria-label={label ?? p['aria-label'] ?? p.placeholder} aria-invalid={!!error} value={value} onChangeText={onChange} editable={!off} multiline={lines > 1} numberOfLines={lines > 1 ? lines : undefined} placeholderTextColor={C.textMuted}
           onFocus={(e) => { setFocus(true); p.onFocus?.(e); }} onBlur={(e) => { setFocus(false); p.onBlur?.(e); }} onSubmitEditing={enter && (() => enter())} submitBehavior={lines > 1 ? 'newline' : 'blurAndSubmit'}
           style={[{ flex: 1, minWidth: 0, fontFamily: FONT[400], fontSize: 14, color: C.text, paddingHorizontal: 14, paddingVertical: 11, paddingLeft: prefix ? 6 : 14, minHeight: lines > 1 ? 20 * lines + 24 : 46, textAlignVertical: lines > 1 ? 'top' : 'center' }, isWeb && ({ outlineStyle: 'none' } as any)]} />
         {suffix}

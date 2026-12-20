@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- Fixed: the sample owner account showed the FREE plan limit (10 flats) although it is on the unlimited plan. It now also keeps the properties, blocks and flats you add, change or delete until the page is refreshed.
+- P1-PROP-09: adding floors and flats is much simpler. A new building is a few plain questions (floors, flats on each floor, type) with the building drawn as you answer; tap a flat to change it on every floor or only there. New: "Add a floor" on top of a building (copies the floor below and continues its numbers), "+" on every floor, numbering 1, 2, 3…, delete the top floor. "Add flats" asks what to add.
 - ADR-046: owners can sign in with email and password again, next to Google and mobile number.
 - The owner website's first screen has three logins: Owner / admin, Resident and Operator (opens the operator website; not shown in the phone app).
 - ADR-041: the operator website asks only for a password, no email.

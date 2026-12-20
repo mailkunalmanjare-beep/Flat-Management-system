@@ -11,12 +11,13 @@ import { AgreementTable } from '../src/owner/agreement';
 import { ApplyForm } from '../src/owner/agreement_apply';
 import { OwnerApp } from '../src/owner/app';
 import { LoginScreen } from '../src/owner/auth';
-import { AddFlats, planFlats } from '../src/owner/add_flats';
+import { AddFlats, numberingOf, planFlats } from '../src/owner/add_flats';
 import { BuildingView, type Flat } from '../src/owner/building';
 import { KycReviewCard } from '../src/owner/kyc';
 import { OccupantRow } from '../src/owner/money';
 import { firstBillDue, showInvited, tenantForm } from '../src/owner/occupant_dialogs';
 import { OnboardingScreen } from '../src/owner/onboarding';
+import { ownerSave, sampleOwner } from '../src/demo/owner';
 import { PoliceTable } from '../src/owner/police';
 import { AiCheck, ProofCards } from '../src/owner/proofs';
 import { counts, OwnerCtx, parentOf } from '../src/owner/ui';
@@ -28,7 +29,7 @@ const PATHS = ['/', '/flats', '/properties', '/properties/prop1', '/flats/flat31
   '/expenses', '/reports', '/police', '/agreements', '/agreements/owner', '/agreements/apply?flat=flat31', '/settings', '/security'];
 /** What to tap on a page, in order, and a text that must be there afterwards. */
 const TAPS: [path: string, taps: string[], then: string | RegExp][] = [
-  ['/properties', [t.addProperty], t.propertyName], ['/properties/prop1', [t.addFlats], 'How many floors?'], ['/flats/flat31', ['Lease'], t.moveOut], ['/flats/flat31', ['Charges'], 'Add charge'], ['/flats/flat31', ['Invoices'], 'INV/2026/0040'],
+  ['/properties', [t.addProperty], t.propertyName], ['/properties/prop1', [t.addFlats], 'Add another wing or block'], ['/flats/flat31', ['Lease'], t.moveOut], ['/flats/flat31', ['Charges'], 'Add charge'], ['/flats/flat31', ['Invoices'], 'INV/2026/0040'],
   ['/flats/flat31', ['Payments'], 'RCT/2026/0030'], ['/flats/flat31', ['Complaints'], 'Kitchen sink is leaking and the cabinet below is wet'], ['/flats/flat31', ['Edit flat'], 'Flat number'], ['/flats/flat31', ['Charges', 'Add charge'], t.chargeType],
   ['/flats/flat31', ['Lease', 'Add occupant'], t.fullName], ['/flats/flat31', ['Lease', 'Move out'], t.moveOut], ['/flats/flat34', ['Add lease'], 'Monthly rent'], ['/occupants', ['Add occupant'], 'Flat'],
   ['/invoices', ['Generate now'], t.month], ['/invoices', ['Ad hoc invoice'], 'Flat'], ['/invoices/inv0', ['Record payment'], 'Amount'], ['/payments', ['To approve (2)'], /UTR 412345678901/], ['/complaints', ['New complaint'], 'Title'],
@@ -184,48 +185,143 @@ describe('onboarding (ADR-047)', () => {
 
 const flat = (number: string, floor: number | null, more: Partial<Flat> = {}): Flat => ({ id: number, block_id: null, number, floor, type: '1BHK', area_sqft: null, status: 'VACANT', due: 0, overdue: 0, leaseMissing: false, occupant: null, ...more });
 describe('add flats (P1-PROP-09)', () => {
-  test('numbers each floor, smallest type first, ground as 001; used numbers are skipped', () => {
-    const plan = planFlats({ 2: [0, 0, 0, 1, 0, 0], 0: [0, 0, 0, 0, 0, 2], 1: [1, 0, 1, 0, 0, 0], 12: [0, 1, 0, 0, 0, 0] }, new Set());
-    expect(plan.map((f) => `${f.number} ${f.floor} ${f.type}`)).toEqual(['001 0 SHOP', '002 0 SHOP', '101 1 1RK', '102 1 2BHK', '201 2 3BHK', '1201 12 1BHK']);
-    expect(planFlats({ 1: [0, 2, 0, 0, 0, 0] }, new Set(['101', '103'])).map((f) => f.number)).toEqual(['102', '104']);
+  const two = (a: string, b = a) => [{ type: a }, { type: b }], short = (l: { number: string; floor: number; type: string }[]) => l.map((f) => `${f.number} ${f.floor} ${f.type}`);
+  test('numbers go floor by floor; used numbers are skipped, typed ones are kept', () => {
+    expect(short(planFlats({ 2: two('3BHK'), 0: two('SHOP'), 1: two('1RK', '2BHK'), 12: [{ type: '1BHK' }] }, []))).toEqual(['001 0 SHOP', '002 0 SHOP', '101 1 1RK', '102 1 2BHK', '201 2 3BHK', '202 2 3BHK', '1201 12 1BHK']);
+    expect(planFlats({ 1: two('1BHK') }, ['101', '103']).map((f) => f.number)).toEqual(['102', '104']);
+    expect(planFlats({ 1: [{ type: '1BHK' }, { type: '1BHK', number: ' a-7 ' }, { type: '1BHK' }] }, []).map((f) => f.number)).toEqual(['101', 'A-7', '103']);
+    expect(planFlats({ 0: two('1BHK'), 1: two('1BHK') }, [], { prefix: '', per: 0 }).map((f) => f.number)).toEqual(['1', '2', '3', '4']);
   });
-  const each = 'Flats on each floor';
+  test('new flats follow the numbers the building already has', () => {
+    const next = (had: [string, number][], floor: number) => { const l = had.map(([n, f]) => flat(n, f)); return planFlats({ [floor]: two('1BHK') }, l.map((f) => f.number), numberingOf(l)).map((f) => f.number); };
+    expect(next([['101', 1], ['201', 2], ['202', 2]], 3)).toEqual(['301', '302']);
+    expect(next([['A-101', 1], ['A-201', 2]], 3)).toEqual(['A-301', 'A-302']);
+    expect(next([['11', 1], ['12', 1], ['21', 2]], 3)).toEqual(['31', '32']);
+    expect(next([['1', 0], ['2', 0], ['3', 1], ['4', 1]], 2)).toEqual(['5', '6']);
+    expect(next([['101', 1], ['102', 1]], 1)).toEqual(['103', '104']);
+    expect(next([], 1)).toEqual(['101', '102']);
+  });
   let saved: Rec | undefined;
-  const form = async (p: { max?: number; flats?: Flat[]; blockId?: string } = {}) => {
+  const form = async (p: Partial<React.ComponentProps<typeof AddFlats>> & { max?: number } = {}) => {
     saved = undefined;
     await show(<View />);
-    void openDialog((close) => <AddFlats propertyName="Tower" blocks={[{ id: 'b1', name: 'A' }]} flats={p.flats ?? []} blockId={p.blockId} planRoom={async () => ({ used: 0, max: p.max ?? null })} save={async (b) => { saved = b; }} close={close} />);
+    void openDialog((close) => <AddFlats title="Add flats" mode="new" had={[]} wings={[]} {...p} planRoom={async () => ({ used: 0, max: p.max ?? null })} save={async (b) => { saved = b; }} close={close} />);
     await settle();
   };
   const numbers = () => saved!.flats.map((f: Rec) => `${f.number} ${f.type}`);
-  test.each([1400, 390])('one row of types fills every floor; one floor can differ (%i px)', async (w) => {
-    size(w);
+  test.each([1400, 320])('a new building: floors, flats on each, type; ready to create at once (%i px)', async (w) => {
+    size(w, w < 400 ? 1.3 : 1);
     await form();
-    await type('floors', '2'); await tapText('Has a ground floor');
-    await label(`More 1BHK, ${each}`); await label(`More 2BHK, ${each}`);
     expect(has('Create 6 flats')).toBe(true);
-    expect(has('Preview · 6 flats')).toBe(true);
-    await tap('edit2'); await label('More Shop, Floor 2');
-    expect(has('Create 7 flats')).toBe(true);
-    expect(has('Own layout')).toBe(true);
-    await tapText('Same as other floors');
-    expect(has('Create 6 flats')).toBe(true);
-    await tap('edit2'); await label('More Shop, Floor 2'); await tapText('Create 7 flats');
-    expect(numbers()).toEqual(['001 1BHK', '002 2BHK', '101 1BHK', '102 2BHK', '201 1BHK', '202 2BHK', '203 SHOP']);
+    await type('floors', '2'); await label('More: Flats on each floor'); await tapText('1BHK');
+    await tapText('Shops');
+    expect(has('Create 9 flats')).toBe(true);
+    await tapText('Create 9 flats');
+    expect(numbers()).toEqual(['001 SHOP', '002 SHOP', '003 SHOP', '101 1BHK', '102 1BHK', '103 1BHK', '201 1BHK', '202 1BHK', '203 1BHK']);
+    expect(saved!.newBlockName).toBeNull();
+  });
+  test('tap a flat: change it on every floor, or only there; add and remove on one floor', async () => {
+    await form();
+    await type('floors', '2');
+    await tap('slot1-1'); await tap('type3BHK');
+    await tap('slot2-0'); await tapText('Only this flat'); await tap('type1RK');
+    await label('Add a flat on Floor 2');
+    await tap('slot1-0'); await tapText('Only this flat'); await tapText('Remove');
+    await tapText('Create 4 flats');
+    expect(numbers()).toEqual(['101 3BHK', '201 1RK', '202 3BHK', '203 3BHK']);
+  });
+  test('a number can be typed; one used twice stops the save', async () => {
+    await form();
+    await type('floors', '1');
+    await tap('slot1-0'); await type('slotNumber', '102A');
+    await tap('slot1-1'); await type('slotNumber', '102a');
+    expect(has(/used twice: 102A/)).toBe(true);
+    await tapText('Create 2 flats');
+    expect(saved).toBeUndefined();
+    await type('slotNumber', '7'); await tapText('Create 2 flats');
+    expect(numbers()).toEqual(['102A 2BHK', '7 2BHK']);
+  });
+  test('numbers can run 1, 2, 3', async () => {
+    await form();
+    await type('floors', '2'); await tapText('1, 2, 3…'); await tapText('Create 4 flats');
+    expect(numbers()).toEqual(['1 2BHK', '2 2BHK', '3 2BHK', '4 2BHK']);
+  });
+  test('add floor: on top, with the same flats as the floor below', async () => {
+    await form({ mode: 'floor', had: [flat('001', 0), flat('101', 1), flat('102', 1, { type: '2BHK' }), flat('201', 2, { type: '3BHK' }), flat('202', 2, { type: 'OFFICE' })] });
+    expect([has('Floor 3'), has('Floor 1'), has('What is on the ground floor?')]).toEqual([true, false, false]);
+    await label('More: How many floors to add?');
+    await tapText('Create 4 flats');
+    expect(numbers()).toEqual(['301 3BHK', '302 OFFICE', '401 3BHK', '402 OFFICE']);
+  });
+  test('wings: a new one needs a name that is still free', async () => {
+    await form({ mode: 'wing', wings: ['A'] });
+    await tapText('Create 6 flats');
+    expect(saved).toBeUndefined();
+    await type('wing', 'a');
+    expect(has(/already have/)).toBe(true);
+    await type('wing', ' B '); await tapText('Create 6 flats');
+    expect(saved!.newBlockName).toBe('B');
+    await form();
+    expect(screen.queryByTestId('wing')).toBeNull();
+    await tapText('This property has wings or blocks'); await type('wing', 'A'); await tapText('Create 6 flats');
+    expect(saved!.newBlockName).toBe('A');
   });
   test('warns and stays locked past the plan limit', async () => {
     await form({ max: 1 });
-    await type('floors', '1'); await label(`More 1BHK, ${each}`); await label(`More 1BHK, ${each}`);
     expect(has(/your plan allows 1/)).toBe(true);
-    await tapText('Create 2 flats');
+    await tapText('Create 6 flats');
     expect(saved).toBeUndefined();
   });
-  test('a number used in another block is still free here', async () => {
-    await form({ flats: [flat('101', 1), flat('102', 1, { block_id: 'b1' })], blockId: 'b1' });
-    await type('floors', '1'); await label(`More 1BHK, ${each}`); await label(`More 1BHK, ${each}`);
-    expect(has('Numbers already used in this block are skipped.')).toBe(true);
-    await tapText('Create 2 flats');
-    expect(numbers()).toEqual(['101 1BHK', '103 1BHK']);
+  test('property page: Add floor on the building, + on a floor fills in the flat, Add flats asks in plain words', async () => {
+    await open('/properties/prop1', 1280);
+    await fireEvent.press(screen.getAllByTestId('addFloor')[0]); await settle();
+    expect(has('How many floors to add?')).toBe(true);
+    await tapText('Cancel');
+    const plus = screen.getAllByLabelText(/^Add a flat on /)[0], on = plus.props['aria-label'] ?? plus.props.accessibilityLabel;
+    await fireEvent.press(plus); await settle();
+    expect(screen.getByTestId('number').props.value).toMatch(/\d/);
+    if (on) expect(`Add a flat on Floor ${screen.getByTestId('floor').props.value}`).toBe(on);
+    await tap('save');
+    expect(demo.sent.map((x) => x.path)).toContain('/flats');
+    await tapText(t.addFlats);
+    for (const x of [/^Add a floor/, 'Add one flat', 'Add another wing or block', 'Import from Excel']) expect([x, has(x)]).toEqual([x, true]);
+    await tapText('Add another wing or block');
+    expect(screen.getByTestId('wing')).toBeTruthy();
+  });
+  test('the sample account is on the unlimited plan: a big building can be created', async () => {
+    await open('/properties/prop1', 1280);
+    await tapText(t.addFlats); await tapText('Add another wing or block');
+    await type('wing', 'Z'); await type('floors', '12');
+    expect(has(/your plan allows/)).toBe(false);
+    await tapText('Create 24 flats');
+    expect(demo.sent.at(-1)!.body.flats).toHaveLength(24);
+  });
+  test('the sample account keeps what is added, renamed and deleted, until it starts again', async () => {
+    await open('/properties/prop1', 1280);
+    await tapText(t.addFlats); await tapText('Add another wing or block');
+    await type('wing', 'Z'); await type('floors', '12'); await tapText('Create 24 flats');
+    expect([has('Z'), has('1202'), has('24 flats · 0 occupied · 24 vacant')]).toEqual([true, true, true]);
+    await tap('flatMenu' + demo.owner.flats.find((f) => f.number === '1202')!.id); await tapText('Delete'); await tapText('Delete');
+    expect([has('1202'), has('23 flats · 0 occupied · 23 vacant')]).toEqual([false, true]);
+    await go('/flats'); await type('find', '1201');
+    expect(has(/Z.*1201/)).toBe(true);
+    await go('/properties');
+    expect(has(t.flatsSummary(36, 8))).toBe(true);
+    resetDemo('owner');
+    await open('/properties/prop1', 1280);
+    expect(has('1201')).toBe(false);
+  });
+  test('the sample account refuses a flat number used twice and a flat with a tenant, like the server', () => {
+    const l = sampleOwner(), one = { propertyId: 'prop1', blockId: 'blockB', number: '101', floor: 1, type: '2BHK', areaSqft: null };
+    expect(() => ownerSave(l, 'POST', '/flats', one)).toThrow(/already exists/);
+    expect(() => ownerSave(l, 'DELETE', '/flats/flat31')).toThrow(/lease/);
+    expect(() => ownerSave(l, 'DELETE', '/properties/prop1')).toThrow(/flats first/);
+    const { id } = ownerSave(l, 'POST', '/properties', { name: 'New home', city: 'Pune' })!;
+    ownerSave(l, 'POST', '/flats', { ...one, propertyId: id, blockId: null });
+    ownerSave(l, 'PUT', '/blocks/blockB', { name: 'C Wing' });
+    expect(l.properties.find((p) => p.id === id)!.flats).toEqual([{ status: 'VACANT' }]);
+    expect(l.flats.find((f) => f.id === 'flat31')!.blocks.name).toBe('C Wing');
+    expect(ownerSave(l, 'PUT', '/flats/flat31/reminders', {})).toBeNull();
   });
 });
 describe('building view', () => {
@@ -238,6 +334,14 @@ describe('building view', () => {
     expect(has('End the lease before deleting this flat')).toBe(true);
     await tapText('Edit');
     expect(calls).toEqual(['rename', 'delete 101', 'edit 102']);
+  });
+  test('only the top floor can be deleted, and never the last one', async () => {
+    const gone = jest.fn(), view = (l: Flat[]) => show(<BuildingView title="A" flats={l} matches={() => true} onOpen={() => {}} onDeleteFloor={gone} />);
+    await view([flat('101', 1), flat('201', 2)]);
+    await label('Block options'); await tapText('Delete Floor 2');
+    expect(gone).toHaveBeenCalledWith(2);
+    await view([flat('101', 1)]);
+    expect(has('Block options')).toBe(false);
   });
   test('top floor first, flats without a floor last, a tap opens the flat; lease missing is not vacant', async () => {
     const opened = jest.fn();

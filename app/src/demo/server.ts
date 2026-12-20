@@ -1,12 +1,12 @@
 // The sample data behind the app's real screens, in place of `fetch`: for tests and for looking at every screen without an account.
 import type { Rec } from '../core/money';
 import { opsApi } from './ops';
-import { ownerApi, ownerDashboard, ownerTables } from './owner';
+import { ownerApi, ownerDashboard, ownerSave, sampleOwner } from './owner';
 import { tenantApi, tenantTables, USER } from './tenant';
 
-/** Who is signed in, answers a test changes by path ("/me", "invoices"), "no internet", and every write that was sent. */
-export const demo = { who: 'tenant' as 'tenant' | 'owner' | 'ops', signedIn: true, fail: false, answers: {} as Record<string, unknown>, sent: [] as { method: string; path: string; body: any }[] };
-export const resetDemo = (who: typeof demo.who = 'tenant') => Object.assign(demo, { who, signedIn: true, fail: false, answers: {}, sent: [] });
+/** Who is signed in, the owner's data as changed so far, answers a test changes by path ("/me", "invoices"), "no internet", and every write that was sent. */
+export const demo = { who: 'tenant' as 'tenant' | 'owner' | 'ops', signedIn: true, fail: false, owner: sampleOwner(), answers: {} as Record<string, unknown>, sent: [] as { method: string; path: string; body: any }[] };
+export const resetDemo = (who: typeof demo.who = 'tenant') => Object.assign(demo, { who, signedIn: true, fail: false, owner: sampleOwner(), answers: {}, sent: [] });
 
 const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 function session() {
@@ -26,7 +26,7 @@ function keep(r: Rec, k: string, f: string): boolean {
   if (f.startsWith('not.in.')) return !list(f.slice(7)).includes(v);
   return true;
 }
-const FILTERS = ['id', 'status', 'doc_type'], OWNER = [...FILTERS, 'kyc_status', 'kind', 'flat_id', 'property_id', 'invoice_id', 'complaint_id'];
+const FILTERS = ['id', 'status', 'doc_type'], OWNER = [...FILTERS, 'code', 'kyc_status', 'kind', 'flat_id', 'property_id', 'invoice_id', 'complaint_id'];
 
 export async function sampleFetch(input: any, init: any = {}): Promise<Response> {
   const url = new URL(typeof input === 'string' ? input : (input.url ?? String(input))), p = url.pathname, method = init.method ?? 'GET', q = Object.fromEntries(url.searchParams.entries());
@@ -38,9 +38,9 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
   }
   if (p.includes('/rest/v1/')) {
     const table = p.split('/rest/v1/')[1], accept = new Headers(init.headers).get('accept') ?? '', owner = demo.who !== 'tenant';
-    if (table === 'rpc/dashboard_summary') return answer(200, demo.answers[table] ?? ownerDashboard);
+    if (table === 'rpc/dashboard_summary') return answer(200, demo.answers[table] ?? { ...ownerDashboard, flats: demo.owner.flats.length, occupied: demo.owner.flats.filter((f) => f.status === 'OCCUPIED').length, properties: demo.owner.properties.length });
     if (table === 'invoices' && q.deleted_at) return answer(400, { code: '42703', message: 'column invoices.deleted_at does not exist' }); // like the real one
-    const all = (demo.answers[table] ?? (owner ? ownerTables : tenantTables)[table] ?? []) as Rec[], found = all.filter((r) => (owner ? OWNER : FILTERS).every((k) => q[k] === undefined || keep(r, k, q[k])));
+    const all = (demo.answers[table] ?? (owner ? demo.owner : tenantTables)[table] ?? []) as Rec[], found = all.filter((r) => (owner ? OWNER : FILTERS).every((k) => q[k] === undefined || keep(r, k, q[k])));
     if (method === 'HEAD') return answer(200, undefined, found.length);
     if (accept.includes('vnd.pgrst.object')) return found.length ? answer(200, found[0]) : answer(406, { message: 'no rows', code: 'PGRST116', details: '0 rows' });
     return answer(200, found);
@@ -51,6 +51,12 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
   const given = demo.answers[`${method} ${path}`] ?? demo.answers[path];
   if (given instanceof Response) return given.clone() as Response;
   if (given !== undefined) return answer(200, given);
+  if (method !== 'GET' && demo.who === 'owner') {
+    try {
+      const saved = ownerSave(demo.owner, method, path, demo.sent[demo.sent.length - 1].body);
+      if (saved) return answer(200, saved);
+    } catch (e) { return answer(409, { code: 'SAMPLE_REFUSED', message: (e as Error).message }); }
+  }
   if (method === 'POST' && path === '/files/upload-url') return answer(200, { url: 'https://files.test/upload', key: 'sample/' + demo.sent.length });
   return answer(200, (demo.who === 'owner' ? ownerApi(path, q) : demo.who === 'ops' ? opsApi(path, q) : tenantApi()[path]) ?? {});
 }

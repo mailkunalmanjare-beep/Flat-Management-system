@@ -128,7 +128,8 @@ const _person = {
 
 const _home = (i: number): string => i == 2 ? 'flat31' : `flat3${i == 0 ? 1 : i == 4 ? 4 : i == 3 ? 3 : 2}`;
 
-export const ownerTables: Record<string, Rec[]> = {
+type Tables = Record<string, Rec[]>;
+export const ownerTables: Tables = {
   'properties': [
     {
       ..._property,
@@ -140,7 +141,7 @@ export const ownerTables: Record<string, Rec[]> = {
     },
     {..._property2, 'address': null, 'city': 'Navi Mumbai', 'state': 'Maharashtra', 'pincode': null, 'flats': []},
   ],
-  'blocks': [_wing],
+  'blocks': [{..._wing, 'property_id': 'prop1'}],
   'flats': _flats,
   'v_flat_balance': [
     {'flat_id': 'flat31', 'property_id': 'prop1', 'due': 229092, 'overdue': 129046, 'next_due_date': _day(5)},
@@ -509,6 +510,39 @@ export const ownerDashboard: Rec = {
   'byMonth': range(0, 12).map((i) => 11 - i).map((k) => ({'month': _month(k), 'collected': k == 7 ? 0 : 900000 + k * 37000})),
 };
 
+/** A copy that the demo may change. */
+export const sampleOwner = (): Tables => ({ ...ownerTables, ...JSON.parse(JSON.stringify({ properties: ownerTables.properties, blocks: ownerTables.blocks, flats: ownerTables.flats })) });
+let made = 0;
+/** Adds, changes or deletes a property, block or flat in the sample, with the server's main refusals (property.ts). null = some other request. */
+export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}): Rec | null {
+  const [, kind, id, bulk] = path.match(/^\/(properties|blocks|flats)(?:\/([^/]+))?(\/flats\/bulk)?$/) ?? [];
+  if (!kind) return null;
+  const old = l[kind].find((r) => r.id === id), inside = l.flats.filter((f) => f[kind === 'blocks' ? 'block_id' : 'property_id'] === id);
+  const add = (table: string, r: Rec) => { const row = { id: 'new' + ++made, ...r }; l[table].push(row); return row; };
+  const fields = (f: Rec, property: string, block: string | null, self?: string) => {
+    const number = f.number.trim().toUpperCase();
+    if (l.flats.some((x) => x.property_id === property && x.block_id === block && x.number === number && x.id !== self)) throw new Error(`Flat ${number} already exists here`);
+    return { property_id: property, block_id: block, number, floor: f.floor, type: f.type, area_sqft: f.areaSqft ?? null, properties: l.properties.find((p) => p.id === property), blocks: l.blocks.find((x) => x.id === block) ?? null };
+  };
+  const newFlat = (f: Rec, property: string, block: string | null) => add('flats', { ...fields(f, property, block), status: 'VACANT', reminders_enabled: true, reminder_offsets: null });
+  let out: Rec = {};
+  if (bulk) {
+    const name = b.newBlockName?.trim(), block = name ? (l.blocks.find((x) => x.property_id === id && x.name === name) ?? add('blocks', { name, property_id: id })).id : b.blockId;
+    for (const f of b.flats) newFlat(f, id, block);
+    out = { created: b.flats.length };
+  } else if (method === 'DELETE') {
+    if (kind === 'properties' && inside.length) throw new Error("Archive this property's flats first");
+    if ((kind === 'flats' ? [old!] : inside).some((f) => f.status === 'OCCUPIED')) throw new Error('End the lease before deleting this flat');
+    l[kind] = l[kind].filter((r) => r !== old);
+    if (kind === 'blocks') l.flats = l.flats.filter((f) => f.block_id !== id);
+  } else if (kind === 'flats') out = old ? Object.assign(old, fields(b, b.propertyId, b.blockId, id), { status: b.status ?? old.status }) : newFlat(b, b.propertyId, b.blockId);
+  else {
+    out = old ? Object.assign(old, b) : add(kind, b);
+    if (kind === 'blocks') for (const f of inside) f.blocks = { id, name: b.name };
+  }
+  for (const p of l.properties) p.flats = l.flats.filter((f) => f.property_id === p.id).map((f) => ({ status: f.status }));
+  return { id: out.id, created: out.created };
+}
 const REPORT: Rec = {
       'columns': ['Property', 'Flat', 'Tenant', 'Period', 'Billed', 'Collected', 'Balance'],
       'moneyColumns': [4, 5, 6],

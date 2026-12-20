@@ -1,94 +1,139 @@
-// Port of admin_web/lib/screens/add_flats_dialog.dart (P1-PROP-09): every flat of a block in one form.
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import type { Rec } from '../core/money';
+// P1-PROP-09: a building in three questions (floors, flats on each, type), drawn while you answer; tap a flat to change it. Also adds floors on top.
+import React, { useEffect, useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 import { Btn, Card, ChoiceChip, Col, IconBtn, Line, Row, T } from '../ui/base';
-import { Input, Select } from '../ui/form';
+import { Input } from '../ui/form';
+import { Ic } from '../ui/icons';
 import { Dialog } from '../ui/overlay';
-import { C, R, usePhone } from '../ui/theme';
-import { floorLabel, typeLabel, type Flat } from './building';
+import { C, R } from '../ui/theme';
+import { byNumber, floorLabel, typeLabel, type Flat } from './building';
 import { Filter, t } from './ui';
 
-/** Types offered here, in numbering order. */
-const TYPES = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP'];
-const MAX_FLATS = 300, MAX_FLOORS = 60, NEW = '+'; // the server takes 300 flats at once
+const TYPES = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE'];
+const MAX_FLATS = 300, MAX_FLOORS = 60, MAX_EACH = 30; // the server takes 300 flats at once
+const NUMBER = /^[A-Za-z0-9/ -]{1,20}$/; // as on the server
 export type NewFlat = { number: string; floor: number; type: string };
-/** The flats to create: floor × 100 + position (ground = 001), skipping numbers already used in the block. `counts` = floor → how many of each type. */
-export function planFlats(counts: Record<number, number[]>, taken: Set<string>): NewFlat[] {
-  return Object.keys(counts).map(Number).sort((a, b) => a - b).flatMap((floor) => {
-    let n = 0;
-    const next = (): string => { const x = String(floor * 100 + ++n).padStart(3, '0'); return taken.has(x) ? next() : x; };
-    return TYPES.flatMap((type, i) => Array.from({ length: counts[floor][i] }, () => ({ number: next(), floor, type })));
+/** A flat before it exists. `number` only when the owner typed one. */
+type Slot = { type: string; number?: string };
+/** `per` 100: 301 is on floor 3. 10: 31 is on floor 3. 0: one running count. */
+type Numbering = { prefix: string; per: number };
+
+/** The way a building's flats are numbered, so new ones continue it. */
+export function numberingOf(flats: Flat[]): Numbering {
+  const parts = flats.flatMap((f) => { const m = /^(.*?)(\d+)$/.exec(f.number); return m && f.floor != null ? [{ floor: f.floor, prefix: m[1], n: +m[2] }] : []; });
+  if (!parts.length) return { prefix: '', per: 100 };
+  const top = parts.reduce((a, b) => (b.floor >= a.floor ? b : a));
+  return { prefix: top.prefix, per: [100, 10].find((k) => parts.filter((p) => Math.floor(p.n / k) === p.floor).length * 2 > parts.length) ?? 0 };
+}
+/** The flats to create, lowest floor first. Numbers in `taken` are skipped. */
+export function planFlats(floors: Record<number, Slot[]>, taken: string[], { prefix, per }: Numbering = { prefix: '', per: 100 }): NewFlat[] {
+  const clean = (s: string) => s.trim().toUpperCase(), used = new Set([...taken, ...Object.values(floors).flat().map((s) => s.number ?? '')].map(clean));
+  let last = per ? 0 : Math.max(0, ...taken.map((x) => +(/(\d+)$/.exec(x)?.[1] ?? 0)));
+  return Object.keys(floors).map(Number).sort((a, b) => a - b).flatMap((floor) => {
+    if (per) last = floor * per;
+    const next = (): string => { const x = clean(prefix + (per === 100 ? String(++last).padStart(3, '0') : ++last)); if (used.has(x)) return next(); used.add(x); return x; };
+    return floors[floor].map((s) => { if (s.number === undefined) return { number: next(), floor, type: s.type }; last++; return { number: clean(s.number), floor, type: s.type }; });
   });
 }
+/** Longer or shorter; new flats are like the last one. */
+const resize = (l: Slot[], n: number): Slot[] => (n <= l.length ? l.slice(0, n) : [...l, ...Array.from({ length: n - l.length }, () => ({ type: l[l.length - 1]?.type ?? '2BHK' }))]);
 
-type Props = { propertyName: string; blocks: Rec[]; /** The property's flats: their numbers are skipped. */ flats: Flat[]; blockId?: string | null; planRoom: () => Promise<{ used: number; max: number | null }>; save: (b: { blockId: string | null; newBlockName: string | null; flats: NewFlat[] }) => Promise<unknown>; close: (v?: 'saved' | 'single') => void };
-/** Closes with 'saved', 'single' (add one flat instead) or nothing. */
-export function AddFlats({ propertyName, blocks, flats: had, blockId = null, planRoom, save, close }: Props) {
-  const phone = usePhone(), [block, setBlock] = useState<string | null>(blockId), [name, setName] = useState(''), [floorsText, setFloorsText] = useState(''), [ground, setGround] = useState(false);
-  const [each, setEach] = useState(TYPES.map(() => 0)), [own, setOwn] = useState<Record<number, number[]>>({}), [editing, setEditing] = useState<number | null>(null), [room, setRoom] = useState<{ used: number; max: number | null } | null>(null);
+type Props = {
+  title: string; /** new = a property's first building, wing = one more, floor = floors on top of `had`. */ mode: 'new' | 'wing' | 'floor';
+  /** The building's flats (none when it is new). */ had: Flat[]; /** Names already used. */ wings: string[];
+  planRoom: () => Promise<{ used: number; max: number | null }>; save: (b: { newBlockName: string | null; flats: NewFlat[] }) => Promise<unknown>; close: (v?: 'saved' | 'excel') => void;
+};
+/** Closes with 'saved', 'excel' (import a list instead) or nothing. */
+export function AddFlats({ title, mode, had, wings, planRoom, save, close }: Props) {
+  const top = Math.max(0, ...had.map((f) => f.floor ?? 0)), below = top > 0 ? had.filter((f) => f.floor === top).sort(byNumber) : [], hasGround = had.some((f) => f.floor === 0);
+  const [floors, setFloorCount] = useState(had.length ? 1 : 3), [ground, setGround] = useState<'none' | 'flats' | 'shops'>('none'), [numbering, setNumbering] = useState(() => numberingOf(had));
+  /** The usual floor, and the floors that differ from it. */
+  const [each, setEach] = useState<Slot[]>(() => (below.length ? below.map((f) => ({ type: f.type })) : resize([], 2))), [own, setOwn] = useState<Record<number, Slot[]>>({});
+  const [picked, setPicked] = useState<{ floor: number; at: number } | null>(null), [alone, setAlone] = useState(false), [named, setNamed] = useState(mode === 'wing'), [wing, setWing] = useState('');
+  const [room, setRoom] = useState<{ used: number; max: number | null } | null>(null);
   useEffect(() => { planRoom().then(setRoom, () => {}); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only the early warning needs it; the server checks the limit
-  const floors = Math.min(MAX_FLOORS, +floorsText || 0), shown = [...Array.from({ length: floors }, (_, i) => floors - i), ...(ground ? [0] : [])];
-  // numbers used in the chosen block; a typed name of an existing block means that block
-  const id = block === NEW ? blocks.find((b) => b.name === name.trim())?.id : block, taken = new Set(id === undefined ? [] : had.filter((f) => f.block_id === id).map((f) => f.number));
-  const flats = planFlats(Object.fromEntries(shown.map((f) => [f, own[f] ?? each])), taken), count = flats.length;
-  const overPlan = room?.max != null && room.used + count > room.max, tooMany = count > MAX_FLATS, ok = count > 0 && !tooMany && !overPlan && (block !== NEW || !!name.trim());
-  const drop = (gone: (f: number) => boolean) => { setOwn((o) => Object.fromEntries(Object.entries(o).filter(([f]) => !gone(+f)))); setEditing((e) => (e != null && gone(e) ? null : e)); };
-  const create = async () => { await save({ blockId: block === NEW ? null : block, newBlockName: block === NEW ? name.trim() : null, flats }); close('saved'); };
+
+  const shown = [...Array.from({ length: floors }, (_, i) => top + floors - i), ...(ground === 'none' ? [] : [0])];
+  const slots = (floor: number): Slot[] => own[floor] ?? (floor === 0 && ground === 'shops' ? each.map(() => ({ type: 'SHOP' })) : each);
+  const taken = had.map((f) => f.number.toUpperCase()), flats = planFlats(Object.fromEntries(shown.map((f) => [f, slots(f)])), taken, numbering), count = flats.length;
+  const numbers = flats.map((f) => f.number), twice = [...new Set(numbers.filter((n, i) => numbers.indexOf(n) !== i || taken.includes(n)))], bad = numbers.some((n) => !NUMBER.test(n));
+  const overPlan = room?.max != null && room.used + count > room.max, name = wing.trim(), nameTaken = named && wings.some((w) => w.toLowerCase() === name.toLowerCase());
+  const problem = count > MAX_FLATS ? t.maxFlatsAtOnce(MAX_FLATS) : overPlan ? t.planLimitWarning(room!.used + count, room!.max) : twice.length ? t.numbersUsedTwice(twice.join(', ')) : bad ? t.invalidFlatNumber : null;
+
+  /** The same change on every floor above the ground that has its own flats. */
+  const ownUpper = (f: (l: Slot[]) => Slot[]) => setOwn((o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, +k === 0 ? l : f(l)])));
+  const setFloors = (n: number) => { setFloorCount(n); setOwn((o) => Object.fromEntries(Object.entries(o).filter(([f]) => +f <= top + n))); setPicked(null); };
+  const setCount = (n: number) => { const d = n - each.length; setEach(resize(each, n)); ownUpper((l) => resize(l, Math.max(0, l.length + d))); setPicked(null); };
+  const setAllTypes = (type: string) => { setEach(each.map(() => ({ type }))); ownUpper((l) => l.map((s) => ({ ...s, type }))); };
+  /** Changes one flat, or the flat in that place on every floor. `null` removes it. */
+  const change = (floor: number, at: number, everywhere: boolean, to: Partial<Slot> | null) => {
+    const f = (l: Slot[]) => (to ? l.map((s, i) => (i === at ? { ...s, ...to } : s)) : l.filter((_, i) => i !== at));
+    if (everywhere) { setEach(f(each)); ownUpper(f); } else setOwn((o) => ({ ...o, [floor]: f(slots(floor)) }));
+    if (!to) setPicked(null);
+  };
+  const addTo = (floor: number) => setOwn((o) => ({ ...o, [floor]: resize(slots(floor), slots(floor).length + 1) }));
+  const create = async () => { await save({ newBlockName: named && name ? name : null, flats }); close('saved'); };
+
   const line = (floor: number) => {
-    const mine = flats.filter((f) => f.floor === floor), open = editing === floor, label = floorLabel(floor);
+    const mine = flats.filter((f) => f.floor === floor), label = floorLabel(floor), at = picked?.floor === floor ? picked.at : -1, now = mine[at], choice = floor > 0 && floors > 1 && at < each.length, everywhere = choice && !alone;
     return (
       <View key={floor}>
         <Line />
-        <Row style={{ paddingVertical: 6 }}>
-          <View style={{ width: 72 }}><T s={13} w={500} c={C.textSecondary}>{label}</T></View>
-          <Row wrap flex gap={6}>{mine.length ? mine.map((f) => <View key={f.number} style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: R.sm, backgroundColor: C.primarySoft }}><T s={12} w={600} c={C.primary}>{f.number}</T></View>) : <T c={C.textMuted}>—</T>}</Row>
-          {own[floor] && <T s={12} c={C.warning} style={{ marginLeft: 8 }}>{t.ownLayout}</T>}
-          <IconBtn testID={'edit' + floor} n={open ? 'expand_less' : 'edit_outlined'} size={18} label={t.editFloor(label)} onPress={() => { setEditing(open ? null : floor); if (!open) setOwn((o) => ({ ...o, [floor]: o[floor] ?? [...each] })); }} />
+        <Row top style={{ paddingVertical: 8 }}>
+          <View style={{ width: 64, paddingTop: 13 }}><T s={13} w={500} c={C.textSecondary}>{label}</T></View>
+          <Row wrap flex gap={6}>
+            {mine.map((f, i) => (
+              <Pressable key={i} testID={`slot${floor}-${i}`} role="button" aria-label={t.changeFlat(f.number)} aria-expanded={i === at} onPress={() => { setPicked(i === at ? null : { floor, at: i }); setAlone(false); }} style={({ pressed }) => ({ minWidth: 62, minHeight: 46, paddingHorizontal: 10, paddingVertical: 4, alignItems: 'center', justifyContent: 'center', borderRadius: R.sm, borderWidth: 1.5, borderColor: twice.includes(f.number) ? C.danger : i === at ? C.primary : 'transparent', backgroundColor: C.primarySoft, opacity: pressed ? 0.7 : 1 })}>
+                <T s={14} w={600} c={C.primary}>{f.number || '—'}</T><T s={11} c={C.textSecondary}>{typeLabel(f.type)}</T>
+              </Pressable>
+            ))}
+            <IconBtn n="add" size={20} color={C.primary} label={t.addFlatOn(label)} disabled={mine.length >= MAX_EACH} onPress={() => addTo(floor)} />
+          </Row>
         </Row>
-        {open && own[floor] && (
-          <View style={{ paddingLeft: phone ? 0 : 72, paddingBottom: 10, alignItems: 'flex-start' }}>
-            <Steppers row={own[floor]} scope={label} set={(r) => setOwn((o) => ({ ...o, [floor]: r }))} />
-            <Btn kind="text" icon="restart_alt" label={t.sameAsOtherFloors} onPress={() => drop((f) => f === floor)} />
-          </View>
+        {now && (
+          <Col gap={12} style={{ padding: 14, marginBottom: 10, borderRadius: R.md, borderWidth: 1, borderColor: C.primary }}>
+            <Row between><T w={600}>{t.changeFlat(now.number)}</T><IconBtn n="close" size={20} label={t.close} onPress={() => setPicked(null)} /></Row>
+            {choice && <Row wrap gap={8}><ChoiceChip label={t.sameOnEveryFloor} on={!alone} onPress={() => setAlone(false)} /><ChoiceChip label={t.onlyThisFlat} on={alone} onPress={() => setAlone(true)} /></Row>}
+            <Types value={now.type} onPick={(type) => change(floor, at, everywhere, { type })} id="type" />
+            <Row wrap gap={12} between><Filter w={170}><Input testID="slotNumber" label={t.flatNumber} value={slots(floor)[at]?.number ?? now.number} onChange={(number) => change(floor, at, false, { number })} maxLength={20} autoCapitalize="characters" /></Filter><Btn kind="text" danger icon="delete_outline" label={t.remove} onPress={() => change(floor, at, everywhere, null)} /></Row>
+          </Col>
         )}
       </View>
     );
   };
   return (
-    <Dialog title={`${t.addFlats} · ${propertyName}`} width={760} close={() => close()} actions={[{ label: t.cancel, kind: 'text', onPress: () => close() }, { label: t.addOneFlat, kind: 'text', onPress: () => close('single') }, { label: t.createFlats(count), disabled: !ok, onPress: create }]}>
-      <Col gap={22}>
-        <Row wrap gap={14} style={{ paddingTop: 4 }}>
-          <Filter w={220}><Select label={t.block} value={block} onChange={setBlock} options={[{ value: null, label: t.noBlock }, ...blocks.map((b) => ({ value: b.id, label: b.name })), { value: NEW, label: t.newBlock }]} /></Filter>
-          {block === NEW && <Filter w={220}><Input testID="newBlock" label={t.blockName} value={name} onChange={setName} maxLength={40} autoFocus /></Filter>}
-          <Filter w={170}><Input testID="floors" label={t.howManyFloors} inputMode="numeric" maxLength={2} value={floorsText} onChange={(v) => { const d = v.replace(/\D/g, ''); setFloorsText(d); drop((f) => f > Math.min(MAX_FLOORS, +d || 0)); }} /></Filter>
-          <View accessible={false} style={{ alignSelf: 'center' }}><Ground on={ground} set={(v) => { setGround(v); if (!v) drop((f) => f === 0); }} /></View>
-        </Row>
-        <Col gap={10}><View><T w={600}>{t.flatsOnEachFloor}</T><T s={13} c={C.textMuted}>{t.flatsOnEachFloorHelp}</T></View><Steppers row={each} set={setEach} scope={t.flatsOnEachFloor} /></Col>
-        {/* the building as it will be; the pencil gives one floor its own layout */}
-        <Card pad={14} gap={8}><T w={600}>{t.previewFlats(count)}</T>{!shown.length || (!count && !Object.keys(own).length) ? <T s={13} c={C.textMuted}>{t.addFlatsEmpty}</T> : <View>{shown.map(line)}</View>}</Card>
-        {(tooMany || overPlan || (taken.size > 0 && count > 0)) && (
-          <Col gap={4}>{taken.size > 0 && count > 0 && <T s={13} c={C.textSecondary}>{t.usedNumbersSkipped}</T>}{tooMany && <T s={13} c={C.danger}>{t.maxFlatsAtOnce(MAX_FLATS)}</T>}{overPlan && <T s={13} c={C.danger}>{t.planLimitWarning(room!.used + count, room!.max)}</T>}</Col>
-        )}
+    <Dialog title={title} width={640} close={() => close()} actions={[{ label: t.cancel, kind: 'text', onPress: () => close() }, { label: t.createFlats(count), disabled: !count || !!problem || nameTaken || (named && mode === 'wing' && !name), onPress: create }]}>
+      <Col gap={18}>
+        {named && <Input testID="wing" label={t.blockName} placeholder="A" value={wing} onChange={setWing} maxLength={40} autoFocus error={nameTaken ? t.wingExists(name) : null} help={mode === 'new' ? t.wingHelp : undefined} />}
+        <Col gap={6}>
+          <Count id="floors" label={mode === 'floor' ? t.howManyFloorsToAdd : t.howManyFloors} help={mode === 'floor' ? undefined : t.aboveGround} value={floors} max={MAX_FLOORS} set={setFloors} />
+          <Count id="each" label={t.flatsOnEachFloor} value={each.length} max={MAX_EACH} set={setCount} />
+        </Col>
+        <Ask label={t.whatType}><Types value={each.length && each.every((s) => s.type === each[0].type) ? each[0].type : null} onPick={setAllTypes} id="all" /></Ask>
+        {!hasGround && <Ask label={t.onTheGround}><Row wrap gap={8}>{([['none', t.groundEmpty], ['flats', t.navFlats], ['shops', t.shops]] as const).map(([v, label]) => <ChoiceChip key={v} label={label} on={ground === v} onPress={() => { setGround(v); setOwn(({ 0: _, ...o }) => o); setPicked(null); }} />)}</Row></Ask>}
+        {!had.length && <Ask label={t.flatNumbers}><Row wrap gap={8}>{([[100, '101, 102…'], [0, '1, 2, 3…']] as const).map(([per, label]) => <ChoiceChip key={per} label={label} on={numbering.per === per} onPress={() => setNumbering({ prefix: '', per })} />)}</Row></Ask>}
+        <Card pad={14} gap={6}>
+          <T w={600}>{mode === 'floor' ? t.newFlats(count) : t.yourBuilding(count)}</T><Row gap={6}><Ic n="touch_app" size={16} color={C.textMuted} /><T s={13} c={C.textMuted} style={{ flexShrink: 1 }}>{t.tapToChange}</T></Row>
+          <View>{shown.map(line)}</View>
+        </Card>
+        {problem && <View role="alert"><T s={13} c={C.danger}>{problem}</T></View>}
+        {mode === 'new' && <Row wrap>{!named && <Btn kind="text" icon="add" label={t.hasWings} onPress={() => setNamed(true)} />}<Btn kind="text" icon="upload_file" label={t.importFlats} onPress={() => close('excel')} /></Row>}
       </Col>
     </Dialog>
   );
 }
-const Ground = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => <ChoiceChip label={t.hasGroundFloor} on={on} onPress={() => set(!on)} />;
-/** One stepper per flat type. `scope` names the floor(s) for screen readers. */
-function Steppers({ row, set, scope }: { row: number[]; set: (r: number[]) => void; scope: string }) {
-  const phone = usePhone(), full = row.reduce((a, b) => a + b) >= 50, add = (i: number, d: number) => set(row.map((v, k) => (k === i ? v + d : v)));
+const Ask = ({ label, children }: { label: string; children: ReactNode }) => <Col gap={8}><T w={600}>{label}</T>{children}</Col>;
+const Types = ({ value, onPick, id }: { value: string | null; onPick: (x: string) => void; id: string }) => <Row wrap gap={8}>{TYPES.map((x) => <ChoiceChip key={x} testID={id + x} label={typeLabel(x)} on={x === value} onPress={() => onPick(x)} />)}</Row>;
+/** A question answered with a number: − and +, or type it. */
+function Count({ id, label, help, value, max, set }: { id: string; label: string; help?: string; value: number; max: number; set: (n: number) => void }) {
   return (
-    <Row wrap gap={8}>
-      {row.map((v, i) => {
-        const name = typeLabel(TYPES[i]), on = v > 0;
-        return (
-          <View key={i} style={{ width: phone ? 130 : 116, paddingTop: 6, alignItems: 'center', borderRadius: R.md, borderWidth: 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : undefined }}>
-            <T s={13} w={600}>{name}</T>
-            <Row><IconBtn n="remove" size={18} label={t.fewerOf(name, scope)} disabled={!on} onPress={() => add(i, -1)} /><View style={{ width: 24 }}><T center w={600} c={on ? C.primary : C.textMuted}>{v}</T></View><IconBtn n="add" size={18} label={t.moreOf(name, scope)} disabled={full} onPress={() => add(i, 1)} /></Row>
-          </View>
-        );
-      })}
+    <Row gap={10} style={{ minHeight: 54 }}>
+      <View style={{ flex: 1 }}><T w={600}>{label}</T>{help && <T s={12} c={C.textMuted}>{help}</T>}</View>
+      <Row>
+        <IconBtn n="remove" label={t.less(label)} disabled={value < 1} onPress={() => set(value - 1)} />
+        <View style={{ width: 58 }}><Input testID={id} aria-label={label} inputMode="numeric" maxLength={2} selectTextOnFocus value={value ? String(value) : ''} placeholder="0" onChange={(v) => set(Math.min(max, +v.replace(/\D/g, '') || 0))} /></View>
+        <IconBtn n="add" label={t.more(label)} disabled={value >= max} onPress={() => set(value + 1)} />
+      </Row>
     </Row>
   );
 }
