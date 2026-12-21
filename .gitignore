@@ -14,15 +14,7 @@ Thumbs.db
 .vscode/
 *.iml
 
-# Backend (also see backend/.gitignore)
-backend/target/
-
-# Flutter / Dart
-.dart_tool/
 build/
-.flutter-plugins
-.flutter-plugins-dependencies
-pubspec_overrides.yaml
 
 # Supabase local state
 supabase/.branches/

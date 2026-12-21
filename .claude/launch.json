@@ -2,14 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "admin-web",
+      "name": "owner-demo",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": [
-        "-NoProfile",
-        "-Command",
-        "Set-Location 'C:/Users/Admin/Desktop/flat-management-docs/flat-management/frontend/apps/admin_web'; flutter run -d web-server --release --web-port 5000 --dart-define-from-file=../../.env.web"
-      ],
-      "port": 5000
+      "runtimeArgs": ["-NoProfile", "-Command", "node scripts/serve.mjs (Join-Path $HOME 'roomsone-demo') 6823"],
+      "port": 6823
     }
   ]
 }

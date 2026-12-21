@@ -23,6 +23,6 @@ for (const f of ['index.html', 'manifest.json']) {
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\{\{(\w+)\}\}/g, (_, k) => SITES[site][k]));
 }
 // Google Play links to this page; it must stay at the same address
-if (site === 'tenant') fs.copyFileSync(path.join(app, '../frontend/apps/resident_app/web/privacy.html'), path.join(out, 'privacy.html'));
+if (site === 'tenant') fs.copyFileSync(path.join(app, 'assets/privacy.html'), path.join(out, 'privacy.html'));
 check(out, !!demo);
 console.log(`${site} website ready in ${out}`);

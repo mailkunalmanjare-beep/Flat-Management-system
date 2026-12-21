@@ -362,6 +362,14 @@
 - **Alternatives:** The tenant chooses a password (one more step, and forgotten passwords need an SMS); sending it by SMS (the message log would hold it as plain text, so the SMS has only the link and login ID).
 - **Consequences:** Invites from before this change have no password: the owner presses "New password" or "Share login" once. The password is as safe as the chat it is shared in.
 
+### ADR-051 — Remove the Flutter and Spring Boot code
+
+- **Date:** 2026-12-21 · **Status:** Accepted (completes ADR-048)
+- **Context:** The live websites run from `app/` and `supabase/functions/`. The old folders took 3.3 GB, CI still tested only them, and their instructions misled readers.
+- **Decision:** Delete `frontend/`, `backend/` and `render.yaml`. The Google Play privacy page moves to `app/assets/privacy.html`. CI now tests the live code.
+- **Alternatives:** Keep them as a backup in the repo (git history already is one).
+- **Consequences:** The old Android app can only be rebuilt from commit `c73f230`. The Render service keeps its last deploy until the owner suspends it.
+
 ---
 
 ## Template

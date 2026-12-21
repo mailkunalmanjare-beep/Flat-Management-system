@@ -5,7 +5,7 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 ## Live version since 2026-12-20 (ADR-048): read this first
 
 - **Live code:** `app/` (Expo / React Native Web, TypeScript: owner, tenant and operator websites) + `supabase/functions/` (Edge Functions `api`, `hooks`, `worker`; Hono + `postgres`). Supabase project `zjycdbtlbmyapgwlhzul`. Commands: `app/README.md`.
-- **Previous version, not live:** `frontend/` (Flutter) and `backend/` (Spring Boot on Render). Change them only when asked. Below, read "Spring" as "Edge Functions" and "Flutter" as `app/`; the rules (org scoping, RLS, money, secrets, last 4 digits) are the same. Money is whole paise in TypeScript.
+- The old Flutter and Spring Boot code (`frontend/`, `backend/`) was removed on 2026-12-21; it is in git history at `c73f230`. Older docs and ADRs still name them: read "Spring" as "Edge Functions" and "Flutter" as `app/`. Money is whole paise in TypeScript.
 - **New computer or new chat:** read `HANDOFF.md` (setup, what is done, what is next).
 - **Tests:** `cd app && npm run check`; server: `bash scripts/test-server.sh db` (local Postgres on :54399, no Docker; leave out `db` when it already runs and there is no new migration).
 - **Deploy (only when the user asks):** migration first (`bash scripts/supabase.sh db push --remote --dry-run`, then with `--yes`; needs the owner's OK), then functions (`bash scripts/supabase.sh functions deploy --remote --no-verify-jwt --yes`; without `--no-verify-jwt` sign-in breaks), then websites (`bash scripts/deploy-web.sh <owner|tenant|ops>`). The sites keep their addresses (table in "Deploy" below). Vercel skips folders named `node_modules`; the build script moves the icon font out of one.
@@ -26,30 +26,29 @@ Multi-tenant SaaS for Indian flat owners: properties, tenants, rent and maintena
 
 ## Stack (fixed — changing it needs an ADR)
 
-Flutter Web for all three apps (ADR-019) + one Android app `mobile_app` (roomsOne, ADR-045) · Spring Boot 4.2 / Java 21 / Maven (modular monolith) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · FCM · Hosting: Render (API) + Vercel (web), ADR-028.
+Expo / React Native Web, TypeScript, one code base for all apps (ADR-048) · Supabase: Postgres, Auth, RLS, Data API, Realtime, Cron, Queues (pgmq), Vault, Storage, Edge Functions (Deno, Hono, `postgres`) · SMS Gateway for Android (ADR-031) · Razorpay · WhatsApp Cloud API · Hosting: Supabase (server) + Vercel (web).
 
 ## Non-negotiable rules
 
-1. **Only Spring Boot writes to the database.** Apps read through the Supabase Data API / Realtime under RLS. No insert/update/delete RLS policies for app users.
+1. **Only the Edge Functions write to the database.** Apps read through the Supabase Data API / Realtime under RLS. No insert/update/delete RLS policies for app users.
 2. **Every business table** has `org_id`, RLS enabled, and a pgTAP test that org A cannot read org B.
-3. **Spring tenant scoping is mandatory** (its DB role bypasses RLS): get the caller with `Tenant.admin/owner/resident(jwt)` (`common/Tenant.java`) and pass `t.orgId()` to every repository query (`...AndOrgId`). No Hibernate `@Filter` — it skips `findById`. Cross-org IDs return 404.
+3. **Server org scoping is mandatory** (its DB role bypasses RLS): take the org from the signed-in caller, never from the request, and filter every query by `org_id`. Cross-org IDs return 404.
 4. **JWT custom claims are `org_id`, `app_role`, `user_id`.** Never overwrite the standard `role` claim (ADR-016).
-5. **Money:** `BigDecimal` ↔ `numeric(12,2)`, HALF_UP per line, transactions, row locks, idempotency (unique constraints + `Idempotency-Key`).
-6. **Schema lives in `supabase/migrations/`** (Supabase CLI). Hibernate runs with `ddl-auto=validate`. Migrations are additive.
-7. **Schedules = Supabase Cron. Background work = Supabase Queues** consumed by Spring. No JobRunr, Redis or brokers.
-8. **Files go to Supabase Storage** (private bucket `files`) via signed URLs issued by Spring (ADR-024); the database stores the object key only.
-9. **Secrets** only on the backend or in Supabase Vault. Flutter gets the Supabase URL + publishable key only (`frontend/.env.web`).
+5. **Money:** whole paise in TypeScript ↔ `numeric(12,2)`, half-up per line, transactions, row locks, idempotency (unique constraints + `Idempotency-Key`).
+6. **Schema lives in `supabase/migrations/`** (Supabase CLI). Migrations are additive.
+7. **Schedules = Supabase Cron. Background work = Supabase Queues** consumed by the `worker` function. No Redis or brokers.
+8. **Files go to Supabase Storage** (private bucket `files`) via signed URLs issued by the server (ADR-024); the database stores the object key only.
+9. **Secrets** only on the backend or in Supabase Vault. The app gets the Supabase URL + publishable key only.
 10. **No new dependency without an ADR** in `docs/decisions.md`.
 
 ## Where things are (read first)
 
 - **This folder (`flat-management/`) is the real repo** (GitHub `Flat-Management-system`, one branch: `main`). The parent folder `flat-management-docs/` is an old snapshot with a 290 MB zip commit — never work, commit or push there.
 - **There is one hosted Supabase project and it is production** (Sydney, ap-southeast-2). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
-- Secrets: `.env` (backend, incl. `RENDER_API_KEY`) and `frontend/.env.web` — gitignored; read values into env, never print them.
-- **Apps:** `frontend/apps/admin_web` (owner/staff), `resident_app` (tenants), `ops_web` (Super Admin, no org; `Tenant.superAdmin`), sharing `packages/core` (ApiClient, AppSession) and `packages/ui_kit` (AppShell, TableCard, StatusChip, `web_io.dart`: pickFile/openUrl).
-- **Android app:** `frontend/apps/mobile_app` (roomsOne) has no screens; it runs `AdminApp` / `ResidentApp` from the packages above. Keep screens browser-free: no `package:web`, `dart:js_interop` or `Uri.base.origin` outside `main.dart` and conditional imports; use `web_io.dart`. Build: see its README. Emulator: `D:/dev/android-emu`.
-- **Backend modules** are packages under `com.flatapp` (auth, billing, payment, occupant, police, ops, queue, file…); `ModularityTests` fails on cycles. New feature = new package.
-- **Request → review pattern** (copy `police/` for similar features): resident submits via Spring (`details` jsonb validated by Java records, files via `FileService` signed URLs with a new kind); owner reads under RLS (no actions, `owner_seen_at` badge); only the operator approves (uploads the result file) or rejects with a reason; each decision inserts a notification + `audit_logs {op, reason}`. One open row per tenant = partial unique index.
+- Secrets: `.env` in the project folder, gitignored; read values into env, never print them.
+- **App:** `app/src/owner`, `app/src/tenant`, `app/src/ops`; texts in `app/src/l10n` (`en`, `hi`, `mr`); made-up data in `app/src/demo`; tests in `app/tests`.
+- **Server:** `supabase/functions/api`, `hooks`, `worker`; shared rules in `_shared/`; tests in `_tests/`.
+- **Request → review pattern** (copy police verification for similar features): resident submits through the server (`details` jsonb is validated, files via signed URLs with their own kind); owner reads under RLS (no actions, `owner_seen_at` badge); only the operator approves (uploads the result file) or rejects with a reason; each decision inserts a notification + `audit_logs {op, reason}`. One open row per tenant = partial unique index.
 - **Privacy:** ID numbers are stored as last 4 only; the full number lives on the uploaded scan.
 
 ## Workflow for every task
@@ -67,56 +66,34 @@ Flutter Web for all three apps (ADR-019) + one Android app `mobile_app` (roomsOn
    - New ADRs go **above** the `## Template` heading at the end of `decisions.md` (never inside its code block).
 5. Report: what changed, what was skipped and when to add it (≤ 3 lines).
 
-## Commands (once the code exists)
+## Commands
 
-```bash
-supabase start                      # local Postgres, Auth, Realtime, Studio
-supabase migration new <name>       # new migration file
-supabase db reset                   # re-apply migrations + seed locally
-supabase test db                    # pgTAP tests (RLS)
-cd backend && ./mvnw test           # unit + Testcontainers tests (needs Docker)
-cd backend && ./mvnw spring-boot:run # API on :8080 (Swagger UI: /swagger-ui.html)
-cd frontend && flutter pub get      # install Flutter workspace (ADR-020)
-cd frontend/apps/admin_web && flutter run -d chrome --web-port 5000 --dart-define-from-file=../../.env.web
-```
-
-## Tests without Docker
-
-```bash
-cd backend && ./mvnw -B clean test -Dtest='!FlatappApplicationTests,!*DevDbTests,!*LocalDbTests' -Dsurefire.failIfNoSpecifiedTests=false
-cd frontend/apps/admin_web && flutter analyze && flutter test   # same for apps/resident_app, apps/ops_web, packages/ui_kit
-```
-Use `clean`: the IDE leaves stale ecj-compiled classes ("Unresolved compilation problems"). After ARB edits run `flutter gen-l10n`. `FlatappApplicationTests`, `*DevDbTests`, `*LocalDbTests` and `supabase test db` need Docker or a non-production DB.
+See the table in `HANDOFF.md`. New migration: `supabase/migrations/<timestamp>_<name>.sql`.
 
 ## Migrations on production
 
-The owner applies them: write `supabase/migrations/<ts>_<name>.sql` + `supabase/tests/database/00NN_*.test.sql`, then a scratchpad script that posts the file to the Supabase Management API (`database/query`, token from `.env`) and selects a check (RLS on, index/policy counts). Ask the owner to run it with `! bash <script>`. After it succeeds mark the row `✅ prod <date>` in `docs/database.md`, then push and deploy.
+Write `supabase/migrations/<ts>_<name>.sql` + `supabase/tests/database/00NN_*.test.sql`, run the server tests, then show the owner the dry run. Only after their clear OK run it with `--yes`, and mark the row `✅ prod <date>` in `docs/database.md`.
 
 ## Pitfalls seen here
 
-- Java regex/escapes written through bash heredocs or Python lose `\\`; write them with the Edit tool.
-- `Map.of` / `List.of` reject nulls (a mocked service returning null gave a 500).
-- Dart: records holding a `Map` compare by identity in `expect`; compare fields. Flutter `Stepper` builds controls for every step: key buttons with `details.stepIndex`.
 - After a crash or power cut, scan changed files for NUL bytes (`tr -cd '\000' < f | wc -c`) and restore damaged ones from git before continuing.
 
 ## Deploy (only when the user asks)
 
-| What | Live URL | How |
+| What | Live URL | Command |
 |---|---|---|
-| API | https://flatapp-api.onrender.com | Render service `srv-dca66omk1f9s738tp9k0` auto-deploys GitHub `main`: push, then poll `api.render.com/v1/services/<id>/deploys?limit=1` until `live`; check `/actuator/health` = UP |
-| Admin web | https://flatapp-admin-three.vercel.app | `flutter build web --release --dart-define-from-file=../../.env.web --dart-define=API_BASE_URL=https://flatapp-api.onrender.com/api/v1 -o D:/dev/flatapp-admin`, then `cd D:/dev/flatapp-admin && npx vercel deploy --prod --yes` |
-| Resident web | https://flatapp-resident.vercel.app | same from `apps/resident_app` into `D:/dev/flatapp-resident` |
-| Operator (Super Admin) | https://flatapp-ops.vercel.app | same from `apps/ops_web` into `D:/dev/flatapp-ops` (ADR-041; its origin is in Render `CORS_ALLOWED_ORIGINS`) |
+| Server | https://zjycdbtlbmyapgwlhzul.supabase.co/functions/v1/api | `bash scripts/supabase.sh functions deploy --remote --no-verify-jwt --yes` |
+| Owner website | https://flatapp-admin-three.vercel.app | `bash scripts/deploy-web.sh owner` |
+| Tenant website | https://flatapp-resident.vercel.app (also `/privacy.html`: Google Play links to it) | `bash scripts/deploy-web.sh tenant` |
+| Operator website | https://flatapp-ops.vercel.app | `bash scripts/deploy-web.sh ops` |
 
-`frontend/.env.web` must hold `RESIDENT_APP_URL=https://flatapp-resident.vercel.app`, or the admin page's Resident sign-in opens `localhost:5001`.
-
-Vercel (free plan, 100 deploys a day) holds only `flatapp-admin`, `flatapp-resident` and `flatapp-ops`, deployed from the CLI. Never link a Vercel project to GitHub: every push would deploy it on both branches and use up the daily limit (4 such old projects were deleted on 2026-12-08).
-
-Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Render does not redeploy for pushes that only touch `frontend/`, and an env-var change needs a manual deploy (`POST /v1/services/<id>/deploys`). Order: migration, API, then web (new screens call new endpoints). Push: `git push origin main`; poll Render until the latest deploy is `live` **with the pushed commit id**. Verify web: live `main.dart.js` size equals the local build.
+Order: migration, server, websites. Push: `git push origin main`. Afterwards compare the live files with the local build.
+Vercel (free plan, 100 deploys a day): never link a project to GitHub, every push would deploy it.
+The old Render service `flatapp-api` still runs from its last deploy and is not used by the websites; its code is gone from `main`, so do not redeploy it.
 
 ## Conventions
 
-- Language: English in code; user-facing strings in ARB files (`en`, `hi`, `mr`).
+- Language: English in code; user-facing strings in `app/src/l10n` (`en`, `hi`, `mr`).
 - Time: store UTC (`timestamptz`); business timezone `Asia/Kolkata`; pg_cron schedules written in UTC.
 - Currency: INR only, Indian digit grouping in the UI (₹1,25,000).
 - Branch names: `p1-bill-03-invoice-generation`. Commit/PR titles start with the PRD ID. New PRD IDs need a row in `docs/PRD.md`.

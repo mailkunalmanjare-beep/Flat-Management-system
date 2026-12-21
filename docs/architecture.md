@@ -6,7 +6,7 @@
 
 ---
 
-> **Since 2026-12-20 (ADR-048) the live system is:** one Expo / React Native Web code base in `app/` built as three websites (owner, tenant, operator) on Vercel, and three Supabase Edge Functions in `supabase/functions/`: `api` (all app requests, same paths and JSON as the Spring API), `hooks` (Razorpay webhook, SMS codes) and `worker` (queue jobs, called by Cron). Supabase project `zjycdbtlbmyapgwlhzul`. Only the Edge Functions write. Where the sections below say Flutter or Spring Boot, they describe the previous version, kept in `frontend/` and `backend/`.
+> **Since 2026-12-20 (ADR-048) the live system is:** one Expo / React Native Web code base in `app/` built as three websites (owner, tenant, operator) on Vercel, and three Supabase Edge Functions in `supabase/functions/`: `api` (all app requests, same paths and JSON as the Spring API), `hooks` (Razorpay webhook, SMS codes) and `worker` (queue jobs, called by Cron). Supabase project `zjycdbtlbmyapgwlhzul`. Only the Edge Functions write. Where the sections below say Flutter or Spring Boot, they describe the previous version, removed on 2026-12-21 (ADR-051; git history at `c73f230`).
 
 ## 1. One-line summary
 
@@ -168,10 +168,9 @@ repo/
 ├── plans/       task.md — live task board
 ├── docs/        architecture.md, database.md, decisions.md, changelog.md, uiux.md, PRD.md, ponytail.md
 │   └── source/  original System Design (.docx, .md export, diagram)
-├── supabase/    config.toml, migrations/, seed.sql, tests/ (pgTAP)
-├── backend/     Spring Boot (Maven, mvnw) + Dockerfile
-└── frontend/    Flutter pub workspace (ADR-020): apps/admin_web, apps/resident_app, apps/ops_web, apps/guard_app,
-                 packages/core, packages/api_client, packages/ui_kit
+├── supabase/    config.jsonc, functions/ (server), migrations/, seed.sql, tests/
+├── scripts/     server tests, Supabase CLI, website deploy, demo server
+└── app/         Expo / React Native Web: owner, tenant and operator websites
 ```
 
 ## 14. Status by phase

@@ -1,4 +1,4 @@
-// Ported from frontend/packages/*/test and apps/{admin_web,resident_app,ops_web}/test (rules, redirect).
+// Ported from the old Flutter tests (rules, redirect).
 import { fmtDate, fmtPeriod, indianMobile, inr, isoDate, ordinal } from '../src/core/format';
 import { billMonth, moneyTotals, monthTracker } from '../src/core/money';
 import { Rules } from '../src/core/rules';
