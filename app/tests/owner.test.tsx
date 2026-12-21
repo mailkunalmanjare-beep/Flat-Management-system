@@ -93,7 +93,8 @@ test('no internet: the tabs stay, a plain message and Try again', async () => {
   await open();
   demo.fail = true;
   await go('/invoices/inv4');
-  for (let i = 0; i < 40 && !has('Try again'); i++) await settle(100);
+  // Supabase tries 3 more times first (about 7 s), so wait by the clock: a timer of 1 ms takes 15 ms on Windows and 1 ms on Linux
+  for (const end = Date.now() + 20000; Date.now() < end && !has('Try again');) await settle(100);
   expect(has('Try again')).toBe(true);
   expect(has('Flats')).toBe(true);
   demo.fail = false;
