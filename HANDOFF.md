@@ -7,14 +7,14 @@ Written 2026-12-20. Rules are in `CLAUDE.md`, every change in `docs/changelog.md
 ## Set up a computer (Windows)
 
 1. Install Git and Node.js (the project was last used with Node 26).
-2. `git clone -c core.longpaths=true -b rn-supabase https://github.com/mailkunalmanjare-beep/Flat-Management-system.git C:\roomsone`
+2. `git clone -c core.longpaths=true https://github.com/mailkunalmanjare-beep/Flat-Management-system.git C:\roomsone`
 3. Copy two files by USB from the old computer. They hold secrets: never commit, print or send them.
    - `.env` (server and deploy tools)
    - `frontend/.env.web` (Flutter version only)
 4. `npm install --prefix C:\roomsone\app`
 5. Only to put websites live: `npx vercel@latest login`, with the account that owns the three projects.
 
-**Branch:** work on `rn-supabase`. `main` and `p2-resident-app` hold the old Flutter + Spring version.
+**Branch:** there is only `main`, with the latest code. The last commit before the React Native version is `505f0a2`.
 **Two computers:** `git pull` before starting, commit and push when finished, never work on both at once.
 
 ## Commands (Git Bash, in the project folder)

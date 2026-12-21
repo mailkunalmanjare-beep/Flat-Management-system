@@ -43,7 +43,7 @@ Flutter Web for all three apps (ADR-019) + one Android app `mobile_app` (roomsOn
 
 ## Where things are (read first)
 
-- **This folder (`flat-management/`) is the real repo** (GitHub `Flat-Management-system`, branches `main` + `p2-resident-app` kept equal). The parent folder `flat-management-docs/` is an old snapshot with a 290 MB zip commit — never work, commit or push there.
+- **This folder (`flat-management/`) is the real repo** (GitHub `Flat-Management-system`, one branch: `main`). The parent folder `flat-management-docs/` is an old snapshot with a 290 MB zip commit — never work, commit or push there.
 - **There is one hosted Supabase project and it is production** (Sydney, ap-southeast-2). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
 - Secrets: `.env` (backend, incl. `RENDER_API_KEY`) and `frontend/.env.web` — gitignored; read values into env, never print them.
 - **Apps:** `frontend/apps/admin_web` (owner/staff), `resident_app` (tenants), `ops_web` (Super Admin, no org; `Tenant.superAdmin`), sharing `packages/core` (ApiClient, AppSession) and `packages/ui_kit` (AppShell, TableCard, StatusChip, `web_io.dart`: pickFile/openUrl).
@@ -112,7 +112,7 @@ The owner applies them: write `supabase/migrations/<ts>_<name>.sql` + `supabase/
 
 Vercel (free plan, 100 deploys a day) holds only `flatapp-admin`, `flatapp-resident` and `flatapp-ops`, deployed from the CLI. Never link a Vercel project to GitHub: every push would deploy it on both branches and use up the daily limit (4 such old projects were deleted on 2026-12-08).
 
-Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Render does not redeploy for pushes that only touch `frontend/`, and an env-var change needs a manual deploy (`POST /v1/services/<id>/deploys`). Order: migration, API, then web (new screens call new endpoints). Push both branches: `git push origin HEAD:main HEAD:p2-resident-app`; poll Render until the latest deploy is `live` **with the pushed commit id**. Verify web: live `main.dart.js` size equals the local build.
+Render `DB_URL` must use the Supabase **transaction pooler** (`:6543`, `prepareThreshold=0`); the session pooler (`:5432`) allows 15 clients and deploys fail with `EMAXCONNSESSION`. Render does not redeploy for pushes that only touch `frontend/`, and an env-var change needs a manual deploy (`POST /v1/services/<id>/deploys`). Order: migration, API, then web (new screens call new endpoints). Push: `git push origin main`; poll Render until the latest deploy is `live` **with the pushed commit id**. Verify web: live `main.dart.js` size equals the local build.
 
 ## Conventions
 
