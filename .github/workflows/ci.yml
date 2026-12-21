@@ -24,7 +24,9 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npm run check
+      - run: npx tsc --noEmit
+      # the second reporter shows the name of a failing test on the run page
+      - run: npx jest --reporters=default --reporters=github-actions
       - run: for s in owner tenant ops; do node scripts/build-web.mjs $s "$RUNNER_TEMP/$s"; done
 
   server:
@@ -46,6 +48,9 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
+    env: # config.jsonc needs both; made-up values, only for this test database
+      SUPABASE_SMS_HOOK_URI: http://localhost/send-sms
+      SUPABASE_SMS_HOOK_SECRET: v1,whsec_Y2ktb25seS1ub3QtYS1yZWFsLXNlY3JldC0wMDAwMDA=
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1

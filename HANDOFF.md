@@ -49,7 +49,7 @@ A real meter photo, a real phone camera, a real tenant on the live account, real
 ## Waiting for the owner
 
 - Replace the Supabase secret key and the OpenAI key: both were pasted in a chat.
-- Google login: callback `https://zjycdbtlbmyapgwlhzul.supabase.co/auth/v1/callback`.
+- Google login for owners works since 2026-12-21 (set in Supabase > Authentication > Providers). Before real customers: make a new Google client secret, the current one was attached in a chat.
 - Keep the SMS gateway phone online. Suspend the old Render service when it is no longer needed.
 
 ## Android
