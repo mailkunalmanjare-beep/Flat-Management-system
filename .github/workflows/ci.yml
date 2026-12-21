@@ -63,7 +63,7 @@ jobs:
         with:
           version: latest
       - run: supabase db start
-      - run: supabase test db 2>&1 | tee "$RUNNER_TEMP/out.log"
+      - run: supabase test db supabase/tests/database 2>&1 | tee "$RUNNER_TEMP/out.log"
         shell: bash
       - name: Show the error on the run page
         if: failure()

@@ -42,6 +42,8 @@ const en = {
   propertiesTitle: "Properties",
   addProperty: "Add property",
   editProperty: "Edit property",
+  changePhoto: "Change photo",
+  photoOf: (name: V) => `Photo of ${name}`,
   noProperties: "No properties yet. Add your first building to start adding flats.",
   propertyName: "Property name",
   address: "Address",

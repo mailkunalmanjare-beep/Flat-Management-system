@@ -143,3 +143,21 @@ test("import refuses other files; the public template imports as one flat", asyn
   assert.match(t.headers.get("content-disposition")!, /flats-import-template\.xlsx/);
   assert.deepEqual(ok(await upload(o, p, t.bytes)), { created: 1, errors: [] });
 });
+test("property photo: kept when it is not sent, changed, removed; only a photo of this organization", async () => {
+  const o = await owner(), other = await owner(), key = `properties/${o.org}/a.png`;
+  const id = ok(await o.post("/properties", { name: "Tower", photoKey: key }), 201).id;
+  const photo = async () => (await db`select photo_key from properties where id = ${id}`)[0].photoKey;
+  assert.equal(await photo(), key);
+  ok(await o.put("/properties/" + id, { name: "Tower 2" }), 204);
+  assert.equal(await photo(), key);
+  ok(await o.put("/properties/" + id, { name: "Tower", photoKey: key.replace("a.", "b.") }), 204);
+  assert.equal(await photo(), key.replace("a.", "b."));
+  for (const k of [`properties/${other.org}/a.png`, `documents/${o.org}/a.png`, `properties/${o.org}/../a.png`]) {
+    fails(await o.put("/properties/" + id, { name: "T", photoKey: k }), 400, "INVALID_FILE_KEY", "photoKey");
+    fails(await o.post("/properties", { name: "T", photoKey: k }), 400, "INVALID_FILE_KEY", "photoKey");
+  }
+  assert.match(ok(await o.get("/files/download-url?key=" + key)).url, /properties/);
+  fails(await other.get("/files/download-url?key=" + key), 404, "NOT_FOUND");
+  ok(await o.put("/properties/" + id, { name: "Tower", photoKey: "" }), 204);
+  assert.equal(await photo(), null);
+});

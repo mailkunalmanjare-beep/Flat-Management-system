@@ -7,6 +7,9 @@
 
 ## [Unreleased]
 
+- P1-PROP-01: a photo for each property: "Add photo" on the card (or in Add / Edit property) shows it as a big picture on the card and on the property's page. PNG stays PNG; large pictures are made smaller. Uses the existing `properties.photo_key`, no migration.
+- Fixed: two people adding a tenant to one flat at the same moment could give a general error (a database deadlock) instead of "already has a lease". The flat is now locked first.
+- Fixed: the GitHub tests of the app (waiting time) and the database (picked up a helper file).
 - ADR-051: removed the old Flutter (`frontend/`) and Spring Boot (`backend/`) code and `render.yaml`; still in git history at `c73f230`. The privacy page moved to `app/assets/privacy.html`; CI now tests the app and the Edge Functions.
 - Docs: `HANDOFF.md` (set up another computer, current state, next steps) and `scripts/` (server tests, Supabase CLI, website deploy, demo server), usable on any Windows computer.
 - P3-OPR-06: Light bills page made simpler: this month's progress, units, bills and unpaid total with one photo button; lists To read / Read / Not paid (WhatsApp reminder) / Empty flats, search; 3 starting steps for a new owner; reading form with one large number and the bill amount on the Save button, warning when use is far above usual; goes on to the next flat; bars of units used.

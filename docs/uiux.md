@@ -179,7 +179,7 @@ Data from `mv_monthly_summary`, `v_defaulters` (Supabase Data API).
 Layout as built: Property / Month filters (labels always floating, 10 px top room) · KPI cards in `KpiGrid` · "Collected by month" chart (280 px high) 2/3 + "Top overdue flats" 1/3, stacked below 1024 px · leases ending soon.
 
 ### Properties
-- Grid of `TileCard`s: property photo or icon tile, name, city caption, "40 flats · 34 occupied", RoundArrowButton. Selected property = blue tile.
+- Grid of `TileCard`s: 2026-12-21: photo across the top (180 px; soft blue with a building icon and "Add photo" when there is none), name, city caption, "40 flats · 34 occupied"; white round Edit button. Property page: the photo as a banner (260 px, phone 190 px).
 
 ### Flats grid
 - `TileCard` per flat: number (h2), type caption, occupant name, due amount (`MoneyText`), `StatusChip`. Card is blue when selected; a small coloured dot shows dues (green paid, amber due, red overdue, grey vacant).

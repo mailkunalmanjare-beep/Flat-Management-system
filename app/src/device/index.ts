@@ -30,17 +30,22 @@ export async function pickFile(accept: string): Promise<Picked | null> {
   }
   return photo(from === 'camera');
 }
-/** A photo from the camera or the gallery, as a JPEG small enough to send. `uri` shows it. */
-export const pickPhoto = (camera: boolean): Promise<Picked | null> => photo(camera);
+/** A photo from the camera or the gallery, as a JPEG small enough to send. `uri` shows it. With `png` a PNG stays one. */
+export const pickPhoto = (camera: boolean, png = false): Promise<Picked | null> => photo(camera, png);
 export const canCall = () => true;
-async function photo(camera: boolean): Promise<Picked | null> {
+async function photo(camera: boolean, png = false): Promise<Picked | null> {
   if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
   const r = await (camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], quality: 1 });
   if (r.canceled) return null;
   const a = r.assets[0], ctx = ImageManipulator.manipulate(a.uri);
   if (Math.max(a.width, a.height) > MAX) ctx.resize(a.width >= a.height ? { width: MAX } : { height: MAX });
-  const out = await (await ctx.renderAsync()).saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
-  return { name: (a.fileName ?? 'photo.jpg').replace(/\.\w+$/, '') + '.jpg', uri: out.uri, bytes: await read(out.uri) };
+  const image = await ctx.renderAsync(), name = (a.fileName ?? 'photo.jpg').replace(/\.\w+$/, '');
+  if (png && a.mimeType === 'image/png') {
+    const out = await image.saveAsync({ format: SaveFormat.PNG }), bytes = await read(out.uri);
+    if (bytes.length < 4.5e6) return { name: name + '.png', uri: out.uri, bytes }; // the server takes 5 MB
+  }
+  const out = await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
+  return { name: name + '.jpg', uri: out.uri, bytes: await read(out.uri) };
 }
 
 /** Phone, WhatsApp and UPI links open their app; everything else the browser. */

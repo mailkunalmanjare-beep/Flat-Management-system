@@ -6,7 +6,7 @@ import { inr, num } from '../core/format';
 import type { Rec } from '../core/money';
 import { api, db, row, rows } from '../core/session';
 import { openUrl, pickFile } from '../device';
-import { Btn, Card, Chip, ChoiceChip, Col, EmptyState, IconBtn, IconTile, Row, T, Tile } from '../ui/base';
+import { Btn, Card, Chip, ChoiceChip, Col, EmptyState, IconBtn, Row, T, Tile } from '../ui/base';
 import { PillTabs, Table } from '../ui/data';
 import { Field, SelectField, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
@@ -14,15 +14,18 @@ import { useLoad } from '../ui/loaded';
 import { Dialog, MoreMenu, openDialog, toast } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { Pill } from '../ui/shell';
-import { C, usePhone } from '../ui/theme';
+import { C, R, shadow, usePhone } from '../ui/theme';
 import { AddFlats, numberingOf, planFlats } from './add_flats';
 import { BuildingView, byNumber, FlatChip, flatStatusLabel, floorLabel, typeLabel, type Flat } from './building';
+import { pickPropertyPhoto, PropertyPhoto } from './property_photo';
 import { ask, FieldRow, Filter, Filters, flatLabel, Frame, Load, Page, refreshCounts, required, t, useOwner, write } from './ui';
 
 const TYPES = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE', 'OTHER'];
-const ENTITY = 'id,name,address,city,state,pincode,flats(status)';
+const ENTITY = 'id,name,address,city,state,pincode,photo_key,flats(status)';
 export const occupiedOf = (p: Rec): [number, number] => [p.flats?.length ?? 0, (p.flats ?? []).filter((f: Rec) => f.status === 'OCCUPIED').length];
 
+/** Height of the picture on a card. */
+const PHOTO = 180;
 /** P1-PROP-01/02: a tile per property. */
 export function PropertiesScreen() {
   const { nav } = useOwner(), phone = usePhone(), q = useLoad(() => rows(db.from('properties').select(ENTITY).order('name')), 'properties', { keep: true });
@@ -32,6 +35,13 @@ export function PropertiesScreen() {
     if (p) return q.reload();
     nav.push(`/properties/${id}?add=1`); // a new property has no flats yet: straight to adding them
   };
+  /** One tap on the card: choose a picture and it is there. */
+  const addPhoto = async (p: Rec) => {
+    const photoKey = await pickPropertyPhoto();
+    if (!photoKey) return;
+    await api.put('/properties/' + p.id, { ...Object.fromEntries(['name', 'address', 'city', 'state', 'pincode'].map((k) => [k, p[k] ?? ''])), photoKey });
+    toast(t.saved); await q.reload();
+  };
   return (
     <Frame title={t.propertiesTitle} actions={<Btn icon="add" label={t.addProperty} onPress={() => edit()} />}>
       <Load of={q}>
@@ -39,11 +49,15 @@ export function PropertiesScreen() {
           <Page>
             <Row wrap gap={phone ? 12 : 20} style={{ alignItems: 'stretch' }}>
               {list.map((p) => (
-                <View key={p.id} style={phone ? { width: '100%' } : { width: 290 }}>
-                  <Card onPress={() => nav.push('/properties/' + p.id)} gap={phone ? 8 : 12} style={{ flex: 1 }}>
-                    <IconTile n="apartment_outlined" size={44} /><View><T s={16} w={600} max={2}>{p.name}</T>{!!p.city && <T s={13} c={C.textMuted}>{p.city}</T>}</View><T s={13} c={C.textMuted}>{t.flatsSummary(...occupiedOf(p))}</T>
+                <View key={p.id} style={phone ? { width: '100%' } : { width: 320 }}>
+                  <Card onPress={() => nav.push('/properties/' + p.id)} pad={0} style={{ flex: 1, overflow: 'hidden' }}>
+                    <PropertyPhoto photo={p.photo_key} name={p.name} height={PHOTO} />
+                    <Col gap={4} style={{ padding: 16 }}>
+                      <T s={18} w={600} max={2}>{p.name}</T>{!!p.city && <Row gap={4}><Ic n="place_outlined" size={16} color={C.textMuted} /><T s={13} c={C.textMuted} max={1} style={{ flexShrink: 1 }}>{p.city}</T></Row>}<T s={13} c={C.textMuted}>{t.flatsSummary(...occupiedOf(p))}</T>
+                    </Col>
                   </Card>
-                  <View style={{ position: 'absolute', right: 10, top: 10 }}><IconBtn n="edit_outlined" label={t.editProperty} color={C.textMuted} onPress={() => edit(p)} /></View>
+                  {!p.photo_key && <View style={{ position: 'absolute', left: 0, right: 0, top: PHOTO - 50, alignItems: 'center', pointerEvents: 'box-none' }}><Btn kind="outlined" small icon="add_a_photo_outlined" label={t.addPhoto} testID={'addPhoto-' + p.id} style={{ borderColor: C.primaryMuted }} onPress={() => addPhoto(p)} /></View>}
+                  <View style={{ position: 'absolute', right: 10, top: 10, borderRadius: 22, backgroundColor: C.surface, boxShadow: shadow.menu }}><IconBtn n="edit_outlined" label={t.editProperty} onPress={() => edit(p)} /></View>
                 </View>
               ))}
             </Row>
@@ -55,16 +69,21 @@ export function PropertiesScreen() {
 }
 /** Closes with the property's id. */
 function PropertyDialog({ p, close }: { p?: Rec; close: (id?: string) => void }) {
-  const f = useForm({ name: p?.name ?? '', address: p?.address ?? '', city: p?.city ?? '', state: p?.state ?? '', pincode: p?.pincode ?? '' });
+  const f = useForm({ name: p?.name ?? '', address: p?.address ?? '', city: p?.city ?? '', state: p?.state ?? '', pincode: p?.pincode ?? '', photoKey: p?.photo_key ?? '' });
   const save = async () => {
     if (!f.ok()) return;
     const body = Object.fromEntries(Object.entries(f.v).map(([k, v]) => [k, v.trim()])), id = p ? (await api.put('/properties/' + p.id, body), p.id) : (await api.post('/properties', body)).id;
     refreshCounts(); close(id);
   };
+  const choose = async () => { const photoKey = await pickPropertyPhoto(); if (photoKey) f.set({ photoKey }); };
   const archive = async () => { if ((await ask(t.archivePropertyConfirm, t.archive)) && (await write(() => api.delete('/properties/' + p!.id)))) close(p!.id); };
   return (
     <Dialog title={p ? t.editProperty : t.addProperty} width={440} close={() => close()} actions={[...(p ? [{ label: t.archive, kind: 'text' as const, danger: true, onPress: archive }] : []), { label: t.cancel, kind: 'text', onPress: () => close() }, { label: t.save, testID: 'save', onPress: save }]}>
       <Col gap={14}>
+        <Col gap={8}>
+          <PropertyPhoto photo={f.v.photoKey} name={f.v.name} height={170} style={{ borderRadius: R.md }} />
+          <Row wrap gap={8}><Btn kind="outlined" small icon="add_a_photo_outlined" testID="choosePhoto" label={f.v.photoKey ? t.changePhoto : t.addPhoto} onPress={choose} />{!!f.v.photoKey && <Btn kind="text" small label={t.remove} testID="removePhoto" onPress={() => f.set({ photoKey: '' })} />}</Row>
+        </Col>
         <Field f={f} k="name" label={t.propertyName} rule={required} /><Field f={f} k="address" label={t.address} /><FieldRow gap={16}><Field f={f} k="city" label={t.city} /><Field f={f} k="state" label={t.state} /></FieldRow>
         <Field f={f} k="pincode" label={t.pincode} inputMode="numeric" rule={(v) => !!v.trim() && !/^[1-9]\d{5}$/.test(v.trim()) && t.invalidPincode} />
       </Col>
@@ -168,6 +187,7 @@ export function PropertyScreen() {
           if (!flats.length && !blocks.length) return <EmptyState icon="door_front_door_outlined" message={t.noFlats} action={t.addFlats} onAction={() => void addFlats(d)} />;
           return (
             <Page>
+              {!!d.property.photo_key && <PropertyPhoto photo={d.property.photo_key} name={d.property.name} height={phone ? 190 : 260} style={{ borderRadius: R.card }} />}
               <Row wrap gap={12}>
                 {blocks.length > 0 && <Row wrap gap={8}><ChoiceChip label={t.allBlocks} on={!block} onPress={() => setBlock(null)} />{blocks.map((b) => <ChoiceChip key={b.id} label={b.name} on={block === b.id} onPress={() => setBlock(b.id)} />)}</Row>}
                 <PillTabs labels={[t.all, t.statusVacant, t.statusOccupied, t.filterDue]} selected={tab} onSelect={setTab} />

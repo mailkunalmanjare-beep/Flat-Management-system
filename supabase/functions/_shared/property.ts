@@ -1,6 +1,7 @@
 // Port of property/: properties, blocks, flats (P1-PROP-01..05, 07, 09). Lists and details are read by the apps under RLS.
 import type { Hono } from "npm:hono@4.13.27";
 import { db, refused, type Sql, tx } from "./db.ts";
+import { isKey } from "./files.ts";
 import { admin, ApiException, body, type Env, fail, fileResponse, found, id, invalid, none, type Tenant, trim } from "./http.ts";
 import { sortedDays } from "./platform.ts";
 import { bool, dec, int, list, need, obj, oneOf, type Out, str, text, uuid } from "./valid.ts";
@@ -12,6 +13,7 @@ const PROPERTY = obj({
   city: str({ max: 80 }),
   state: str({ max: 80 }),
   pincode: str({ re: /^$|^[1-9][0-9]{5}$/, msg: "Enter a 6-digit pincode" }),
+  photoKey: str({ max: 300 }),
 });
 const BLOCK = obj({ name: text({ max: 40 }) });
 const NEW_FLAT = {
@@ -96,7 +98,13 @@ async function flatFields(sql: Sql, orgId: string, r: Out<typeof FLAT>, self: st
 /** Unique indexes are the real guard; a race past the check becomes the same 409. */
 const unique = <T>(work: Promise<T>, code: string, field: string) =>
   work.catch((e) => refused(e) ? fail(409, code, "This value is already used", field) : Promise.reject(e));
-const propertyFields = (r: Out<typeof PROPERTY>) => ({
+/** A photo that is not sent stays; "" removes it. */
+function photoField(orgId: string, key: string | null) {
+  if (key && !isKey(orgId, "properties", key)) fail(400, "INVALID_FILE_KEY", "Upload the photo again", "photoKey");
+  return key === null ? {} : { photoKey: key || null };
+}
+const propertyFields = (orgId: string, r: Out<typeof PROPERTY>) => ({
+  ...photoField(orgId, r.photoKey),
   name: r.name.trim(),
   address: trim(r.address),
   city: trim(r.city),
@@ -168,7 +176,7 @@ async function importFlats(t: Tenant, propertyId: string, bytes: Uint8Array) {
 
 export function propertyRoutes(app: Hono<Env>) {
   app.post("/properties", async (c) => {
-    const t = admin(c), r = await body(c, PROPERTY), row = { orgId: t.orgId, createdBy: t.userId, ...propertyFields(r) };
+    const t = admin(c), r = await body(c, PROPERTY), row = { orgId: t.orgId, createdBy: t.userId, ...propertyFields(t.orgId, r) };
     const [p] = await tx(t.userId, (sql) => sql`insert into properties ${sql(row)} returning id`);
     return c.json({ id: p.id }, 201);
   });
@@ -176,7 +184,7 @@ export function propertyRoutes(app: Hono<Env>) {
     const t = admin(c), r = await body(c, PROPERTY);
     await tx(t.userId, async (sql) => {
       const p = await live(sql, "properties", t.orgId, id(c), "Property");
-      await sql`update properties set ${sql(propertyFields(r))} where id = ${p.id}`;
+      await sql`update properties set ${sql(propertyFields(t.orgId, r))} where id = ${p.id}`;
     });
     return none(c);
   });

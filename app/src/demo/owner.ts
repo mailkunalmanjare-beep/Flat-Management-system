@@ -552,6 +552,7 @@ export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}):
   } else if (kind === 'flats') out = old ? Object.assign(old, fields(b, b.propertyId, b.blockId, id), { status: b.status ?? old.status }) : newFlat(b, b.propertyId, b.blockId);
   else {
     out = old ? Object.assign(old, b) : add(kind, b);
+    if (b.photoKey !== undefined) out.photo_key = b.photoKey || null;
     if (kind === 'blocks') for (const f of inside) f.blocks = { id, name: b.name };
   }
   for (const p of l.properties) p.flats = l.flats.filter((f) => f.property_id === p.id).map((f) => ({ status: f.status }));

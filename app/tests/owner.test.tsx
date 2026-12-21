@@ -101,6 +101,22 @@ test('no internet: the tabs stay, a plain message and Try again', async () => {
   await tapText('Try again');
   expect(has('INV/2026/0036')).toBe(true);
 }, 30000);
+test('property photo: one tap adds it to the card and the page; Edit removes it', async () => {
+  await open('/properties');
+  expect(screen.queryAllByTestId('propertyPhoto').length).toBe(0);
+  await tap('addPhoto-prop1');
+  const put = demo.sent.find((s) => s.method === 'PUT')!;
+  expect([demo.sent[0].body.kind, put.path, put.body.photoKey]).toEqual(['properties', '/properties/prop1', demo.owner.properties[0].photo_key]);
+  expect([put.body.name, put.body.address, put.body.pincode]).toEqual([demo.owner.properties[0].name, 'Baner Road', '411045']); // nothing else is lost
+  expect(screen.getByTestId('propertyPhoto').props.source.uri).toBe('photo.jpg');
+  expect(screen.queryByTestId('addPhoto-prop1')).toBeNull();
+  await go('/properties/prop1');
+  expect(screen.queryAllByTestId('propertyPhoto').length).toBe(1);
+  await go('/properties');
+  await fireEvent.press(screen.getAllByLabelText(t.editProperty)[0]); await settle();
+  await tap('removePhoto'); await tap('save');
+  expect([demo.owner.properties[0].photo_key, screen.queryAllByTestId('propertyPhoto').length]).toEqual([null, 0]);
+});
 test('from one flat to another shows the other one', async () => {
   await open('/flats/flat31');
   await go('/flats/flat32');

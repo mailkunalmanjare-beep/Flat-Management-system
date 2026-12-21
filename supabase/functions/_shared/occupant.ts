@@ -145,7 +145,10 @@ const alreadyActive = () => fail(409, "LEASE_ALREADY_ACTIVE", "This flat already
 const endAfterStart = () => invalid("End date must be after the start date", "endDate");
 
 /** Lease + deposit + flat OCCUPIED in the caller's transaction. After the commit the caller makes the first bill (billNewLease). */
+/** Before anything that points at the flat is saved: requests at the same moment then queue up instead of blocking each other (deadlock). */
+const lockFlat = (sql: Sql, orgId: string, flatId: string) => sql`select 1 from flats where id = ${flatId} and org_id = ${orgId} for update`;
 async function createLease(sql: Sql, t: Tenant, r: Out<typeof LEASE>): Promise<string> {
+  await lockFlat(sql, t.orgId, r.flatId);
   const o = await lockOccupant(sql, t.orgId, r.occupantId);
   if (o.flatId !== r.flatId || o.status !== "ACTIVE") fail(400, "OCCUPANT_NOT_IN_FLAT", "Choose a current occupant of this flat", "occupantId");
   if (r.endDate && r.endDate < r.startDate) endAfterStart();
@@ -390,6 +393,7 @@ export function occupantRoutes(app: Hono<Env>) {
     if (r.endDate && r.endDate <= r.startDate) endAfterStart();
     const made = await oneLease(tx(t.userId, async (sql) => {
       const fields = { name: r.name.trim(), phone: r.phone, email: trim(r.email), kind: "TENANT" };
+      await lockFlat(sql, t.orgId, r.flatId);
       const occupantId = await createOccupant(sql, t, r.flatId, fields);
       return { occupantId, leaseId: await createLease(sql, t, { ...r, occupantId, rentIncreasePct: null }) };
     }));

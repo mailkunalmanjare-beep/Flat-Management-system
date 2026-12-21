@@ -93,7 +93,7 @@ How the Android app behaves:
 
 ### Properties
 
-- Add, edit and archive a property: name, address, city, state, pincode. Its flats must be archived first.
+- Add, edit and archive a property: name, address, city, state, pincode, photo (PNG or JPG; a big picture on the card and on the property page). Its flats must be archived first.
 - Each block is drawn **like the real building**, floor by floor, with colours and text for vacant, occupied, maintenance, paid, due and overdue.
 - Filter by status, dues and flat type. Flats that do not match fade.
 - Blocks or wings: add, rename, delete. Deleting a block deletes its flats too, but is refused while a flat has a tenant.

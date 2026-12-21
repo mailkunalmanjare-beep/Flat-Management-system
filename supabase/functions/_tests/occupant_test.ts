@@ -33,11 +33,14 @@ test("when the lease fails nothing is saved", async () => {
   assert.equal((await db`select 1 from occupants where org_id = ${o.org}`).length, 1);
 });
 test("two people add a tenant to one flat at the same moment: one wins", async () => {
-  const o = await owner(), f = await flat(o);
-  const r = await Promise.all([1, 2, 3].map(() => o.post("/occupants/onboard", { flatId: f.id, ...TENANT })));
-  assert.deepEqual(r.map((x) => x.status).sort(), [201, 409, 409]);
-  assert.equal((await db`select 1 from occupants where flat_id = ${f.id}`).length, 1);
-  assert.equal((await db`select 1 from invoices where flat_id = ${f.id}`).length, 1);
+  const o = await owner();
+  for (let i = 0; i < 15; i++) { // the overlap that made them wait for each other did not happen every time
+    const f = await flat(o);
+    const r = await Promise.all([1, 2, 3].map(() => o.post("/occupants/onboard", { flatId: f.id, ...TENANT })));
+    assert.deepEqual(r.map((x) => x.status).sort(), [201, 409, 409]);
+    assert.equal((await db`select 1 from occupants where flat_id = ${f.id}`).length, 1);
+    assert.equal((await db`select 1 from invoices where flat_id = ${f.id}`).length, 1);
+  }
 });
 test("add-tenant fields are checked", async () => {
   const o = await owner(), f = await flat(o);

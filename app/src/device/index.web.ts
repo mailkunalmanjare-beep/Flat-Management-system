@@ -12,18 +12,21 @@ export function pickFile(accept: string, camera = false): Promise<Picked | null>
     i.click();
   });
 }
-/** A photo from the camera (`camera`) or the saved ones, made small enough to send quickly from a basement. `uri` shows it. */
-export async function pickPhoto(camera: boolean): Promise<Picked | null> {
+/** A photo from the camera (`camera`) or the saved ones, made small enough to send quickly from a basement. `uri` shows it. With `png` a PNG stays one. */
+export async function pickPhoto(camera: boolean, png = false): Promise<Picked | null> {
   const f = await pickFile('image/*', camera);
   if (!f) return null;
   const img = await createImageBitmap(new Blob([f.bytes as any])).catch(() => null);
   if (!img) throw new Error(words.badPhoto);
   const k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-  const small = await new Promise<Blob | null>((done) => c.toBlob(done, 'image/jpeg', 0.85));
+  const g = c.getContext('2d')!, save = (type: string) => new Promise<Blob | null>((done) => c.toBlob(done, type, 0.85));
+  g.drawImage(img, 0, 0, c.width, c.height);
+  const asPng = png && /\.png$/i.test(f.name) ? await save('image/png') : null, keep = !!asPng && asPng.size < 4.5e6; // the server takes 5 MB
+  if (!keep) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } // a JPEG has no see-through parts: white, not black
+  const small = keep ? asPng : await save('image/jpeg');
   if (!small) throw new Error(words.badPhoto);
-  return { name: 'photo.jpg', bytes: new Uint8Array(await small.arrayBuffer()), uri: URL.createObjectURL(small) };
+  return { name: keep ? 'photo.png' : 'photo.jpg', bytes: new Uint8Array(await small.arrayBuffer()), uri: URL.createObjectURL(small) };
 }
 /** True on phones and tablets: a tel: link opens the dialer there, and usually does nothing on a computer. */
 export const canCall = () => /Android|iPhone|iPod/i.test(navigator.userAgent);
