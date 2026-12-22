@@ -446,6 +446,7 @@ create policy resident_read on invoices for select
 | Staff | `staff`, `staff_attendance`, `vendors`, `complaint_assignments` | |
 | Parking | `vehicles` (unique org + number), `parking_slots`, `vehicle_logs` | |
 | Utilities | `meter_readings` ✅ built (flat_id, occupant_id, read_on, reading, previous, units, rate, amount, photo_key, ai_reading, invoice_id, deleted_at; the newest row per flat is its last reading; resident reads own), `shared_bills`, `shared_bill_splits` | |
+| Utilities | `main_meter_readings` ✅ built (property_id, read_on, reading, previous, units): the owner's main meter over the tenants' sub-meters; `properties.main_meter` switches it on |
 | Lease | `autopay_mandates`, `lease_templates`, `lease_documents`, `move_checklists`, `checklist_items` | |
 | Amenities | `amenities`, `amenity_bookings` | exclusion constraint on `tstzrange(start_at, end_at)` per amenity |
 
@@ -476,6 +477,7 @@ create policy resident_read on invoices for select
 | # | File | Phase | What it does | Status |
 |---|---|---|---|---|
 | 0029 | `20261220090000_meter_readings.sql` | 3 | `meter_readings` (RLS: admin, resident own), `flats.meter_code`, `org_settings.electricity_rate`; test `0030_meter_readings.test.sql` (ADR-049) | ✅ new project 2026-12-20 |
+| 0031 | `20261222090000_main_meter.sql` | 3 | `main_meter_readings` (RLS: admin read only), `properties.main_meter` |
 | 0028 | `20261219110000_worker_cron.sql` | 2 | `pg_net` + Cron job `queue-worker`: every 10 s calls the `worker` Edge Function while a queue has a due message (address and key in Vault: `worker_url`, `worker_key`); cron history purge (ADR-048) | ✅ new project 2026-12-19 |
 | 0027 | `20261219100000_rate_hits.sql` | 2 | `rate_hits` (key, at): hourly limits shared by all function instances; server only, no policies (ADR-048) | ✅ new project 2026-12-19 |
 | 0026 | `20261219090000_lock_functions_grants.sql` | 2 | Explicit privileges: `notify_flat` no longer callable by app users, visitors read nothing, signed-in users only read under RLS (ADR-048) | ✅ new project 2026-12-19 |

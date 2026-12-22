@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P3-OPR-06: main meter. Settings → Billing rules → Main meter switches it on per property. Light bills then shows a Main meter card: add its reading, and see main units − tenants' units = what the owner used. Migration 0031 (`main_meter_readings`, `properties.main_meter`); `PUT /properties/:id/main-meter`, `POST`/`DELETE /main-meter-readings`.
 - P3-OPR-06: Add tenant and New lease ask for the light meter reading (optional, with its date, e.g. from last month's light bill). It is saved as the tenant's starting reading without a bill, so the first light bill counts only from it. `meterReading` / `meterReadOn` on `POST /occupants/onboard` and `POST /leases`; no migration.
 - P1-PROP-01: a photo for each property: "Add photo" on the card (or in Add / Edit property) shows it as a big picture on the card and on the property's page. PNG stays PNG; large pictures are made smaller. Uses the existing `properties.photo_key`, no migration.
 - Fixed: two people adding a tenant to one flat at the same moment could give a general error (a database deadlock) instead of "already has a lease". The flat is now locked first.

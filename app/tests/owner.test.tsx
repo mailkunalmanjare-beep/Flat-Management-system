@@ -650,4 +650,19 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
     await tap('meterflat32'); await tap('deleteReading'); await tap('confirm');
     expect(demo.sent.at(-1)).toMatchObject({ method: 'DELETE', path: '/meter-readings/mr-flat32-0' });
   });
+  test('main meter: the owner sees main − tenants, adds a reading and switches it in Settings', async () => {
+    await open('/meters', 1200);
+    // 480 units on the main meter, 125.5 read on the tenants' meters in the same days
+    expect([has('480 units'), has('125.5 units'), has('354.5 units')]).toEqual([true, true, true]);
+    await tap('mainAdd'); await type('reading', '20000'); await tap('save');
+    expect(has(/Less than the last reading/)).toBe(true); // nothing sent
+    await type('reading', '20700'); await tap('save');
+    expect(body('/main-meter-readings')).toMatchObject({ propertyId: 'prop1', reading: '20700', newMeter: false });
+    expect(has('220 units')).toBe(true); // the new period: no tenant reading in it yet
+    await go('/settings'); await tapText('Billing rules');
+    await act(async () => fireEvent(screen.getByLabelText('Shree Ganesh Residency'), 'valueChange', false)); await settle();
+    expect(body('/properties/prop1/main-meter')).toEqual({ on: false });
+    await go('/meters');
+    expect(screen.queryByTestId('mainMeterprop1')).toBeNull();
+  });
 });

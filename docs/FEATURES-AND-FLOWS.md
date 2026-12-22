@@ -151,6 +151,7 @@ How the Android app behaves:
 - Shows last reading, this reading, units, price per unit and amount. Saving makes the tenant's bill and offers a WhatsApp message and the next meter.
 - The first reading of a flat only starts the count. A changed meter starts again. A vacant flat gets a reading without a bill.
 - **Starting reading**: Add tenant and New lease have an optional "Light meter" box (reading + date, e.g. from last month's light bill). It is saved without a bill; the first light bill counts from it. A number lower than the flat's last reading is refused.
+- **Main meter** (Settings → Billing rules, on/off per property): when the owner's main meter also counts the tenants' sub-meters, Light bills shows a Main meter card. Add its reading (typed; "The meter was changed" starts again). It shows main meter units, the tenants' units read in the same days, and "You used" = the difference. Only the newest reading can be deleted. Tenants never see it.
 - Top of the page: meters read this month, units used, bills made and money not paid. A new owner sees 3 starting steps.
 - Lists: To read, Read, Not paid (with a WhatsApp reminder) and Empty flats, with search. Each flat's history has photos and bars of units used.
 - Warns when a reading is more than double the usual use. After saving, it goes on to the next flat.

@@ -11,7 +11,7 @@ import { PillTabs, Table } from '../ui/data';
 import { Field, FormDialog, PasswordField, SelectField, Toggle, useForm } from '../ui/form';
 import { D, Ic, LineIcon } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
-import { openDialog, toast } from '../ui/overlay';
+import { act, openDialog, toast } from '../ui/overlay';
 import { C, productName, usePhone } from '../ui/theme';
 import { parseOffsets } from './flat';
 import { UpiQrCard } from './proofs';
@@ -20,12 +20,13 @@ import { amount, amountOf, Fact, Facts, FieldRow, Filter, Frame, Load, options, 
 async function load() {
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
   const n = async (q: PromiseLike<{ count: number | null; error: any }>) => { const r = await q; if (r.error) throw r.error; return r.count ?? 0; };
-  const [settings, org, plans, audit, flats, messages] = await Promise.all([
+  const [settings, org, plans, audit, flats, messages, properties] = await Promise.all([
     row(db.from('org_settings').select().single()), row(db.from('organizations').select('id,name,plan_code,plan_valid_till,status').single()), rows(db.from('plans').select('*,plan_features(feature)').order('price_per_flat')),
     rows(db.from('audit_logs').select().order('at', { ascending: false }).limit(100)), // OWNER_ADMIN only, like message_logs: a sub-admin simply sees empty lists
     n(db.from('flats').select('id', { count: 'exact', head: true }).is('deleted_at', null)), n(db.from('message_logs').select('id', { count: 'exact', head: true }).in('channel', ['SMS', 'WHATSAPP']).gte('created_at', month.toISOString())),
+    rows(db.from('properties').select('id,name,main_meter').is('deleted_at', null).order('name')),
   ]);
-  return { settings: settings!, org: org!, plans, audit, flats, messages };
+  return { settings: settings!, org: org!, plans, audit, flats, messages, properties };
 }
 export function SettingsScreen() {
   const { s } = useOwner(), [tab, setTab] = useState(0), q = useLoad(load, 'settings', { keep: true });
@@ -36,11 +37,22 @@ export function SettingsScreen() {
           <Page>
             <PillTabs labels={[t.organization, t.billingRules, t.subscription, t.auditLog]} selected={tab} onSelect={setTab} />
             {tab === 0 && <OrgTab org={d.org} settings={d.settings} onSaved={async () => { await Promise.all([reload(), s.reload()]); }} />}
-            {tab === 1 && <RulesTab s={d.settings} onSaved={reload} />}{tab === 2 && <Plan {...d} />}{tab === 3 && <Audit list={d.audit} />}
+            {tab === 1 && <><RulesTab s={d.settings} onSaved={reload} /><MainMeters list={d.properties} onSaved={reload} /></>}{tab === 2 && <Plan {...d} />}{tab === 3 && <Audit list={d.audit} />}
           </Page>
         )}
       </Load>
     </Frame>
+  );
+}
+/** P3-OPR-06: which buildings have the owner's main meter over the tenants' sub-meters. */
+function MainMeters({ list, onSaved }: { list: Rec[]; onSaved: () => Promise<void> }) {
+  const set = async (p: Rec, on: boolean) => { await api.put(`/properties/${p.id}/main-meter`, { on }); toast(t.saved); await onSaved(); };
+  return (
+    <Card gap={6}>
+      <H2>{t.mainMeter}</H2><T s={13} c={C.textMuted}>{t.mainHelp}</T>
+      {list.map((p) => <Toggle key={p.id} on={!!p.main_meter} label={p.name} onChange={(on) => void act(() => set(p, on))} />)}
+      {!list.length && <T c={C.textMuted}>{t.mainNoProperties}</T>}
+    </Card>
   );
 }
 function Plan({ org, plans, flats, messages }: { org: Rec; plans: Rec[]; flats: number; messages: number }) {

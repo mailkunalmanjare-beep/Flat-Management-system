@@ -150,3 +150,25 @@ test("a wrong starting reading saves nothing, and its own box shows why", async 
   assert.deepEqual([(await db`select 1 from occupants where flat_id = ${f.id}`).length, (await db`select 1 from meter_readings where flat_id = ${f.id}`).length], [0, 1]);
   ok(await add({ meterReading: 2000 }), 201); // the same number: nothing used while it was empty
 });
+test("main meter: switched on per property; units since the last main reading; only the owner's org", async () => {
+  setToday("2026-12-10");
+  const o = await owner(), f = await flat(o), p = f.propertyId, M = (reading: number | string, over: object = {}) => o.post("/main-meter-readings", { propertyId: p, reading, readOn: "2026-12-10", ...over });
+  fails(await M(5000), 409, "NO_MAIN_METER");
+  ok(await o.put(`/properties/${p}/main-meter`, { on: true }), 204);
+  assert.equal((await row(db`select main_meter from properties where id = ${p}`)).mainMeter, true);
+  assert.deepEqual({ ...ok(await M(5000, { readOn: "2026-12-01" }), 201), id: 0 }, { id: 0, units: null });
+  fails(await M(4999), 400, "READING_TOO_LOW", "reading");
+  fails(await M(5100, { readOn: "2026-11-30" }), 400, "VALIDATION_FAILED", "readOn");
+  fails(await M(5100, { readOn: "2026-12-11" }), 400, "VALIDATION_FAILED", "readOn");
+  const m = ok(await M("5420.5"), 201);
+  assert.equal(m.units, 420.5);
+  assert.equal(ok(await M(10, { newMeter: true }), 201).units, null); // a changed meter starts again
+  // only the newest can be deleted
+  fails(await o.del("/main-meter-readings/" + m.id), 409, "NOT_LAST_READING");
+  const other = await owner("Other Rentals");
+  fails(await other.put(`/properties/${p}/main-meter`, { on: false }), 404, "NOT_FOUND");
+  fails(await other.post("/main-meter-readings", { propertyId: p, reading: 1, readOn: "2026-12-10" }), 404, "NOT_FOUND");
+  ok(await o.put(`/properties/${p}/main-meter`, { on: false }), 204); // readings stay; new ones are refused
+  fails(await M(6000), 409, "NO_MAIN_METER");
+  assert.equal((await db`select 1 from main_meter_readings where property_id = ${p} and deleted_at is null`).length, 3);
+});

@@ -152,7 +152,48 @@ const removeReading = (t: Tenant, readingId: string) =>
     await sql`update meter_readings set deleted_at = now() where id = ${readingId}`;
   });
 
+// --- the owner's main meter (one per property, switched on in Settings): main − tenants = what the owner used ---
+const MAIN = obj({ propertyId: need(uuid), reading: need(dec(0, 99_999_999)), readOn: need(date()), newMeter: bool });
+const saveMain = (t: Tenant, r: Out<typeof MAIN>) =>
+  tx(t.userId, async (sql) => {
+    const [p] = await sql`select id, main_meter from properties where id = ${r.propertyId} and org_id = ${t.orgId} and deleted_at is null for update`;
+    if (!found(p, "Property").mainMeter) fail(409, "NO_MAIN_METER", "Turn on the main meter of this property in Settings first");
+    if (r.readOn > today()) invalid("The reading date cannot be in the future", "readOn");
+    const [last] = await sql`select reading, read_on from main_meter_readings where property_id = ${p.id} and deleted_at is null order by created_at desc, id limit 1`;
+    if (last && r.readOn < last.readOn) invalid(`The last reading was on ${dmy(last.readOn)}. Choose that day or later.`, "readOn");
+    const now = paise(r.reading), before = last && !r.newMeter ? paise(last.reading) : null;
+    if (before !== null && now < before) fail(400, "READING_TOO_LOW", `The last reading was ${show(before)}. Check the number, or tick "The meter was changed".`, "reading");
+    const units = before === null ? null : rupees(now - before);
+    const row = { orgId: t.orgId, propertyId: p.id, readOn: r.readOn, reading: rupees(now), previous: before === null ? null : rupees(before), units, createdBy: t.userId };
+    const [m] = await sql`insert into main_meter_readings ${sql(row)} returning id`;
+    return { id: m.id as string, units: units && Number(units) };
+  });
+const removeMain = (t: Tenant, readingId: string) =>
+  tx(t.userId, async (sql) => {
+    const [m] = await sql`select property_id from main_meter_readings where id = ${readingId} and org_id = ${t.orgId} and deleted_at is null`;
+    await sql`select 1 from properties where id = ${found(m, "Reading").propertyId} for update`;
+    const [last] = await sql`select id from main_meter_readings where property_id = ${m.propertyId} and deleted_at is null order by created_at desc, id limit 1`;
+    if (last.id !== readingId) fail(409, "NOT_LAST_READING", "Only the newest reading can be deleted");
+    await sql`update main_meter_readings set deleted_at = now() where id = ${readingId}`;
+  });
+
 export function meterRoutes(app: Hono<Env>) {
+  app.put("/properties/:id/main-meter", async (c) => {
+    const t = admin(c), r = await body(c, obj({ on: bool }));
+    await tx(t.userId, async (sql) => {
+      await requireProperty(t.orgId, id(c), sql);
+      await sql`update properties set main_meter = ${r.on} where id = ${id(c)} and org_id = ${t.orgId}`;
+    });
+    return none(c);
+  });
+  app.post("/main-meter-readings", async (c) => {
+    const t = admin(c);
+    return c.json(await saveMain(t, await body(c, MAIN)), 201);
+  });
+  app.delete("/main-meter-readings/:id", async (c) => {
+    await removeMain(admin(c), id(c));
+    return none(c);
+  });
   app.get("/meters/stickers", async (c) => {
     const t = admin(c), p = c.req.query("propertyId"), f = c.req.query("flatId") || null;
     if (!isUuid(p) || (f && !isUuid(f))) return fail(400, "BAD_REQUEST", "Choose a property");

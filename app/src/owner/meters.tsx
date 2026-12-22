@@ -22,14 +22,16 @@ const plain = (hundredths: number) => String(hundredths / 100);
 const unit = (rate: unknown) => inr(rate, true).replace(/\.00$/, '');
 
 async function load() {
-  const [flats, leases, settings] = await Promise.all([
+  const [flats, leases, settings, properties] = await Promise.all([
     // the newest readings of each flat
     rows(db.from('flats').select('id,number,status,property_id,blocks(name),properties(name),meter_readings(id,reading,units,amount,read_on,invoices(id,status,total,amount_paid))').is('deleted_at', null).order('number')
       .is('meter_readings.deleted_at', null).order('created_at', { referencedTable: 'meter_readings', ascending: false }).limit(6, { referencedTable: 'meter_readings' })),
     rows(db.from('leases').select('flat_id,start_date,occupants(name,phone)').eq('status', 'ACTIVE').is('deleted_at', null)), row(db.from('org_settings').select('electricity_rate').single()),
+    rows(db.from('properties').select('id,name,main_meter,main_meter_readings(id,reading,units,read_on)').is('deleted_at', null).is('main_meter_readings.deleted_at', null)
+      .order('created_at', { referencedTable: 'main_meter_readings', ascending: false }).limit(2, { referencedTable: 'main_meter_readings' })),
   ]);
   const lease = new Map(leases.map((l) => [l.flat_id, l]));
-  return { rate: settings?.electricity_rate as number | null, flats: flats.map((f): Rec => ({ ...f, last: f.meter_readings?.[0] ?? null, lease: lease.get(f.id) ?? null, due: (f.meter_readings ?? []).reduce((n: number, r: Rec) => n + owed(r.invoices), 0) })) };
+  return { rate: settings?.electricity_rate as number | null, mains: properties.filter((p) => p.main_meter), flats: flats.map((f): Rec => ({ ...f, last: f.meter_readings?.[0] ?? null, lease: lease.get(f.id) ?? null, due: (f.meter_readings ?? []).reduce((n: number, r: Rec) => n + owed(r.invoices), 0) })) };
 }
 const owed = (i?: Rec | null) => (i && ['UNPAID', 'PARTIAL', 'OVERDUE'].includes(i.status) ? num(i.total) - num(i.amount_paid) : 0);
 /** What this flat uses in a month, from its earlier readings; 0 = not known yet. */
@@ -40,7 +42,7 @@ export function MetersScreen() {
   const q = useLoad(load, 'meters', { keep: true });
   return <Frame title={t.navMeters}><Load of={q}>{(d, reload) => <Meters {...d} reload={reload} />}</Load></Frame>;
 }
-function Meters({ flats: all, rate, reload }: { flats: Rec[]; rate: number | null; reload: () => Promise<void> }) {
+function Meters({ flats: all, rate, mains, reload }: { flats: Rec[]; rate: number | null; mains: Rec[]; reload: () => Promise<void> }) {
   const property = use(selectedProperty).id, flats = all.filter((f) => !property || f.property_id === property), [tab, setTab] = useState<View4>('todo'), [q, setQ] = useState('');
   const month = isoMonth(new Date()), read = (f: Rec) => !!f.last?.read_on.startsWith(month), lived = flats.filter((f) => f.lease);
   const lists: Record<View4, Rec[]> = { todo: lived.filter((f) => !read(f)), done: lived.filter(read), due: flats.filter((f) => f.due > 0), empty: flats.filter((f) => !f.lease) };
@@ -68,6 +70,7 @@ function Meters({ flats: all, rate, reload }: { flats: Rec[]; rate: number | nul
   return (
     <Page>
       <Round month={fmtPeriod(month)} done={lists.done.length} of={lived.length} units={sum('units')} billed={sum('amount')} due={lists.due.reduce((n, f) => n + f.due, 0)} photo={photo} type={() => void open({ flat: lists.todo[0]?.id })} />
+      {mains.filter((p) => !property || p.id === property).map((p) => <MainMeter key={p.id} p={p} flats={all.filter((f) => f.property_id === p.id)} changed={reload} />)}
       {all.some((f) => f.last) && rate ? (
         <Row gap={12} style={{ alignItems: 'stretch' }}>
           <Tool testID="meterRate" icon="currency_rupee" title={t.mtrRateValue(unit(rate))} sub={t.mtrChange} onPress={setRate} /><Tool testID="meterStickers" icon="qr_code_2" title={t.mtrStickersShort} sub={t.mtrPrint} onPress={stickers} />
@@ -111,6 +114,45 @@ function Round({ month, done, of, units, billed, due, photo, type }: { month: st
         <Row style={{ justifyContent: 'center' }}>{phone && link('photo_library', t.mtrGallery, () => photo(false))}{link('edit', t.mtrType, type, 'meterType')}</Row>
       </View>
     </Card>
+  );
+}
+/** The owner's main meter (P3-OPR-06): it counts the tenants' sub-meters too, so main − tenants = what the owner used. */
+function MainMeter({ p, flats, changed }: { p: Rec; flats: Rec[]; changed: () => Promise<void> }) {
+  const [last, prev] = (p.main_meter_readings ?? []) as Rec[], period = last?.units != null && prev;
+  // the tenants' units read after the earlier main reading, up to this one
+  const tenants = period ? flats.flatMap((f) => (f.meter_readings ?? []) as Rec[]).filter((r) => r.units != null && r.read_on > prev.read_on && r.read_on <= last.read_on).reduce((n, r) => n + cents(r.units), 0) : 0;
+  const main = period ? cents(last.units) : 0, mine = main - tenants, phone = usePhone();
+  const add = async () => { if (await openDialog((close) => <MainReading p={p} last={last} close={close} />)) await changed(); };
+  const remove = async () => { if ((await ask(t.mainDeleteConfirm, t.mtrDelete)) && (await write(() => api.delete('/main-meter-readings/' + last.id)))) await changed(); };
+  const fact = (label: string, value: number, strong?: boolean) => <View style={{ flex: 1, minWidth: 0 }}><T s={12} c={C.textMuted}>{label}</T><T s={phone ? 17 : 20} w={600} c={strong ? C.primaryDark : C.text} max={1}>{phone ? plain(value) : t.mtrUnits(plain(value))}</T></View>;
+  return (
+    <Card testID={'mainMeter' + p.id} gap={12}>
+      <Row gap={12}>
+        <IconTile n="bolt" t="warning" />
+        <View style={{ flex: 1, minWidth: 0 }}><T s={16} w={600}>{t.mainMeter}</T><T s={13} c={C.textMuted}>{p.name}</T><T s={12} c={C.textMuted}>{last ? t.mtrLastShort(num(last.reading), fmtDate(last.read_on)) : t.mtrNever}</T></View>
+        <Btn testID="mainAdd" small kind="outlined" icon="add" label={phone ? t.mainAddShort : t.mainAdd} onPress={add} />
+      </Row>
+      {period ? (
+        <>
+          <Row gap={12}>{fact(t.mainTotal, main)}{fact(t.mainTenants, tenants)}{fact(t.mainYou, mine, true)}</Row>
+          <T s={12} c={mine < 0 ? C.warning : C.textMuted}>{mine < 0 ? t.mainOdd : t.mainPeriod(fmtDate(prev.read_on), fmtDate(last.read_on))}</T>
+        </>
+      ) : last && <T s={13} c={C.textSecondary}>{t.mainFirst}</T>}
+      {last && <Btn testID="mainDelete" small kind="text" label={t.mtrDelete} onPress={remove} style={{ alignSelf: 'flex-start' }} />}
+    </Card>
+  );
+}
+function MainReading({ p, last, close }: { p: Rec; last?: Rec; close: (v?: unknown) => void }) {
+  const f = useForm({ reading: '', date: today(), fresh: false }), v = f.v, now = cents(v.reading), before = last ? cents(last.reading) : NaN;
+  const save = () => api.post('/main-meter-readings', { propertyId: p.id, reading: amountOf(v.reading), readOn: v.date, newMeter: v.fresh });
+  return (
+    <FormDialog title={t.mainMeter} width={440} close={close} f={f} save={save} saveLabel={t.mtrSaveReading}>
+      <T center c={C.textMuted}>{p.name}</T>
+      <BigNumber f={f} rule={(x) => amount(true)(x) || (!!last && !v.fresh && cents(x) < before && t.mtrTooLow(plain(before)))} auto />
+      <T center s={13} c={C.textMuted}>{last ? t.mtrLast(num(last.reading), fmtDate(last.read_on)) : t.mtrNever}</T>
+      {last && (v.fresh || now < before) && <Check testID="newMeter" on={v.fresh} label={t.mtrNewMeter} onChange={(fresh) => f.set({ fresh, reading: v.reading })} />}
+      <DateField f={f} k="date" label={t.mtrDate} first={last?.read_on} last={today()} />
+    </FormDialog>
   );
 }
 /** Price and stickers: cards on a computer, small buttons on a phone so the list of flats starts higher. */

@@ -145,8 +145,11 @@ export const ownerTables: Tables = {
       'state': 'Maharashtra',
       'pincode': '411045',
       'flats': _flats.map((f) => ({ status: f.status })),
+      // the owner's main meter: 480 units last month, of which the tenants used 125.5
+      'main_meter': true,
+      'main_meter_readings': [{ id: 'mm2', reading: 20480, units: 480, read_on: `${_month(0)}-01` }, { id: 'mm1', reading: 20000, units: null, read_on: `${_month(1)}-01` }],
     },
-    {..._property2, 'address': null, 'city': 'Navi Mumbai', 'state': 'Maharashtra', 'pincode': null, 'flats': []},
+    {..._property2, 'address': null, 'city': 'Navi Mumbai', 'state': 'Maharashtra', 'pincode': null, 'flats': [], 'main_meter': false, 'main_meter_readings': []},
   ],
   'blocks': [{..._wing, 'property_id': 'prop1'}],
   'flats': _flats,
@@ -529,6 +532,15 @@ export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}):
   if (/^\/(occupants\/[^/]+\/invite|invites\/[^/]+\/password)$/.test(path)) return { id: 'i1', appUrl: 'https://flatapp-resident.vercel.app', password: 'KMPT4827' };
   if (path === '/settings/electricity-rate') { l.org_settings[0].electricity_rate = Number(b.rate); return {}; }
   if (path.startsWith('/meter-readings')) return meterSave(l, method, path, b);
+  const main = path.match(/^\/properties\/([^/]+)\/main-meter$/);
+  if (main) { l.properties.find((p) => p.id === main[1])!.main_meter = b.on; return {}; }
+  if (path.startsWith('/main-meter-readings')) {
+    const p = l.properties.find((x) => x.id === b.propertyId) ?? l.properties.find((x) => x.main_meter_readings?.some((m: Rec) => path.endsWith('/' + m.id)))!;
+    if (method === 'DELETE') { p.main_meter_readings.shift(); return {}; }
+    const last = b.newMeter ? null : p.main_meter_readings[0], units = last ? Number(b.reading) - last.reading : null;
+    p.main_meter_readings.unshift({ id: 'mm' + ++made, reading: Number(b.reading), units, read_on: b.readOn });
+    return { id: p.main_meter_readings[0].id, units };
+  }
   const [, kind, id, bulk] = path.match(/^\/(properties|blocks|flats)(?:\/([^/]+))?(\/flats\/bulk)?$/) ?? [];
   if (!kind) return null;
   const old = l[kind].find((r) => r.id === id), inside = l.flats.filter((f) => f[kind === 'blocks' ? 'block_id' : 'property_id'] === id);
