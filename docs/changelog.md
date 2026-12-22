@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P1-OCC-09: Settings → Old register. A photo of a register page or an Excel file is read by OpenAI (`OPENAI_REGISTER_MODEL`, default gpt-4o) into rows; the owner checks them; `POST /register/import` adds each row (tenant, family, lease when rent is given) in its own transaction. `POST /register/read` keeps no file. No migration.
 - P3-OPR-06: main meter. Settings → Billing rules → Main meter switches it on per property. Light bills then shows a Main meter card: add its reading, and see main units − tenants' units = what the owner used. Migration 0031 (`main_meter_readings`, `properties.main_meter`); `PUT /properties/:id/main-meter`, `POST`/`DELETE /main-meter-readings`.
 - P3-OPR-06: Add tenant and New lease ask for the light meter reading (optional, with its date, e.g. from last month's light bill). It is saved as the tenant's starting reading without a bill, so the first light bill counts only from it. `meterReading` / `meterReadOn` on `POST /occupants/onboard` and `POST /leases`; no migration.
 - P1-PROP-01: a photo for each property: "Add photo" on the card (or in Add / Edit property) shows it as a big picture on the card and on the property's page. PNG stays PNG; large pictures are made smaller. Uses the existing `properties.photo_key`, no migration.

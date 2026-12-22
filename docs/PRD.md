@@ -142,6 +142,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OCC-06 | Move-out: end date → unpaid bills for months after the move-out month cancelled, issued bills unchanged, no pro-rated bill (ADR-040) → deposit settlement (deposit − dues − deductions) → refund entry → settlement PDF | Must |
 | P1-OCC-07 | Occupant history per flat (past occupants and leases, read-only) | Must |
 | P1-OCC-08 | Lease end reminders on the dashboard (60/30/7 days) | Should |
+| P1-OCC-09 | Bring in an old register: photo of a page or Excel file → AI proposes rows (flat, tenant, mobile, family, rent, deposit, start) → owner corrects every row → Add all (each row saved on its own; rent makes a lease, only this month is billed) | Should |
 
 **AC**
 - Phone is a valid Indian mobile (+91, 10 digits); stored in E.164.

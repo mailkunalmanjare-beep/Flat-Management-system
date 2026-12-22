@@ -19,6 +19,7 @@ import { firstBillDue, showInvited, tenantForm } from '../src/owner/occupant_dia
 import { OnboardingScreen } from '../src/owner/onboarding';
 import { ownerSave, sampleOwner } from '../src/demo/owner';
 import { PoliceTable } from '../src/owner/police';
+import { people } from '../src/owner/register';
 import { AiCheck, ProofCards } from '../src/owner/proofs';
 import { counts, OwnerCtx, parentOf } from '../src/owner/ui';
 import { openDialog } from '../src/ui/overlay';
@@ -664,5 +665,27 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
     expect(body('/properties/prop1/main-meter')).toEqual({ on: false });
     await go('/meters');
     expect(screen.queryByTestId('mainMeterprop1')).toBeNull();
+  });
+});
+describe('old register (P1-OCC-09)', () => {
+  test('a page is read into rows; wrong rows are marked; Add all sends what the owner checked', async () => {
+    await open('/settings', 1200); await tapText('Old register');
+    await tap('regGallery');
+    expect(demo.sent.at(-1)!.path).toBe('/register/read');
+    expect([has('3 rows found. Check them below.'), screen.getByTestId('regName0').props.value, screen.getByTestId('regPhone0').props.value, screen.getByTestId('regFamily0').props.value])
+      .toEqual([true, 'Suresh Jadhav', '9823011111', 'Sunita Jadhav 9823011112 (Wife)']);
+    expect(has('Written: Room 9')).toBe(true);
+    await tap('regAddAll');
+    expect([has('The mobile number must have 10 digits.'), has('Choose the flat of this row.'), demo.sent.some((x) => x.path === '/register/import')]).toEqual([true, true, false]);
+    await type('regPhone1', '9823011114'); await tap('regRemove2');
+    await tap('regAddAll');
+    const rows = demo.sent.find((x) => x.path === '/register/import')!.body.rows;
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ name: 'Suresh Jadhav', phone: '+919823011111', rent: '14000', deposit: '28000', startDate: '2024-06-01', family: [{ name: 'Sunita Jadhav', phone: '+919823011112' }] });
+    expect(rows[1]).toMatchObject({ phone: '+919823011114', rent: '12500', deposit: null, startDate: null, family: [] });
+    expect([has('2 tenants added. Rows still shown here need a correction.'), screen.queryByTestId('regRow0')]).toEqual([true, null]);
+  });
+  test('family text becomes people', () => {
+    expect(people('Sita 9876543210 (Wife), Rohan (Son)\n +91 98765 43211 Asha')).toEqual([{ name: 'Sita', phone: '+919876543210' }, { name: 'Rohan', phone: null }, { name: 'Asha', phone: '+919876543211' }]);
   });
 });

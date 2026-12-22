@@ -532,6 +532,15 @@ export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}):
   if (/^\/(occupants\/[^/]+\/invite|invites\/[^/]+\/password)$/.test(path)) return { id: 'i1', appUrl: 'https://flatapp-resident.vercel.app', password: 'KMPT4827' };
   if (path === '/settings/electricity-rate') { l.org_settings[0].electricity_rate = Number(b.rate); return {}; }
   if (path.startsWith('/meter-readings')) return meterSave(l, method, path, b);
+  if (path === '/register/read') { // a register page as the AI would read it: two flats found, one to choose
+    const free = l.flats.filter((f) => f.status === 'VACANT');
+    return { rows: [
+      { flatId: free[0]?.id ?? null, flat: free[0]?.number ?? '101', name: 'Suresh Jadhav', phone: '+919823011111', rent: 14000, deposit: 28000, startDate: '2024-06-01', family: [{ name: 'Sunita Jadhav', phone: '+919823011112', relation: 'Wife' }], notes: null },
+      { flatId: free[1]?.id ?? null, flat: free[1]?.number ?? '102', name: 'Imran Shaikh', phone: '9823', rent: 12500, deposit: null, startDate: null, family: [], notes: 'Pays by UPI' },
+      { flatId: null, flat: 'Room 9', name: 'Kavita More', phone: '+919823011113', rent: null, deposit: null, startDate: null, family: [], notes: null },
+    ] };
+  }
+  if (path === '/register/import') return { results: b.rows.map(() => ({ ok: true })) };
   const main = path.match(/^\/properties\/([^/]+)\/main-meter$/);
   if (main) { l.properties.find((p) => p.id === main[1])!.main_meter = b.on; return {}; }
   if (path.startsWith('/main-meter-readings')) {

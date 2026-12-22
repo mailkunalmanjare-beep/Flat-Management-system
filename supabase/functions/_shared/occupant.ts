@@ -49,7 +49,7 @@ const ONBOARD = obj({
   graceDays: need(GRACE),
   ...START,
 });
-const LEASE = obj({
+export const LEASE = obj({
   flatId: need(uuid),
   occupantId: need(uuid),
   startDate: need(date()),
@@ -139,7 +139,7 @@ function occupantFields(sql: Sql, r: Out<typeof OCCUPANT>) {
   if (r.policeVerifiedOn) f.policeVerifiedOn = r.policeVerifiedOn;
   return f;
 }
-async function createOccupant(sql: Sql, t: Tenant, flatId: string, fields: Record<string, any>): Promise<string> {
+export async function createOccupant(sql: Sql, t: Tenant, flatId: string, fields: Record<string, any>): Promise<string> {
   await flatInfo(t.orgId, flatId, sql);
   return (await sql`insert into occupants ${sql({ orgId: t.orgId, flatId, createdBy: t.userId, ...fields })} returning id`)[0].id;
 }
@@ -150,8 +150,8 @@ const endAfterStart = () => invalid("End date must be after the start date", "en
 
 /** Lease + deposit + flat OCCUPIED in the caller's transaction. After the commit the caller makes the first bill (billNewLease). */
 /** Before anything that points at the flat is saved: requests at the same moment then queue up instead of blocking each other (deadlock). */
-const lockFlat = (sql: Sql, orgId: string, flatId: string) => sql`select 1 from flats where id = ${flatId} and org_id = ${orgId} for update`;
-async function createLease(sql: Sql, t: Tenant, r: Out<typeof LEASE>): Promise<string> {
+export const lockFlat = (sql: Sql, orgId: string, flatId: string) => sql`select 1 from flats where id = ${flatId} and org_id = ${orgId} for update`;
+export async function createLease(sql: Sql, t: Tenant, r: Out<typeof LEASE>): Promise<string> {
   await lockFlat(sql, t.orgId, r.flatId);
   const o = await lockOccupant(sql, t.orgId, r.occupantId);
   if (o.flatId !== r.flatId || o.status !== "ACTIVE") fail(400, "OCCUPANT_NOT_IN_FLAT", "Choose a current occupant of this flat", "occupantId");
@@ -187,7 +187,7 @@ async function startReading(sql: Sql, t: Tenant, flatId: string, occupantId: str
   await sql`insert into meter_readings ${sql({ orgId: t.orgId, flatId, occupantId, readOn, reading: rupees(now), createdBy: t.userId })}`;
 }
 /** leases_one_active catches a parallel request. */
-const oneLease = <T>(work: Promise<T>) => work.catch((e) => refused(e, "leases_one_active") ? alreadyActive() : Promise.reject(e));
+export const oneLease = <T>(work: Promise<T>) => work.catch((e) => refused(e, "leases_one_active") ? alreadyActive() : Promise.reject(e));
 
 /** Move-out step 1 (P1-OCC-06): lease ENDED, occupants MOVED_OUT, flat VACANT. `gone` = occupants whose invites must be closed. */
 export async function endLease(sql: Sql, orgId: string, leaseId: string, endedOn: string): Promise<{ lease: LeaseInfo; gone: string[] }> {

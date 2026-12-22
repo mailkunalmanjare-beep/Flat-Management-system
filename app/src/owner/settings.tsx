@@ -15,6 +15,7 @@ import { act, openDialog, toast } from '../ui/overlay';
 import { C, productName, usePhone } from '../ui/theme';
 import { parseOffsets } from './flat';
 import { UpiQrCard } from './proofs';
+import { RegisterTab } from './register';
 import { amount, amountOf, Fact, Facts, FieldRow, Filter, Frame, Load, options, Page, pickAndUpload, required, Section, t, useOwner } from './ui';
 
 async function load() {
@@ -35,9 +36,9 @@ export function SettingsScreen() {
       <Load of={q}>
         {(d, reload) => (
           <Page>
-            <PillTabs labels={[t.organization, t.billingRules, t.subscription, t.auditLog]} selected={tab} onSelect={setTab} />
+            <PillTabs labels={[t.organization, t.billingRules, t.regTab, t.subscription, t.auditLog]} selected={tab} onSelect={setTab} />
             {tab === 0 && <OrgTab org={d.org} settings={d.settings} onSaved={async () => { await Promise.all([reload(), s.reload()]); }} />}
-            {tab === 1 && <><RulesTab s={d.settings} onSaved={reload} /><MainMeters list={d.properties} onSaved={reload} /></>}{tab === 2 && <Plan {...d} />}{tab === 3 && <Audit list={d.audit} />}
+            {tab === 1 && <><RulesTab s={d.settings} onSaved={reload} /><MainMeters list={d.properties} onSaved={reload} /></>}{tab === 2 && <RegisterTab />}{tab === 3 && <Plan {...d} />}{tab === 4 && <Audit list={d.audit} />}
           </Page>
         )}
       </Load>

@@ -218,6 +218,8 @@ Five reports, for a date range of up to 5 years and all or one property. Each ca
 
 ### Settings
 
+- **Old register** (P1-OCC-09): Settings → Old register. Take a photo of each register page, or upload an Excel file. The AI (OpenAI) reads tenants, mobiles, family members, rent, deposit and start date, and finds the flat. Every row is shown to check and correct; rows with a problem are marked red. **Add all** adds each tenant (with a lease when rent is filled in) and their family. A row that fails stays on the screen with the reason. The photo is not saved.
+
 | Tab | What can be changed |
 |---|---|
 | Organization | Business name; brand name and logo (PNG or JPG, up to 2 MB) that replace FlatDesk for the tenants and on PDFs |
