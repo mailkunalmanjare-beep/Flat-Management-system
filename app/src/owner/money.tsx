@@ -13,6 +13,7 @@ import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { openDialog } from '../ui/overlay';
 import { usePage } from '../ui/routes';
+import { addText, SpeakButton } from '../ui/voice';
 import { C, usePhone } from '../ui/theme';
 import { adhocDialog, cancelInvoiceDialog, generateDialog, paymentLinkDialog, recordPaymentDialog } from './billing_dialogs';
 import { InvoiceTable, PaymentTable } from './flat';
@@ -20,7 +21,7 @@ import { lastMonths } from './home';
 import { KycChip } from './kyc';
 import { occupantDialog } from './occupant_dialogs';
 import { ProofList } from './proofs';
-import { amount, amountOf, ask, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, t, useActions, useOwner, write } from './ui';
+import { speak, amount, amountOf, ask, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, t, useActions, useOwner, write } from './ui';
 
 const FLAT = 'flats(number,property_id,blocks(name),properties(name))';
 /** Status chips above a list: one line to swipe on phones instead of three. */
@@ -187,7 +188,7 @@ function ExpenseDialog({ e, properties, close }: { e?: Rec; properties: Rec[]; c
   return (
     <FormDialog title={e ? t.editExpense : t.addExpense} close={close} f={f} save={save}>
       <SelectField f={f} k="property" label={t.property} options={properties.map((p) => ({ value: p.id, label: p.name }))} rule={required} /><SelectField f={f} k="category" label={t.category} options={options(CATEGORIES)} rule={required} />
-      <Field f={f} k="amount" label={t.amount} prefix="₹" inputMode="decimal" rule={amount()} /><DateField f={f} k="date" label={t.date} first={addDays(today(), -3660)} last={today()} /><Field f={f} k="vendor" label={t.vendorOptional} /><Field f={f} k="note" label={t.noteOptional} />
+      <Field f={f} k="amount" label={t.amount} prefix="₹" inputMode="decimal" rule={amount()} /><DateField f={f} k="date" label={t.date} first={addDays(today(), -3660)} last={today()} /><Field f={f} k="vendor" label={t.vendorOptional} /><Field f={f} k="note" label={t.noteOptional} /><SpeakButton words={t.voice} toText={speak} onText={(s) => f.set({ note: addText(f.v.note, s) })} />
       <Btn kind="outlined" icon="upload_file" label={f.v.bill ? f.v.billName : t.attachBill} style={{ alignSelf: 'flex-start' }} onPress={async () => { const x = await pickAndUpload('expenses'); if (x) f.set({ bill: x.key, billName: x.name }); }} />
     </FormDialog>
   );

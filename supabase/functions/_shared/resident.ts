@@ -68,6 +68,9 @@ async function fileUrl(t: Tenant, key: string): Promise<string> {
           and r.occupant_id in (select occupant_id from user_flats where user_id = ${t.userId} and relation = 'PRIMARY')
       union all select agreement_key from rent_agreements where org_id = ${t.orgId} and occupant_id in ${mine}
       union all select upi_qr_key from org_settings where org_id = ${t.orgId}
+      -- P1-VOICE-01: the voice of a notice sent to one of the tenant's flats
+      union all select n.voice_key from notices n join notice_targets nt on nt.notice_id = n.id
+        where n.org_id = ${t.orgId} and n.deleted_at is null and nt.flat_id in (select flat_id from user_flats where user_id = ${t.userId})
     ) f where f.file_key = ${key} limit 1`;
   if (!f) notFound("File");
   return await downloadUrl(t.orgId, key);

@@ -1,7 +1,27 @@
 // Ports of ui_kit/lib/src/web_io_browser.dart and resident_app/lib/razorpay_checkout.dart.
-import { words, type CheckoutOptions, type CheckoutResult, type Picked } from './types';
+import { MIME, words, type CheckoutOptions, type CheckoutResult, type Picked, type Recorder } from './types';
 export * from './types';
 
+/** Starts the microphone; stop() gives the recording as the browser makes it (webm in Chrome, m4a in Safari). */
+export async function startRecording(): Promise<Recorder> {
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error(words.noMic);
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => { throw new Error(words.micBlocked); });
+  const want = ['audio/webm', 'audio/mp4', 'audio/ogg'].find((x) => MediaRecorder.isTypeSupported(x));
+  const rec = new MediaRecorder(stream, want ? { mimeType: want } : undefined), parts: Blob[] = [], end = () => stream.getTracks().forEach((x) => x.stop());
+  rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+  rec.start();
+  return {
+    stop: () => new Promise((done) => {
+      rec.onstop = async () => {
+        end();
+        const type = (rec.mimeType || want || 'audio/webm').split(';')[0], ext = Object.entries(MIME).find(([, m]) => m === type)?.[0] ?? 'webm', b = new Blob(parts, { type });
+        done({ name: 'voice.' + ext, bytes: new Uint8Array(await b.arrayBuffer()), uri: URL.createObjectURL(b) });
+      };
+      rec.stop();
+    }),
+    cancel: () => { rec.onstop = null; if (rec.state !== 'inactive') rec.stop(); end(); },
+  };
+}
 export function pickFile(accept: string, camera = false): Promise<Picked | null> {
   return new Promise((done) => {
     const i = document.createElement('input');

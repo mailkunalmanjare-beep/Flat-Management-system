@@ -344,7 +344,8 @@ create table complaint_attachments (
 create table notices (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references organizations(id),
-  title text not null, body text not null,
+  title text not null, body text not null,     -- body may be '' when voice_key is set
+  voice_key text,                               -- P1-VOICE-01: a voice notice, notices/<org>/...
   audience text not null check (audience in ('ALL','PROPERTY','FLATS')),
   property_id uuid references properties(id),
   channels text[] not null default '{}',        -- SMS, WHATSAPP, PUSH
@@ -478,6 +479,7 @@ create policy resident_read on invoices for select
 |---|---|---|---|---|
 | 0029 | `20261220090000_meter_readings.sql` | 3 | `meter_readings` (RLS: admin, resident own), `flats.meter_code`, `org_settings.electricity_rate`; test `0030_meter_readings.test.sql` (ADR-049) | ✅ new project 2026-12-20 |
 | 0031 | `20261222090000_main_meter.sql` | 3 | `main_meter_readings` (RLS: admin read only), `properties.main_meter` |
+| 0032 | `20261222100000_voice.sql` | 2 | `notices.voice_key`; bucket `files` also takes audio/webm, audio/mp4, audio/ogg, audio/mpeg |
 | 0028 | `20261219110000_worker_cron.sql` | 2 | `pg_net` + Cron job `queue-worker`: every 10 s calls the `worker` Edge Function while a queue has a due message (address and key in Vault: `worker_url`, `worker_key`); cron history purge (ADR-048) | ✅ new project 2026-12-19 |
 | 0027 | `20261219100000_rate_hits.sql` | 2 | `rate_hits` (key, at): hourly limits shared by all function instances; server only, no policies (ADR-048) | ✅ new project 2026-12-19 |
 | 0026 | `20261219090000_lock_functions_grants.sql` | 2 | Explicit privileges: `notify_flat` no longer callable by app users, visitors read nothing, signed-in users only read under RLS (ADR-048) | ✅ new project 2026-12-19 |

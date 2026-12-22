@@ -10,14 +10,15 @@ import { Dialog, openDialog } from '../ui/overlay';
 import { Page, usePanel } from '../ui/shell';
 import { C, R, usePhone } from '../ui/theme';
 import { db, rows, type Rec } from './session';
-import { Frame, LoadedPage, Narrow, useOwner, useT, useTenant, type Texts } from './ui';
+import { Frame, LoadedPage, Narrow, storedLink, useOwner, useT, useTenant, type Texts } from './ui';
+import { StoredVoice } from '../ui/voice';
 
 const isUnread = (n: Rec) => !n.notice_reads.length;
 
 /** All / Unread tabs and a grid of notice cards; unread ones have a blue border. Opening one marks it read. */
 export function NoticesScreen() {
   const { s, t } = useTenant(), [tab, setTab] = useState(0), w = usePanel(), cols = w >= 1100 ? 3 : w >= 700 ? 2 : 1;
-  const q = useLoad(() => rows(db.from('notices').select('id, title, body, published_at, notice_reads(user_id)').order('published_at', { ascending: false }).limit(100)), 'notices', { keep: true });
+  const q = useLoad(() => rows(db.from('notices').select('id, title, body, voice_key, published_at, notice_reads(user_id)').order('published_at', { ascending: false }).limit(100)), 'notices', { keep: true });
   const read = async (n: Rec) => { await s.api.post(`/resident/notices/${n.id}/read`, {}); void s.refreshCounts(); };
   return (
     <LoadedPage of={q} title={t.navNotices}>
@@ -25,7 +26,7 @@ export function NoticesScreen() {
         const unread = all.filter(isUnread), list = tab === 0 ? all : unread;
         const open = (n: Rec) => {
           if (isUnread(n)) read(n).then(reload).catch(() => {});
-          void openDialog((close) => <Dialog width={520} title={n.title} close={() => close()} actions={[{ label: t.close, onPress: () => close() }]}><T s={12} c={C.textMuted}>{fmtDateTime(n.published_at)}</T><T sel style={{ marginTop: 12 }}>{n.body}</T></Dialog>);
+          void openDialog((close) => <Dialog width={520} title={n.title} close={() => close()} actions={[{ label: t.close, onPress: () => close() }]}><T s={12} c={C.textMuted}>{fmtDateTime(n.published_at)}</T>{!!n.body && <T sel style={{ marginTop: 12 }}>{n.body}</T>}{!!n.voice_key && <View style={{ marginTop: 12 }}><StoredVoice words={t.voice} link={() => storedLink(s, n.voice_key)} /></View>}</Dialog>);
         };
         return (
           <Frame title={t.navNotices} subtitle={t.unreadCount(unread.length)} wide

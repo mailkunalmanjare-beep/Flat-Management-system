@@ -17,6 +17,8 @@ const read = async (uri: string) => new Uint8Array(await new File(uri).arrayBuff
 function write(name: string, bytes: Uint8Array) { const f = new File(Paths.cache, safeFileName(name)); if (f.exists) f.delete(); f.write(bytes); return f; }
 
 /** `accept` like ".pdf,.jpg,.png"; null when the person closed the chooser. */
+/** ponytail: phones record only in the website for now; the Android app waits (CLAUDE.md). */
+export async function startRecording(): Promise<import('./types').Recorder> { throw new Error(words.noMic); }
 export async function pickFile(accept: string): Promise<Picked | null> {
   const ext = accept.split(',').map((e) => e.trim().replace('.', ''));
   const choices = [{ value: 'camera', icon: 'photo_camera_outlined', label: words.camera }, { value: 'gallery', icon: 'photo_library_outlined', label: words.gallery }];

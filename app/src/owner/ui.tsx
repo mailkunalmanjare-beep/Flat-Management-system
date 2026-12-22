@@ -233,11 +233,14 @@ export async function pickAndUpload(kind: string, { images = false, max = 0, too
 }
 /** Stores a picked file with a signed URL; its key. */
 export async function upload(kind: string, f: PickedFile): Promise<string> {
-  const type = /\.(pdf|png)$/i.test(f.name) ? mimeOf(f.name) : 'image/jpeg', u = await api.post('/files/upload-url', { kind, contentType: type, size: f.bytes.length });
+  const type = /\.(pdf|png|webm|m4a|ogg|mp3)$/i.test(f.name) ? mimeOf(f.name) : 'image/jpeg', u = await api.post('/files/upload-url', { kind, contentType: type, size: f.bytes.length });
   await api.putToStorage(u.url, f.bytes, type);
   return u.key;
 }
-export const openStored = async (key: string) => openUrl((await api.get('/files/download-url', { key })).url);
+export const storedLink = async (key: string): Promise<string> => (await api.get('/files/download-url', { key })).url;
+export const openStored = async (key: string) => openUrl(await storedLink(key));
+/** 🎤 (P1-VOICE-01): what was said, as text. */
+export const speak = async (p: PickedFile): Promise<string> => (await api.postFile('/speech/text', p.name, p.bytes)).text;
 /** Saves a stored file instead of showing it. */
 export const downloadStored = async (key: string, name: string) => { const { url } = await api.get('/files/download-url', { key }); await openUrl(`${url}${url.includes('?') ? '&' : '?'}download=${encodeURIComponent(name)}`); };
 /** Reads what a dialog needs before it opens; a failure is shown and gives undefined. */

@@ -274,6 +274,7 @@ const en = {
   noPayments: "No payments yet.",
   noReportRows: "Nothing in this period.",
   noteOptional: "Note (optional)",
+  voice: { speak: "Speak", stop: (time: string) => `Stop ${time}`, writing: "Writing…", record: "Record a voice message", remove: "Remove", play: "Play voice message" },
   occupant: "Occupant",
   occupantKind: "Occupant type",
   occupants: "Occupants",

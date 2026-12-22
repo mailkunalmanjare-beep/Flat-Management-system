@@ -13,7 +13,9 @@ import { usePage } from '../ui/routes';
 import { Page, usePanel } from '../ui/shell';
 import { C, R, usePhone } from '../ui/theme';
 import { db, row, rows, type Rec } from './session';
-import { complaintTone, Frame, LoadedPage, Narrow, openStored, pickAndUpload, useT, useTenant } from './ui';
+import { complaintTone, Frame, LoadedPage, Narrow, openStored, pickAndUpload, speak, store, storedLink, useT, useTenant } from './ui';
+import { addText, SpeakButton, StoredVoice, VoiceNote } from '../ui/voice';
+import { isVoice, type Picked } from '../device';
 
 export const complaintCategories = ['PLUMBING', 'ELECTRICAL', 'CARPENTRY', 'CLEANING', 'SECURITY', 'LIFT', 'PAINTING', 'APPLIANCE', 'OTHER'];
 const ICONS: Record<string, string> = { PLUMBING: 'plumbing', ELECTRICAL: 'bolt', CARPENTRY: 'handyman_outlined', CLEANING: 'cleaning_services_outlined', SECURITY: 'shield_outlined', LIFT: 'elevator_outlined', PAINTING: 'format_paint_outlined', APPLIANCE: 'kitchen_outlined' };
@@ -57,10 +59,11 @@ function ComplaintCard({ c, selected, onPress }: { c: Rec; selected: boolean; on
 
 /** P2-RCM-01: category, description, up to 5 photos, preferred visit time. */
 export function NewComplaintScreen() {
-  const { s, t, nav } = useTenant(), f = useForm({ category: 'PLUMBING', title: '', description: '', visit: '' }), [photos, setPhotos] = useState<{ key: string; name: string }[]>([]);
+  const { s, t, nav } = useTenant(), f = useForm({ category: 'PLUMBING', title: '', description: '', visit: '' }), [photos, setPhotos] = useState<{ key: string; name: string }[]>([]), [voice, setVoice] = useState<Picked | null>(null);
   const submit = async () => {
     if (!f.ok()) return;
-    const v = f.v, r = await s.api.post('/resident/complaints', { flatId: s.flatId, category: v.category, title: v.title.trim(), description: v.description.trim(), preferredVisit: v.visit.trim() || null, photoKeys: photos.map((p) => p.key) });
+    const v = f.v, sound = voice ? [(await store(s.api, 'complaints', voice)).key] : [];
+    const r = await s.api.post('/resident/complaints', { flatId: s.flatId, category: v.category, title: v.title.trim(), description: v.description.trim(), preferredVisit: v.visit.trim() || null, photoKeys: [...photos.map((p) => p.key), ...sound] });
     void s.refreshCounts();
     nav.replace('/complaints/' + r.id);
   };
@@ -70,6 +73,7 @@ export function NewComplaintScreen() {
         <SelectField f={f} k="category" label={t.category} options={complaintCategories.map((c) => ({ value: c, label: t.complaintCategory(c) }))} />
         <Field f={f} k="title" label={t.title} rule={(v) => !v.trim() && t.required} />
         <Field f={f} k="description" label={t.describeProblem} lines={4} />
+        <Row wrap gap={8}><SpeakButton words={t.voice} toText={(p) => speak(s, p)} onText={(x) => f.set({ description: addText(f.v.description, x) })} /><VoiceNote words={t.voice} value={voice} onChange={setVoice} /></Row>
         <Field f={f} k="visit" label={t.preferredVisit} />
         <Row wrap gap={8}>
           {photos.map((p) => <ChoiceChip key={p.key} icon="close" label={p.name} onPress={() => setPhotos((l) => l.filter((x) => x !== p))} />)}
@@ -109,7 +113,8 @@ function ComplaintView({ id }: { id: string }) {
                 <T c={C.textMuted}>{`${t.complaintCategory(c.category)} · ${t.raisedOn(fmtDate(c.created_at))}`}</T>
                 {c.description && <T style={{ marginTop: 8 }}>{c.description}</T>}
                 {c.preferred_visit && <T style={{ marginTop: 4 }}>{`${t.preferredVisit}: ${c.preferred_visit}`}</T>}
-                {c.complaint_attachments.length > 0 && <Row wrap gap={8} style={{ marginTop: 8 }}>{c.complaint_attachments.map((a: Rec, i: number) => <Btn key={a.file_key} kind="outlined" small icon="photo_outlined" label={String(i + 1)} onPress={() => openStored(s, a.file_key)} />)}</Row>}
+                {c.complaint_attachments.filter((a: Rec) => isVoice(a.file_key)).map((a: Rec) => <View key={a.file_key} style={{ marginTop: 8 }}><StoredVoice words={t.voice} link={() => storedLink(s, a.file_key)} /></View>)}
+                {c.complaint_attachments.some((a: Rec) => !isVoice(a.file_key)) && <Row wrap gap={8} style={{ marginTop: 8 }}>{c.complaint_attachments.filter((a: Rec) => !isVoice(a.file_key)).map((a: Rec, i: number) => <Btn key={a.file_key} kind="outlined" small icon="photo_outlined" label={String(i + 1)} onPress={() => openStored(s, a.file_key)} />)}</Row>}
                 {c.rating != null && <T style={{ marginTop: 8 }}>{t.youRated(c.rating)}</T>}
               </View>
               <Steps status={c.status} />

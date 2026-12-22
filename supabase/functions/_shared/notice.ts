@@ -10,11 +10,13 @@ import { occupantInfo } from "./occupant.ts";
 import type { PaymentInfo } from "./payment.ts";
 import { activeOrgsWithFeature, brand, hasFeature, settings } from "./platform.ts";
 import { requireProperty } from "./property.ts";
-import { list, need, obj, oneOf, type Out, text, uuid } from "./valid.ts";
+import { list, need, obj, oneOf, type Out, str, text, uuid } from "./valid.ts";
+import { isKey } from "./files.ts";
 
 const NOTICE = obj({
   title: text({ max: 120 }),
-  body: text({ max: 1000 }),
+  body: str({ max: 1000 }),
+  voiceKey: str({ max: 300 }),
   audience: need(oneOf("ALL|PROPERTY|FLATS")),
   propertyId: uuid,
   flatIds: list(need(uuid), 0, 2000),
@@ -29,15 +31,17 @@ const publish = (t: Tenant, r: Out<typeof NOTICE>) =>
     const flats = (await sql`select id from flats where org_id = ${t.orgId} and deleted_at is null
       ${one ? sql`and property_id = ${r.propertyId}` : some ? sql`and id in ${sql(want)}` : sql``}`).map((f) => f.id as string);
     if (some && flats.length < want.length) notFound("Flat");
-    const title = r.title.trim(), text = r.body.trim(), channels = [...new Set(r.channels)];
-    const row = { orgId: t.orgId, createdBy: t.userId, title, body: text, audience: r.audience, propertyId: one ? r.propertyId : null, channels };
+    const title = r.title.trim(), text = (r.body ?? "").trim(), voiceKey = r.voiceKey || null, channels = [...new Set(r.channels)];
+    if (!text && !voiceKey) invalid("Write the message or record it", "body");
+    if (voiceKey && !isKey(t.orgId, "notices", voiceKey)) invalid("Record the message again", "voiceKey");
+    const row = { orgId: t.orgId, createdBy: t.userId, title, body: text, voiceKey, audience: r.audience, propertyId: one ? r.propertyId : null, channels };
     const [n] = await sql`insert into notices ${sql({ ...row, publishedAt: clock.now() })} returning id`;
     if (flats.length) {
       await sql`insert into notice_targets (notice_id, flat_id, org_id) select ${n.id}, f.id, f.org_id from flats f where f.id in ${sql(flats)}`;
       const to = await sql`select phone from occupants where org_id = ${t.orgId} and flat_id in ${sql(flats)} and status = 'ACTIVE'
         and deleted_at is null and phone is not null order by created_at`;
       await sendAll(sql, t.orgId, channels.filter((ch) => ch !== "PUSH").flatMap((channel) =>
-        to.map((o): Message => ({ channel, recipient: o.phone, template: "NOTICE", body: title + ": " + text, relatedType: "NOTICE", relatedId: n.id }))));
+        to.map((o): Message => ({ channel, recipient: o.phone, template: "NOTICE", body: title + ": " + (text || "Voice message. Open the app to listen."), relatedType: "NOTICE", relatedId: n.id }))));
     }
     return n.id as string;
   });

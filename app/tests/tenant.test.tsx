@@ -147,6 +147,20 @@ test('a complaint needs a title and is sent with its photos', async () => {
   expect(sent('/resident/complaints')[0].body).toEqual({ flatId: s.flatId, category: 'PLUMBING', title: 'Tap leaks', description: '', preferredVisit: null, photoKeys: [expect.stringContaining('sample/')] });
   expect(nav.path).toBe('/complaints/c1');
 });
+test('a complaint can be spoken: the words go into the box and a voice note goes with the photos', async () => {
+  await open('/complaints/new');
+  demo.answers['POST /resident/complaints'] = { id: 'c1' };
+  await type('title', 'Tap');
+  await type('description', 'Hello.');
+  await tap('speak'); await tap('speak');
+  await tap('voiceNote'); await tap('voiceNote');
+  expect(screen.getByTestId('voiceNoteRemove')).toBeTruthy();
+  await tap('submitComplaint');
+  const upload = demo.sent.find((x) => x.path === '/files/upload-url' && x.body.contentType === 'audio/webm');
+  expect(upload?.body).toEqual({ kind: 'complaints', contentType: 'audio/webm', size: 2 });
+  const b = sent('/resident/complaints')[0].body;
+  expect([b.description, b.photoKeys]).toEqual(['Hello. The bathroom tap is leaking since morning.', [expect.stringMatching(/\.webm$/)]]);
+});
 test('a family member is added; the sign-in details can be shared', async () => {
   await open('/more/family');
   demo.answers['POST /resident/family'] = { appUrl: 'https://x.test' };

@@ -219,6 +219,7 @@ Five reports, for a date range of up to 5 years and all or one property. Each ca
 ### Settings
 
 - **Old register** (P1-OCC-09): Settings → Old register. Take a photo of each register page, or upload an Excel file. The AI (OpenAI) reads tenants, mobiles, family members, rent, deposit and start date, and finds the flat. Every row is shown to check and correct; rows with a problem are marked red. **Add all** adds each tenant (with a lease when rent is filled in) and their family. A row that fails stays on the screen with the reason. The photo is not saved.
+- **Voice** (P1-VOICE-01): a 🎤 **Speak** button under the complaint description (tenant), the notice message and the expense note (owner): tap, speak in Hindi, Marathi or English, tap again; the words are added to the box to check. **Record** adds a voice note (up to 2 minutes) to a complaint, or sends a notice as a voice message, with or without text. The owner plays a complaint's voice note on the complaint page; tenants play a voice notice when they open it. Recording works in the websites (Chrome, Safari); the Android app waits.
 
 | Tab | What can be changed |
 |---|---|

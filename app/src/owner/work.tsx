@@ -12,9 +12,11 @@ import { Bind, Check, DateInput, Field, FormDialog, Input, Select, SelectField, 
 import { useLoad } from '../ui/loaded';
 import { openDialog } from '../ui/overlay';
 import { usePage } from '../ui/routes';
+import { addText, SpeakButton, StoredVoice, VoiceNote } from '../ui/voice';
+import { isVoice, type Picked } from '../device';
 import { C, R, usePhone } from '../ui/theme';
 import { StatusChips } from './money';
-import { allFlats, ask, complaintTone, Fact, Facts, fetched, Filter, Filters, FlatField, flatLabel, flatOptions, Frame, liveProperties, Load, messageTone, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, t, useActions, useOwner, write } from './ui';
+import { allFlats, ask, complaintTone, Fact, Facts, fetched, Filter, Filters, FlatField, flatLabel, flatOptions, Frame, liveProperties, Load, messageTone, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, speak, storedLink, t, upload, useActions, useOwner, write } from './ui';
 
 const CATEGORIES = ['PLUMBING', 'ELECTRICAL', 'CARPENTRY', 'CLEANING', 'SECURITY', 'LIFT', 'PAINTING', 'APPLIANCE', 'OTHER'], PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 const whereOf = (c: Rec): string => (c.flats ? flatLabel(c.flats) : (c.properties?.name ?? '—'));
@@ -75,7 +77,8 @@ function ComplaintPage({ c, thread, files, reload }: { c: Rec; thread: Rec[]; fi
           <Row gap={8}><View style={{ flex: 1 }}><T s={16} w={600}>{whereOf(c)}</T></View><Status s={c.status} tone={complaintTone} /></Row>
           <Facts><Fact label={t.category} value={t.enumLabel(c.category)} /><Fact label={t.priority} value={t.enumLabel(c.priority)} /><Fact label={t.raisedOn} value={fmtDateTime(c.created_at)} /><Fact label={t.preferredVisit} value={c.preferred_visit || '—'} /></Facts>
           {!!c.description && <T>{c.description}</T>}
-          {files.length > 0 && <Row wrap gap={8}>{files.map((f, i) => <Btn key={f.id ?? i} kind="outlined" small icon="image_outlined" label={`${t.photo} ${i + 1}`} onPress={() => openStored(f.file_key)} />)}</Row>}
+          {files.filter((f) => isVoice(f.file_key)).map((f) => <StoredVoice key={f.file_key} words={t.voice} link={() => storedLink(f.file_key)} />)}
+          {files.some((f) => !isVoice(f.file_key)) && <Row wrap gap={8}>{files.filter((f) => !isVoice(f.file_key)).map((f, i) => <Btn key={f.id ?? i} kind="outlined" small icon="image_outlined" label={`${t.photo} ${i + 1}`} onPress={() => openStored(f.file_key)} />)}</Row>}
         </Card>
         <PhoneActions>{actions}</PhoneActions>
         <Section title={t.thread} />
@@ -111,18 +114,20 @@ function Notices() {
       {(list) => (
         <Col gap={10}>
           <Btn icon="campaign_outlined" label={t.newNotice} style={{ alignSelf: phone ? 'stretch' : 'flex-end' }} onPress={() => void publish()} />{!list.length && <EmptyState icon="campaign_outlined" message={t.noNotices} />}
-          {list.map((n) => <Card key={n.id} pad={16}><Row top gap={12}>{!phone && <IconTile n="campaign_outlined" />}<Col flex gap={4}><T s={16} w={600}>{n.title}</T><T s={13} c={C.textMuted}>{[fmtDateTime(n.published_at), ...[n.audience, ...(n.channels ?? [])].map((x) => t.enumLabel(x))].join(' · ')}</T><T>{n.body}</T></Col><IconBtn n="delete_outline" label={t.remove} onPress={() => void remove(n)} /></Row></Card>)}
+          {list.map((n) => <Card key={n.id} pad={16}><Row top gap={12}>{!phone && <IconTile n="campaign_outlined" />}<Col flex gap={4}><T s={16} w={600}>{n.title}</T><T s={13} c={C.textMuted}>{[fmtDateTime(n.published_at), ...[n.audience, ...(n.channels ?? [])].map((x) => t.enumLabel(x))].join(' · ')}</T>{!!n.body && <T>{n.body}</T>}{!!n.voice_key && <StoredVoice words={t.voice} link={() => storedLink(n.voice_key)} />}</Col><IconBtn n="delete_outline" label={t.remove} onPress={() => void remove(n)} /></Row></Card>)}
         </Col>
       )}
     </Load>
   );
 }
 function NewNotice({ properties, flats, close }: { properties: Rec[]; flats: Rec[]; close: (v?: any) => void }) {
+  const [voice, setVoice] = useState<Picked | null>(null);
   const f = useForm({ title: '', message: '', audience: 'ALL', property: null as string | null, flats: [] as string[], channels: ['PUSH'] }), v = f.v, flip = (l: string[], x: string) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
-  const save = () => { const x = f.v; return api.post('/notices', { title: x.title.trim(), body: x.message.trim(), audience: x.audience, propertyId: x.audience === 'PROPERTY' ? x.property : null, flatIds: x.audience === 'FLATS' ? x.flats : [], channels: x.channels }); };
+  const save = async () => { const x = f.v, voiceKey = voice ? await upload('notices', voice) : null; return api.post('/notices', { title: x.title.trim(), body: x.message.trim(), voiceKey, audience: x.audience, propertyId: x.audience === 'PROPERTY' ? x.property : null, flatIds: x.audience === 'FLATS' ? x.flats : [], channels: x.channels }); };
   return (
     <FormDialog title={t.newNotice} saveLabel={t.publish} width={560} close={close} f={f} save={save}>
-      <Field f={f} k="title" label={t.title} rule={required} /><Field f={f} k="message" label={t.message} lines={5} rule={required} /><SelectField f={f} k="audience" label={t.audience} options={options(['ALL', 'PROPERTY', 'FLATS'])} />
+      <Field f={f} k="title" label={t.title} rule={required} /><Field f={f} k="message" label={t.message} lines={5} rule={(x) => !x.trim() && !voice && t.required} />
+      <Row wrap gap={8}><SpeakButton words={t.voice} toText={speak} onText={(s) => f.set({ message: addText(f.v.message, s) })} /><VoiceNote words={t.voice} value={voice} onChange={setVoice} /></Row><SelectField f={f} k="audience" label={t.audience} options={options(['ALL', 'PROPERTY', 'FLATS'])} />
       {v.audience === 'PROPERTY' && <SelectField f={f} k="property" label={t.property} options={properties.map((p) => ({ value: p.id, label: p.name }))} rule={required} />}
       {v.audience === 'FLATS' && <Bind f={f} k="flats" rule={(x) => !x.length && t.required}><Row wrap gap={6}>{flats.map((x) => <ChoiceChip key={x.id} label={flatLabel(x)} on={v.flats.includes(x.id)} onPress={() => f.set({ flats: flip(f.v.flats, x.id) })} />)}</Row>{f.err.flats && <T s={12} c={C.danger}>{f.err.flats}</T>}</Bind>}
       <T w={600}>{t.channels}</T><Row wrap gap={8}>{['PUSH', 'SMS', 'WHATSAPP'].map((x) => <ChoiceChip key={x} label={t.enumLabel(x)} on={v.channels.includes(x)} onPress={() => f.set({ channels: flip(f.v.channels, x) })} />)}</Row><T s={13} c={C.textMuted}>{t.channelsHelp}</T>

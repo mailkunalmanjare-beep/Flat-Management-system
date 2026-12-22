@@ -18,7 +18,7 @@ export const FLOW: Record<string, string[]> = {
 const CATEGORY = need(oneOf("PLUMBING|ELECTRICAL|CARPENTRY|CLEANING|SECURITY|LIFT|PAINTING|APPLIANCE|OTHER")), PRIORITY = oneOf("LOW|MEDIUM|HIGH|URGENT");
 const KEYS = list(text({ max: 300 }), 0, 5);
 /** What owner and resident both send. */
-export const COMPLAINT = { category: CATEGORY, title: text({ max: 120 }), description: str({ max: 2000 }), preferredVisit: str({ max: 120 }), photoKeys: KEYS };
+export const COMPLAINT = { category: CATEGORY, title: text({ max: 120 }), description: str({ max: 2000 }), preferredVisit: str({ max: 120 }), photoKeys: list(text({ max: 300 }), 0, 6) }; // 5 photos + a voice note
 export const COMMENT = { body: text({ max: 2000 }), fileKeys: KEYS };
 
 type NewComplaint = {

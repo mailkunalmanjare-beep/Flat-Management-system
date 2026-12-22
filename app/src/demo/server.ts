@@ -58,6 +58,7 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
       if (saved) return answer(200, saved);
     } catch (e) { return answer(409, { code: 'SAMPLE_REFUSED', message: (e as Error).message }); }
   }
-  if (method === 'POST' && path === '/files/upload-url') return answer(200, { url: 'https://files.test/upload', key: 'sample/' + demo.sent.length });
+  if (method === 'POST' && path === '/files/upload-url') return answer(200, { url: 'https://files.test/upload', key: 'sample/' + demo.sent.length + (String((demo.sent.at(-1)?.body as any)?.contentType).startsWith('audio/') ? '.webm' : '') });
+  if (method === 'POST' && path === '/speech/text') return answer(200, { text: 'The bathroom tap is leaking since morning.' });
   return answer(200, (demo.who === 'owner' ? ownerApi(path, q) : demo.who === 'ops' ? opsApi(path, q) : tenantApi()[path]) ?? {});
 }

@@ -3,8 +3,11 @@ import type { Hono } from "npm:hono@4.13.27";
 import { admin, ApiException, body, type Env, env, fail, invalid, member, notFound, supabaseUrl } from "./http.ts";
 import { int, need, obj, text } from "./valid.ts";
 
-export const KINDS = ["documents", "complaints", "expenses", "profiles", "logos", "proofs", "qr", "police", "agreements", "meters", "properties"];
-const TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
+export const KINDS = ["documents", "complaints", "expenses", "profiles", "logos", "proofs", "qr", "police", "agreements", "meters", "properties", "notices"];
+/** Voice notes (P1-VOICE-01): what phones and browsers record; only complaints and notices take them. */
+export const AUDIO: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3" };
+const TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", ...AUDIO };
+const VOICE_KINDS = ["complaints", "notices"];
 const MB = 1024 * 1024, BUCKET = "files";
 
 /** The project's secret key: built into Edge Functions, never in the repo or an app. */
@@ -47,6 +50,7 @@ export const isKey = (orgId: string, kind: string, key: string | null | undefine
 export async function uploadUrl(orgId: string, kind: string, contentType: string, size: number) {
   if (!KINDS.includes(kind)) invalid("Unknown file kind", "kind");
   const ext = TYPES[contentType] ?? fail(400, "FILE_TYPE_NOT_ALLOWED", "Upload a PDF, JPG or PNG file", "contentType");
+  if (contentType in AUDIO && !VOICE_KINDS.includes(kind)) fail(400, "FILE_TYPE_NOT_ALLOWED", "Upload a PDF, JPG or PNG file", "contentType");
   if (size > (ext === "pdf" ? 10 : 5) * MB) {
     fail(400, "FILE_TOO_LARGE", "The file is too large. PDFs can be up to 10 MB, images up to 5 MB.", "size");
   }

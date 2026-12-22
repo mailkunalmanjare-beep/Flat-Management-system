@@ -119,11 +119,14 @@ export async function pickAndUpload(api: TenantSession['api'], kind: string, ima
   return out;
 }
 export async function store(api: TenantSession['api'], kind: string, f: { name: string; bytes: Uint8Array }) {
-  const type = /\.(pdf|png)$/i.test(f.name) ? mimeOf(f.name) : 'image/jpeg', u = await api.post('/files/upload-url', { kind, contentType: type, size: f.bytes.length });
+  const type = /\.(pdf|png|webm|m4a|ogg|mp3)$/i.test(f.name) ? mimeOf(f.name) : 'image/jpeg', u = await api.post('/files/upload-url', { kind, contentType: type, size: f.bytes.length });
   await api.putToStorage(u.url, f.bytes, type);
   return { key: u.key as string, name: f.name };
 }
-export const openStored = async (s: TenantSession, key: string) => openUrl((await s.api.get('/resident/files', { key })).url);
+export const storedLink = async (s: TenantSession, key: string): Promise<string> => (await s.api.get('/resident/files', { key })).url;
+export const openStored = async (s: TenantSession, key: string) => openUrl(await storedLink(s, key));
+/** 🎤 (P1-VOICE-01): what was said, as text. */
+export const speak = async (s: TenantSession, p: { name: string; bytes: Uint8Array }): Promise<string> => (await s.api.postFile('/speech/text', p.name, p.bytes)).text;
 
 export const invoiceTone = (s: string): Tone => (s === 'PAID' ? 'success' : s === 'OVERDUE' ? 'danger' : s === 'CANCELLED' ? 'neutral' : 'warning');
 export const complaintTone = (s: string): Tone => (s === 'OPEN' || s === 'REOPENED' ? 'warning' : s === 'IN_PROGRESS' ? 'primary' : s === 'RESOLVED' || s === 'CLOSED' ? 'success' : 'neutral');

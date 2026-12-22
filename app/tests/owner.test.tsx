@@ -102,6 +102,21 @@ test('no internet: the tabs stay, a plain message and Try again', async () => {
   await tapText('Try again');
   expect(has('INV/2026/0036')).toBe(true);
 }, 30000);
+test('a notice can be spoken and sent as a voice message only; an expense note can be spoken', async () => {
+  await open('/notices');
+  await tapText('New notice');
+  await type('title', 'Water');
+  await tapText(t.publish);
+  expect(sent()).not.toContain('/notices');
+  await tap('voiceNote'); await tap('voiceNote');
+  await tapText(t.publish);
+  const n = demo.sent.find((x) => x.path === '/notices')!.body;
+  expect([n.title, n.body, n.voiceKey]).toEqual(['Water', '', expect.stringMatching(/\.webm$/)]);
+  await go('/expenses');
+  await tapText('Add expense');
+  await tap('speak'); await tap('speak');
+  expect(screen.getByTestId('note').props.value).toBe('The bathroom tap is leaking since morning.');
+});
 test('property photo: one tap adds it to the card and the page; Edit removes it', async () => {
   await open('/properties');
   expect(screen.queryAllByTestId('propertyPhoto').length).toBe(0);

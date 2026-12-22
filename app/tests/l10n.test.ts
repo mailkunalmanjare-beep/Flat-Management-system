@@ -10,10 +10,10 @@ test('plurals, choices and placeholders work like the ARB files', () => {
 });
 test('every language has every text, of the same kind', () => {
   const k = Object.keys(en).sort();
-  expect(k.length).toBe(440);
+  expect(k.length).toBe(441);
   for (const l of [hi, mr] as any[]) {
     expect(Object.keys(l).sort()).toEqual(k);
-    for (const x of k) expect([x, typeof l[x], l[x].length > 0]).toEqual([x, typeof (en as any)[x], true]);
+    for (const x of k) expect([x, typeof l[x], Object.keys(l[x]).length > 0 || l[x].length > 0]).toEqual([x, typeof (en as any)[x], true]);
   }
-  expect(Object.keys(owner).length).toBe(761);
+  expect(Object.keys(owner).length).toBe(762);
 });
