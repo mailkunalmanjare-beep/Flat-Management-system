@@ -1,5 +1,5 @@
 // Light bills (P3-OPR-06, ADR-049).
-import { assert, db, fails, files, flat, home, json, net, ok, type Owner, owner, resident, row, sent, setToday, test, vars } from "./kit.ts";
+import { assert, db, fails, files, flat, home, json, net, ok, type Owner, owner, resident, row, sent, setToday, TENANT, test, vars } from "./kit.ts";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { isCode, withCheck } from "../_shared/meter.ts";
 
@@ -120,4 +120,33 @@ test("a photo gives the flat and the number; a doubt is said; the owner's other 
   fails(await other.post("/meter-readings/scan", { fileKey: k }), 400, "VALIDATION_FAILED", "fileKey");
   files.set(`meters/${other.org}/p.jpg`, new Uint8Array([1]));
   assert.equal(ok(await other.post("/meter-readings/scan", { fileKey: `meters/${other.org}/p.jpg`, qr: "FLATMETER:" + a })).flatId, null);
+});
+test("a starting reading with a new tenant: no bill, and the next reading bills only from it", async () => {
+  setToday("2026-12-10");
+  const o = await owner(), h = await home(o, { startDate: "2026-12-05", meterReading: "1500.5", meterReadOn: "2026-11-30" }); // last month's light bill
+  assert.deepEqual(await row(db`select read_on, reading, previous, units, invoice_id, occupant_id from meter_readings where flat_id = ${h.flat}`),
+    { readOn: "2026-11-30", reading: "1500.50", previous: null, units: null, invoiceId: null, occupantId: h.occupant });
+  assert.equal((await db`select 1 from invoices where flat_id = ${h.flat} and kind = 'ADHOC'`).length, 0);
+  setToday("2027-01-02");
+  const m = ok(await o.post("/meter-readings", R(h.flat, "1620.5", { readOn: "2027-01-02", dueDate: "2027-01-09" })), 201);
+  assert.deepEqual([m.units, m.amount], [120, 1020]);
+  setToday("2026-12-10");
+  // left out: no reading; a lease for someone already in the flat takes one too
+  const plain = await home(o);
+  assert.equal((await db`select 1 from meter_readings where flat_id = ${plain.flat}`).length, 0);
+  const f = await flat(o), x = ok(await o.post("/occupants", { flatId: f.id, name: "Asha", phone: "+919812300002", kind: "TENANT" }), 201).id;
+  ok(await o.post("/leases", { flatId: f.id, occupantId: x, startDate: "2026-12-01", monthlyRent: 9000, meterReading: 42 }), 201);
+  assert.deepEqual(await row(db`select read_on, reading, occupant_id from meter_readings where flat_id = ${f.id}`), { readOn: "2026-12-10", reading: "42.00", occupantId: x });
+});
+test("a wrong starting reading saves nothing, and its own box shows why", async () => {
+  setToday("2026-12-10");
+  const o = await owner(), f = await flat(o);
+  ok(await o.post("/meter-readings", R(f.id, 2000, { readOn: "2026-12-01" })), 201); // read while the flat was empty
+  const add = (over: object) => o.post("/occupants/onboard", { flatId: f.id, ...TENANT, ...over });
+  fails(await add({ meterReading: 1900 }), 400, "READING_TOO_LOW", "meterReading");
+  fails(await add({ meterReading: 2100, meterReadOn: "2026-12-11" }), 400, "VALIDATION_FAILED", "meterReadOn");
+  fails(await add({ meterReading: 2100, meterReadOn: "2026-11-20" }), 400, "VALIDATION_FAILED", "meterReadOn");
+  fails(await add({ meterReading: -1 }), 400, "VALIDATION_FAILED", "meterReading");
+  assert.deepEqual([(await db`select 1 from occupants where flat_id = ${f.id}`).length, (await db`select 1 from meter_readings where flat_id = ${f.id}`).length], [0, 1]);
+  ok(await add({ meterReading: 2000 }), 201); // the same number: nothing used while it was empty
 });

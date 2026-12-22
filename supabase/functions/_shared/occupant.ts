@@ -3,7 +3,7 @@
 import type { Hono } from "npm:hono@4.13.27";
 import { gunzipSync } from "npm:fflate@0.8.4";
 import { billNewLease } from "./billing.ts";
-import { clock, isDate } from "./dates.ts";
+import { clock, dmy, isDate, today } from "./dates.ts";
 import { db, refused, type Sql, tx } from "./db.ts";
 import { admin, body, type Env, fail, found, id, invalid, member, none, type Tenant, trim } from "./http.ts";
 import { inr, num, paise, rupees } from "./money.ts";
@@ -34,6 +34,8 @@ const OCCUPANT = obj({
   policeVerifiedOn: date(),
 });
 const RENT = need(dec(0, 10_000_000)), DEPOSIT = dec(0, 100_000_000), PCT = dec(0, 100), DUE = int(1, 28), GRACE = int(0, 15);
+/** The light meter when the tenant moves in (often from last month's bill): the first light bill counts from it. */
+const START = { meterReading: dec(0, 99_999_999), meterReadOn: date() };
 const ONBOARD = obj({
   flatId: need(uuid),
   name: text({ max: 100 }),
@@ -45,6 +47,7 @@ const ONBOARD = obj({
   depositAmount: DEPOSIT,
   dueDay: need(DUE),
   graceDays: need(GRACE),
+  ...START,
 });
 const LEASE = obj({
   flatId: need(uuid),
@@ -56,6 +59,7 @@ const LEASE = obj({
   rentIncreasePct: PCT,
   dueDay: DUE,
   graceDays: GRACE,
+  ...START,
 });
 /** Rent, payment day and grace apply from the next bill; bills already made keep their amounts and dates. */
 const LEASE_UPDATE = obj({ endDate: date(), monthlyRent: RENT, rentIncreasePct: PCT, dueDay: DUE, graceDays: GRACE });
@@ -170,7 +174,17 @@ async function createLease(sql: Sql, t: Tenant, r: Out<typeof LEASE>): Promise<s
   const [l] = await sql`insert into leases ${sql(row)} returning id`;
   await sql`insert into deposits ${sql({ orgId: t.orgId, leaseId: l.id, amount: deposit })}`;
   await setOccupied(sql, t.orgId, r.flatId, true);
+  if (r.meterReading !== null) await startReading(sql, t, r.flatId, r.occupantId, r.meterReading, r.meterReadOn ?? today());
   return l.id;
+}
+/** No bill: the next reading bills the units from here. The flat is already locked. */
+async function startReading(sql: Sql, t: Tenant, flatId: string, occupantId: string, reading: string, readOn: string) {
+  if (readOn > today()) invalid("The reading date cannot be in the future", "meterReadOn");
+  const [last] = await sql`select reading, read_on from meter_readings where org_id = ${t.orgId} and flat_id = ${flatId} and deleted_at is null order by created_at desc, id limit 1`;
+  if (last && readOn < last.readOn) invalid(`The last reading was on ${dmy(last.readOn)}. Choose that day or later.`, "meterReadOn");
+  const now = paise(reading);
+  if (last && now < paise(last.reading)) fail(400, "READING_TOO_LOW", `The last reading of this flat was ${Number(last.reading)}. Check the number.`, "meterReading");
+  await sql`insert into meter_readings ${sql({ orgId: t.orgId, flatId, occupantId, readOn, reading: rupees(now), createdBy: t.userId })}`;
 }
 /** leases_one_active catches a parallel request. */
 const oneLease = <T>(work: Promise<T>) => work.catch((e) => refused(e, "leases_one_active") ? alreadyActive() : Promise.reject(e));

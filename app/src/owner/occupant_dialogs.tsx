@@ -28,6 +28,15 @@ const DayFields = ({ f }: { f: FormState<any> }) => (
 );
 const orgDays = () => row(db.from('org_settings').select('due_day, grace_days').maybeSingle());
 const days = (s?: Rec | null) => ({ dueDay: String(s?.due_day ?? 5), grace: String(Math.min(15, Math.max(0, s?.grace_days ?? 3))) });
+/** Light meter when the tenant moves in (P3-OPR-06): the first light bill counts from it. Optional. */
+const meterStart = () => ({ meter: '', meterOn: today() });
+const meterTerms = (v: Rec) => v.meter.trim() ? { meterReading: amountOf(v.meter), meterReadOn: v.meterOn } : {};
+const MeterStart = ({ f }: { f: FormState<any> }) => (
+  <Col gap={10}>
+    <T w={600}>{t.meterStart}</T><T s={13} c={C.textMuted}>{t.meterStartHelp}</T>
+    <FieldRow><Field f={f} k="meter" label={t.meterStartReading} inputMode="decimal" rule={(x) => !!x.trim() && amount(true)(x)} />{!!f.v.meter.trim() && <DateField f={f} k="meterOn" label={t.meterStartDate} last={today()} />}</FieldRow>
+  </Col>
+);
 const Invite = ({ f }: { f: FormState<any> }) => <Check on={f.v.invite} label={t.sendResidentInvite} sub={t.sendResidentInviteHelp} onChange={(invite) => f.set({ invite })} />;
 /** The current people of a flat (tenants, family, owner living there). */
 const occupantsOf = (flatId: string) => rows(db.from('occupants').select('id, name, phone, kind').eq('flat_id', flatId).eq('status', 'ACTIVE').is('deleted_at', null).order('created_at'));
@@ -96,7 +105,7 @@ function LeaseDialog({ flatId, occupants, lease, settings, charges, close }: { f
   const had = useRef<Record<string, Rec | undefined>>(Object.fromEntries(charges.map((c) => [c.charge_type, c])));
   const f = useForm(() => ({
     occupant: occupants.length === 1 ? occupants[0].id : null, start: lease?.start_date ?? today(), end: lease?.end_date ?? null, deposit: String(lease?.deposit_amount ?? '0'), rent: String(lease?.monthly_rent ?? ''), increase: String(lease?.rent_increase_pct ?? '0'),
-    ...(lease ? { dueDay: String(lease.due_day), grace: String(lease.grace_days) } : days(settings)), maintenance: String(had.current.MAINTENANCE?.rate ?? ''), water: String(had.current.WATER?.rate ?? ''),
+    ...(lease ? { dueDay: String(lease.due_day), grace: String(lease.grace_days) } : days(settings)), maintenance: String(had.current.MAINTENANCE?.rate ?? ''), water: String(had.current.WATER?.rate ?? ''), ...meterStart(),
   }));
   const optionalMoney = (v: string) => !!v.trim() && amount(true)(v);
   /** A fixed monthly charge: added, changed, or (blank) ended. */
@@ -118,7 +127,7 @@ function LeaseDialog({ flatId, occupants, lease, settings, charges, close }: { f
     const v = f.v, terms = { monthlyRent: amountOf(v.rent), rentIncreasePct: v.increase.trim(), dueDay: +v.dueDay, graceDays: +v.grace };
     if (lease) { await api.put('/leases/' + lease.id, { endDate: v.end, ...terms }); return both(); }
     await both(); // ADR-040: charges first, so the first bill (made when the lease is saved) already has them
-    await api.post('/leases', { flatId, occupantId: v.occupant, startDate: v.start, endDate: v.end, depositAmount: amountOf(v.deposit), ...terms });
+    await api.post('/leases', { flatId, occupantId: v.occupant, startDate: v.start, endDate: v.end, depositAmount: amountOf(v.deposit), ...terms, ...meterTerms(v) });
   };
   return (
     <FormDialog title={lease ? t.editLease : t.newLease} width={520} close={close} f={f} save={save}>
@@ -126,7 +135,7 @@ function LeaseDialog({ flatId, occupants, lease, settings, charges, close }: { f
       <DateField f={f} k="end" label={t.endDateOptional} first={f.v.start} clear />{!lease && <Money f={f} k="deposit" label={t.depositAmount} rule={amount(true)} />}
       <T w={600}>{t.rentAndPayment}</T><Money f={f} k="rent" label={t.monthlyRent} rule={amount()} /><DayFields f={f} />
       <FieldRow><Money f={f} k="maintenance" label={t.maintenancePerMonth} rule={optionalMoney} /><Money f={f} k="water" label={t.waterPerMonth} rule={optionalMoney} /></FieldRow>
-      <Field f={f} k="increase" label={t.rentIncrease} inputMode="decimal" rule={(v) => !(v.trim() !== '' && +v >= 0 && +v <= 100) && t.invalidNumber} />{lease && <T c={C.textMuted}>{t.rentChangeNote}</T>}
+      <Field f={f} k="increase" label={t.rentIncrease} inputMode="decimal" rule={(v) => !(v.trim() !== '' && +v >= 0 && +v <= 100) && t.invalidNumber} />{lease ? <T c={C.textMuted}>{t.rentChangeNote}</T> : <MeterStart f={f} />}
     </FormDialog>
   );
 }
@@ -211,7 +220,7 @@ export async function tenantForm(p: TenantForm): Promise<boolean> {
 function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTenant, close, onInvited }: TenantForm & { close: Close; onInvited: (x: Parameters<typeof showInvited>[0]) => void }) {
   const leased = useRef(false); // saved by an earlier try whose invite failed
   // tenant = already in the chosen flat, without a lease
-  const f = useForm({ flat: flatId ?? null, tenant: null as Rec | null, name: '', phone: '', email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), invite: true }), v = f.v;
+  const f = useForm({ flat: flatId ?? null, tenant: null as Rec | null, name: '', phone: '', email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true }), v = f.v;
   const needsLease = () => !leased.current && flats.some((x) => x.id === f.v.flat && x.status !== 'OCCUPIED');
   const pickFlat = async (id: string | null) => {
     leased.current = false;
@@ -230,7 +239,7 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
     // ADR-039: a number that belongs to someone else stops the save here
     if (invite) await api.post('/invites/check', { ...(id ? { occupantId: id } : {}), name, phone });
     if (needsLease()) {
-      const terms = { flatId: x.flat, startDate: x.start, endDate: x.end, monthlyRent: Number(amountOf(x.rent)), depositAmount: Number(amountOf(x.deposit)), dueDay: +x.dueDay, graceDays: +x.grace };
+      const terms = { flatId: x.flat, startDate: x.start, endDate: x.end, monthlyRent: Number(amountOf(x.rent)), depositAmount: Number(amountOf(x.deposit)), dueDay: +x.dueDay, graceDays: +x.grace, ...meterTerms(x) };
       if (id) await api.post('/leases', { ...terms, occupantId: id }); else id = (await api.post('/occupants/onboard', { ...terms, name, phone, email: x.email.trim() || null })).occupantId;
       leased.current = true;
     }
@@ -253,6 +262,7 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
         <Col gap={14}>
           <T w={600}>{t.rentAndPayment}</T><FieldRow><DateField f={f} k="start" label={t.leaseStartDate} /><DateField f={f} k="end" label={t.endDateOptional} first={v.start} clear /></FieldRow>
           <FieldRow><Money f={f} k="rent" label={t.monthlyRent} rule={(x) => !(Number(amountOf(x)) > 0) && t.rentRequired} /><Money f={f} k="deposit" label={t.depositAmount} rule={(x) => (!amountOf(x) || !(Number(amountOf(x)) >= 0)) && t.invalidNumber} /></FieldRow><DayFields f={f} />
+          <MeterStart f={f} />
           {rent > 0 && day > 0 && <View style={{ padding: 12, borderRadius: R.md, backgroundColor: C.primarySoft }}><T w={500}>{t.rentPreview(inr(rent), ordinal(day), inr(rent), fmtDate(firstBillDue(v.start, day, today())))}</T></View>}
         </Col>
       )}

@@ -406,6 +406,19 @@ describe('invite tenant never leaves a tenant without a lease', () => {
     expect(sent()).toEqual(['/invites/check', '/occupants/onboard', '/occupants/new1/invite']);
     expect(demo.sent[1].body).toMatchObject({ monthlyRent: 15000, flatId: 'f1' });
   });
+  test('light meter: left empty sends nothing; a reading goes with the lease', async () => {
+    await start('VACANT');
+    await who(); await type('rent', '15000');
+    expect(has('Reading date')).toBe(false); // only once a reading is typed
+    await type('meter', '1500.5'); expect(has('Reading date')).toBe(true);
+    await tap('save');
+    expect(demo.sent[1].body).toMatchObject({ meterReading: '1500.5', meterReadOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+  });
+  test('light meter: a wrong number stops the save', async () => {
+    await start('VACANT');
+    await who(); await type('rent', '15000'); await type('meter', 'abc'); await tap('save');
+    expect(sent()).toEqual([]);
+  });
   test('a tenant already there without a lease only gets the lease', async () => {
     await start('VACANT', [{ id: 'o1', name: 'Kunal', phone: '+919876543210', kind: 'TENANT' }]);
     expect(has(/has no lease yet/)).toBe(true);
