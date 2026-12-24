@@ -234,6 +234,24 @@ describe('add flats (P1-PROP-09)', () => {
     expect(next([['101', 1], ['102', 1]], 1)).toEqual(['103', '104']);
     expect(next([], 1)).toEqual(['101', '102']);
   });
+  test('letters: one for all, or one for each type with its own count', () => {
+    const mix = (n: any, taken: string[] = []) => planFlats({ 1: [...two('ROOM'), { type: '1RK' }], 2: [{ type: 'ROOM' }, { type: '1RK' }] }, taken, n).map((f) => f.number);
+    expect(mix({ prefix: 'S', per: 100 })).toEqual(['S101', 'S102', 'S103', 'S201', 'S202']);
+    expect(mix({ prefix: 's', per: 0, start: 11 })).toEqual(['S11', 'S12', 'S13', 'S14', 'S15']);
+    const letters = { ROOM: 'S', '1RK': 'D' };
+    expect(mix({ prefix: '', per: 100, letters })).toEqual(['S101', 'S102', 'D101', 'S201', 'D201']);
+    expect(mix({ prefix: '', per: 0, letters })).toEqual(['S1', 'S2', 'D1', 'S3', 'D2']);
+    expect(mix({ prefix: '', per: 0, letters }, ['S1', 'S2', 'D7', '40'])).toEqual(['S3', 'S4', 'D8', 'S5', 'D9']); // goes on after its own letter
+    expect(mix({ prefix: '', per: 0, letters: { ROOM: 'S' } })).toEqual(['S1', 'S2', '1', 'S3', '2']); // a type without a letter
+  });
+  test('a building with a letter for each type is continued the same way; a ground-floor row goes on 4, 5', () => {
+    const more = (l: Flat[], floor: number, types: string[]) => planFlats({ [floor]: types.map((type) => ({ type })) }, l.map((f) => f.number), numberingOf(l)).map((f) => f.number);
+    const r = (n: string, f: number, type: string) => flat(n, f, { type });
+    expect(more([r('S101', 1, 'ROOM'), r('S102', 1, 'ROOM'), r('D101', 1, '1RK')], 2, ['ROOM', 'ROOM', '1RK'])).toEqual(['S201', 'S202', 'D201']);
+    expect(more([r('S1', 0, 'ROOM'), r('S2', 0, 'ROOM'), r('D1', 0, '1RK')], 0, ['ROOM', '1RK'])).toEqual(['S3', 'D2']);
+    expect(more([r('1', 0, 'ROOM'), r('2', 0, 'ROOM'), r('3', 0, 'ROOM')], 0, ['ROOM', 'ROOM'])).toEqual(['4', '5']);
+    expect(more([r('001', 0, 'ROOM')], 0, ['ROOM'])).toEqual(['002']);
+  });
   let saved: Rec | undefined;
   const form = async (p: Partial<React.ComponentProps<typeof AddFlats>> & { max?: number } = {}) => {
     saved = undefined;
@@ -278,6 +296,24 @@ describe('add flats (P1-PROP-09)', () => {
     await form();
     await type('floors', '2'); await tapText('1, 2, 3…'); await tapText('Create 4 flats');
     expect(numbers()).toEqual(['1 2BHK', '2 2BHK', '3 2BHK', '4 2BHK']);
+  });
+  test.each([1400, 320])('single rooms with a letter: S101 or S1, from any number (%i px)', async (w) => {
+    size(w, w < 400 ? 1.3 : 1);
+    await form();
+    await type('floors', '2'); await tapText('Single room');
+    await tapText('One letter'); await type('letter', 's1');
+    expect([has('S101, S102…'), has('S1, S2, S3…')]).toEqual([true, true]);
+    await tapText('S1, S2, S3…'); await type('start', '5'); await tapText('Create 4 flats');
+    expect(numbers()).toEqual(['S5 ROOM', 'S6 ROOM', 'S7 ROOM', 'S8 ROOM']);
+  });
+  test('a letter for each type: S for single rooms and D for 1RK are filled in and can be changed', async () => {
+    await form();
+    await type('floors', '1'); await tapText('Single room');
+    await tap('slot1-1'); await tap('type1RK');
+    await tapText('A letter for each type');
+    expect([screen.getByTestId('letterROOM').props.value, screen.getByTestId('letter1RK').props.value, screen.queryByTestId('letter2BHK')]).toEqual(['S', 'D', null]);
+    await type('letter1RK', 'k'); await tapText('Create 2 flats');
+    expect(numbers()).toEqual(['S101 ROOM', 'K101 1RK']);
   });
   test('add floor: on top, with the same flats as the floor below', async () => {
     await form({ mode: 'floor', had: [flat('001', 0), flat('101', 1), flat('102', 1, { type: '2BHK' }), flat('201', 2, { type: '3BHK' }), flat('202', 2, { type: 'OFFICE' })] });

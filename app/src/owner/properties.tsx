@@ -20,7 +20,7 @@ import { BuildingView, byNumber, FlatChip, flatStatusLabel, floorLabel, typeLabe
 import { pickPropertyPhoto, PropertyPhoto } from './property_photo';
 import { ask, FieldRow, Filter, Filters, flatLabel, Frame, Load, Page, refreshCounts, required, t, useOwner, write } from './ui';
 
-const TYPES = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE', 'OTHER'];
+const TYPES = ['ROOM', '1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE', 'OTHER'];
 const ENTITY = 'id,name,address,city,state,pincode,photo_key,flats(status)';
 export const occupiedOf = (p: Rec): [number, number] => [p.flats?.length ?? 0, (p.flats ?? []).filter((f: Rec) => f.status === 'OCCUPIED').length];
 

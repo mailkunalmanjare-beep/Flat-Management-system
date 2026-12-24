@@ -134,6 +134,14 @@ test("import: good rows are saved, bad rows are reported with their row number",
   assert.deepEqual(await live(o), ["A-101", "A-102", "A-103"]);
   assert.equal((await db`select 1 from blocks where property_id = ${p}`).length, 1);
 });
+test("a single room can be added, and imported in the owner's own words", async () => {
+  const o = await owner(), p = await prop(o);
+  ok(await o.post("/flats", F(p, "S1", { type: "ROOM" })), 201);
+  ok(await o.post(`/properties/${p}/flats/bulk`, { flats: [{ number: "S2", floor: 0, type: "ROOM" }] }), 201);
+  const r = ok(await upload(o, p, writeXlsx("S", [["Block", "Flat number", "Floor", "Type", "Area (sq ft)"], ["", "S3", 0, "Single room", ""], ["", "S4", 0, "room", ""], ["", "D1", 0, "1 rk", ""]])));
+  assert.deepEqual(r, { created: 3, errors: [] });
+  assert.deepEqual((await db`select number, type from flats where property_id = ${p} order by number`).map((f) => f.number + " " + f.type), ["D1 1RK", "S1 ROOM", "S2 ROOM", "S3 ROOM", "S4 ROOM"]);
+});
 test("import refuses other files; the public template imports as one flat", async () => {
   const o = await owner(), p = await prop(o);
   fails(await upload(o, p, new TextEncoder().encode("a,b")), 400, "INVALID_FILE", "file");

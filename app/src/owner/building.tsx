@@ -11,7 +11,7 @@ import { flatTone, t } from './ui';
 /** A flat as the pages use it: `due`/`overdue` from v_flat_balance, the tenant's name, and whether that tenant has no lease yet. */
 export type Flat = { id: string; block_id: string | null; number: string; floor: number | null; type: string; area_sqft: number | null; status: string; due: number; overdue: number; occupant: string | null; leaseMissing: boolean };
 export const floorLabel = (f: number | null) => (f == null ? t.otherFloor : f === 0 ? t.groundFloor : f < 0 ? t.basementN(-f) : t.floorN(f));
-export const typeLabel = (type: string) => (type === 'SHOP' ? t.shop : type === 'OFFICE' ? t.office : type);
+export const typeLabel = (type: string) => (type === 'ROOM' ? t.singleRoom : type === 'SHOP' ? t.shop : type === 'OFFICE' ? t.office : type);
 export const flatStatusLabel = (s: string) => (s === 'OCCUPIED' ? t.statusOccupied : s === 'MAINTENANCE' ? t.statusMaintenance : t.statusVacant);
 /** "Lease missing": a tenant lives there without one (the stored status stays Vacant, P1-PROP-05). */
 export const FlatChip = ({ status, leaseMissing }: { status: string; leaseMissing?: boolean }) => (leaseMissing ? <Chip label={t.leaseMissing} t="warning" /> : <Chip label={flatStatusLabel(status)} t={flatTone(status)} />);

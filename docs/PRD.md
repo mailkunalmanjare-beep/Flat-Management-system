@@ -117,12 +117,12 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-PROP-01 | Create, edit, archive a property: name, address, city, state, pincode, photo | Must |
 | P1-PROP-02 | One organization can hold many properties (limit by plan) | Must |
 | P1-PROP-03 | Optional blocks/wings per property; rename a block; delete a block together with its flats unless one has a tenant | Must |
-| P1-PROP-04 | Create, edit, archive a flat: number, floor, block, type (1RK/1BHK/2BHK/3BHK/4BHK/Shop/Office), area in sq ft, status | Must |
+| P1-PROP-04 | Create, edit, archive a flat: number, floor, block, type (Single room/1RK/1BHK/2BHK/3BHK/4BHK/Shop/Office), area in sq ft, status | Must |
 | P1-PROP-05 | Flat status: VACANT, OCCUPIED, MAINTENANCE — OCCUPIED set automatically by an active lease; a tenant without a lease shows "Lease missing" + Add lease (the stored status stays VACANT) | Must |
 | P1-PROP-06 | Flats grid view coloured by status and by dues (paid / due / overdue) | Must |
 | P1-PROP-07 | Bulk import flats from an Excel template, with a row-by-row error report | Should |
 | P1-PROP-08 | Flat detail page: occupant, lease, charges, invoices, payments, complaints, documents, history | Must |
-| P1-PROP-09 | Add a whole building's flats at once (floors × flat types per floor, block chosen or new), all or nothing; building view of flats floor by floor | Should |
+| P1-PROP-09 | Add a whole building's flats at once (floors × flat types per floor, block chosen or new), all or nothing; building view of flats floor by floor; numbers with no letter, one letter (S101 or S1) or a letter for each type (S for single rooms, D for 1RK) | Should |
 
 **AC**
 - Flat number is unique within a property + block; a duplicate shows an inline error.

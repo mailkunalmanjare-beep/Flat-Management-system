@@ -161,7 +161,7 @@ create table flats (
   block_id uuid references blocks(id),
   number text not null,
   floor int,
-  type text not null check (type in ('1RK','1BHK','2BHK','3BHK','4BHK','SHOP','OFFICE','OTHER')),
+  type text not null check (type in ('ROOM','1RK','1BHK','2BHK','3BHK','4BHK','SHOP','OFFICE','OTHER')),
   area_sqft numeric(10,2) check (area_sqft > 0),
   status text not null default 'VACANT' check (status in ('VACANT','OCCUPIED','MAINTENANCE')),
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
@@ -480,6 +480,7 @@ create policy resident_read on invoices for select
 | 0029 | `20261220090000_meter_readings.sql` | 3 | `meter_readings` (RLS: admin, resident own), `flats.meter_code`, `org_settings.electricity_rate`; test `0030_meter_readings.test.sql` (ADR-049) | ✅ new project 2026-12-20 |
 | 0031 | `20261222090000_main_meter.sql` | 3 | `main_meter_readings` (RLS: admin read only), `properties.main_meter` |
 | 0032 | `20261222100000_voice.sql` | 2 | `notices.voice_key`; bucket `files` also takes audio/webm, audio/mp4, audio/ogg, audio/mpeg | ✅ prod 2026-12-22 |
+| 0033 | `20261224090000_single_room.sql` | 2 | `flats.type` also takes `ROOM` (single room) |
 | 0028 | `20261219110000_worker_cron.sql` | 2 | `pg_net` + Cron job `queue-worker`: every 10 s calls the `worker` Edge Function while a queue has a due message (address and key in Vault: `worker_url`, `worker_key`); cron history purge (ADR-048) | ✅ new project 2026-12-19 |
 | 0027 | `20261219100000_rate_hits.sql` | 2 | `rate_hits` (key, at): hourly limits shared by all function instances; server only, no policies (ADR-048) | ✅ new project 2026-12-19 |
 | 0026 | `20261219090000_lock_functions_grants.sql` | 2 | Explicit privileges: `notify_flat` no longer callable by app users, visitors read nothing, signed-in users only read under RLS (ADR-048) | ✅ new project 2026-12-19 |

@@ -19,7 +19,7 @@ const BLOCK = obj({ name: text({ max: 40 }) });
 const NEW_FLAT = {
   number: text({ max: 20, re: /^[A-Za-z0-9/ -]+$/, msg: "Use letters, digits, space, / or -" }),
   floor: int(-5, 200),
-  type: need(oneOf("1RK|1BHK|2BHK|3BHK|4BHK|SHOP|OFFICE|OTHER")),
+  type: need(oneOf("ROOM|1RK|1BHK|2BHK|3BHK|4BHK|SHOP|OFFICE|OTHER")),
 };
 const AREA = dec(1, 1_000_000, "Area must be more than 0");
 const FLAT = obj({ propertyId: need(uuid), blockId: uuid, ...NEW_FLAT, areaSqft: AREA, status: oneOf("VACANT|MAINTENANCE|OCCUPIED") });
@@ -116,7 +116,7 @@ const propertyFields = (orgId: string, r: Out<typeof PROPERTY>) => ({
 const COLUMNS = ["Block", "Flat number", "Floor", "Type", "Area (sq ft)"], MAX_ROWS = 1000;
 const LABEL: Record<string, string> = {
   number: "Flat number",
-  type: "Type (use 1RK, 1BHK, 2BHK, 3BHK, 4BHK, SHOP, OFFICE or OTHER)",
+  type: "Type (use Single room, 1RK, 1BHK, 2BHK, 3BHK, 4BHK, SHOP, OFFICE or OTHER)",
   areaSqft: "Area",
   floor: "Floor",
 };
@@ -152,7 +152,7 @@ async function importFlats(t: Tenant, propertyId: string, bytes: Uint8Array) {
         const raw = {
           number,
           floor: toNumber(floor, "Floor", /^-?\d{1,9}$/),
-          type: type.toUpperCase(),
+          type: type.toUpperCase().replace(/\s/g, "").replace(/^SINGLE(ROOM)?$/, "ROOM"),
           areaSqft: toNumber(area, "Area", /^-?\d{1,9}(\.\d{1,9})?$/),
         };
         const f = IMPORT_ROW(raw, ""), no = f.number.trim().toUpperCase();

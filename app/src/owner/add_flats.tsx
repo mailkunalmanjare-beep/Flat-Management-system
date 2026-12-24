@@ -9,30 +9,43 @@ import { C, R } from '../ui/theme';
 import { byNumber, floorLabel, typeLabel, type Flat } from './building';
 import { Filter, t } from './ui';
 
-const TYPES = ['1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE'];
+const TYPES = ['ROOM', '1RK', '1BHK', '2BHK', '3BHK', '4BHK', 'SHOP', 'OFFICE'];
 const MAX_FLATS = 300, MAX_FLOORS = 60, MAX_EACH = 30; // the server takes 300 flats at once
 const NUMBER = /^[A-Za-z0-9/ -]{1,20}$/; // as on the server
 export type NewFlat = { number: string; floor: number; type: string };
 /** A flat before it exists. `number` only when the owner typed one. */
 type Slot = { type: string; number?: string };
-/** `per` 100: 301 is on floor 3. 10: 31 is on floor 3. 0: one running count. */
-type Numbering = { prefix: string; per: number };
+/** `per` 100: 301 is on floor 3. 10: 31 is on floor 3. 0: one running count, from `start`. `letters`: each type has its own letter and count (S101, D101). */
+type Numbering = { prefix: string; per: number; start?: number; letters?: Record<string, string> };
+/** What many owners write on the door; every letter can be changed. */
+const LETTERS: Record<string, string> = { ROOM: 'S', '1RK': 'D' };
 
 /** The way a building's flats are numbered, so new ones continue it. */
 export function numberingOf(flats: Flat[]): Numbering {
-  const parts = flats.flatMap((f) => { const m = /^(.*?)(\d+)$/.exec(f.number); return m && f.floor != null ? [{ floor: f.floor, prefix: m[1], n: +m[2] }] : []; });
+  const parts = flats.flatMap((f) => { const m = /^(.*?)(\d+)$/.exec(f.number); return m && f.floor != null ? [{ floor: f.floor, prefix: m[1], n: +m[2], digits: m[2].length, type: f.type }] : []; });
   if (!parts.length) return { prefix: '', per: 100 };
   const top = parts.reduce((a, b) => (b.floor >= a.floor ? b : a));
-  return { prefix: top.prefix, per: [100, 10].find((k) => parts.filter((p) => Math.floor(p.n / k) === p.floor).length * 2 > parts.length) ?? 0 };
+  // On the ground 001 shows the floor; 1, 2, 3 is a plain count unless a floor above says otherwise.
+  const upper = parts.some((p) => p.floor > 0), shows = (p: (typeof parts)[number], k: number) => Math.floor(p.n / k) === p.floor && (p.floor > 0 || (k === 100 ? p.digits > 2 : upper));
+  const per = [100, 10].find((k) => parts.filter((p) => shows(p, k)).length * 2 > parts.length) ?? 0;
+  const letters = Object.fromEntries(parts.map((p) => [p.type, p.prefix])), each = parts.every((p) => letters[p.type] === p.prefix) && new Set(Object.values(letters)).size > 1;
+  return { prefix: top.prefix, per, ...(each ? { letters } : {}) };
 }
 /** The flats to create, lowest floor first. Numbers in `taken` are skipped. */
-export function planFlats(floors: Record<number, Slot[]>, taken: string[], { prefix, per }: Numbering = { prefix: '', per: 100 }): NewFlat[] {
+export function planFlats(floors: Record<number, Slot[]>, taken: string[], { prefix, per, start = 1, letters }: Numbering = { prefix: '', per: 100 }): NewFlat[] {
   const clean = (s: string) => s.trim().toUpperCase(), used = new Set([...taken, ...Object.values(floors).flat().map((s) => s.number ?? '')].map(clean));
-  let last = per ? 0 : Math.max(0, ...taken.map((x) => +(/(\d+)$/.exec(x)?.[1] ?? 0)));
+  const letterOf = (type: string) => (letters ? letters[type] ?? '' : prefix).toUpperCase();
+  const highest = (p: string) => Math.max(start - 1, ...taken.map((x) => { const m = /^(.*?)(\d+)$/.exec(clean(x)); return m && m[1] === p ? +m[2] : 0; }));
+  let last: Record<string, number> = {}; // the last number of each letter
   return Object.keys(floors).map(Number).sort((a, b) => a - b).flatMap((floor) => {
-    if (per) last = floor * per;
-    const next = (): string => { const x = clean(prefix + (per === 100 ? String(++last).padStart(3, '0') : ++last)); if (used.has(x)) return next(); used.add(x); return x; };
-    return floors[floor].map((s) => { if (s.number === undefined) return { number: next(), floor, type: s.type }; last++; return { number: clean(s.number), floor, type: s.type }; });
+    if (per) last = {};
+    return floors[floor].map((s) => {
+      const p = letterOf(s.type), next = (): string => { const n = (last[p] = (last[p] ?? (per ? floor * per : highest(p))) + 1); return clean(p + (per === 100 ? String(n).padStart(3, '0') : n)); };
+      let number = next();
+      if (s.number !== undefined) number = clean(s.number); else while (used.has(number)) number = next();
+      used.add(number);
+      return { number, floor, type: s.type };
+    });
   });
 }
 /** Longer or shorter; new flats are like the last one. */
@@ -47,6 +60,7 @@ type Props = {
 export function AddFlats({ title, mode, had, wings, planRoom, save, close }: Props) {
   const top = Math.max(0, ...had.map((f) => f.floor ?? 0)), below = top > 0 ? had.filter((f) => f.floor === top).sort(byNumber) : [], hasGround = had.some((f) => f.floor === 0);
   const [floors, setFloorCount] = useState(had.length ? 1 : 3), [ground, setGround] = useState<'none' | 'flats' | 'shops'>('none'), [numbering, setNumbering] = useState(() => numberingOf(had));
+  const [kind, setKind] = useState<'none' | 'one' | 'types'>(numbering.letters ? 'types' : numbering.prefix ? 'one' : 'none');
   /** The usual floor, and the floors that differ from it. */
   const [each, setEach] = useState<Slot[]>(() => (below.length ? below.map((f) => ({ type: f.type })) : resize([], 2))), [own, setOwn] = useState<Record<number, Slot[]>>({});
   const [picked, setPicked] = useState<{ floor: number; at: number } | null>(null), [alone, setAlone] = useState(false), [named, setNamed] = useState(mode === 'wing'), [wing, setWing] = useState('');
@@ -59,6 +73,12 @@ export function AddFlats({ title, mode, had, wings, planRoom, save, close }: Pro
   const numbers = flats.map((f) => f.number), twice = [...new Set(numbers.filter((n, i) => numbers.indexOf(n) !== i || taken.includes(n)))], bad = numbers.some((n) => !NUMBER.test(n));
   const overPlan = room?.max != null && room.used + count > room.max, name = wing.trim(), nameTaken = named && wings.some((w) => w.toLowerCase() === name.toLowerCase());
   const problem = count > MAX_FLATS ? t.maxFlatsAtOnce(MAX_FLATS) : overPlan ? t.planLimitWarning(room!.used + count, room!.max) : twice.length ? t.numbersUsedTwice(twice.join(', ')) : bad ? t.invalidFlatNumber : null;
+
+  const types = TYPES.filter((x) => flats.some((f) => f.type === x)), number = (n: Partial<Numbering>) => setNumbering((o) => ({ ...o, ...n }));
+  const sample = (kind === 'types' ? types.map((x) => numbering.letters?.[x]).find(Boolean) ?? '' : numbering.prefix).toUpperCase();
+  const pickKind = (k: typeof kind) => { setKind(k); number(k === 'types' ? { letters: numbering.letters ?? LETTERS } : { letters: undefined, prefix: k === 'one' ? numbering.prefix || 'A' : '' }); };
+  /** Letters and - only: a digit at the end would run into the number. */
+  const letter = (id: string, label: string, value: string, set: (x: string) => void) => <View key={id} style={{ width: 120 }}><Input testID={id} label={label} value={value} onChange={(v) => set(v.replace(/[^A-Za-z/ -]/g, '').toUpperCase())} maxLength={5} autoCapitalize="characters" selectTextOnFocus /></View>;
 
   /** The same change on every floor above the ground that has its own flats. */
   const ownUpper = (f: (l: Slot[]) => Slot[]) => setOwn((o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, +k === 0 ? l : f(l)])));
@@ -111,7 +131,13 @@ export function AddFlats({ title, mode, had, wings, planRoom, save, close }: Pro
         </Col>
         <Ask label={t.whatType}><Types value={each.length && each.every((s) => s.type === each[0].type) ? each[0].type : null} onPick={setAllTypes} id="all" /></Ask>
         {!hasGround && <Ask label={t.onTheGround}><Row wrap gap={8}>{([['none', t.groundEmpty], ['flats', t.navFlats], ['shops', t.shops]] as const).map(([v, label]) => <ChoiceChip key={v} label={label} on={ground === v} onPress={() => { setGround(v); setOwn(({ 0: _, ...o }) => o); setPicked(null); }} />)}</Row></Ask>}
-        {!had.length && <Ask label={t.flatNumbers}><Row wrap gap={8}>{([[100, '101, 102…'], [0, '1, 2, 3…']] as const).map(([per, label]) => <ChoiceChip key={per} label={label} on={numbering.per === per} onPress={() => setNumbering({ prefix: '', per })} />)}</Row></Ask>}
+        <Ask label={t.flatNumbers}>
+          <Row wrap gap={8}>{([['none', t.noLetter], ['one', t.oneLetter], ['types', t.letterPerType]] as const).map(([k, label]) => <ChoiceChip key={k} label={label} on={kind === k} onPress={() => pickKind(k)} />)}</Row>
+          {kind === 'one' && letter('letter', t.letter, numbering.prefix, (prefix) => number({ prefix }))}
+          {kind === 'types' && <Row wrap gap={8}>{types.map((x) => letter('letter' + x, typeLabel(x), numbering.letters?.[x] ?? '', (v) => number({ letters: { ...numbering.letters, [x]: v } })))}</Row>}
+          <Row wrap gap={8}>{([[100, [101, 102]], [0, [1, 2, 3]]] as const).map(([per, l]) => <ChoiceChip key={per} label={l.map((n) => sample + n).join(', ') + '…'} on={numbering.per === per} onPress={() => number({ per })} />)}</Row>
+          {numbering.per === 0 && !had.length && <View style={{ width: 120 }}><Input testID="start" label={t.startFrom} inputMode="numeric" maxLength={4} selectTextOnFocus value={numbering.start === undefined ? '1' : numbering.start ? String(numbering.start) : ''} onChange={(v) => number({ start: +v.replace(/\D/g, '') || 0 })} /></View>}
+        </Ask>
         <Card pad={14} gap={6}>
           <T w={600}>{mode === 'floor' ? t.newFlats(count) : t.yourBuilding(count)}</T><Row gap={6}><Ic n="touch_app" size={16} color={C.textMuted} /><T s={13} c={C.textMuted} style={{ flexShrink: 1 }}>{t.tapToChange}</T></Row>
           <View>{shown.map(line)}</View>

@@ -12,7 +12,7 @@ import { openDialog } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { C, usePhone } from '../ui/theme';
 import { addChargeDialog, chargeDialog, recordPaymentDialog, reverseDialog } from './billing_dialogs';
-import { FlatChip, type Flat } from './building';
+import { FlatChip, typeLabel, type Flat } from './building';
 import { KycChip, showKyc } from './kyc';
 import { deductionsDialog, depositPaymentDialog, documentDialog, leaseDialog, moveOutDialog, occupantDialog } from './occupant_dialogs';
 import { ProofList } from './proofs';
@@ -82,7 +82,7 @@ function Overview({ d, reload }: Tab) {
     <>
       <Card><Facts>
         <View style={{ minWidth: 130, flexGrow: 1, flexBasis: 130, maxWidth: 240, gap: 4 }}><T s={13} c={C.textMuted}>{t.thisMonth}</T><Chip label={monthWord(state)} t={monthTone(state)} /></View>
-        <Fact label={t.depositStatus} value={depositLabel(one(lease?.deposits))} /><Fact label={t.flatType} value={f.type} /><Fact label={t.floor} value={f.floor?.toString() ?? '—'} /><Fact label={t.area} value={f.area_sqft == null ? '—' : num(f.area_sqft).toFixed(0)} />
+        <Fact label={t.depositStatus} value={depositLabel(one(lease?.deposits))} /><Fact label={t.flatType} value={typeLabel(f.type)} /><Fact label={t.floor} value={f.floor?.toString() ?? '—'} /><Fact label={t.area} value={f.area_sqft == null ? '—' : num(f.area_sqft).toFixed(0)} />
         <Fact label={t.monthlyRent} value={lease ? t.rentDueOn(inr(lease.monthly_rent), ordinal(lease.due_day)) : '—'} /><Fact label={t.leaseEnds} value={fmtDate(lease?.end_date)} /><Fact label={t.nextDue} value={fmtDate(d.balance?.next_due_date)} />
       </Facts></Card>
       <Card gap={12}>
