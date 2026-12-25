@@ -181,7 +181,7 @@ export const ownerTables: Tables = {
       'ended_on': _day(-330),
       'monthly_rent': 98000,
     },
-    ...[1, 3].map((i) => ({ ..._lease, 'id': `lease${i + 1}`, 'flat_id': _home(i), 'occupant_id': `occ${i}`, 'end_date': _day(200), 'occupants': {'name': _people[i], 'phone': `+91982201000${i}`}, 'flats': _flatOf(_home(i)) })),
+    ...[1, 3].map((i) => ({ ..._lease, 'id': `lease${i + 1}`, 'flat_id': _home(i), 'occupant_id': `occ${i}`, 'end_date': _day(45), 'occupants': {'name': _people[i], 'phone': `+91982201000${i}`}, 'flats': _flatOf(_home(i)) })),
   ],
   'occupants': [
     ..._people.map((name, i) => (

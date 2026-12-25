@@ -12,6 +12,7 @@ import { ApplyAgreementScreen, OwnerDetailsScreen } from './agreement_apply';
 import { ForgotPasswordScreen, LoginScreen, NewPasswordScreen } from './auth';
 import { FlatScreen } from './flat';
 import { HomeScreen, MoreScreen } from './home';
+import { CollectionScreen, LateScreen, LeasesEndingScreen } from './home_phone';
 import { OccupantScreen } from './kyc';
 import { MetersScreen } from './meters';
 import { ExpensesScreen, InvoiceScreen, InvoicesScreen, OccupantsScreen, PaymentsScreen } from './money';
@@ -25,7 +26,7 @@ import { OwnerCtx, parentOf } from './ui';
 import { ComplaintScreen, ComplaintsScreen, NoticesScreen, ReportsScreen } from './work';
 
 const pages = {
-  '/': () => <HomeScreen />, '/more': () => <MoreScreen />, '/security': () => <SecurityScreen />, '/properties': () => <PropertiesScreen />, '/properties/:id': () => <PropertyScreen />, '/flats': () => <FlatsScreen />, '/flats/:id': () => <FlatScreen />,
+  '/': () => <HomeScreen />, '/late': () => <LateScreen />, '/leases-ending': () => <LeasesEndingScreen />, '/collection': () => <CollectionScreen />, '/more': () => <MoreScreen />, '/security': () => <SecurityScreen />, '/properties': () => <PropertiesScreen />, '/properties/:id': () => <PropertyScreen />, '/flats': () => <FlatsScreen />, '/flats/:id': () => <FlatScreen />,
   '/occupants': () => <OccupantsScreen />, '/occupants/:id': () => <OccupantScreen />, '/invoices': () => <InvoicesScreen />, '/invoices/:id': () => <InvoiceScreen />, '/payments': () => <PaymentsScreen />, '/meters': () => <MetersScreen />, '/expenses': () => <ExpensesScreen />,
   '/complaints': () => <ComplaintsScreen />, '/complaints/:id': () => <ComplaintScreen />, '/residents': () => <ResidentsScreen />, '/police': () => <PoliceScreen />, '/agreements': () => <AgreementsScreen />, '/agreements/apply': () => <ApplyAgreementScreen />, '/agreements/owner': () => <OwnerDetailsScreen />,
   '/notices': () => <NoticesScreen />, '/reports': () => <ReportsScreen />, '/settings': () => <SettingsScreen />,

@@ -25,7 +25,7 @@ import { counts, OwnerCtx, parentOf } from '../src/owner/ui';
 import { openDialog } from '../src/ui/overlay';
 import { act, alerts, fireEvent, texts, newNav, screen, settle, show, signedIn, size, tap, tapText, type } from './kit';
 
-const PATHS = ['/', '/flats', '/properties', '/properties/prop1', '/flats/flat31', '/flats/flat34', '/invoices', '/invoices/inv0', '/invoices/inv3', '/payments',
+const PATHS = ['/', '/late', '/leases-ending', '/collection', '/flats', '/properties', '/properties/prop1', '/flats/flat31', '/flats/flat34', '/invoices', '/invoices/inv0', '/invoices/inv3', '/payments',
   '/complaints', '/complaints/c1', '/complaints/c2', '/more', '/occupants', '/occupants/occ0', '/occupants/occ3', '/residents', '/meters', '/notices',
   '/expenses', '/reports', '/police', '/agreements', '/agreements/owner', '/agreements/apply?flat=flat31', '/settings', '/security'];
 /** What to tap on a page, in order, and a text that must be there afterwards. */
@@ -73,14 +73,61 @@ describe.each([[320, 1.3], [360, 1], [600, 1], [1280, 1], [1500, 1.3]])('at %i p
   });
 });
 
+describe('phone home', () => {
+  test('rent first, in plain words', async () => {
+    await open('/', 360);
+    for (const x of ['Hello, Ramesh', 'Rent received', '₹12,76,546', 'Still to come', '₹2,68,654', '2 people are late', '₹1,47,546', 'Empty rooms', 'Money spent', '₹1,60,751', 'Left with you', '₹11,15,796']) expect([x, has(x)]).toEqual([x, true]);
+    expect([has('Top overdue flats'), has('Occupancy')]).toEqual([false, false]);
+  });
+  test('the computer keeps its page', async () => {
+    await open('/', 1280);
+    expect([has('Top overdue flats'), has('Rent received')]).toEqual([true, false]);
+  });
+  test('late rent: every late person with Call and WhatsApp when a number is known', async () => {
+    await open('/', 360);
+    await tapText('2 people are late');
+    expect(nav.path).toBe('/late');
+    await go('/late'); // a website opens every page as the first one: the arrow must still be there
+    await label('Back');
+    expect(nav.path).toBe('/');
+    await tapText('2 people are late');
+    expect(texts(/days late$/)).toEqual(['37 days late', '4 days late']);
+    expect([has('₹1,29,046'), has('₹18,500'), has('No mobile number')]).toEqual([true, true, true]);
+    expect([screen.queryAllByText('Call').length, screen.queryAllByText('WhatsApp').length]).toEqual([1, 1]);
+    await tapText('Priyanka Raghunathan Deshmukh');
+    expect(nav.path).toBe('/flats/flat31');
+    await act(async () => { nav.back(); }); await act(async () => { nav.back(); }); await settle();
+    expect(nav.path).toBe('/');
+  });
+  test('leases ending and the last 6 months open their own page', async () => {
+    await open('/', 360);
+    await tapText('Leases ending soon');
+    expect([nav.path, has('In the next 30 days'), has('12 days left')]).toEqual(['/leases-ending', true, true]);
+    await act(async () => { nav.back(); }); await settle();
+    await tapText('Last 6 months');
+    expect([nav.path, has('Total bills'), has('₹15,45,200')]).toEqual(['/collection', true, true]);
+  });
+  test('nobody late, nothing billed, more spent than came in', async () => {
+    demo.answers['rpc/dashboard_summary'] = { flats: 2, occupied: 0, properties: 1, collected: 0, billed: 0, pending: 0, overdue: 0, overdueFlats: 0, expenses: 500, openComplaints: {}, leasesEnding30: 0, byMonth: [] };
+    await open('/', 360);
+    expect([has('No one is late'), has('-₹500') || has('−₹500'), texts(/NaN|Infinity/).length]).toEqual([true, true, 0]);
+  });
+  test('a new owner without flats is sent to add a property', async () => {
+    demo.answers['rpc/dashboard_summary'] = { flats: 0, occupied: 0, properties: 0, collected: 0, billed: 0, pending: 0, overdue: 0, overdueFlats: 0, expenses: 0, openComplaints: {}, leasesEnding30: 0, byMonth: [] };
+    await open('/', 360);
+    expect([has(t.homeNext), has('Rent received')]).toEqual([true, false]);
+  });
+});
+
 test('where back goes', () => {
-  expect(['/', '/payments', '/flats/x', '/occupants/x', '/occupants', '/agreements/apply'].map(parentOf)).toEqual([null, '/', '/flats', '/occupants', '/more', '/agreements']);
+  expect(['/', '/payments', '/late', '/leases-ending', '/collection', '/flats/x', '/occupants/x', '/occupants', '/agreements/apply'].map(parentOf)).toEqual([null, '/', '/', '/', '/', '/flats', '/occupants', '/more', '/agreements']);
 });
 test('back: an opened page closes, a page goes to its list, a tab goes Home, Home leaves the app', async () => {
   await open();
   const back = async () => { let r = true; await act(async () => { r = nav.back(); }); await settle(); return r; };
-  await tapText(/^301 · /);
+  await tapText('2 people are late'); await tapText('Priyanka Raghunathan Deshmukh');
   expect(nav.path).toBe('/flats/flat31');
+  await back(); expect(nav.path).toBe('/late');
   await back(); expect(nav.path).toBe('/');
   await tapText('More'); await tapText('Expenses');
   expect(nav.path).toBe('/expenses');

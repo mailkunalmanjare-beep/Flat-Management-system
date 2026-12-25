@@ -90,6 +90,7 @@ How the Android app behaves:
 - Top 5 overdue flats, with Call and WhatsApp buttons and a ready message.
 - Leases ending in the next 60 days, coloured at 30 and 7 days, with Call and WhatsApp.
 - A hint to add the first property when there are no flats.
+- On a phone the page is simpler: rent received and still to come, who is late (tap for Call and WhatsApp), empty rooms, complaints, money spent, money left, leases ending soon and the last 6 months.
 
 ### Properties
 

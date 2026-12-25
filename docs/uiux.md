@@ -251,7 +251,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 |---|---|---|---|
 | Admin | Login (Google or mobile number, ADR-046) / Reset (not linked) | P1-AUTH-01..03 | ⏳ |
 | Admin | Onboarding | P1-AUTH-04 | ⏳ org name, your name, mobile only; invoice details moved to Settings → Billing rules (2026-12-06); first-property step pending; "Signed in as … · Use another account" (2026-12-08) |
-| Admin | Dashboard | P1-RPT-01..02 | ⏳ built, full-window responsive layout (2026-12-06), needs live data check |
+| Admin | Dashboard | P1-RPT-01..02 | ⏳ built, full-window responsive layout (2026-12-06), needs live data check. Phones (2026-12-24, `home_phone.tsx`): navy Rent received card → late row → 2×2 Empty rooms / Complaints / Money spent / Left with you → Leases ending soon, Last 6 months; pages `/late`, `/leases-ending`, `/collection` |
 | Admin | Properties + form | P1-PROP-01..03 | ⏳ 2026-12-07: property page = building view per block; ⋮ on a block (Rename / Delete with its flats, refused while a flat has a tenant) and on each flat (Edit / Delete, occupied flats say "End the lease first"); flats outside any block: ⋮ → Delete all flats (2026-12-08) |
 | Admin | Flats grid + form + import | P1-PROP-04..07, 09 | ⏳ (no table view yet); 2026-12-20 Add flats: floors (− 3 +) · flats on each floor (− 2 +) · type chips · ground floor · numbering (2026-12-24: No letter / One letter / A letter for each type, then 101 or 1, 2, 3 and Start from), with the building drawn below; tap a flat = type, number, remove, on every floor or only there. Building view: dashed Add a floor on top, dashed + on each floor. Add flats on a property with flats asks: floor / one flat / wing / Excel |
 | Admin | Flat detail | P1-PROP-08 | ⏳ built (6 tabs) |

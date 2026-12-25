@@ -28,10 +28,11 @@ export function useOwner(): { s: AppSession; nav: Nav } { return { s: use(useCon
 class Picked extends Store { id: string | null = null; set(id: string | null) { this.id = id; this.changed(); } }
 export const selectedProperty = new Picked();
 
+const MAIN = ['/flats', '/properties', '/invoices', '/payments', '/complaints', '/more'];
 /** MOB-03: where a phone's back button goes when nothing was opened on top of another page; null on Home. */
 export function parentOf(path: string): string | null {
   if (path === '/') return null;
-  if (['/flats', '/properties', '/invoices', '/payments', '/complaints', '/more'].includes(path)) return '/';
+  if (MAIN.includes(path) || ['/late', '/leases-ending', '/collection'].includes(path)) return '/';
   return path.lastIndexOf('/') > 0 ? path.slice(0, path.lastIndexOf('/')) : '/more';
 }
 
@@ -111,7 +112,7 @@ function Banner() {
 
 const badge = (n: number) => (n > 0 ? String(n) : null);
 const ROLE: Record<string, string> = { SUPER_ADMIN: t.roleSuperAdmin, OWNER_ADMIN: t.roleOwnerAdmin, STAFF: t.roleStaff };
-const TAB: Record<string, number> = { '': 0, flats: 1, properties: 1, invoices: 2, payments: 2, complaints: 3 };
+const TAB: Record<string, number> = { '': 0, flats: 1, properties: 1, invoices: 2, payments: 2, complaints: 3, late: 0, 'leases-ending': 0, collection: 0 };
 export type FrameProps = { title: string; children: ReactNode; subtitle?: string | null; actions?: ReactNode; wide?: boolean };
 /** Sidebar + top bar + page panel around every signed-in page; title bar and tabs on phones. */
 export function Frame({ title, children, subtitle, actions, wide }: FrameProps) {
@@ -125,7 +126,7 @@ export function Frame({ title, children, subtitle, actions, wide }: FrameProps) 
       phone={{
         selected: TAB[path.split('/')[1]] ?? 4,
         tabs: [item(D.home, t.navHome, '/'), item(D.flats, t.navFlats, '/flats'), item(D.invoices, t.navBills, '/invoices', c.proofs), item(D.complaints, t.navComplaints, '/complaints', c.complaints), item(D.dashboard, t.moreActions, '/more', c.police + c.agreements)],
-        onBack: up === null || (up === '/' && first) ? null : () => void nav.back(), // a main tab has no back arrow
+        onBack: up === null || (first && MAIN.includes(path)) ? null : () => void nav.back(), // a main tab has no back arrow
         actions: <IconBtn d={D.search} size={24} label={t.search} onPress={() => askSearch(nav)} />,
       }}
       menu={[

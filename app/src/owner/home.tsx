@@ -12,6 +12,7 @@ import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { Split } from '../ui/shell';
 import { C, usePhone } from '../ui/theme';
+import { PhoneHome } from './home_phone';
 import { ContactButtons, counts, ExtrasTile, Filter, Filters, flatLabel, Frame, help, Load, Page, t, useOwner } from './ui';
 
 /** ₹12.8L: an amount that fits above a thin bar. */
@@ -19,8 +20,9 @@ export const shortInr = (v: number) => { const [d, u] = v >= 1e7 ? [1e7, 'Cr'] :
 /** This month and the `n - 1` before it, newest first. */
 export const lastMonths = (n: number) => Array.from({ length: n }, (_, i) => { const d = new Date(); return isoMonth(new Date(d.getFullYear(), d.getMonth() - i, 1)); });
 
-export function HomeScreen() {
-  const { s, nav } = useOwner(), phone = usePhone(), wide = useWindowDimensions().width >= 1024, [month, setMonth] = useState(isoMonth(new Date())), [property, setProperty] = useState<string | null>(null);
+export const HomeScreen = () => (usePhone() ? <PhoneHome /> : <WideHome />);
+function WideHome() {
+  const { s, nav } = useOwner(), wide = useWindowDimensions().width >= 1024, [month, setMonth] = useState(isoMonth(new Date())), [property, setProperty] = useState<string | null>(null);
   const q = useLoad(async () => {
     let top = db.from('v_defaulters').select();
     if (property) top = top.eq('property_id', property);
@@ -36,7 +38,7 @@ export function HomeScreen() {
       <Load of={q}>
         {(d) => {
           const flats = num(d.s.flats), occupied = num(d.s.occupied), collected = num(d.s.collected), expenses = num(d.s.expenses), open = Object.values(d.s.openComplaints ?? {}).reduce((a: number, b) => a + num(b), 0);
-          const bars = (d.s.byMonth as Rec[]).slice(phone ? -6 : 0); // twelve bars are too thin to read on a phone
+          const bars = (d.s.byMonth as Rec[]);
           return (
             <Page>
               <Filters>
@@ -54,7 +56,7 @@ export function HomeScreen() {
                 <Kpi large label={t.kpiLeasesEnding} value={String(d.s.leasesEnding30)} onPress={() => nav.push('/occupants')} />
               </KpiGrid>
               <Split flex={[2, 1]} wide={wide} gap={16} top>
-                <Card gap={16}><H2>{t.collectionByMonth}</H2><MonthBars height={phone ? 210 : 280} labels={bars.map((m) => monthName(m.month))} values={bars.map((m) => num(m.collected))} format={inr} bubble={phone ? shortInr : undefined} /></Card>
+                <Card gap={16}><H2>{t.collectionByMonth}</H2><MonthBars height={280} labels={bars.map((m) => monthName(m.month))} values={bars.map((m) => num(m.collected))} format={inr} /></Card>
                 <Card gap={4}>
                   <H2>{t.topOverdue}</H2>
                   {!d.defaulters.length && <View style={{ padding: 16 }}><T>{t.noOverdue}</T></View>}
