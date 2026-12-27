@@ -133,7 +133,9 @@ describe('phone: flats and tenants made easy', () => {
     demo.answers['/occupants/onboard'] = { id: 'x', occupantId: 'new1' };
     await open('/flats', 360);
     await tap('show-empty'); await tapText('Add tenant');
-    expect([has('Who is the tenant?'), has('Step 1 of 3'), screen.queryByTestId('rent')]).toEqual([true, true, null]);
+    expect([has('Who will live here?'), has('Step 1 of 4')]).toEqual([true, true]);
+    await tap('house-FAMILY');
+    expect([has('Who is the tenant?'), has('Step 2 of 4'), screen.queryByTestId('rent')]).toEqual([true, true, null]);
     await tapText('Next');
     expect(has('Who is the tenant?')).toBe(true); // name and mobile are needed first
     await type('name', 'Asha Patil'); await type('phone', '9876543210'); await tapText('Next');
@@ -162,7 +164,7 @@ describe('phone: flats and tenants made easy', () => {
   test('from Occupants the flat is asked first: one tap chooses it', async () => {
     await open('/occupants', 360);
     await tapText('Add tenant');
-    expect([has('Which flat?'), has('Step 1 of 4')]).toEqual([true, true]);
+    expect([has('Which flat?'), has('Step 1 of 5')]).toEqual([true, true]);
     await fireEvent.press(screen.getAllByTestId(/^pick-/)[0]); await settle();
     expect(has('Who is the tenant?')).toBe(true);
   });

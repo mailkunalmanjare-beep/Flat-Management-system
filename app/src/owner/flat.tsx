@@ -1,6 +1,6 @@
 // Port of admin_web/lib/screens/flat_screen.dart (P1-PROP-08): Overview · Lease · Charges · Invoices · Payments · Complaints of one flat.
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { fmtDate, fmtPeriod, inr, num, ordinal, toDate } from '../core/format';
 import { billMonth, monthTracker, type Rec } from '../core/money';
 import { api, db, row, rows } from '../core/session';
@@ -10,11 +10,13 @@ import { Field, FormDialog, Select, Toggle, useForm } from '../ui/form';
 import { useLoad } from '../ui/loaded';
 import { openDialog } from '../ui/overlay';
 import { usePage } from '../ui/routes';
-import { C, usePhone } from '../ui/theme';
+import { C, R, usePhone } from '../ui/theme';
 import { addChargeDialog, chargeDialog, recordPaymentDialog, reverseDialog } from './billing_dialogs';
 import { FlatChip, typeLabel, type Flat } from './building';
+import { houseLabel } from './household';
 import { KycChip, showKyc } from './kyc';
 import { deductionsDialog, depositPaymentDialog, documentDialog, leaseDialog, moveOutDialog, occupantDialog } from './occupant_dialogs';
+import { PropertyPhoto } from './property_photo';
 import { ProofList } from './proofs';
 import { FlatDialog } from './properties';
 import { ask, BigContact, complaintTone, depositLabel, Fact, Facts, flatLabel, Frame, Go, invoiceTone, Load, monthWord, one, openPdf, openStored, Page, Section, Status, t, trackerLabels, useActions, useOwner, write } from './ui';
@@ -29,7 +31,8 @@ async function load(id: string) {
     rows(db.from('v_flat_balance').select().eq('flat_id', id)),
   ]);
   const living = people.filter((o) => o.status === 'ACTIVE'), tenants = living.filter((o) => o.kind === 'TENANT'), lease = leases.find((l) => l.status === 'ACTIVE') ?? null;
-  return { f, blocks, living, tenants, leases, lease, charges, invoices, payments, complaints, documents, balance: balance[0] ?? null, leaseMissing: !lease && tenants.length > 0 };
+  const familyPhoto = documents.filter((x) => x.doc_type === 'FAMILY_PHOTO' && !x.deleted_at && living.some((o) => o.id === x.occupant_id)).at(-1) ?? null;
+  return { f, familyPhoto, blocks, living, tenants, leases, lease, charges, invoices, payments, complaints, documents, balance: balance[0] ?? null, leaseMissing: !lease && tenants.length > 0 };
 }
 type Data = Awaited<ReturnType<typeof load>>;
 type Tab = { d: Data; reload: () => Promise<void> };
@@ -75,15 +78,16 @@ function FlatPage({ d, reload }: Tab) {
 }
 /** The first page of a flat on a phone. */
 function PhoneFlat({ d, after, property, chip, pay, edit, go }: { d: Data; after: (p: Promise<unknown>) => Promise<void>; property: React.ReactNode; chip: React.ReactNode; pay?: () => unknown; edit: () => unknown; go: (tab: number) => void }) {
-  const { f } = d, who = d.tenants[0] ?? d.living[0], due = num(d.balance?.due), late = num(d.balance?.overdue) > 0, add = () => after(occupantDialog({ flatId: f.id, easy: true })), line = <View style={{ height: 1, backgroundColor: C.divider }} />;
+  const { f } = d, house = houseLabel(d.lease, d.tenants.length), who = d.living.find((o) => o.id === d.lease?.occupant_id) ?? d.tenants[0] ?? d.living[0], due = num(d.balance?.due), late = num(d.balance?.overdue) > 0, add = () => after(occupantDialog({ flatId: f.id, easy: true })), line = <View style={{ height: 1, backgroundColor: C.divider }} />;
   const rows: [string, string, string][] = [['description_outlined', t.tabLease, t.leaseRowHelp], ['receipt_long_outlined', t.navBills, t.billsRowHelp], ['payments_outlined', t.navPayments, t.paymentsRowHelp], ['bolt', t.tabCharges, t.chargesRowHelp], ['build_outlined', t.navComplaints, t.complaintsRowHelp], ['door_front_door_outlined', t.flatDetails, t.flatDetailsHelp]];
   const tabs = [1, 3, 4, 2, 5, 0];
   return (
     <>
       <Card gap={14}>
-        <Row gap={8} between wrap>{property}{who && f.status !== 'OCCUPIED' && chip}</Row>
+        <Row gap={8} between wrap>{property}{who && f.status !== 'OCCUPIED' ? chip : house && <Chip label={house} t="primary" />}</Row>
         {who ? (
           <>
+            <FamilyPhoto d={d} height={200} />
             <Row gap={12}><Initials name={who.name} size={46} /><View style={{ flex: 1 }}><T s={17} w={600}>{who.name}</T>{d.living.length > 1 && <T s={13} c={C.textMuted}>{d.living.filter((o) => o !== who).map((o) => o.name).join(', ')}</T>}</View></Row>
             {who.phone ? <BigContact phone={who.phone} name={who.name} message={late ? (x) => x.overdueMessage(who.name, inr(due), f.number) : (x) => x.helloMessage(who.name)} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
           </>
@@ -102,6 +106,8 @@ function PhoneFlat({ d, after, property, chip, pay, edit, go }: { d: Data; after
     </>
   );
 }
+/** P1-OCC-10: tap to see all of it. */
+const FamilyPhoto = ({ d, height }: { d: Data; height: number }) => d.familyPhoto && <Pressable role="button" aria-label={t.enumLabel('FAMILY_PHOTO')} onPress={() => void write(() => openStored(d.familyPhoto!.file_key))}><PropertyPhoto photo={d.familyPhoto.file_key} name={d.familyPhoto.occupants?.name ?? ''} icon="family_restroom" testID="familyPhoto" height={height} style={{ borderRadius: R.md }} /></Pressable>;
 const dayLabel = (o: number) => (o === 0 ? t.onDueDay : o < 0 ? t.daysBefore(-o) : t.daysAfter(o));
 function Overview({ d, reload }: Tab) {
   const { f, lease } = d, now = new Date(), [picked, setYear] = useState(now.getFullYear());
@@ -142,13 +148,14 @@ function ReminderDays({ id, now, close }: { id: string; now: number[] | null; cl
 }
 
 function Lease({ d, reload }: Tab) {
-  const { f, lease } = d, phone = usePhone(), deposit = one(lease?.deposits), after = async (p: Promise<unknown>) => { if (await p) await reload(); };
+  const { f, lease } = d, house = houseLabel(lease, d.tenants.length), phone = usePhone(), deposit = one(lease?.deposits), after = async (p: Promise<unknown>) => { if (await p) await reload(); };
   return (
     <>
       <Section title={t.occupants}><Btn kind="outlined" icon="person_add_alt" label={t.addOccupant} onPress={() => void after(occupantDialog({ flatId: f.id }))} /></Section>
+      {house && <Row><Chip label={house} t="primary" /></Row>}{!phone && <FamilyPhoto d={d} height={260} />}
       {!d.living.length && <Card><T>{t.noOccupant}</T></Card>}
       {d.living.map((o) => {
-        const person = <Row gap={12} style={{ flexGrow: 1, flexShrink: 1 }}><Initials name={o.name} size={40} /><View style={{ flex: 1 }}><T w={600}>{o.name}</T><T s={13} c={C.textMuted}>{[t.enumLabel(o.kind), o.phone, o.email].filter(Boolean).join(' · ')}</T></View></Row>;
+        const person = <Row gap={12} style={{ flexGrow: 1, flexShrink: 1 }}><Initials name={o.name} size={40} /><View style={{ flex: 1 }}><Row wrap gap={8}><T w={600}>{o.name}</T>{d.tenants.length > 1 && o.id === lease?.occupant_id && <Chip label={t.paysRent} t="success" />}</Row><T s={13} c={C.textMuted}>{[t.enumLabel(o.kind), o.phone, o.email].filter(Boolean).join(' · ')}</T></View></Row>;
         const tools = <Row wrap>{o.kind !== 'FAMILY' && <View style={{ marginRight: 4 }}><KycChip o={o} /></View>}<IconBtn n="verified_user_outlined" label={t.viewKyc} onPress={() => void showKyc(o.id).then(reload)} /><IconBtn n="attach_file" label={t.addDocument} onPress={() => void after(documentDialog(o.id))} /><IconBtn n="edit_outlined" label={t.edit} onPress={() => void after(occupantDialog({ occupant: o }))} /></Row>;
         return <Card key={o.id} pad={14}>{phone ? <View style={{ gap: 8 }}>{person}{tools}</View> : <Row>{person}{tools}</Row>}</Card>;
       })}

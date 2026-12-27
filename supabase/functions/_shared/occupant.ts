@@ -38,6 +38,24 @@ const OCCUPANT = obj({
 const RENT = need(dec(0, 10_000_000)), DEPOSIT = dec(0, 100_000_000), PCT = dec(0, 100), DUE = int(1, 28), GRACE = int(0, 15);
 /** The light meter when the tenant moves in (often from last month's bill): the first light bill counts from it. */
 const START = { meterReading: dec(0, 99_999_999), meterReadOn: date() };
+const DOCUMENT_FIELDS = {
+  docType: need(oneOf("AGREEMENT|ID_PROOF|POLICE_VERIFICATION|PHOTO|OTHER|AADHAAR|PAN|SIGNATURE|PASSPORT|FAMILY_PHOTO")),
+  fileKey: text({ max: 300 }),
+  fileName: str({ max: 200 }),
+  idLast4: LAST4("Enter only the last 4 characters of the number"),
+};
+const DOCUMENT = obj(DOCUMENT_FIELDS);
+/** P1-OCC-10: what the owner notes about one person when they move in; all optional. */
+const PERSON = {
+  occupation: str({ max: 100 }),
+  permanentAddress: str({ max: 500 }),
+  dateOfBirth: date({ past: true }),
+  emergencyName: str({ max: 100 }),
+  emergencyPhone: MOBILE,
+  documents: list(DOCUMENT, 0, 10),
+};
+/** Who moves in. The request's own person pays; `people` are the other bachelors. */
+const MOVE_IN = { ...PERSON, household: oneOf("FAMILY|BACHELORS"), people: list(obj({ name: text({ max: 100 }), phone: MOBILE, ...PERSON }), 0, 49) };
 const ONBOARD = obj({
   flatId: need(uuid),
   name: text({ max: 100 }),
@@ -51,8 +69,9 @@ const ONBOARD = obj({
   graceDays: need(GRACE),
   messageLanguage: oneOf(LANGS, true),
   ...START,
+  ...MOVE_IN,
 });
-export const LEASE = obj({
+const LEASE_FIELDS = {
   flatId: need(uuid),
   occupantId: need(uuid),
   startDate: need(date()),
@@ -63,16 +82,12 @@ export const LEASE = obj({
   dueDay: DUE,
   graceDays: GRACE,
   ...START,
-});
+};
+export const LEASE = obj(LEASE_FIELDS);
+const NEW_LEASE = obj({ ...LEASE_FIELDS, ...MOVE_IN });
 /** Rent, payment day and grace apply from the next bill; bills already made keep their amounts and dates. */
 const LEASE_UPDATE = obj({ endDate: date(), monthlyRent: RENT, rentIncreasePct: PCT, dueDay: DUE, graceDays: GRACE });
 const DEDUCTIONS = need(list(obj({ label: text({ max: 100 }), amount: need(dec(0.01, 100_000_000)) }), 0, 100));
-const DOCUMENT = obj({
-  docType: need(oneOf("AGREEMENT|ID_PROOF|POLICE_VERIFICATION|PHOTO|OTHER|AADHAAR|PAN|SIGNATURE|PASSPORT")),
-  fileKey: text({ max: 300 }),
-  fileName: str({ max: 200 }),
-  idLast4: LAST4("Enter only the last 4 characters of the number"),
-});
 
 // --- reads other modules use ---------------------------------------------------------------------
 export type LeaseInfo = {
@@ -251,11 +266,36 @@ export async function settleDeposit(sql: Sql, orgId: string, depositId: string):
   return { ...d, status: "SETTLED" };
 }
 
+// --- moving in (P1-OCC-10) --------------------------------------------------------------------------
+type MoveIn = { [K in keyof typeof MOVE_IN]: Out<(typeof MOVE_IN)[K]> };
+/** Family or bachelors on the lease, the payer's details, and the other people, in the lease's transaction: everybody or nobody is saved. */
+async function moveIn(sql: Sql, t: Tenant, flatId: string, payerId: string, leaseId: string, r: MoveIn) {
+  const others = r.people ?? [];
+  if (others.length && r.household !== "BACHELORS") invalid("Only bachelors are added one by one", "people");
+  const [payer] = await sql`select phone from occupants where id = ${payerId} and org_id = ${t.orgId}`;
+  const phones = [payer.phone, ...others.map((p) => p.phone)].filter(Boolean);
+  if (new Set(phones).size < phones.length) fail(400, "SAME_MOBILE", "Two people have the same mobile number", "people");
+  if (r.household) await sql`update leases set household = ${r.household} where id = ${leaseId}`;
+  if (others.length) await sql`update occupants set members_count = ${others.length + 1} where id = ${payerId}`;
+  const details = async (occupantId: string, p: Omit<MoveIn, "household" | "people">) => {
+    const c = contact(p.emergencyName, p.emergencyPhone);
+    const f = { occupation: trim(p.occupation), permanentAddress: trim(p.permanentAddress), dateOfBirth: p.dateOfBirth, emergencyContact: c && sql.json(c) };
+    const given = Object.fromEntries(Object.entries(f).filter(([, v]) => v)); // what is left out keeps what was there
+    if (Object.keys(given).length) await sql`update occupants set ${sql(given)} where id = ${occupantId}`;
+    for (const d of p.documents ?? []) await addDocument(sql, t, occupantId, d, "APPROVED");
+  };
+  await details(payerId, r);
+  for (const p of others) {
+    // clock_timestamp: later than the payer, who is saved with the time the transaction began, so lists show the payer first
+    await details(await createOccupant(sql, t, flatId, { name: p.name.trim(), phone: trim(p.phone), kind: "TENANT", createdAt: sql`clock_timestamp()` }), p);
+  }
+}
+
 // --- documents and KYC -----------------------------------------------------------------------------
 /** The four documents that make a KYC complete (with the saved profile). */
 const KYC = ["AADHAAR", "PAN", "PHOTO", "SIGNATURE"];
 /** A new one replaces the previous one of its type. */
-const ONE_PER_TYPE = [...KYC, "PASSPORT"];
+const ONE_PER_TYPE = [...KYC, "PASSPORT", "FAMILY_PHOTO"];
 
 export type NewDocument = { docType: string; fileKey: string; fileName: string | null; idLast4?: string | null };
 export async function addDocument(sql: Sql, t: Tenant, occupantId: string, d: NewDocument, status: "PENDING" | "APPROVED"): Promise<string> {
@@ -412,7 +452,9 @@ export function occupantRoutes(app: Hono<Env>) {
       const fields = { name: r.name.trim(), phone: r.phone, email: trim(r.email), kind: "TENANT", messageLanguage: trim(r.messageLanguage) };
       await lockFlat(sql, t.orgId, r.flatId);
       const occupantId = await createOccupant(sql, t, r.flatId, fields);
-      return { occupantId, leaseId: await createLease(sql, t, { ...r, occupantId, rentIncreasePct: null }) };
+      const leaseId = await createLease(sql, t, { ...r, occupantId, rentIncreasePct: null });
+      await moveIn(sql, t, r.flatId, occupantId, leaseId, r);
+      return { occupantId, leaseId };
     }));
     await billNewLease(t.orgId, made.leaseId, t.userId);
     return c.json(made, 201);
@@ -439,8 +481,12 @@ export function occupantRoutes(app: Hono<Env>) {
     return none(c);
   });
   app.post("/leases", async (c) => {
-    const t = admin(c), r = await body(c, LEASE);
-    const leaseId = await oneLease(tx(t.userId, (sql) => createLease(sql, t, r)));
+    const t = admin(c), r = await body(c, NEW_LEASE);
+    const leaseId = await oneLease(tx(t.userId, async (sql) => {
+      const id = await createLease(sql, t, r);
+      await moveIn(sql, t, r.flatId, r.occupantId, id, r);
+      return id;
+    }));
     await billNewLease(t.orgId, leaseId, t.userId);
     return c.json({ id: leaseId }, 201);
   });

@@ -15,6 +15,7 @@ import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
 import { Steps, type Step } from '../ui/steps';
 import { C, R, usePhone } from '../ui/theme';
 import { payModes } from './billing_dialogs';
+import { bachelorsBody, documents, HouseChoice, PaperRow, payerOf, PayerChoice, PeopleList, type House, type Mate, type Papers } from './household';
 import { counts, allFlats, amount, amountOf, fetched, FieldRow, FlatField, flatLabel, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
 
 type Close = (v?: any) => void;
@@ -192,7 +193,7 @@ function DocumentDialog({ id, close }: { id: string; close: Close }) {
   const f = useForm({ type: 'AGREEMENT', file: null as { key: string; name: string } | null });
   return (
     <FormDialog title={t.addDocument} close={close} f={f} save={() => api.post(`/occupants/${id}/documents`, { docType: f.v.type, fileKey: f.v.file!.key, fileName: f.v.file!.name })}>
-      <SelectField f={f} k="type" label={t.documentType} options={options(['AADHAAR', 'PAN', 'PASSPORT', 'PHOTO', 'SIGNATURE', 'POLICE_VERIFICATION', 'AGREEMENT', 'ID_PROOF', 'OTHER'])} />
+      <SelectField f={f} k="type" label={t.documentType} options={options(['AADHAAR', 'PAN', 'PASSPORT', 'PHOTO', 'FAMILY_PHOTO', 'SIGNATURE', 'POLICE_VERIFICATION', 'AGREEMENT', 'ID_PROOF', 'OTHER'])} />
       <Bind f={f} k="file" rule={(v) => !v && t.chooseFileFirst}>
         <Btn kind="outlined" icon="upload_file" label={f.v.file?.name ?? t.uploadFile} style={{ alignSelf: 'flex-start' }} onPress={async () => { const file = await pickAndUpload('documents'); if (file) f.set({ file }); }} />{f.err.file && <T s={12} c={C.danger}>{f.err.file}</T>}
       </Bind>
@@ -224,8 +225,12 @@ export async function tenantForm(p: TenantForm): Promise<boolean> {
 function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTenant, tenant: here, close, onInvited }: TenantForm & { close: Close; onInvited: (x: Parameters<typeof showInvited>[0]) => void }) {
   const phone = usePhone(), [more, setMore] = useState(false), leased = useRef(false); // saved by an earlier try whose invite failed
   // tenant = already in the chosen flat, without a lease
-  const f = useForm({ flat: flatId ?? null, tenant: (here ?? null) as Rec | null, name: here?.name ?? '', phone: local(here?.phone), email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true, language: '' as Lang | '' }), v = f.v;
+  const f = useForm({ flat: flatId ?? null, tenant: (here ?? null) as Rec | null, name: here?.name ?? '', phone: local(here?.phone), email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true, language: '' as Lang | '',
+    house: (phone ? null : 'FAMILY') as House | null, papers: {} as Papers, people: [] as Mate[], payer: null as number | null }), v = f.v;
   const needsLease = () => !leased.current && flats.some((x) => x.id === f.v.flat && x.status !== 'OCCUPIED');
+  /** P1-OCC-10: asked for a new lease, not when the tenant already lives there. */
+  const asksHouse = !v.tenant && (needsLease() || (!v.flat && !inviteTenant)), shared = asksHouse && v.house === 'BACHELORS', payer = payerOf(v.people, v.payer);
+  const familyPhoto = <PaperRow type="FAMILY_PHOTO" papers={v.papers} onChange={(papers) => f.set({ papers })} />;
   const pickFlat = async (id: string | null) => {
     leased.current = false;
     if (!id || !needsLease()) return f.set({ tenant: null });
@@ -236,14 +241,15 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
     if (tenant || f.v.tenant) f.set({ tenant, name: tenant?.name ?? '', phone: local(tenant?.phone) });
   };
   const save = async () => {
-    const x = f.v, name = x.name.trim().replace(/\s+/g, ' '), phone = e164(x.phone);
+    const x = f.v, one = shared ? payer! : x, name = one.name.trim().replace(/\s+/g, ' '), phone = e164(one.phone);
+    const house = !asksHouse ? {} : shared ? bachelorsBody(x.people, payer!) : { household: 'FAMILY', documents: documents(x.papers) };
     // someone already in the flat (same mobile or name) is used again, never added twice
     let id: string | undefined = (await people(x.flat!)).find((o) => o.phone === phone || o.name.trim().toLowerCase() === name.toLowerCase())?.id;
     const invite = inviteTenant || x.invite, language = x.language ? { messageLanguage: x.language } : {};
     // ADR-039: a number that belongs to someone else stops the save here
     if (invite) await api.post('/invites/check', { ...(id ? { occupantId: id } : {}), name, phone });
     if (needsLease()) {
-      const terms = { flatId: x.flat, startDate: x.start, endDate: x.end, monthlyRent: Number(amountOf(x.rent)), depositAmount: Number(amountOf(x.deposit)), dueDay: +x.dueDay, graceDays: +x.grace, ...meterTerms(x) };
+      const terms = { flatId: x.flat, startDate: x.start, endDate: x.end, monthlyRent: Number(amountOf(x.rent)), depositAmount: Number(amountOf(x.deposit)), dueDay: +x.dueDay, graceDays: +x.grace, ...meterTerms(x), ...house };
       if (id) await api.post('/leases', { ...terms, occupantId: id }); else id = (await api.post('/occupants/onboard', { ...terms, name, phone, email: x.email.trim() || null, ...language })).occupantId;
       leased.current = true;
     }
@@ -269,7 +275,11 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
           })}</Row></Col>
         ))}</Col>,
       }]),
-      { title: t.whoTenant, help: chosen && t.flatNo(flatLabel(chosen)), ok, body: <Col gap={16}>{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}<Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} /><Mobile f={f} />{!v.tenant && <MessagesIn f={f} />}</Col> },
+      ...(asksHouse ? [{ title: t.whoLives, help: chosen && t.flatNo(flatLabel(chosen)), off: !v.house, body: (next: () => void) => <HouseChoice value={v.house} onPick={(house) => { f.set({ house }); next(); }} /> }] : []),
+      ...(shared ? [
+        { title: t.whichPeople, help: t.whichPeopleHelp, ok, body: <PeopleList f={f} /> },
+        ...(v.people.length > 1 ? [{ title: t.whoPays, help: t.whoPaysHelp, ok, body: <Col gap={16}><PayerChoice f={f} /><MessagesIn f={f} /></Col> }] : []),
+      ] : [{ title: t.whoTenant, help: chosen && t.flatNo(flatLabel(chosen)), ok, body: <Col gap={16}>{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}<Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} /><Mobile f={f} />{asksHouse && familyPhoto}{!v.tenant && <MessagesIn f={f} />}</Col> }]),
       ...(lease ? [{
         title: t.howMuchRent, ok, body: (
           <Col gap={16}>
@@ -277,13 +287,13 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
             <Field f={f} k="deposit" label={t.depositShort} prefix="₹" inputMode="decimal" selectTextOnFocus rule={(x) => !(Number(amountOf(x)) >= 0) && t.invalidNumber} />
             <DateField f={f} k="start" label={t.moveInDate} />
             <Field f={f} k="meter" label={t.meterShort} help={t.meterShortHelp} inputMode="decimal" rule={(x) => !!x.trim() && amount(true)(x)} />{!!v.meter.trim() && <DateField f={f} k="meterOn" label={t.meterStartDate} last={today()} />}
-            {!more ? <Btn kind="text" icon="add" label={t.moreChoices} style={{ alignSelf: 'flex-start' }} onPress={() => setMore(true)} /> : <><DayFields f={f} /><DateField f={f} k="end" label={t.endDateOptional} first={v.start} clear />{!inviteTenant && !v.tenant && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</>}
+            {!more ? <Btn kind="text" icon="add" label={t.moreChoices} style={{ alignSelf: 'flex-start' }} onPress={() => setMore(true)} /> : <><DayFields f={f} /><DateField f={f} k="end" label={t.endDateOptional} first={v.start} clear />{!inviteTenant && !v.tenant && !shared && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</>}
           </Col>
         ),
       }] : []),
       { title: t.allRight, body: (
         <Col gap={16}>
-          <View>{line(t.flat, chosen ? flatLabel(chosen) : '—')}{line(t.fullName, v.name.trim())}{line(t.mobile, digits(v.phone))}{lease && <>{line(t.monthlyRent, inr(rent))}{line(t.depositShort, inr(Number(amountOf(v.deposit))))}{line(t.moveInDate, fmtDate(v.start))}{!!v.meter.trim() && line(t.meterStartReading, amountOf(v.meter))}</>}</View>
+          <View>{line(t.flat, chosen ? flatLabel(chosen) : '—')}{shared && payer ? <>{line(t.paysRent, payer.name)}{line(t.mobile, payer.phone)}{v.people.length > 1 && line(t.alsoLiving, v.people.filter((p) => p !== payer).map((p) => p.name).join(', '))}</> : <>{line(t.fullName, v.name.trim())}{line(t.mobile, digits(v.phone))}</>}{lease && <>{line(t.monthlyRent, inr(rent))}{line(t.depositShort, inr(Number(amountOf(v.deposit))))}{line(t.moveInDate, fmtDate(v.start))}{!!v.meter.trim() && line(t.meterStartReading, amountOf(v.meter))}</>}</View>
           {lease && rent > 0 && day > 0 && <View style={{ padding: 12, borderRadius: R.md, backgroundColor: C.primarySoft }}><T w={500}>{t.rentPreview(inr(rent), ordinal(day), inr(rent), fmtDate(firstBillDue(v.start, day, today())))}</T></View>}
           {!inviteTenant && <Invite f={f} />}
         </Col>
@@ -295,8 +305,9 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
     <FormDialog title={inviteTenant ? t.inviteTenant : t.addOccupant} saveLabel={inviteTenant ? t.inviteTenant : undefined} width={640} close={close} f={f} save={save}>
       <T c={C.textMuted}>{inviteTenant ? t.inviteHelp : t.occupantShortHelp}</T>{!flats.length && <T c={C.danger}>{t.noVacantFlats}</T>}
       <FlatField f={f} flats={flats} onChange={(id) => void pickFlat(id)} />{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}
-      <Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} />
-      <FieldRow><Mobile f={f} />{!inviteTenant && !v.tenant && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</FieldRow>
+      {asksHouse && <Col gap={8}><T w={600}>{t.whoLives}</T><HouseChoice value={v.house} onPick={(house) => f.set({ house })} /></Col>}
+      {shared ? <><T w={600}>{t.whichPeople}</T><PeopleList f={f} />{v.people.length > 1 && <Col gap={4}><T w={600}>{t.whoPays}</T><T s={13} c={C.textMuted}>{t.whoPaysHelp}</T><PayerChoice f={f} /></Col>}</> : <><Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} />
+      <FieldRow><Mobile f={f} />{!inviteTenant && !v.tenant && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</FieldRow>{asksHouse && familyPhoto}</>}
       {!v.tenant && <MessagesIn f={f} />}
       {(!inviteTenant || needsLease()) && (
         <Col gap={14}>
