@@ -196,7 +196,7 @@ export const Facts = ({ children }: { children: ReactNode }) => <Row wrap top st
 /** Call + WhatsApp buttons. WhatsApp opens a chat with `message` typed in, in the tenant's language; the owner presses send there. */
 /** Writes the message with the texts of the tenant's language. */
 export type Message = (m: Texts) => string;
-const whatsapp = (phone: string, message: Message) => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message(counts.texts(phone)))}`);
+export const whatsapp = (phone: string, message: Message) => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message(counts.texts(phone)))}`);
 export function ContactButtons({ phone, name, message }: { phone?: string | null; name: string; message: Message }) {
   if (!phone) return null;
   return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(phone, name, t)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => whatsapp(phone, message)} /></Row>;

@@ -7,7 +7,7 @@ import { db, refused, type Sql, tx } from "./db.ts";
 import { admin, ApiException, body, type Env, fail, found, id, invalid, none, notFound, pdfResponse, type Tenant, trim } from "./http.ts";
 import { inr, paise, rs, rupees } from "./money.ts";
 import { activeLease, activeLeases, lease, type LeaseInfo, occupantInfo } from "./occupant.ts";
-import { buildPdf } from "./pdf.ts";
+import { buildPdf, type Pdf, qrOf, type Tone } from "./pdf.ts";
 import { activeOrgsWithFeature, brand, logoBytes, nextNumber, settings } from "./platform.ts";
 import { flatInfo, requireProperty } from "./property.ts";
 import { date, dec, list, need, obj, oneOf, type Out, str, text, uuid } from "./valid.ts";
@@ -213,6 +213,26 @@ export async function unapplyPayment(sql: Sql, orgId: string, invoiceId: string,
 }
 
 // --- PDF (P1-BILL-09) --------------------------------------------------------------------------------------
+export type Bill = {
+  from: string; no: string; who: string; flat: string; forWhat: string; issued: string; due: string; status: string;
+  total: number; paid: number; balance: number; lines: string[][]; link: string | null; upi: string | null; bank: string | null; cancelReason: string | null;
+};
+const monthWord = (period: string) => dmy(period + "-01").slice(3);
+/** The page itself, apart from the database, so it can be looked at with made-up data. */
+export function billPage(p: Pdf, b: Bill) {
+  const off = b.status === "CANCELLED", owes = !off && b.balance > 0;
+  const [tone, state]: [Tone, string] = off ? ["off", "CANCELLED"] : !owes ? ["paid", "PAID"] : b.status === "OVERDUE" ? ["late", "OVERDUE"] : ["due", b.paid > 0 ? "PARTLY PAID" : "TO PAY"];
+  p.letterhead(b.from, "INVOICE", b.no)
+    .facts3([["Billed to", [b.who, "Flat " + b.flat]], ["Bill for", [b.forWhat, "Made on " + b.issued]], ["Pay by", [b.due]]])
+    .hero(owes ? "Amount to pay" : off ? "This bill is cancelled" : "Fully paid", rs(owes ? b.balance : b.total), off ? b.cancelReason ?? "" : owes ? (tone === "late" ? `Was due on ${b.due}. Please pay now.` : "Please pay by " + b.due) : "Nothing left to pay. Thank you!", tone, state)
+    .table(["Item", "Qty", "Rate", "Amount"], b.lines, [6, 1, 2, 2], [1, 2, 3])
+    .totals([["Total", rs(b.total)], ["Paid", rs(b.paid)], ["Balance due", rs(off ? 0 : b.balance)]]);
+  // the QR code opens any UPI app with the owner's UPI ID, the amount and the bill number filled in
+  const upi = b.upi && `upi://pay?pa=${encodeURIComponent(b.upi)}&pn=${encodeURIComponent(b.from)}&am=${rupees(b.balance)}&cu=INR&tn=${encodeURIComponent(b.no)}`;
+  const ways = [b.upi && "UPI ID: " + b.upi, b.link && "Pay online: " + b.link, b.bank && "Bank: " + b.bank].filter(Boolean) as string[];
+  if (owes && ways.length) p.pay(upi ? qrOf(upi) : null, upi ? "Scan with any UPI app to pay" : "How to pay", upi ? ["GPay, PhonePe, Paytm or BHIM. The amount is already filled in.", ...ways] : ways);
+  p.footer("Thank you for staying with us!");
+}
 export async function invoicePdf(orgId: string, invoiceId: string): Promise<Response> {
   const i = await invoice(orgId, invoiceId);
   const [s, b, flat, who, items, links] = await Promise.all([
@@ -220,25 +240,14 @@ export async function invoicePdf(orgId: string, invoiceId: string): Promise<Resp
     brand(orgId),
     flatInfo(orgId, i.flatId),
     i.occupantId ? occupantInfo(orgId, i.occupantId).then((o) => o.name) : "—",
-    db`select description, qty, rate, amount from invoice_items where invoice_id = ${i.id} order by charge_type, description`,
+    db`select charge_type, description, qty, rate, amount from invoice_items where invoice_id = ${i.id} order by charge_type, description`,
     db`select short_url from payment_links where invoice_id = ${i.id} and status = 'CREATED' order by created_at desc limit 1`,
   ]);
-  const cancelled = i.status === "CANCELLED";
-  const pdf = await buildPdf((p) => {
-    p.title(b.name).small("Invoice " + i.invoiceNo + (cancelled ? "  ·  CANCELLED" : ""));
-    p.facts([["Flat", flat.label], ["Billed to", who], ["Issue date", dmy(i.issueDate)], ["Due date", dmy(i.dueDate)], ["Status", i.status]]);
-    p.table(["Item", "Qty", "Rate", "Amount"], [
-      ...items.map((x) => [x.description, plain(x.qty), rs(paise(x.rate)), rs(paise(x.amount))]),
-      ["=Total", "", "", rs(i.total)],
-      ["Paid", "", "", rs(i.amountPaid)],
-      ["=Balance due", "", "", rs(i.balance)],
-    ], [6, 1, 2, 2], [2, 3]);
-    p.heading("How to pay");
-    if (links[0]) p.text("Pay online: " + links[0].shortUrl);
-    if (s.upiId) p.text("UPI: " + s.upiId);
-    if (s.bankDetails) p.text("Bank: " + Object.values(s.bankDetails).join(" · "));
-    if (cancelled) p.small("Cancelled: " + i.cancelReason);
-  }, await logoBytes(b, orgId));
+  const pdf = await buildPdf((p) => billPage(p, {
+    from: b.name, no: i.invoiceNo, who, flat: flat.label, forWhat: i.period ? monthWord(i.period) : i.kind === "FINAL" ? "Final bill" : items.length && items.every((x) => x.chargeType === "ELECTRICITY") ? "Light bill" : "Other charges", issued: dmy(i.issueDate), due: dmy(i.dueDate), status: i.status,
+    total: i.total, paid: i.amountPaid, balance: i.balance, lines: items.map((x) => [x.description, plain(x.qty), rs(paise(x.rate)), rs(paise(x.amount))]),
+    link: links[0]?.shortUrl ?? null, upi: s.upiId, bank: s.bankDetails ? Object.values(s.bankDetails).filter(Boolean).join(" · ") : null, cancelReason: i.cancelReason,
+  }), await logoBytes(b, orgId));
   return pdfResponse(pdf, i.invoiceNo);
 }
 

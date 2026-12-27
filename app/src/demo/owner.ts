@@ -616,15 +616,22 @@ function meterSave(l: Tables, method: string, path: string, b: Rec): Rec {
   for (const f of l.flats) f.meter_readings = l.meter_readings.filter((m) => m.flat_id === f.id);
   return out;
 }
-const REPORT: Rec = {
-      'columns': ['Property', 'Flat', 'Tenant', 'Period', 'Billed', 'Collected', 'Balance'],
-      'moneyColumns': [4, 5, 6],
-      'rows': range(0, 4).map((i) => ['Shree Ganesh Residency', `B Wing-30${i + 1}`, _people[i], _month(0), 129046, i * 25000, 129046 - i * 25000]),
-    };
+/** Every report with the columns the server sends, for the months asked for. */
+function report(name: string, q: Rec): Rec {
+  const months = range(0, 60).map((i) => _month(i)).filter((m) => m >= String(q.from).slice(0, 7) && m <= String(q.to).slice(0, 7)).reverse();
+  const got = (m: string) => 98000 + (Number(m.slice(5)) * 7919) % 46000, spent = (m: string) => 9000 + (Number(m.slice(5)) * 5311) % 31000, sum = (f: (m: string) => number) => months.reduce((n, m) => n + f(m), 0);
+  switch (name) {
+    case 'collection': return { columns: ['Date', 'Receipt', 'Flat', 'Paid by', 'Mode', 'Amount'], moneyColumns: [5], rows: months.flatMap((m, i) => [0.5, 0.3, 0.2].map((part, k) => [`${m}-0${k + 1}`, `RCT/2026/00${10 + i * 3 + k}`, `B Wing-30${k + 1}`, _people[k], ['UPI', 'CASH', 'BANK'][k], Math.round(got(m) * part)])) };
+    case 'dues': return { columns: ['Flat', 'Occupant', 'Phone', 'Invoice', 'Due date', 'Days late', 'Balance'], moneyColumns: [6], rows: range(0, 4).map((i) => [`B Wing-30${i + 1}`, _people[i], `+91982201000${i + 1}`, `INV/2026/004${i}`, `${_month(0)}-05`, 20 - i * 4, [38500, 24000, 18500, 6200][i]]) };
+    case 'expenses': return { columns: ['Category', 'Entries', 'Amount'], moneyColumns: [2], rows: [['REPAIR', 4, 0.42], ['SALARY', 2, 0.28], ['ELECTRICITY', 3, 0.18], ['CLEANING', 2, 0.12]].map(([c, n, part]) => [c, n, Math.round(sum(spent) * Number(part))]) };
+    case 'income-expense': return { columns: ['Month', 'Collected', 'Expenses', 'Net'], moneyColumns: [1, 2, 3], rows: months.map((m) => [m, got(m), spent(m), got(m) - spent(m)]) };
+    default: { let left = 0; return { columns: ['Date', 'Entry', 'Reference', 'Charged', 'Paid', 'Balance'], moneyColumns: [3, 4, 5], rows: months.flatMap((m, i) => [[`${m}-01`, 'Invoice', `INV/2026/00${30 + i}`, 18500, 0, (left += 18500)], [`${m}-04`, 'Payment · UPI', `RCT/2026/00${30 + i}`, 0, 15000, (left -= 15000)]]) }; }
+  }
+}
 /// Answers of the Spring API; null = `{}`.
 export function ownerApi(path: string, q: Rec): Rec | null {
   const ready = q.flatId === 'flat31'; // the owner's details are saved already
-  if (path.startsWith('/reports/')) return REPORT;
+  if (path.startsWith('/reports/')) return report(path.slice(9), q);
   return ({
     '/me': {
       'onboarded': true,

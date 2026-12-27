@@ -16,6 +16,7 @@ import { Steps, type Step } from '../ui/steps';
 import { C, R, usePhone } from '../ui/theme';
 import { payModes } from './billing_dialogs';
 import { bachelorsBody, documents, HouseChoice, PaperRow, PAPERS, payerOf, PayerChoice, PeopleList, persons, type House, type Mate, type Papers } from './household';
+import { depositPaid } from './paid';
 import { counts, allFlats, amount, amountOf, fetched, FieldRow, FlatField, flatLabel, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
 
 type Close = (v?: any) => void;
@@ -146,10 +147,16 @@ function LeaseDialog({ flatId, occupants, lease, settings, charges, close }: { f
 }
 
 /** P1-PAY-07 deposit received (a DEPOSIT payment with a receipt). */
-export const depositPaymentDialog = (lease: Rec, due: number) => ask((close) => <DepositPayment lease={lease} due={due} close={close} />);
+export async function depositPaymentDialog(lease: Rec, due: number) {
+  const p = await openDialog<Rec>((close) => <DepositPayment lease={lease} due={due} close={close} />);
+  if (!p) return false;
+  refreshCounts();
+  void depositPaid(lease.occupant_id, { id: p.id, receiptNo: p.receiptNo, amount: p.amount, what: t.deposit, left: due - Number(p.amount) });
+  return true;
+}
 function DepositPayment({ lease, due, close }: { lease: Rec; due: number; close: Close }) {
   const f = useForm({ amount: due > 0 ? due.toFixed(2) : '', mode: 'UPI', reference: '' }), [key] = useState(newKey);
-  return <FormDialog title={t.recordDeposit} close={close} f={f} save={() => api.post(`/leases/${lease.id}/deposit-payments`, { amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference }, key)}><Money f={f} k="amount" label={t.amount} rule={amount()} /><SelectField f={f} k="mode" label={t.mode} options={options(payModes)} /><Field f={f} k="reference" label={t.reference} /></FormDialog>;
+  return <FormDialog title={t.recordDeposit} close={close} f={f} save={async () => ({ amount: amountOf(f.v.amount), ...(await api.post(`/leases/${lease.id}/deposit-payments`, { amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference }, key)) })}><Money f={f} k="amount" label={t.amount} rule={amount()} /><SelectField f={f} k="mode" label={t.mode} options={options(payModes)} /><Field f={f} k="reference" label={t.reference} /></FormDialog>;
 }
 /** P1-OCC-05 deductions kept from the deposit at move-out. */
 export const deductionsDialog = (deposit: Rec) => ask((close) => <Deductions deposit={deposit} close={close} />);

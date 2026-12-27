@@ -24,7 +24,8 @@ import { ResidentsScreen } from './residents';
 import { MfaScreen, SecurityScreen } from './security';
 import { SettingsScreen } from './settings';
 import { OwnerCtx, parentOf } from './ui';
-import { ComplaintScreen, ComplaintsScreen, NoticesScreen, ReportsScreen } from './work';
+import { ReportsScreen } from './reports';
+import { ComplaintScreen, ComplaintsScreen, NoticesScreen } from './work';
 
 const pages = {
   '/': () => <HomeScreen />, '/late': () => <LateScreen />, '/leases-ending': () => <LeasesEndingScreen />, '/collection': () => <CollectionScreen />, '/more': () => <MoreScreen />, '/security': () => <SecurityScreen />, '/properties': () => <PropertiesScreen />, '/properties/:id': () => <PropertyScreen />, '/flats': () => <FlatsScreen />, '/flats/:id': () => <FlatScreen />,

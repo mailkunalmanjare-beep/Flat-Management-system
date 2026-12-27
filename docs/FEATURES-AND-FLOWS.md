@@ -166,7 +166,7 @@ On phones the page starts with who lives there (Call, WhatsApp) and what is unpa
 
 - All payments, and a **To approve** tab with tenants' UPI screenshots.
 - Record a payment: amount, mode (cash, UPI, cheque, bank), reference, date, note. Part payments are allowed.
-- Receipt PDF for every payment.
+- Receipt PDF for every payment. After saving, a popup sends the receipt text on WhatsApp.
 - Reverse a wrongly typed payment with a reason. Nothing is deleted.
 
 ### Expenses
@@ -209,6 +209,8 @@ On phones the page starts with who lives there (Call, WhatsApp) and what is unpa
 - Download the registered agreement.
 
 ### Reports
+
+The page opens on **Overview**: charts of the last 1, 3, 6 or 12 months (received and spent, who has to pay, spent on what, how they paid, full and empty flats). Every report also has a chart above its entries.
 
 Five reports, for a date range of up to 5 years and all or one property. Each can be saved as **Excel** or **PDF**.
 

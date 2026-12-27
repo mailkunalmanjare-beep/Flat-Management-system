@@ -7,6 +7,9 @@
 
 ## [Unreleased]
 
+- P1-PAY-10: after a payment, a deposit or an approved UPI screenshot, a popup sends the receipt text to the tenant on WhatsApp (phone app, or WhatsApp Web / desktop on a laptop) in the tenant's language, and opens the receipt PDF.
+- P1-BILL-09, P1-PAY-03: new design of the invoice and receipt PDF: band with logo, amount box coloured by state, totals, and a UPI QR code with the amount filled in. All other PDF tables have the same dark heading.
+- P1-RPT-05: Reports open on **Overview** with charts (received and spent per month, who has to pay, spent on what, how they paid, full and empty flats); every report shows its chart above the entries. No server change.
 - P1-OCC-11: family members in Add tenant and later on the flat's page: name, relation to the main person, optional mobile, Aadhaar, PAN, photo and another document. `people` with `relation` on `POST /occupants/onboard` and `POST /leases`, `relation` on `/occupants`. Migration 0036 (`occupants.relation`).
 - Photos (websites): opened through an `<img>` (very large photos, HEIC in Safari), made smaller (longest side 1800 px; other uploads over 1 MB 2000 px), papers show at once and are sent in the background with a retry on Save; errors of the phone (cannot open, only in the cloud) are shown in words. Two papers chosen quickly no longer overwrite each other.
 - Every +91 field takes 10 digits and no more; a pasted +91 or 0 is dropped.

@@ -10,6 +10,7 @@ import { useLoad } from '../ui/loaded';
 import { confirm, openDialog } from '../ui/overlay';
 import { C, R } from '../ui/theme';
 import { RejectDialog } from './kyc';
+import { invoicePaid, paidDialog } from './paid';
 import { Filter, Load, openStored, pickAndUpload, refreshCounts, t, write } from './ui';
 
 const SELECT = 'id, amount, utr, file_key, created_at, invoice_id, deposit_id, ai_read, ai_flags, occupants(name, phone), flats(number, blocks(name), properties(name)), invoices(invoice_no, period, kind)';
@@ -26,7 +27,13 @@ export function ProofCards({ rows: list, onDone }: { rows: Rec[]; onDone: () => 
         const who = p.occupants?.name ?? '', inv = p.invoices, flags: string[] = p.ai_flags ?? [], what = inv ? inv.invoice_no + (inv.period ? ` · ${fmtPeriod(inv.period)}` : '') : t.deposit;
         const approve = async () => {
           const text = t.approvePaymentConfirm(inr(p.amount, true), who, p.utr) + (flags.length ? `\n\n${t.aiWarnings(flags.length)}` : '');
-          if ((await confirm({ title: t.approvePayment, body: text, ok: t.approvePayment, cancel: t.cancel })) && (await write(() => api.post(`/payment-proofs/${p.id}/approve`, {})))) await onDone();
+          if (await confirm({ title: t.approvePayment, body: text, ok: t.approvePayment, cancel: t.cancel })) {
+            let paid: Rec = {};
+            if (!(await write(async () => { paid = await api.post(`/payment-proofs/${p.id}/approve`, {}); }))) return;
+            const done = { id: paid.id, receiptNo: paid.receiptNo, amount: paid.amount ?? p.amount, what: inv?.invoice_no ?? t.deposit, name: who, phone: p.occupants?.phone, flat: p.flats };
+            void (p.invoice_id ? invoicePaid(p.invoice_id, done) : paidDialog(done));
+            await onDone();
+          }
         };
         const reject = async () => { if (await openDialog((close) => <RejectDialog title={t.rejectPayment} hint={t.rejectPaymentHint} k="rejectPaymentReason" close={close} send={(reason) => api.post(`/payment-proofs/${p.id}/reject`, { reason })} />)) await onDone(); };
         return (

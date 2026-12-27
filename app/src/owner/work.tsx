@@ -148,34 +148,3 @@ function Messages() {
     </Load>
   );
 }
-
-const REPORTS = ['collection', 'dues', 'expenses', 'income-expense', 'ledger'];
-/** P1-RPT-03/04: pick a report, see it, export the same data to PDF / Excel. */
-export function ReportsScreen() {
-  const { query } = usePage(), [name, setName] = useState(REPORTS.find((r) => r === query.r) ?? 'collection'), [from, setFrom] = useState(today().slice(0, 8) + '01'), [to, setTo] = useState(today()), [property, setProperty] = useState<string | null>(null), [flat, setFlat] = useState<string | null>(null);
-  const ledger = name === 'ledger', params: Rec = { from, to, ...(ledger ? (flat ? { flatId: flat } : {}) : property ? { propertyId: property } : {}) };
-  const lists = useLoad(async () => { const [properties, flats] = await Promise.all([liveProperties(), allFlats()]); return { properties, flats }; }, 'reportLists', { keep: true });
-  const q = useLoad(async () => ({ r: ledger && !flat ? null : await api.get('/reports/' + name, params) }), `report:${name}:${JSON.stringify(params)}`, { keep: true });
-  const save = async (format: 'xlsx' | 'pdf') => saveBytes(`${name}-${from}-${to}.${format}`, await api.getBytes('/reports/' + name, { ...params, format }), MIME[format], false);
-  const word = (v: unknown, money: boolean) => { const s = String(v ?? ''); return v == null ? '' : money ? inr(v, true) : /^\d{4}-\d{2}-\d{2}$/.test(s) ? fmtDate(s) : /^\d{4}-\d{2}$/.test(s) ? fmtPeriod(s) : t.enumLabel(s); };
-  return (
-    <Frame title={t.navReports} actions={!(ledger && !flat) && <><Btn kind="outlined" icon="table_view_outlined" label={t.exportExcel} onPress={() => save('xlsx')} /><Btn kind="outlined" icon="picture_as_pdf_outlined" label={t.exportPdf} onPress={() => save('pdf')} /></>}>
-      <Load of={lists}>
-        {({ properties, flats }) => (
-          <Page>
-            <Row wrap gap={8}>{REPORTS.map((r) => <ChoiceChip key={r} label={t.reportName(r.replaceAll('-', '_'))} on={name === r} onPress={() => setName(r)} />)}</Row>
-            <Filters>
-              <Filter w={180} half><DateInput label={t.from} value={from} last={to} onChange={(v) => v && setFrom(v)} /></Filter><Filter w={180} half><DateInput label={t.to} value={to} first={from} onChange={(v) => v && setTo(v)} /></Filter>
-              {ledger ? <Filter w={300}><Select label={t.flat} value={flat} onChange={setFlat} options={flatOptions(flats) as { value: string | null; label: string }[]} /></Filter> : <Filter w={220}><Select label={t.property} value={property} onChange={setProperty} options={[{ value: null, label: t.allProperties }, ...properties.map((p) => ({ value: p.id, label: p.name }))]} /></Filter>}
-            </Filters>
-            <Load of={q}>
-              {({ r }) => !r ? <EmptyState icon="door_front_door_outlined" message={t.chooseFlatForLedger} /> : !r.rows.length ? <EmptyState icon="bar_chart_outlined" message={t.noReportRows} /> : (
-                <Table columns={r.columns.map(t.reportColumn)} numeric={r.moneyColumns ?? []} rows={(r.rows as unknown[][]).map((x) => x.map((v, i) => word(v, (r.moneyColumns ?? []).includes(i))))} />
-              )}
-            </Load>
-          </Page>
-        )}
-      </Load>
-    </Frame>
-  );
-}

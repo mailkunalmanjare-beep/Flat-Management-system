@@ -262,7 +262,7 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 | Admin | Expenses | P1-EXP-01..04 | ⏳ built |
 | Admin | Complaints | P1-CMP-01..04 | ⏳ built |
 | Admin | Notices + messages log | P1-NOT-01..06 | ⏳ built |
-| Admin | Reports | P1-RPT-03..04 | ⏳ built |
+| Admin | Reports (Overview with charts first) | P1-RPT-03..05 | ⏳ built |
 | Admin | Settings + subscription + audit | P1-SET-01..04 | ⏳ built (upgrade via operator) |
 | Admin | Settings → Old register | P1-OCC-09 | ✅ 2026-12-22: photo / gallery / Excel buttons, one card per row (flat, name, mobile, rent, deposit, start, family), red border + reason, Add all, Add a row |
 | Admin | Language | P1-I18N-01, P1-NOT-07 | ✅ 2026-12-27: chips English · हिन्दी · मराठी on login, More (top) and Settings → Organization, which also has the language of messages; per tenant in Add / Edit tenant; translate buttons in New notice |

@@ -176,6 +176,7 @@ export async function letterhead(orgId: string) {
   const b = await brand(orgId);
   return { name: b.name, logo: await logoBytes(b, orgId) };
 }
+const MODES: Record<string, string> = { CASH: "Cash", UPI: "UPI", CHEQUE: "Cheque", BANK: "Bank transfer", DEPOSIT: "Security deposit", ONLINE: "Online" };
 /** Built on request, so it is ready as soon as the payment is saved. */
 export async function receiptPdf(orgId: string, paymentId: string, head?: Awaited<ReturnType<typeof letterhead>>) {
   const p = found((await db`select * from payments where id = ${paymentId} and org_id = ${orgId}`)[0], "Payment");
@@ -189,15 +190,12 @@ export async function receiptPdf(orgId: string, paymentId: string, head?: Awaite
       : invoice(orgId, p.invoiceId).then((i) => "Invoice " + i.invoiceNo),
   ]);
   const bytes = await buildPdf((pdf) => {
-    pdf.title(h.name).small("Receipt " + p.receiptNo + (reversed ? "  ·  REVERSED" : ""));
-    pdf.facts([
-      ["Received from", payer],
-      ["Flat", flat],
-      ["For", what],
-      ["Amount", rs(paise(p.amount))],
-      ["Mode", p.mode + (p.reference ? " · " + p.reference : "")],
-      ["Date", dmy(istDate(p.paidAt))],
-    ]).small("This is a computer-generated receipt.");
+    const refund = p.type === "REFUND", day = dmy(istDate(p.paidAt));
+    pdf.letterhead(h.name, "RECEIPT", p.receiptNo)
+      .facts3([[refund ? "Paid to" : "Received from", [payer, "Flat " + flat]], ["For", [what]], ["Date", [day]]])
+      .hero(reversed ? "This payment was reversed" : refund ? "Amount paid back" : "Amount received", rs(paise(p.amount)), "on " + day, reversed ? "off" : "paid", reversed ? "REVERSED" : refund ? "REFUNDED" : "PAID")
+      .table(["Details", ""], [["Paid by", MODES[p.mode] ?? p.mode], ...(p.reference ? [["Reference", p.reference]] : []), ["Receipt number", p.receiptNo], ["For", what]], [1, 2])
+      .footer("Thank you for your payment!");
   }, h.logo);
   return { name: p.receiptNo as string, bytes };
 }

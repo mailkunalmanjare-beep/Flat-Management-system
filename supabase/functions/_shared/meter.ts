@@ -1,7 +1,6 @@
 // Light bills (P3-OPR-06, ADR-049): a sticker beside each electricity meter, a photo of both, then units × price becomes the tenant's bill.
 import { randomInt } from "node:crypto";
 import type { Hono } from "npm:hono@4.13.27";
-import qrcode from "npm:qrcode-generator@1.4.4";
 import { aiReady, readPhoto } from "./ai.ts";
 import { cancelRow, invoice, save as saveInvoice } from "./billing.ts";
 import { manualLine, plain } from "./calc.ts";
@@ -12,7 +11,7 @@ import { admin, body, type Env, env, fail, found, id, invalid, isUuid, none, pdf
 import { paise, rupees } from "./money.ts";
 import { allow } from "./notify.ts";
 import { activeLease } from "./occupant.ts";
-import { buildPdf } from "./pdf.ts";
+import { buildPdf, qrOf } from "./pdf.ts";
 import { flatInfo, requireProperty } from "./property.ts";
 import { bool, date, dec, need, obj, type Out, str, uuid } from "./valid.ts";
 
@@ -46,12 +45,7 @@ async function stickers(t: Tenant, propertyId: string, flatId: string | null): P
     return flats;
   });
   return await buildPdf((p) =>
-    p.stickers(rows.map((f) => {
-      const q = qrcode(0, "M");
-      q.addData(QR + f.meterCode);
-      q.make();
-      return { title: f.block ? `${f.block}-${f.number}` : f.number, top: f.property, code: f.meterCode, size: q.getModuleCount(), dark: (r, c) => q.isDark(r, c) };
-    })), null);
+    p.stickers(rows.map((f) => ({ title: f.block ? `${f.block}-${f.number}` : f.number, top: f.property, code: f.meterCode, ...qrOf(QR + f.meterCode) }))), null);
 }
 
 // --- reading a photo ------------------------------------------------------------------------------------------------

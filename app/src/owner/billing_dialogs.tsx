@@ -8,6 +8,7 @@ import { Btn, Col, ErrorBanner, IconBtn, Line, Row, T } from '../ui/base';
 import { Check, DateField, Field, FormDialog, Segmented, SelectField, useForm } from '../ui/form';
 import { Dialog, openDialog, toast } from '../ui/overlay';
 import { C, R, usePhone } from '../ui/theme';
+import { invoicePaid } from './paid';
 import { allFlats, amount, amountOf, FieldRow, fetched, FlatField, newKey, options, refreshCounts, required, t } from './ui';
 
 export const chargeTypes = ['MAINTENANCE', 'WATER', 'ELECTRICITY', 'PARKING', 'OTHER'], payModes = ['CASH', 'UPI', 'CHEQUE', 'BANK'];
@@ -77,11 +78,17 @@ function AdhocDialog({ flats, close }: { flats: Rec[]; close: Close }) {
 }
 
 /** P1-PAY-01..03 record payment: balance panel, mode, reference, date; more than the balance is refused. */
-export const recordPaymentDialog = (invoice: Rec) => ask((close) => <RecordPayment invoice={invoice} close={close} />);
+export async function recordPaymentDialog(invoice: Rec) {
+  const p = await openDialog<Rec>((close) => <RecordPayment invoice={invoice} close={close} />);
+  if (!p) return false;
+  refreshCounts();
+  void invoicePaid(invoice.id, { id: p.id, receiptNo: p.receiptNo, amount: p.amount, paidOn: p.paidOn, what: invoice.invoice_no, left: num(invoice.total) - num(invoice.amount_paid) - num(p.amount) }); // not awaited: the page behind reloads meanwhile
+  return true;
+}
 function RecordPayment({ invoice, close }: { invoice: Rec; close: Close }) {
   const phone = usePhone(), balance = num(invoice.total) - num(invoice.amount_paid), [key] = useState(newKey); // one per dialog: a double click records once
   const f = useForm({ amount: balance.toFixed(2), mode: 'UPI', reference: '', paidOn: today(), note: '' }), v = f.v, left = Math.min(balance, Math.max(0, balance - (Number(amountOf(v.amount)) || 0)));
-  const save = () => api.post('/payments', { invoiceId: invoice.id, amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference, paidOn: f.v.paidOn, note: f.v.note }, key);
+  const save = async () => ({ amount: amountOf(f.v.amount), paidOn: f.v.paidOn, ...(await api.post('/payments', { invoiceId: invoice.id, amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference, paidOn: f.v.paidOn, note: f.v.note }, key)) });
   return (
     <FormDialog title={t.recordPayment} saveLabel={t.savePayment} close={close} f={f} save={save}>
       <Row gap={8} style={{ padding: 16, backgroundColor: C.primarySoft, borderRadius: R.md }}><View style={{ flex: 1 }}><T>{`${invoice.invoice_no} · ${t.balance}`}</T></View><T w={600} c={C.primary}>{inr(balance, true)}</T></Row>

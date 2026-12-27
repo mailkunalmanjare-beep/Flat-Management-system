@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { documentNumber, financialYear, inr, mulPaise, paise, rupees } from "../_shared/money.ts";
 import { addDays, addMonths, dmy, endOfMonth } from "../_shared/dates.ts";
-import { buildPdf } from "../_shared/pdf.ts";
+import { inflateSync } from "node:zlib";
+import { buildPdf, qrOf } from "../_shared/pdf.ts";
 import { dueFor, firstBillPeriods, generationDate, invoiceStatus, manualLine, monthlyLines, total } from "../_shared/calc.ts";
 
 Deno.test("financial year starts in April", () => {
@@ -104,4 +105,32 @@ Deno.test("status: OVERDUE the day after due date + grace, PAID when nothing is 
 Deno.test("manual line = qty × rate, half up", () => {
   const l = manualLine("WATER", " Water 125 units ", "125", "0.333");
   assert.deepEqual(l, { chargeType: "WATER", description: "Water 125 units", qty: "125", rate: 33, amount: 4163 });
+});
+/** The words drawn on the pages (standard fonts are written as hex strings). */
+const words = (pdf: Uint8Array) => {
+  const s = new TextDecoder("latin1").decode(pdf), out: string[] = [];
+  for (const m of s.matchAll(/stream\r?\n/g)) {
+    const at = m.index! + m[0].length;
+    if (s.slice(m.index! - 3, m.index!) === "end") continue;
+    try {
+      for (const h of inflateSync(pdf.slice(at, s.indexOf("endstream", at))).toString("latin1").matchAll(/<([0-9A-F]+)> Tj/g)) out.push(Buffer.from(h[1], "hex").toString("latin1"));
+    } catch { /* a font or a picture */ }
+  }
+  return out;
+};
+Deno.test("bill design: what to pay, the lines, the totals and how to pay (P1-BILL-09)", async () => {
+  const pdf = await buildPdf((p) =>
+    p.letterhead("Asha Homes", "INVOICE", "INV/2026-27/0001")
+      .facts3([["Billed to", ["Ravi Kumar", "A-101"]], ["Bill for", ["Dec 2026"]], ["Pay by", ["10 Dec 2026"]]])
+      .hero("Amount to pay", "Rs 15,000.00", "Please pay by 10 Dec 2026", "due", "TO PAY")
+      .table(["Item", "Amount"], Array.from({ length: 60 }, (_, i) => ["Line " + i, "Rs 1"]), [3, 1], [1])
+      .totals([["Total", "Rs 15,000.00"], ["Balance due", "Rs 15,000.00"]])
+      .pay(qrOf("upi://pay?pa=asha@upi"), "Scan and pay", ["UPI: asha@upi"])
+      .footer("Thank you"));
+  const w = words(pdf);
+  for (const x of ["Asha Homes", "INVOICE", "INV/2026-27/0001", "Ravi Kumar", "TO PAY", "Line 59", "Balance due", "Scan and pay", "UPI: asha@upi", "Thank you"]) assert.ok(w.includes(x), x);
+});
+Deno.test("a UPI QR code has squares", () => {
+  const q = qrOf("upi://pay?pa=a@b");
+  assert.ok(q.size >= 21 && q.dark(0, 0));
 });

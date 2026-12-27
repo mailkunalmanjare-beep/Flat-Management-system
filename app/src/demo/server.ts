@@ -51,6 +51,7 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
   const given = demo.answers[`${method} ${path}`] ?? demo.answers[path];
   if (given instanceof Response) return given.clone() as Response;
   if (given !== undefined) return answer(200, given);
+  if (method === 'GET' && demo.who === 'owner' && (/\/(pdf|receipt|settlement)$/.test(path) || q.format)) return answer(409, { code: 'SAMPLE_REFUSED', message: 'This is the demo. On your own account the file opens here.' });
   if (method === 'GET' && path === '/meters/stickers') return answer(409, { code: 'SAMPLE_REFUSED', message: 'This is the demo. On your own account the sticker PDF opens here.' });
   if (method !== 'GET' && demo.who === 'owner') {
     try {
@@ -59,6 +60,7 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
     } catch (e) { return answer(409, { code: 'SAMPLE_REFUSED', message: (e as Error).message }); }
   }
   if (method === 'POST' && path === '/files/upload-url') return answer(200, { url: 'https://files.test/upload', key: 'sample/' + demo.sent.length + (String((demo.sent.at(-1)?.body as any)?.contentType).startsWith('audio/') ? '.webm' : '') });
+  if (method === 'POST' && (path === '/payments' || path.endsWith('/deposit-payments') || path.endsWith('/approve'))) return answer(200, { id: 'pay-sample', receiptNo: 'RCT/2026/0031' });
   if (method === 'POST' && path === '/speech/text') return answer(200, { text: 'The bathroom tap is leaking since morning.' });
   return answer(200, (demo.who === 'owner' ? ownerApi(path, q) : demo.who === 'ops' ? opsApi(path, q) : tenantApi()[path]) ?? {});
 }
