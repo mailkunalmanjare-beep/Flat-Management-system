@@ -11,6 +11,7 @@ import { Select } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { Split } from '../ui/shell';
+import { LanguagePicker } from '../ui/language';
 import { C, usePhone } from '../ui/theme';
 import { PhoneHome } from './home_phone';
 import { ContactButtons, counts, ExtrasTile, Filter, Filters, flatLabel, Frame, help, Load, Page, t, useOwner } from './ui';
@@ -61,7 +62,7 @@ function WideHome() {
                   <H2>{t.topOverdue}</H2>
                   {!d.defaulters.length && <View style={{ padding: 16 }}><T>{t.noOverdue}</T></View>}
                   {d.defaulters.map((x) => <ExtrasTile key={x.flat_id} icon="door_front_door_outlined" title={`${x.flat_number} · ${x.occupant_name ?? '—'}`} sub={t.daysOverdue(x.days_overdue)} onPress={() => nav.push('/flats/' + x.flat_id)}
-                    extras={<><ContactButtons name={x.occupant_name ?? ''} phone={x.occupant_phone} message={t.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} /><T c={C.danger} w={600}>{inr(x.amount)}</T></>} />)}
+                    extras={<><ContactButtons name={x.occupant_name ?? ''} phone={x.occupant_phone} message={(m) => m.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} /><T c={C.danger} w={600}>{inr(x.amount)}</T></>} />)}
                 </Card>
               </Split>
               {d.ending.length > 0 && (
@@ -70,7 +71,7 @@ function WideHome() {
                   {d.ending.map((l) => {
                     const days = daysBetween(today(), l.end_date), flat = flatLabel(l.flats);
                     return <ExtrasTile key={l.id} icon="event_outlined" title={`${flat} · ${l.occupants?.name ?? '—'}`} sub={fmtDate(l.end_date)} onPress={() => nav.push('/flats/' + l.flat_id)}
-                      extras={<><ContactButtons name={l.occupants?.name ?? ''} phone={l.occupants?.phone} message={t.leaseEndMessage(l.occupants?.name ?? '', flat, fmtDate(l.end_date))} /><Chip label={t.daysLeft(days)} t={days <= 7 ? 'danger' : days <= 30 ? 'warning' : 'neutral'} /></>} />;
+                      extras={<><ContactButtons name={l.occupants?.name ?? ''} phone={l.occupants?.phone} message={(m) => m.leaseEndMessage(l.occupants?.name ?? '', flat, fmtDate(l.end_date))} /><Chip label={t.daysLeft(days)} t={days <= 7 ? 'danger' : days <= 30 ? 'warning' : 'neutral'} /></>} />;
                   })}
                 </Card>
               )}
@@ -94,6 +95,7 @@ export function MoreScreen() {
     <Frame title={t.moreActions}>
       <Page gap={12}>
         <Card pad={16}><Row gap={14}><Initials name={me?.name ?? '?'} size={44} /><Col flex><T w={500}>{me?.name ?? ''}</T>{[me?.organization?.name, me?.email].map((x) => x && <T key={x} s={13} c={C.textMuted} max={1}>{x}</T>)}</Col></Row></Card>
+        <Card pad={16} gap={10}><Row gap={12}><Ic n="translate" size={22} color={C.primary} /><T>{t.language}</T></Row><LanguagePicker /></Card>
         <Card pad={0}>{[line('people_outline', t.navOccupants, '/occupants'), line('bolt', t.navMeters, '/meters'), line('person_add_alt', t.inviteTenant, '/residents'), line('campaign_outlined', t.navNotices, '/notices'), line('account_balance_wallet_outlined', t.navExpenses, '/expenses'), line('bar_chart_outlined', t.navReports, '/reports')]}</Card>
         <Card pad={0}>{[line('local_police_outlined', t.policeVerification, '/police', c.police), line('description_outlined', t.rentAgreement, '/agreements', c.agreements)]}</Card>
         <Card pad={0}>{[line('settings_outlined', t.navSettings, '/settings'), line('lock_outline', t.security, '/security'), line('help_outline', t.navHelp, help), line('logout', t.signOut, s.signOut)]}</Card>

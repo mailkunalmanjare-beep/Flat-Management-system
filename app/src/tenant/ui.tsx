@@ -1,11 +1,10 @@
 // Port of resident_app/lib/screens/widgets.dart: page frame, language, file helpers, status colours.
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { errorWords } from '../core/errors';
 import { fmtPeriod, phoneLabel } from '../core/format';
+import { lang as shared, type Lang } from '../core/lang';
 import type { Nav } from '../core/nav';
-import { prefs } from '../core/prefs';
-import { Store, use } from '../core/store';
-import { mimeOf, openUrl, pickFile, saveBytes, words } from '../device';
+import { use } from '../core/store';
+import { mimeOf, openUrl, pickFile, saveBytes } from '../device';
 import { en, hi, mr } from '../l10n/tenant';
 import { Card, T, Tile } from '../ui/base';
 import { Loaded, type Loading } from '../ui/loaded';
@@ -17,31 +16,10 @@ import { C, productName, usePhone, type Tone } from '../ui/theme';
 import { db, rows, type Rec, type TenantSession } from './session';
 
 export type Texts = typeof en;
-export type Lang = 'en' | 'hi' | 'mr';
+export type { Lang };
 const TEXTS: Record<Lang, Texts> = { en, hi, mr };
-const isLang = (v: unknown): v is Lang => v === 'en' || v === 'hi' || v === 'mr';
-class Language extends Store {
-  code: Lang = 'en';
-  get t() { return TEXTS[this.code]; }
-  set(code: Lang, save = true) {
-    this.code = code;
-    errorWords.offline = this.t.offline; errorWords.generic = this.t.genericError;
-    Object.assign(words, FILE_WORDS[code]);
-    if (save) void prefs.set('locale', code);
-    this.changed();
-  }
-  /** The saved language, else the phone's or browser's own. */
-  async init() {
-    const saved = await prefs.get('locale'), own = Intl.DateTimeFormat().resolvedOptions().locale?.slice(0, 2);
-    this.set(isLang(saved) ? saved : isLang(own) ? own : 'en', false);
-  }
-}
-const FILE_WORDS = {
-  en: { camera: 'Take a photo', gallery: 'Choose from gallery', file: 'Choose a file', noApp: 'No app on this phone can open this.' },
-  hi: { camera: 'फ़ोटो लें', gallery: 'गैलरी से चुनें', file: 'फ़ाइल चुनें', noApp: 'इसे खोलने के लिए फ़ोन में कोई ऐप नहीं है।' },
-  mr: { camera: 'फोटो काढा', gallery: 'गॅलरीतून निवडा', file: 'फाइल निवडा', noApp: 'हे उघडण्यासाठी फोनमध्ये कोणतेही अ‍ॅप नाही.' },
-};
-export const lang = new Language();
+/** The shared language with the tenant app's own texts. */
+export const lang = Object.defineProperty(shared, 't', { get: () => TEXTS[shared.code] }) as typeof shared & { readonly t: Texts };
 export const useT = (): Texts => use(lang).t;
 
 export const TenantCtx = createContext<TenantSession>(null as any);

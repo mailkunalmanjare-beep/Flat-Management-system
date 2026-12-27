@@ -6,6 +6,7 @@ import { billNewLease } from "./billing.ts";
 import { clock, dmy, isDate, today } from "./dates.ts";
 import { db, refused, type Sql, tx } from "./db.ts";
 import { admin, body, type Env, fail, found, id, invalid, member, none, type Tenant, trim } from "./http.ts";
+import { LANGS } from "./messages.ts";
 import { inr, num, paise, rupees } from "./money.ts";
 import { settings } from "./platform.ts";
 import { flatInfo, setOccupied } from "./property.ts";
@@ -32,6 +33,7 @@ const OCCUPANT = obj({
   policeVerificationRef: str({ max: 60 }),
   policeVerificationStatus: oneOf("NOT_STARTED|APPLIED|VERIFIED|REJECTED", true),
   policeVerifiedOn: date(),
+  messageLanguage: oneOf(LANGS, true),
 });
 const RENT = need(dec(0, 10_000_000)), DEPOSIT = dec(0, 100_000_000), PCT = dec(0, 100), DUE = int(1, 28), GRACE = int(0, 15);
 /** The light meter when the tenant moves in (often from last month's bill): the first light bill counts from it. */
@@ -47,6 +49,7 @@ const ONBOARD = obj({
   depositAmount: DEPOSIT,
   dueDay: need(DUE),
   graceDays: need(GRACE),
+  messageLanguage: oneOf(LANGS, true),
   ...START,
 });
 export const LEASE = obj({
@@ -131,7 +134,7 @@ function occupantFields(sql: Sql, r: Out<typeof OCCUPANT>) {
     const c = contact(r.emergencyName, r.emergencyPhone);
     f.emergencyContact = c && sql.json(c);
   }
-  for (const k of ["idProofType", "permanentAddress", "occupation", "gender", "policeStation", "policeVerificationRef"] as const) {
+  for (const k of ["idProofType", "permanentAddress", "occupation", "gender", "policeStation", "policeVerificationRef", "messageLanguage"] as const) {
     if (r[k] !== null) f[k] = trim(r[k]);
   }
   if (r.dateOfBirth) f.dateOfBirth = r.dateOfBirth;
@@ -406,7 +409,7 @@ export function occupantRoutes(app: Hono<Env>) {
     const t = admin(c), r = await body(c, ONBOARD);
     if (r.endDate && r.endDate <= r.startDate) endAfterStart();
     const made = await oneLease(tx(t.userId, async (sql) => {
-      const fields = { name: r.name.trim(), phone: r.phone, email: trim(r.email), kind: "TENANT" };
+      const fields = { name: r.name.trim(), phone: r.phone, email: trim(r.email), kind: "TENANT", messageLanguage: trim(r.messageLanguage) };
       await lockFlat(sql, t.orgId, r.flatId);
       const occupantId = await createOccupant(sql, t, r.flatId, fields);
       return { occupantId, leaseId: await createLease(sql, t, { ...r, occupantId, rentIncreasePct: null }) };

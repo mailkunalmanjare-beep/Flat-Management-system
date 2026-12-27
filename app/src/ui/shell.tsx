@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { uiWords } from '../core/lang';
 import { initials } from '../core/format';
 import { IconBtn, Row, T } from './base';
 import { D, Ic, LineIcon } from './icons';
@@ -44,9 +45,9 @@ function Sidebar({ p, go }: { p: ShellProps; go: (path: string) => void }) {
         <Pressable role="link" onPress={() => go('/')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, paddingBottom: 22 }}>
           <Mark url={p.logoUrl} /><T s={20} w={600} ls={-0.3} max={2} lh={1.25} style={{ flex: 1 }}>{p.brand}</T>
         </Pressable>
-        <Section label="MENU" />
+        <Section label={uiWords.menu.toUpperCase()} />
         {p.menu.map((i) => <SideItem key={i.path} i={i} on={active(i, p.path)} go={go} />)}
-        {!!p.general?.length && <Section label={p.generalLabel ?? 'GENERAL'} top={18} />}
+        {!!p.general?.length && <Section label={p.generalLabel ?? uiWords.general} top={18} />}
         {p.general?.map((i) => <SideItem key={i.path} i={i} on={active(i, p.path)} go={go} />)}
         {p.promo && <View style={{ marginTop: 24 }}>{p.promo}</View>}
       </ScrollView>
@@ -60,11 +61,11 @@ function MenuButton({ p }: { p: ShellProps }) {
     return (
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: 'rgba(20,24,33,0.45)' }}>
         <View style={{ width: 292, flexDirection: 'row', padding: 16, paddingTop: 16 + i.top, paddingBottom: 16 + i.bottom, backgroundColor: C.frame }}><Sidebar p={inner} go={(x) => { close(); p.go(x); }} /></View>
-        <Pressable aria-label="Close" style={{ flex: 1 }} onPress={() => close()} />
+        <Pressable aria-label={uiWords.close} style={{ flex: 1 }} onPress={() => close()} />
       </View>
     );
   });
-  return <View style={{ borderRadius: 22, backgroundColor: C.surface }}><IconBtn n="menu" label="Menu" onPress={() => void open()} /></View>;
+  return <View style={{ borderRadius: 22, backgroundColor: C.surface }}><IconBtn n="menu" label={uiWords.menu} onPress={() => void open()} /></View>;
 }
 
 /** Websites: sidebar (a drawer below 1024 px), top bar, white page panel. Phones: title bar and bottom tabs. */
@@ -98,7 +99,7 @@ function PhoneFrame({ p, nav }: { p: ShellProps; nav: PhoneNav }) {
   return (
     <View style={{ flex: 1, backgroundColor: C.surface, paddingTop: i.top, paddingLeft: i.left, paddingRight: i.right }}>
       <Row style={{ minHeight: 60, paddingLeft: nav.onBack ? 4 : 16, paddingRight: 4, borderBottomWidth: 1, borderColor: C.divider }}>
-        {nav.onBack && <IconBtn n="arrow_back" label="Back" onPress={nav.onBack} />}
+        {nav.onBack && <IconBtn n="arrow_back" label={uiWords.back} onPress={nav.onBack} />}
         <View style={{ flex: 1 }}><T s={19} w={600} lh={1.2} max={2} h>{p.title}</T></View>{nav.actions}
       </Row>
       <KeyboardAvoidingView behavior="padding" enabled={!isWeb} style={{ flex: 1 }}>
@@ -162,7 +163,7 @@ export function TopBar({ name, role, hint = 'Search flat, tenant or invoice', on
         </Row>
       )}
       <View style={{ flex: 1 }} />
-      {!small && property}{!small && round(D.mail, 'Messages', onMessages)}{round(D.bell, unread ? 'Notifications, unread' : 'Notifications', onNotifications, unread)}
+      {!small && property}{!small && round(D.mail, uiWords.messages, onMessages)}{round(D.bell, unread ? uiWords.unread : uiWords.notifications, onNotifications, unread)}
       <Menu items={menu} label={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primaryMuted }}><T s={15} w={600} c={C.navy}>{initials(name)}</T></View>
         {!small && <View><T w={600} lh={1.25}>{name}</T><T s={12} c={C.textMuted} lh={1.25}>{role}</T></View>}

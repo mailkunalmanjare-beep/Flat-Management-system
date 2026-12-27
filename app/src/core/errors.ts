@@ -1,6 +1,6 @@
 import { ApiFailure } from './api';
 
-/** Set by the tenant app when the language changes. */
+/** Changed with the language (core/lang.ts). */
 export const errorWords = { offline: 'Could not reach the server. Check your connection and try again.', generic: 'Something went wrong. Please try again.' };
 export const isOffline = (e: any) => e?.code === 'NETWORK' || /Network request failed|Failed to fetch|NetworkError|AuthRetryableFetch|fetch failed|Load failed|Unable to resolve host/i.test(`${e?.name} ${e?.message}`);
 /** Messages of our server, the database and the login service are shown as they are; anything else is a fault of ours. */

@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { uiWords } from '../core/lang';
 import { errorText } from '../core/errors';
 import { Store, use } from '../core/store';
 import { Btn, IconBtn, Row, T, txt, type BtnProps } from './base';
@@ -58,7 +59,7 @@ export function Dialog({ title, icon, children, actions = [], width = 420, close
   if (phone && !small)
     return (
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.surface, paddingTop: i.top, paddingBottom: i.bottom }}>
-        <Row style={{ minHeight: 60, borderBottomWidth: 1, borderColor: C.divider, paddingRight: 12 }}><IconBtn n="close" label="Close" onPress={close} /><View style={{ flex: 1 }}><T s={19} w={600} lh={1.15} max={2} h>{title}</T></View></Row>
+        <Row style={{ minHeight: 60, borderBottomWidth: 1, borderColor: C.divider, paddingRight: 12 }}><IconBtn n="close" label={uiWords.close} onPress={close} /><View style={{ flex: 1 }}><T s={19} w={600} lh={1.15} max={2} h>{title}</T></View></Row>
         <Scroller style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 20 }}>{icon && <View style={{ alignItems: 'center', marginBottom: 16 }}>{icon}</View>}{body}</Scroller>
         {actions.length > 0 && <View style={{ flexDirection: actions.length > 2 ? 'column-reverse' : 'row', gap: actions.length > 2 ? 8 : 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>{actions.map((a, k) => <Btn key={k} {...a} style={actions.length > 2 ? undefined : { flex: (a.kind ?? 'filled') === 'filled' ? 5 : 3 }} />)}</View>}
       </KeyboardAvoidingView>
@@ -106,7 +107,7 @@ export function Menu({ items, children, disabled, label, match, style, testID }:
   const open = () => ref.current?.measureInWindow((x, y, w, h) => void openLayer((close) => <MenuCard at={{ x, y, w, h }} items={list} close={() => close()} match={match} />));
   return <Pressable ref={ref} testID={testID} role="button" aria-label={label} aria-haspopup="menu" disabled={disabled || !list.length} onPress={open} style={({ pressed }) => [pressed && { opacity: 0.7 }, style]}>{children}</Pressable>;
 }
-export const MoreMenu = ({ items, label = 'More' }: { items: MenuItem[]; label?: string }) => <Menu items={items} label={label} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ic n="more_vert" size={22} /></Menu>;
+export const MoreMenu = ({ items, label = uiWords.more }: { items: MenuItem[]; label?: string }) => <Menu items={items} label={label} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ic n="more_vert" size={22} /></Menu>;
 
 /** A list of choices from the bottom of the phone screen. */
 export const sheet = (items: { label: string; icon: string; value: string }[]) =>

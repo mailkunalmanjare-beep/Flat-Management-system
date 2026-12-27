@@ -8,5 +8,5 @@ bin="$FM_PG/node_modules/@embedded-postgres/windows-x64/native/bin"; data="$FM_P
 [ -d "$bin" ] || { mkdir -p "$FM_PG"; npm i --prefix "$FM_PG" --no-audit --no-fund @embedded-postgres/windows-x64@17.12.0-beta.19; }
 [ -f "$data/PG_VERSION" ] || "$bin/initdb.exe" -D "$data" -U postgres -A trust -E UTF8 --locale=C > "$FM_PG/initdb.log"
 "$bin/pg_ctl.exe" -D "$data" status > /dev/null 2>&1 ||
-  "$bin/pg_ctl.exe" -D "$data" -w -l "$FM_PG/pg.log" -o "-p 54399 -c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=200" start > /dev/null
+  "$bin/pg_ctl.exe" -D "$data" -w -l "$FM_PG/pg.log" -o "-p 54399 -c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=200" start > /dev/null 2>&1 < /dev/null # nothing inherited, else a pipe on this script never closes
 npx -y deno@2.9.9 run -A "$here/local-template.ts"

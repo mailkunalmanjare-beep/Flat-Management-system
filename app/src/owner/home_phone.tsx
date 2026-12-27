@@ -13,7 +13,7 @@ import { Menu } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { C, R, type Tone } from '../ui/theme';
 import { lastMonths, shortInr } from './home';
-import { BigContact, counts, flatLabel, Frame, Go, Load, Page, t, useOwner } from './ui';
+import { BigContact, counts, flatLabel, Frame, Go, Load, Page, t, useOwner, type Message } from './ui';
 
 const summary = (month: string, property: string | null) => row(db.rpc('dashboard_summary', { p_month: month, p_property: property }));
 
@@ -80,7 +80,7 @@ function Cell({ icon, label, value, after, color, right, onPress }: { icon: stri
   );
 }
 /** One person: who, where, how much or when, and two large buttons to reach them. */
-function Person({ name, phone, flat, big, chip, tone, message, onPress }: { name: string; phone?: string | null; flat: string; big: string; chip: string; tone: Tone; message: string; onPress: () => void }) {
+function Person({ name, phone, flat, big, chip, tone, message, onPress }: { name: string; phone?: string | null; flat: string; big: string; chip: string; tone: Tone; message: Message; onPress: () => void }) {
   return (
     <Card gap={12}>
       <Pressable role="button" onPress={onPress} style={{ gap: 12 }}>
@@ -102,7 +102,7 @@ export function LateScreen() {
           <Page gap={12} max={640}>
             {!all.length && <EmptyState icon="check" message={t.nobodyLate} />}
             {all.length > 0 && <View><T s={14} c={C.textMuted}>{t.peopleToPay(all.length)}</T><T s={30} w={600} lh={1.3}>{inr(all.reduce((a, x) => a + num(x.amount), 0))}</T></View>}
-            {all.map((x) => <Person key={x.flat_id} name={x.occupant_name ?? ''} phone={x.occupant_phone} flat={x.flat_number} big={inr(x.amount)} chip={t.daysLate(x.days_overdue)} tone="danger" message={t.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} onPress={() => nav.push('/flats/' + x.flat_id)} />)}
+            {all.map((x) => <Person key={x.flat_id} name={x.occupant_name ?? ''} phone={x.occupant_phone} flat={x.flat_number} big={inr(x.amount)} chip={t.daysLate(x.days_overdue)} tone="danger" message={(m) => m.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} onPress={() => nav.push('/flats/' + x.flat_id)} />)}
           </Page>
         )}
       </Load>
@@ -117,7 +117,7 @@ export function LeasesEndingScreen() {
   const list = (title: string, all: Rec[]) => all.length > 0 && (
     <Col gap={12}>
       <T w={600} h>{title}</T>
-      {all.map((l) => { const n = daysBetween(today(), l.end_date), name = l.occupants?.name ?? '', flat = flatLabel(l.flats); return <Person key={l.id} name={name} phone={l.occupants?.phone} flat={flat} big={fmtDate(l.end_date)} chip={t.daysLeft(n)} tone={n <= 7 ? 'danger' : n <= 30 ? 'warning' : 'neutral'} message={t.leaseEndMessage(name, flat, fmtDate(l.end_date))} onPress={() => nav.push('/flats/' + l.flat_id)} />; })}
+      {all.map((l) => { const n = daysBetween(today(), l.end_date), name = l.occupants?.name ?? '', flat = flatLabel(l.flats); return <Person key={l.id} name={name} phone={l.occupants?.phone} flat={flat} big={fmtDate(l.end_date)} chip={t.daysLeft(n)} tone={n <= 7 ? 'danger' : n <= 30 ? 'warning' : 'neutral'} message={(m) => m.leaseEndMessage(name, flat, fmtDate(l.end_date))} onPress={() => nav.push('/flats/' + l.flat_id)} />; })}
     </Col>
   );
   return (

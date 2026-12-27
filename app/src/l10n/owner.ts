@@ -1,5 +1,8 @@
-// Texts of the app: edit here.
+// English texts of the owner app: edit here (Hindi: owner.hi.ts, Marathi: owner.mr.ts).
 /* eslint-disable */
+import { lang, type Lang } from '../core/lang';
+import { hi } from './owner.hi';
+import { mr } from './owner.mr';
 type V = string | number | null | undefined;
 const pick = (o: Record<string, string>, k: V, other: V) => o[`${k}`] ?? `${other}`;
 
@@ -841,5 +844,20 @@ Please pay by ${due}.`,
   mtrSeePhoto: "See photo",
   mtrDelete: "Delete reading",
   mtrDeleteConfirm: "Delete this reading? Its unpaid bill is cancelled too.",
+  language: "Language",
+  languageHelp: "Language of the app",
+  messageLanguage: "Language of messages",
+  messageLanguageHelp: "SMS and WhatsApp to tenants go in this language: reminders, receipts, login details and light bills. For one tenant, you can choose another language in their details.",
+  messagesInLanguage: "Send messages to this tenant in",
+  sameForAll: "Same as for all",
+  translateTo: "Translate the message to:",
+  translateHelp: "Read the translation before you send it.",
+  /** Report headings come from the server in English. */
+  reportColumn: (c: V) => `${c}`,
 };
-export default en;
+export type Texts = typeof en;
+export const TEXTS: Record<Lang, Texts> = { en, hi, mr };
+/** The texts on the screen. One object that is refilled when the language changes: read it while drawing, never keep a copy at the top of a file. */
+const t: Texts = { ...TEXTS[lang.code] };
+lang.listen(() => void Object.assign(t, TEXTS[lang.code]));
+export default t;

@@ -3,12 +3,13 @@ import React, { createContext, useContext, useEffect, useState, type ReactNode }
 import { Pressable, View } from 'react-native';
 import { ApiFailure } from '../core/api';
 import { inr, num } from '../core/format';
+import { lang, LANGUAGES, type Lang } from '../core/lang';
 import type { MonthState, Rec } from '../core/money';
 import type { Nav } from '../core/nav';
 import { api, db, rows, type AppSession } from '../core/session';
 import { Store, use } from '../core/store';
 import { mimeOf, openUrl, pickFile, saveBytes, type Picked as PickedFile } from '../device';
-import t from '../l10n/owner';
+import t, { TEXTS, type Texts } from '../l10n/owner';
 import { Btn, Chip, Col, IconBtn, IconTile, Row, T } from '../ui/base';
 import { call } from '../ui/call';
 import { PillTabs, type TrackerLabels } from '../ui/data';
@@ -40,8 +41,12 @@ export function parentOf(path: string): string | null {
 class Counts extends Store {
   overdue = 0; complaints = 0; police = 0; agreements = 0; proofs = 0;
   properties: Rec[] = [];
+  /** P1-NOT-07: messages to tenants go in `language`, or in the tenant's own (by phone number). Loaded ahead, because a browser blocks a WhatsApp window that opens after waiting. */
+  language: Lang = 'en'; languages: Record<string, Lang> = {};
+  /** The texts for a message to this number. */
+  texts(phone?: string | null, chosen?: Lang | '' | null): Texts { return TEXTS[chosen || this.languages[phone ?? ''] || this.language]; }
   private at = 0; private run = 0; private who = '';
-  reset() { this.run++; Object.assign(this, { overdue: 0, complaints: 0, police: 0, agreements: 0, proofs: 0, properties: [], at: 0 }); selectedProperty.id = null; }
+  reset() { this.run++; Object.assign(this, { overdue: 0, complaints: 0, police: 0, agreements: 0, proofs: 0, properties: [], language: 'en', languages: {}, at: 0 }); selectedProperty.id = null; }
   async load(who = this.who, fresh = false) {
     if (who !== this.who) { this.reset(); this.who = who; }
     if (!fresh && Date.now() - this.at < 60000) return;
@@ -49,13 +54,14 @@ class Counts extends Store {
     const run = ++this.run, n = async (q: PromiseLike<{ count: number | null; error: any }>) => { const r = await q; if (r.error) throw r.error; return r.count ?? 0; };
     const head = (table: string) => db.from(table).select('id', { count: 'exact', head: true });
     try {
-      const [overdue, complaints, police, agreements, proofs, properties] = await Promise.all([
+      const [overdue, complaints, police, agreements, proofs, properties, settings, own] = await Promise.all([
         n(head('invoices').eq('status', 'OVERDUE')), n(head('complaints').in('status', ['OPEN', 'IN_PROGRESS', 'REOPENED']).is('deleted_at', null)),
         n(head('police_verifications').eq('status', 'APPROVED').is('owner_seen_at', null)), // ADR-043: certificates not downloaded yet
         n(head('rent_agreements').neq('status', 'WAITING_TENANT').is('owner_seen_at', null)), // ADR-044: changed since the owner last looked
         n(head('payment_proofs').eq('status', 'PENDING')), rows(db.from('properties').select('id,name').is('deleted_at', null).order('name')),
+        rows(db.from('org_settings').select('message_language').limit(1)), rows(db.from('occupants').select('phone,message_language').in('message_language', LANGUAGES.map((l) => l.value)).eq('status', 'ACTIVE').is('deleted_at', null)),
       ]);
-      if (run === this.run) { Object.assign(this, { overdue, complaints, police, agreements, proofs, properties }); this.changed(); }
+      if (run === this.run) { Object.assign(this, { overdue, complaints, police, agreements, proofs, properties, language: settings[0]?.message_language ?? 'en', languages: Object.fromEntries(own.map((o) => [o.phone, o.message_language])) }); this.changed(); }
     } catch { if (run === this.run) this.at = 0; } // again on the next page
   }
 }
@@ -111,7 +117,7 @@ function Banner() {
 }
 
 const badge = (n: number) => (n > 0 ? String(n) : null);
-const ROLE: Record<string, string> = { SUPER_ADMIN: t.roleSuperAdmin, OWNER_ADMIN: t.roleOwnerAdmin, STAFF: t.roleStaff };
+const roleName = (r = '') => ({ SUPER_ADMIN: t.roleSuperAdmin, OWNER_ADMIN: t.roleOwnerAdmin, STAFF: t.roleStaff } as Record<string, string>)[r] ?? r;
 const TAB: Record<string, number> = { '': 0, flats: 1, properties: 1, invoices: 2, payments: 2, complaints: 3, late: 0, 'leases-ending': 0, collection: 0 };
 export type FrameProps = { title: string; children: ReactNode; subtitle?: string | null; actions?: ReactNode; wide?: boolean };
 /** Sidebar + top bar + page panel around every signed-in page; title bar and tabs on phones. */
@@ -135,9 +141,9 @@ export function Frame({ title, children, subtitle, actions, wide }: FrameProps) 
       ]}
       general={[item(D.settings, t.navSettings, '/settings'), { d: D.help, label: t.navHelp, path: '#help', onPress: help }, { d: D.logout, label: t.signOut, path: '#logout', onPress: s.signOut }]}
       promo={<Promo title={t.promoTitle} body={t.promoBody} action={t.promoAction} onAction={() => nav.go('/residents')} />}
-      topBar={<TopBar name={s.me?.name ?? ''} role={ROLE[s.me?.role ?? ''] ?? s.me?.role ?? ''} hint={t.searchHint} onSearch={(q) => search(nav, q)} onMessages={() => nav.go('/notices')} onNotifications={() => nav.go('/complaints')} unread={c.complaints > 0}
+      topBar={<TopBar name={s.me?.name ?? ''} role={roleName(s.me?.role ?? undefined)} hint={t.searchHint} onSearch={(q) => search(nav, q)} onMessages={() => nav.go('/notices')} onNotifications={() => nav.go('/complaints')} unread={c.complaints > 0}
         property={c.properties.length ? <Pill h={40} label={c.properties.find((p) => p.id === sel.id)?.name ?? t.allProperties} items={[{ label: t.allProperties, on: !sel.id, onPress: () => sel.set(null) }, ...c.properties.map((p) => ({ label: p.name, on: p.id === sel.id, onPress: () => sel.set(p.id) }))]} /> : undefined}
-        menu={[{ label: t.security, onPress: () => nav.go('/security') }, { label: t.signOut, onPress: s.signOut }]} />}>
+        menu={[...LANGUAGES.map((l) => ({ label: l.label, on: l.value === lang.code, onPress: () => lang.set(l.value) })), { label: t.security, onPress: () => nav.go('/security') }, { label: t.signOut, onPress: s.signOut }]} />}>
       <View style={{ flex: 1 }}>
         <Banner />
         {phone && pair && <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8 }}><PillTabs labels={pair.labels} counts={pair.n} selected={pair.paths.indexOf(path)} onSelect={(i) => nav.go(pair.paths[i])} /></View>}
@@ -187,17 +193,20 @@ export function Section({ title, children }: { title: string; children?: ReactNo
 /** A label over its value; several side by side in <Facts>. */
 export const Fact = ({ label, value, c }: { label: string; value: string; c?: string }) => <View style={{ minWidth: 130, flexGrow: 1, flexBasis: 130, maxWidth: 240 }}><T s={13} c={C.textMuted}>{label}</T><T s={16} w={600} c={c}>{value}</T></View>;
 export const Facts = ({ children }: { children: ReactNode }) => <Row wrap top style={{ columnGap: 24, rowGap: 14 }}>{children}</Row>;
-/** Call + WhatsApp buttons. WhatsApp opens a chat with `message` typed in; the owner presses send there. */
-export function ContactButtons({ phone, name, message }: { phone?: string | null; name: string; message: string }) {
+/** Call + WhatsApp buttons. WhatsApp opens a chat with `message` typed in, in the tenant's language; the owner presses send there. */
+/** Writes the message with the texts of the tenant's language. */
+export type Message = (m: Texts) => string;
+const whatsapp = (phone: string, message: Message) => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message(counts.texts(phone)))}`);
+export function ContactButtons({ phone, name, message }: { phone?: string | null; name: string; message: Message }) {
   if (!phone) return null;
-  return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(phone, name, t)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)} /></Row>;
+  return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(phone, name, t)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => whatsapp(phone, message)} /></Row>;
 }
 
 /** Two large buttons, for phones. */
-export const BigContact = ({ phone, name, message }: { phone: string; name: string; message: string }) => (
+export const BigContact = ({ phone, name, message }: { phone: string; name: string; message: Message }) => (
   <Row gap={10}>
     <Btn style={{ flex: 1 }} icon="call_outlined" label={t.callTip} onPress={() => call(phone, name, t)} />
-    <Btn style={{ flex: 1, borderColor: C.success, paddingHorizontal: 10 }} kind="outlined" onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)}><Ic n="chat_outlined" size={18} color={C.success} /><T s={14} w={500} c={C.success}>{t.whatsappWord}</T></Btn>
+    <Btn style={{ flex: 1, borderColor: C.success, paddingHorizontal: 10 }} kind="outlined" onPress={() => whatsapp(phone, message)}><Ic n="chat_outlined" size={18} color={C.success} /><T s={14} w={500} c={C.success}>{t.whatsappWord}</T></Btn>
   </Row>
 );
 /** A row that opens something: picture, plain words, arrow. */
@@ -231,7 +240,7 @@ export const messageTone = (s: string): Tone => (({ SENT: 'primary', DELIVERED: 
 export const flatTone = (s: string): Tone => (s === 'OCCUPIED' ? 'success' : s === 'MAINTENANCE' ? 'warning' : 'neutral');
 export const Status = ({ s, tone }: { s: string; tone: (s: string) => Tone }) => <Chip label={t.enumLabel(s)} t={tone(s)} />;
 export const monthWord = (s: MonthState) => ({ paid: t.trkStPaid, partPaid: t.trkStPart, notPaid: t.trkStNotPaid, overdue: t.trkStOverdue, upcoming: t.trkStUpcoming, noBill: t.trkStNoBill })[s];
-export const trackerLabels: TrackerLabels = { month: t.trkMonth, billed: t.trkBilled, paid: t.trkPaid, balance: t.trkBalance, dueDate: t.trkDue, paidOn: t.trkPaidOn, status: t.trkStatus, receipt: t.trkReceipt, late: t.trkLate, state: monthWord };
+export const trackerLabels = (): TrackerLabels => ({ month: t.trkMonth, billed: t.trkBilled, paid: t.trkPaid, balance: t.trkBalance, dueDate: t.trkDue, paidOn: t.trkPaidOn, status: t.trkStatus, receipt: t.trkReceipt, late: t.trkLate, state: monthWord });
 
 // ---- files ----
 export const openPdf = async (path: string, name: string) => saveBytes(`${name}.pdf`, await api.getBytes(path), 'application/pdf', true);

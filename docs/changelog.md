@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P1-I18N-01, P1-NOT-07: the owner app in English, Hindi and Marathi (login page, More, Settings, the menu behind the name; the phone's own language at first), and the language of messages to tenants: one for all in Settings, another for one tenant in Add / Edit tenant. Used by SMS (reminder, receipt, login, payment link, voice notice) and the owner's WhatsApp messages. New notice: translate to a language and check it (`POST /notices/translate`, OpenAI `OPENAI_MODEL`). Migration 0034 (`org_settings.message_language`, `occupants.message_language`); `PUT /settings/message-language`. Error messages of the server, sign-in code SMS, PDFs and in-app notifications stay English.
 - P1-PROP-01/04/09, P1-OCC-01/02: easier phone screens for flats and tenants (computers keep theirs). Flats: All / Full / Empty / To pay with counts, one short line per flat, Add tenant or Add rent on the line. Flat page: who lives there with Call and WhatsApp, what is unpaid, then plain rows. Add tenant, Add flats: one question per page with Back and Next (`ui/steps.tsx`), rare fields under More choices. A new property asks only for its name. "Add occupant" is now "Add tenant". No server or database change.
 
 - P1-RPT-01/02: new owner home page on phones (computers keep theirs): rent received with a progress line and what is still to come, who is late, empty rooms, complaints, money spent and what is left. Late rent (every late person with Call and WhatsApp), leases ending soon and the last 6 months each open on their own page. No server change.

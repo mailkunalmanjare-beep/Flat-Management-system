@@ -144,6 +144,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OCC-08 | Lease end reminders on the dashboard (60/30/7 days) | Should |
 | P1-OCC-09 | Bring in an old register: photo of a page or Excel file → AI proposes rows (flat, tenant, mobile, family, rent, deposit, start) → owner corrects every row → Add all (each row saved on its own; rent makes a lease, only this month is billed) | Should |
 | P1-VOICE-01 | Voice for people who type slowly or cannot read: 🎤 Speak turns speech (Hindi, Marathi, English, mixed) into text in the complaint description, the notice message and the expense note; a tenant can add a voice note (≤ 2 min) to a complaint and an owner can send a notice as a voice message; the other side plays it. Recordings are private files; only the tenants of the notice's flats can play a voice notice. | Phase 1 |
+| P1-I18N-01 | The owner app in English, Hindi and Marathi, chosen on the login page, in More or in Settings, and remembered on the device | Must |
 
 **AC**
 - Phone is a valid Indian mobile (+91, 10 digits); stored in E.164.
@@ -229,6 +230,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-NOT-04 | Reminder on/off per organization and per flat; each flat can have its own reminder days (else the organization's) | Should |
 | P1-NOT-05 | Message log: channel, recipient, status (QUEUED/SENT/DELIVERED/FAILED), time | Must |
 | P1-NOT-06 | Message quota per plan; sends blocked with a clear message when the quota is used up | Must |
+| P1-NOT-07 | Language of messages to tenants (English, Hindi, Marathi): one for the organization, optionally another per tenant; SMS and the owner's WhatsApp messages use it. A notice can be translated and checked before it is sent | Must |
 
 **AC**
 - No reminder is sent for a PAID or CANCELLED invoice.

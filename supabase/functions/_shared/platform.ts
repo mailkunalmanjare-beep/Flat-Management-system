@@ -4,6 +4,7 @@ import { db, type Sql, tx } from "./db.ts";
 import { addDays, today } from "./dates.ts";
 import { downloadUrl, isKey, readFile } from "./files.ts";
 import { body, type Env, fail, forget, found, id, invalid, none, notFound, owner, superAdmin, trim } from "./http.ts";
+import { LANGS } from "./messages.ts";
 import { documentNumber, financialYear, num, paise, rupees } from "./money.ts";
 import { bool, date, dec, int, list, map, need, obj, oneOf, type Out, str, text } from "./valid.ts";
 
@@ -117,6 +118,11 @@ const PLAN = obj({
 export const sortedDays = (a: number[]) => [...new Set(a)].sort((x, y) => x - y);
 
 export function platformRoutes(app: Hono<Env>) {
+  app.put("/settings/message-language", async (c) => {
+    const t = owner(c), r = await body(c, obj({ language: need(oneOf(LANGS)) }));
+    await tx(t.userId, (sql) => sql`update org_settings set message_language = ${r.language} where org_id = ${t.orgId}`);
+    return none(c);
+  });
   app.put("/settings", async (c) => {
     const t = owner(c), r = await body(c, SETTINGS);
     if (r.lateFeeType === "PERCENT" && Number(r.lateFeeValue) > 100) invalid("A percentage late fee must be 100 or less", "lateFeeValue");

@@ -4,6 +4,7 @@ import { randomBytes, randomInt, scryptSync } from "node:crypto";
 import { ensureResident } from "./account.ts";
 import { db, type Sql, tx } from "./db.ts";
 import { env, fail, forget, found, notFound, same, type Tenant, trim } from "./http.ts";
+import { speaks } from "./messages.ts";
 import { sendAuto } from "./notify.ts";
 import { linkUser, occupantInfo } from "./occupant.ts";
 import { flatInfo } from "./property.ts";
@@ -61,10 +62,9 @@ async function givePassword(sql: Sql, orgId: string, inviteId: string): Promise<
 type Details = { id: string; appUrl: string; loginId: string; password: string };
 const details = (r: { id: string; phone: string; password: string }): Details => ({ id: r.id, appUrl: appUrl(), loginId: r.phone.replace("+91", ""), password: r.password });
 /** The sign-in details and, after the commit, an SMS. The password is not in the SMS: messages are kept in the log. */
-async function invited(t: Tenant, r: { id: string; flatId: string; name: string; phone: string; password: string }) {
+async function invited(t: Tenant, r: { id: string; occupantId: string; flatId: string; name: string; phone: string; password: string }) {
   const d = details(r);
-  const body = `Hello ${r.name}, you are invited to the resident app for flat ${(await flatInfo(t.orgId, r.flatId)).label}: ${d.appUrl}` +
-    ` Login ID: ${d.loginId}. Ask the person who invited you for the password.`;
+  const body = (await speaks(t.orgId, r.occupantId)).invite(r.name, (await flatInfo(t.orgId, r.flatId)).label, d.appUrl, d.loginId);
   await sendAuto(t.orgId, { channel: "SMS", recipient: r.phone, template: "RESIDENT_INVITE", body, relatedType: "INVITE", relatedId: r.id })
     .catch((e) => console.error("Invite SMS", e)); // the invite itself is saved; the owner can share it
   return d;

@@ -14,6 +14,7 @@ import { Btn, ErrorBanner, Row, T } from '../ui/base';
 import { Field, PasswordField, useForm } from '../ui/form';
 import { D, GoogleLogo, Ic, LineIcon } from '../ui/icons';
 import { useNav } from '../ui/routes';
+import { LanguagePicker } from '../ui/language';
 import { C, R } from '../ui/theme';
 
 const back = () => appLink ?? `${window.location.origin}/`;
@@ -31,7 +32,7 @@ async function google() {
   const r = await WebBrowser.openAuthSessionAsync(data.url!, appLink);
   if (r.type === 'success') await finishLogin(r.url);
 }
-const Page = ({ title, children }: { title: string; children: ReactNode }) => <AuthLayout tagline={t.authHeadline} body={t.authBody} title={title}><View style={{ gap: 14 }}>{children}</View></AuthLayout>;
+const Page = ({ title, children }: { title: string; children: ReactNode }) => <AuthLayout tagline={t.authHeadline} body={t.authBody} title={title}><View style={{ gap: 14 }}>{children}<LanguagePicker center /></View></AuthLayout>;
 /** Runs `f` and keeps its error for the page. */
 function useGuard() {
   const [error, set] = useState<string | null>(null);
@@ -46,7 +47,7 @@ function RoleCard({ on, d, label, caption, onPress }: { on?: boolean; d: string;
     </Pressable>
   );
 }
-const otpTexts = { mobile: t.mobile, invalidMobile: t.invalidMobile, sendCode: t.sendSmsCode, codeSentTo: t.smsCodeSentTo, code: t.smsCode, verify: t.verify, useAnotherNumber: t.useAnotherNumber, resend: t.resendCode };
+const otpTexts = () => ({ mobile: t.mobile, invalidMobile: t.invalidMobile, sendCode: t.sendSmsCode, codeSentTo: t.smsCodeSentTo, code: t.smsCode, verify: t.verify, useAnotherNumber: t.useAnotherNumber, resend: t.resendCode });
 /** `residentSignIn`: the phone app signs the tenant in here; without it the tenant website takes over. `notice`: why the person was signed out. */
 export function LoginScreen({ residentSignIn, notice }: { s: AppSession; residentSignIn?: (refreshToken: string) => Promise<unknown>; notice?: string | null }) {
   const [resident, setResident] = useState(false), [byPhone, setByPhone] = useState(false), g = useGuard();
@@ -66,7 +67,7 @@ export function LoginScreen({ residentSignIn, notice }: { s: AppSession; residen
           <Choice icon={<GoogleLogo />} label={t.continueWithGoogle} onPress={() => g.run(google)} />
           {byPhone ? (
             // ADR-031: Supabase makes and checks the code; our server delivers the SMS
-            <PhoneOtp t={otpTexts} send={async (phone) => { const { error } = await db.auth.signInWithOtp({ phone }); if (error) throw error; }} verify={async (phone, token) => { const { error } = await db.auth.verifyOtp({ phone, token, type: 'sms' }); if (error) throw error; }} />
+            <PhoneOtp t={otpTexts()} send={async (phone) => { const { error } = await db.auth.signInWithOtp({ phone }); if (error) throw error; }} verify={async (phone, token) => { const { error } = await db.auth.verifyOtp({ phone, token, type: 'sms' }); if (error) throw error; }} />
           ) : <Choice icon={<Ic n="smartphone" size={18} />} label={t.signInWithMobile} onPress={() => setByPhone(true)} />}
         </>
       )}

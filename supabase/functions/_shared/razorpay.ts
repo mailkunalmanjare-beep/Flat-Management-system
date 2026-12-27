@@ -7,6 +7,7 @@ import { invoice, openInvoices } from "./billing.ts";
 import { clock } from "./dates.ts";
 import { db, tx } from "./db.ts";
 import { admin, ApiException, body, type Env, fail, id, isUuid, owner, same } from "./http.ts";
+import { speaks } from "./messages.ts";
 import { inr, paise, rupees } from "./money.ts";
 import { sendAll, smsRs } from "./notify.ts";
 import { depositOfLease, occupantInfo } from "./occupant.ts";
@@ -74,7 +75,7 @@ async function createLink(t: { orgId: string; userId: string }, invoiceId: strin
   await tx(t.userId, async (sql) => {
     const row = { orgId: t.orgId, invoiceId: i.id, gatewayLinkId: link.id, shortUrl: link.short_url, amount: rupees(i.balance) };
     await sql`insert into payment_links ${sql(row)}`;
-    const text = `${org}: pay ${smsRs(i.balance)} for flat ${flat.number} (${i.invoiceNo}) here: ${link.short_url}`;
+    const text = (await speaks(t.orgId, i.occupantId, sql)).payLink({ org, amount: smsRs(i.balance), flat: flat.number, no: i.invoiceNo }, link.short_url);
     const m = { recipient: phone!, template: "PAYMENT_LINK", body: text, relatedType: "INVOICE", relatedId: i.id };
     if (phone) await sendAll(sql, t.orgId, sendBy.map((channel) => ({ channel, ...m })));
   });

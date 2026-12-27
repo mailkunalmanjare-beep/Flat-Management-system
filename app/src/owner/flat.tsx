@@ -85,7 +85,7 @@ function PhoneFlat({ d, after, property, chip, pay, edit, go }: { d: Data; after
         {who ? (
           <>
             <Row gap={12}><Initials name={who.name} size={46} /><View style={{ flex: 1 }}><T s={17} w={600}>{who.name}</T>{d.living.length > 1 && <T s={13} c={C.textMuted}>{d.living.filter((o) => o !== who).map((o) => o.name).join(', ')}</T>}</View></Row>
-            {who.phone ? <BigContact phone={who.phone} name={who.name} message={late ? t.overdueMessage(who.name, inr(due), f.number) : t.helloMessage(who.name)} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
+            {who.phone ? <BigContact phone={who.phone} name={who.name} message={late ? (x) => x.overdueMessage(who.name, inr(due), f.number) : (x) => x.helloMessage(who.name)} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
           </>
         ) : f.status === 'VACANT' ? (
           <View style={{ alignItems: 'center', gap: 12, paddingVertical: 8 }}><IconTile n="meeting_room_outlined" size={56} /><T s={18} w={600}>{t.flatIsEmpty}</T><Btn icon="person_add_alt" label={t.addTenant} style={{ alignSelf: 'stretch' }} onPress={add} /></View>
@@ -117,7 +117,7 @@ function Overview({ d, reload }: Tab) {
       </Facts></Card>
       <Card gap={12}>
         <Row gap={12}><View style={{ flex: 1 }}><H2>{t.trkTitle}</H2></View><View style={{ width: 110 }}><Select value={year} onChange={setYear} hint={t.trkMonth} options={years.map((y) => ({ value: y, label: String(y) }))} /></View></Row>
-        <MonthTracker rows={monthTracker(year, mine, d.payments, now)} labels={trackerLabels} onReceipt={(p) => openPdf(`/payments/${p.id}/receipt`, p.receipt_no)} />
+        <MonthTracker rows={monthTracker(year, mine, d.payments, now)} labels={trackerLabels()} onReceipt={(p) => openPdf(`/payments/${p.id}/receipt`, p.receipt_no)} />
       </Card>
       <Card gap={6}>
         <Toggle on={f.reminders_enabled} label={t.remindersForFlat} sub={t.remindersForFlatHelp} onChange={(v) => void put({ enabled: v, offsets: f.reminder_offsets })} />

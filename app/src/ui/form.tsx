@@ -1,6 +1,7 @@
 // Form fields with Flutter's Form behaviour: rules run on save, then while typing in a field that showed an error.
 import React, { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Switch as RNSwitch, TextInput, View, type TextInputProps } from 'react-native';
+import { uiWords } from '../core/lang';
 import { fmtDate, isoDate, toDate, two } from '../core/format';
 import { Btn, IconBtn, Row, T } from './base';
 import { Ic } from './icons';
@@ -65,7 +66,7 @@ export function Field({ f, k, rule, onChange, ...p }: Bound & Omit<InputProps, '
 }
 export function PasswordField(p: Parameters<typeof Field>[0]) {
   const [show, setShow] = useState(false);
-  return <Field autoCapitalize="none" autoCorrect={false} {...p} secureTextEntry={!show} suffix={<IconBtn n={show ? 'visibility_off' : 'visibility'} label={show ? 'Hide password' : 'Show password'} color={C.textSecondary} onPress={() => setShow(!show)} />} />;
+  return <Field autoCapitalize="none" autoCorrect={false} {...p} secureTextEntry={!show} suffix={<IconBtn n={show ? 'visibility_off' : 'visibility'} label={show ? uiWords.hidePassword : uiWords.showPassword} color={C.textSecondary} onPress={() => setShow(!show)} />} />;
 }
 
 export type Option<X = any> = { value: X; label: string };
@@ -85,7 +86,7 @@ export function SelectField<X>({ f, k, rule, onChange, ...p }: Bound & Omit<Para
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** Calendar; resolves with yyyy-MM-dd or undefined. */
 export const pickDate = (o: { value?: string | null; first: string; last: string; title?: string; cancel?: string }) => openDialog<string>((close) => <Calendar {...o} close={close} />);
-function Calendar({ value, first, last, title, cancel = 'Cancel', close }: { value?: string | null; first: string; last: string; title?: string; cancel?: string; close: (v?: string) => void }) {
+function Calendar({ value, first, last, title, cancel = uiWords.cancel, close }: { value?: string | null; first: string; last: string; title?: string; cancel?: string; close: (v?: string) => void }) {
   const now = isoDate(new Date()), start = value ?? now, clamped = start < first ? first : start > last ? last : start;
   const [sel, setSel] = useState(clamped), [m, setM] = useState(clamped.slice(0, 7)), [years, setYears] = useState(false);
   const y = +m.slice(0, 4), mo = +m.slice(5) - 1, lead = new Date(y, mo, 1).getDay(), n = new Date(y, mo + 1, 0).getDate();
@@ -99,7 +100,7 @@ function Calendar({ value, first, last, title, cancel = 'Cancel', close }: { val
     <Dialog small width={320} title={title ?? fmtDate(sel)} close={() => close()} actions={[{ label: cancel, kind: 'text', onPress: () => close() }, { label: 'OK', testID: 'dateOk', onPress: () => close(sel) }]}>
       <Row>
         <Pressable role="button" onPress={() => setYears(!years)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 44 }}><T w={500}>{`${MONTHS[mo]} ${y}`}</T><Ic n={years ? 'arrow_drop_up' : 'arrow_drop_down'} size={22} /></Pressable>
-        {!years && <><IconBtn n="chevron_left" label="Previous month" disabled={m <= first.slice(0, 7)} onPress={() => move(-1)} /><IconBtn n="chevron_right" label="Next month" disabled={m >= last.slice(0, 7)} onPress={() => move(1)} /></>}
+        {!years && <><IconBtn n="chevron_left" label={uiWords.prevMonth} disabled={m <= first.slice(0, 7)} onPress={() => move(-1)} /><IconBtn n="chevron_right" label={uiWords.nextMonth} disabled={m >= last.slice(0, 7)} onPress={() => move(1)} /></>}
       </Row>
       {years ? (
         <ScrollView style={{ height: 290 }}><Row wrap>{list.map((v) => <Pressable key={v} role="button" onPress={() => { const t = `${v}-${m.slice(5)}`, c = t < first.slice(0, 7) ? first.slice(0, 7) : t > last.slice(0, 7) ? last.slice(0, 7) : t; setM(c); setYears(false); }} style={{ width: '33.3%', height: 44, alignItems: 'center', justifyContent: 'center' }}><View style={{ paddingHorizontal: 16, paddingVertical: 5, borderRadius: 99, backgroundColor: v === y ? C.primary : undefined }}><T c={v === y ? '#fff' : undefined}>{v}</T></View></Pressable>)}</Row></ScrollView>
@@ -114,7 +115,7 @@ export function DateInput({ value, onChange, label, first = '1920-01-01', last =
   const open = async () => { const d = await pickDate({ value: value ?? start, first, last }); if (d) onChange(d); };
   return (
     <Pressable testID={testID} role="button" aria-label={`${label}: ${value ? fmtDate(value) : ''}`} disabled={off} onPress={open}>
-      <Frame label={label} error={error} help={help} off={off}><Row style={{ paddingLeft: 14, paddingRight: clear && value ? 0 : 12 }}><View style={{ flex: 1 }}><T>{value ? fmtDate(value) : ' '}</T></View>{clear && value ? <IconBtn n="close" label="Clear" size={18} onPress={() => onChange(null)} /> : <Ic n="event" color={C.textSecondary} />}</Row></Frame>
+      <Frame label={label} error={error} help={help} off={off}><Row style={{ paddingLeft: 14, paddingRight: clear && value ? 0 : 12 }}><View style={{ flex: 1 }}><T>{value ? fmtDate(value) : ' '}</T></View>{clear && value ? <IconBtn n="close" label={uiWords.clear} size={18} onPress={() => onChange(null)} /> : <Ic n="event" color={C.textSecondary} />}</Row></Frame>
     </Pressable>
   );
 }
@@ -138,7 +139,7 @@ export function Segmented<X>({ value, options, onChange, off }: { value: X; opti
   return <Row wrap style={{ backgroundColor: C.surfaceAlt, borderRadius: 24, padding: 4, alignSelf: 'flex-start' }}>{options.map((o, i) => { const on = o.value === value; return <Pressable key={i} role="button" aria-selected={on} disabled={off} onPress={() => onChange(o.value)} style={{ minHeight: 38, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 99, backgroundColor: on ? C.surface : undefined, boxShadow: on ? '0 2px 6px rgba(0,0,0,0.06)' : undefined }}><T s={13} w={500} c={on ? C.text : C.textSecondary}>{o.label}</T></Pressable>; })}</Row>;
 }
 /** A form in a dialog; `save` throws to stay open with the message shown. */
-export function FormDialog({ title, close, save, f, children, saveLabel = 'Save', cancelLabel = 'Cancel', width, danger, off }: { title: string; close: (v?: any) => void; save: () => Promise<unknown>; f?: FormState<any>; children?: ReactNode; saveLabel?: string; cancelLabel?: string; width?: number; danger?: boolean; off?: boolean }) {
+export function FormDialog({ title, close, save, f, children, saveLabel = uiWords.save, cancelLabel = uiWords.cancel, width, danger, off }: { title: string; close: (v?: any) => void; save: () => Promise<unknown>; f?: FormState<any>; children?: ReactNode; saveLabel?: string; cancelLabel?: string; width?: number; danger?: boolean; off?: boolean }) {
   return <Dialog title={title} width={width} close={() => close()} actions={[{ label: cancelLabel, kind: 'text', onPress: () => close() }, { label: saveLabel, danger, disabled: off, testID: 'save', onPress: async () => { if (f && !f.ok()) return; const r = await save(); close(r ?? true); } }]}><View style={{ gap: 14 }}>{children}</View></Dialog>;
 }
 export { Bind, Btn, toDate };

@@ -14,7 +14,7 @@ import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { act, Dialog, openDialog } from '../ui/overlay';
 import { C, FONT, R, usePhone } from '../ui/theme';
-import { amount, amountOf, ask, ContactButtons, FieldRow, FlatField, flatLabel, flatWhere, Frame, invoiceTone, Load, openPdf, openStored, Page, refreshCounts, selectedProperty, Status, t, upload, write } from './ui';
+import { amount, amountOf, ask, ContactButtons, counts, FieldRow, FlatField, flatLabel, flatWhere, Frame, invoiceTone, Load, openPdf, openStored, Page, refreshCounts, selectedProperty, Status, t, upload, write } from './ui';
 
 /** Hundredths, so units and money stay exact; NaN while the text is no number. */
 const cents = (v: unknown) => (String(v ?? '').trim() === '' ? NaN : Math.round(Number(amountOf(String(v))) * 100));
@@ -178,7 +178,7 @@ function MeterRow({ f, view, read, open, photo }: { f: Rec; view: View4; read: b
         </View>
         {(view === 'due' || (read && bill != null)) && <Col gap={2} style={{ alignItems: 'flex-end' }}><T w={600}>{inr(bill)}</T>{view !== 'due' && last?.invoices && <Status s={last.invoices.status} tone={invoiceTone} />}</Col>}
       </Pressable>
-      {view === 'due' ? <ContactButtons phone={o?.phone} name={o?.name ?? ''} message={t.mtrRemind(o?.name ?? '', flatLabel(f), inr(f.due))} />
+      {view === 'due' ? <ContactButtons phone={o?.phone} name={o?.name ?? ''} message={(m) => m.mtrRemind(o?.name ?? '', flatLabel(f), inr(f.due))} />
         : !read && <Pressable testID={'meterPhoto' + f.id} role="button" aria-label={`${t.mtrPhoto} ${flatLabel(f)}`} onPress={() => void act(photo)} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primarySoft, opacity: pressed ? 0.6 : 1 })}><Ic n="photo_camera" size={22} color={C.primary} /></Pressable>}
     </Row>
   );
@@ -256,7 +256,7 @@ function BigNumber({ f, rule, auto }: { f: FormState<any>; rule: (v: string) => 
 }
 /** After saving: tell the tenant, or go straight to the next meter. */
 function Saved({ m, left, next, close, go }: { m: Rec; left: number; next?: Rec; close: () => void; go: () => unknown }) {
-  const billed = !!m.invoiceId, text = t.mtrMessage(m.name, flatLabel(m.flat), m.before, m.now, num(m.units), unit(m.rate), inr(m.amount, true), fmtDate(m.due));
+  const billed = !!m.invoiceId, text = counts.texts(m.phone).mtrMessage(m.name, flatLabel(m.flat), m.before, m.now, num(m.units), unit(m.rate), inr(m.amount, true), fmtDate(m.due));
   return (
     <Dialog small title={billed ? t.mtrBilled(inr(m.amount, true)) : t.mtrSaved} icon={<Ic n="check_circle" size={48} color={C.success} />} close={close} actions={[
       { label: t.close, kind: 'text', onPress: close }, ...(billed && m.phone ? [{ label: t.shareWhatsapp, icon: 'chat_outlined', kind: 'outlined' as const, onPress: () => openUrl(`https://wa.me/${m.phone.replace('+', '')}?text=${encodeURIComponent(text)}`) }] : []),

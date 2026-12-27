@@ -530,6 +530,8 @@ let made = 0;
 /** Adds, changes or deletes a property, block or flat in the sample, with the server's main refusals (property.ts). null = some other request. */
 export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}): Rec | null {
   if (/^\/(occupants\/[^/]+\/invite|invites\/[^/]+\/password)$/.test(path)) return { id: 'i1', appUrl: 'https://flatapp-resident.vercel.app', password: 'KMPT4827' };
+  if (path === '/settings/message-language') { l.org_settings[0].message_language = b.language; return {}; }
+  if (path === '/notices/translate') return ({ en: { title: 'Water supply', body: 'There will be no water tomorrow from 10 to 2.' }, hi: { title: 'पानी की सूचना', body: 'कल 10 से 2 बजे तक पानी नहीं आएगा।' }, mr: { title: 'पाण्याची सूचना', body: 'उद्या 10 ते 2 पर्यंत पाणी येणार नाही.' } } as Rec)[b.to];
   if (path === '/settings/electricity-rate') { l.org_settings[0].electricity_rate = Number(b.rate); return {}; }
   if (path.startsWith('/meter-readings')) return meterSave(l, method, path, b);
   if (path === '/register/read') { // a register page as the AI would read it: two flats found, one to choose

@@ -6,7 +6,7 @@ import { fmtDate, fmtDateTime, inr } from '../core/format';
 import type { Rec } from '../core/money';
 import { Rules } from '../core/rules';
 import { api, db, row, rows } from '../core/session';
-import { Btn, Card, Chip, Col, EmptyState, H2, Row, Spinner, T } from '../ui/base';
+import { ChoiceChip, Btn, Card, Chip, Col, EmptyState, H2, Row, Spinner, T } from '../ui/base';
 import { PillTabs, Table } from '../ui/data';
 import { Field, FormDialog, PasswordField, SelectField, Toggle, useForm } from '../ui/form';
 import { D, Ic, LineIcon } from '../ui/icons';
@@ -15,8 +15,10 @@ import { act, openDialog, toast } from '../ui/overlay';
 import { C, productName, usePhone } from '../ui/theme';
 import { parseOffsets } from './flat';
 import { UpiQrCard } from './proofs';
+import { LanguagePicker } from '../ui/language';
+import { LANGUAGES, type Lang } from '../core/lang';
 import { RegisterTab } from './register';
-import { amount, amountOf, Fact, Facts, FieldRow, Filter, Frame, Load, options, Page, pickAndUpload, required, Section, t, useOwner } from './ui';
+import { amount, amountOf, counts, Fact, Facts, FieldRow, Filter, Frame, Load, options, Page, pickAndUpload, required, Section, t, useOwner } from './ui';
 
 async function load() {
   const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
@@ -37,12 +39,23 @@ export function SettingsScreen() {
         {(d, reload) => (
           <Page>
             <PillTabs labels={[t.organization, t.billingRules, t.regTab, t.subscription, t.auditLog]} selected={tab} onSelect={setTab} />
+            {tab === 0 && <LanguageCard s={d.settings} onSaved={reload} />}
             {tab === 0 && <OrgTab org={d.org} settings={d.settings} onSaved={async () => { await Promise.all([reload(), s.reload()]); }} />}
             {tab === 1 && <><RulesTab s={d.settings} onSaved={reload} /><MainMeters list={d.properties} onSaved={reload} /></>}{tab === 2 && <RegisterTab />}{tab === 3 && <Plan {...d} />}{tab === 4 && <Audit list={d.audit} />}
           </Page>
         )}
       </Load>
     </Frame>
+  );
+}
+/** P1-I18N-01 the language of the app; P1-NOT-07 the language of messages to tenants. Both are saved at once. */
+function LanguageCard({ s, onSaved }: { s: Rec; onSaved: () => Promise<void> }) {
+  const set = async (language: Lang) => { await api.put('/settings/message-language', { language }); counts.language = language; toast(t.saved); await onSaved(); };
+  return (
+    <Card gap={10}>
+      <H2>{t.languageHelp}</H2><LanguagePicker />
+      <H2>{t.messageLanguage}</H2><Row wrap gap={8}>{LANGUAGES.map((l) => <ChoiceChip key={l.value} testID={'message-' + l.value} label={l.label} on={l.value === (s.message_language ?? 'en')} onPress={() => void act(() => set(l.value))} />)}</Row><T s={13} c={C.textMuted}>{t.messageLanguageHelp}</T>
+    </Card>
   );
 }
 /** P3-OPR-06: which buildings have the owner's main meter over the tenants' sub-meters. */

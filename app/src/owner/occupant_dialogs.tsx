@@ -2,6 +2,7 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { LANGUAGES, type Lang } from '../core/lang';
 import { addDays, fmtDate, inr, isoDate, num, ordinal, toDate, today } from '../core/format';
 import type { Rec } from '../core/money';
 import { Rules } from '../core/rules';
@@ -14,7 +15,7 @@ import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
 import { Steps, type Step } from '../ui/steps';
 import { C, R, usePhone } from '../ui/theme';
 import { payModes } from './billing_dialogs';
-import { allFlats, amount, amountOf, fetched, FieldRow, FlatField, flatLabel, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
+import { counts, allFlats, amount, amountOf, fetched, FieldRow, FlatField, flatLabel, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
 
 type Close = (v?: any) => void;
 const ask = async (render: (close: Close) => React.ReactNode) => { const ok = !!(await openDialog<unknown>(render)); if (ok) refreshCounts(); return ok; };
@@ -38,13 +39,15 @@ const MeterStart = ({ f }: { f: FormState<any> }) => (
     <FieldRow><Field f={f} k="meter" label={t.meterStartReading} inputMode="decimal" rule={(x) => !!x.trim() && amount(true)(x)} />{!!f.v.meter.trim() && <DateField f={f} k="meterOn" label={t.meterStartDate} last={today()} />}</FieldRow>
   </Col>
 );
+/** P1-NOT-07: '' = the language of all messages (Settings). */
+const MessagesIn = ({ f }: { f: FormState<any> }) => <SelectField f={f} k="language" label={t.messagesInLanguage} options={[{ value: '', label: `${t.sameForAll} (${LANGUAGES.find((l) => l.value === counts.language)!.label})` }, ...LANGUAGES]} />;
 const Invite = ({ f }: { f: FormState<any> }) => <Check on={f.v.invite} label={t.sendResidentInvite} sub={t.sendResidentInviteHelp} onChange={(invite) => f.set({ invite })} />;
 /** The current people of a flat (tenants, family, owner living there). */
 const occupantsOf = (flatId: string) => rows(db.from('occupants').select('id, name, phone, kind').eq('flat_id', flatId).eq('status', 'ACTIVE').is('deleted_at', null).order('created_at'));
 
 /** ADR-050: the login ID and password after an invite. `invite` is the server's answer: {id, appUrl, password}. The password is shown only now. */
-export function showInvited({ name, phone, invite }: { name: string; phone: string; invite: Rec }) {
-  const message = t.inviteMessage(name, invite.appUrl ?? '', local(phone), invite.password ?? ''), line = (k: string, v: string) => <Row gap={8} style={{ paddingVertical: 4 }}><View style={{ width: 130 }}><T c={C.textMuted}>{k}</T></View><View style={{ flex: 1 }}><T w={600} sel>{v}</T></View></Row>;
+export function showInvited({ name, phone, invite, language }: { name: string; phone: string; invite: Rec; language?: Lang | '' }) {
+  const message = counts.texts(phone, language).inviteMessage(name, invite.appUrl ?? '', local(phone), invite.password ?? ''), line = (k: string, v: string) => <Row gap={8} style={{ paddingVertical: 4 }}><View style={{ width: 130 }}><T c={C.textMuted}>{k}</T></View><View style={{ flex: 1 }}><T w={600} sel>{v}</T></View></Row>;
   return openDialog((close) => (
     <Dialog title={t.inviteCreated} icon={<Ic n="check_circle" size={40} color={C.success} />} close={() => close()} actions={[
       { label: t.close, kind: 'text', onPress: () => close() }, { label: t.copyDetails, icon: 'copy', kind: 'text', onPress: async () => { await Clipboard.setStringAsync(message); toast(t.detailsCopied); } },
@@ -79,19 +82,19 @@ export async function occupantDialog({ flatId, occupant, easy }: { flatId?: stri
   return ok;
 }
 function OccupantDialog({ flatId, o, close, onInvited }: { flatId: string; o?: Rec; close: Close; onInvited: (x: Parameters<typeof showInvited>[0]) => void }) {
-  const f = useForm({ name: o?.name ?? '', phone: local(o?.phone), email: o?.email ?? '', invite: !o });
+  const f = useForm({ name: o?.name ?? '', phone: local(o?.phone), email: o?.email ?? '', invite: !o, language: (o?.message_language ?? '') as Lang | '' });
   const save = async () => {
-    const name = f.v.name.trim(), phone = e164(f.v.phone), body = { flatId, name, phone, email: f.v.email.trim() || null, kind: o?.kind ?? 'TENANT' };
+    const name = f.v.name.trim(), phone = e164(f.v.phone), body = { flatId, name, phone, email: f.v.email.trim() || null, kind: o?.kind ?? 'TENANT', ...(f.v.language !== (o?.message_language ?? '') ? { messageLanguage: f.v.language } : {}) };
     if (o) return api.put('/occupants/' + o.id, body);
     // ADR-039: a number that belongs to someone else stops the save here, before the tenant exists
     if (f.v.invite) await api.post('/invites/check', { name, phone });
     const r = await api.post('/occupants', body);
-    if (f.v.invite) onInvited({ name, phone, invite: await api.post(`/occupants/${r.id}/invite`, { name, phone }) });
+    if (f.v.invite) onInvited({ name, phone, language: f.v.language, invite: await api.post(`/occupants/${r.id}/invite`, { name, phone }) });
     return true;
   };
   return (
     <FormDialog title={o ? t.editOccupant : t.addOccupant} width={520} close={close} f={f} save={save}>
-      <T c={C.textMuted}>{t.occupantShortHelp}</T><Field f={f} k="name" label={t.fullName} autoCapitalize="words" rule={required} /><Mobile f={f} /><Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />{!o && <Invite f={f} />}
+      <T c={C.textMuted}>{t.occupantShortHelp}</T><Field f={f} k="name" label={t.fullName} autoCapitalize="words" rule={required} /><Mobile f={f} /><Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} /><MessagesIn f={f} />{!o && <Invite f={f} />}
     </FormDialog>
   );
 }
@@ -221,7 +224,7 @@ export async function tenantForm(p: TenantForm): Promise<boolean> {
 function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTenant, tenant: here, close, onInvited }: TenantForm & { close: Close; onInvited: (x: Parameters<typeof showInvited>[0]) => void }) {
   const phone = usePhone(), [more, setMore] = useState(false), leased = useRef(false); // saved by an earlier try whose invite failed
   // tenant = already in the chosen flat, without a lease
-  const f = useForm({ flat: flatId ?? null, tenant: (here ?? null) as Rec | null, name: here?.name ?? '', phone: local(here?.phone), email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true }), v = f.v;
+  const f = useForm({ flat: flatId ?? null, tenant: (here ?? null) as Rec | null, name: here?.name ?? '', phone: local(here?.phone), email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true, language: '' as Lang | '' }), v = f.v;
   const needsLease = () => !leased.current && flats.some((x) => x.id === f.v.flat && x.status !== 'OCCUPIED');
   const pickFlat = async (id: string | null) => {
     leased.current = false;
@@ -236,17 +239,17 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
     const x = f.v, name = x.name.trim().replace(/\s+/g, ' '), phone = e164(x.phone);
     // someone already in the flat (same mobile or name) is used again, never added twice
     let id: string | undefined = (await people(x.flat!)).find((o) => o.phone === phone || o.name.trim().toLowerCase() === name.toLowerCase())?.id;
-    const invite = inviteTenant || x.invite;
+    const invite = inviteTenant || x.invite, language = x.language ? { messageLanguage: x.language } : {};
     // ADR-039: a number that belongs to someone else stops the save here
     if (invite) await api.post('/invites/check', { ...(id ? { occupantId: id } : {}), name, phone });
     if (needsLease()) {
       const terms = { flatId: x.flat, startDate: x.start, endDate: x.end, monthlyRent: Number(amountOf(x.rent)), depositAmount: Number(amountOf(x.deposit)), dueDay: +x.dueDay, graceDays: +x.grace, ...meterTerms(x) };
-      if (id) await api.post('/leases', { ...terms, occupantId: id }); else id = (await api.post('/occupants/onboard', { ...terms, name, phone, email: x.email.trim() || null })).occupantId;
+      if (id) await api.post('/leases', { ...terms, occupantId: id }); else id = (await api.post('/occupants/onboard', { ...terms, name, phone, email: x.email.trim() || null, ...language })).occupantId;
       leased.current = true;
     }
-    id ??= (await api.post('/occupants', { flatId: x.flat, name, phone, kind: 'TENANT' })).id;
+    id ??= (await api.post('/occupants', { flatId: x.flat, name, phone, kind: 'TENANT', ...language })).id;
     if (invite) {
-      try { onInvited({ name, phone, invite: await api.post(`/occupants/${id}/invite`, { name, phone }) }); } catch (e) {
+      try { onInvited({ name, phone, language: x.language, invite: await api.post(`/occupants/${id}/invite`, { name, phone }) }); } catch (e) {
         if (inviteTenant) throw e; // Add occupant: the tenant is saved even if the invite fails; it can be sent again from Resident app → Invites
       }
     }
@@ -266,7 +269,7 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
           })}</Row></Col>
         ))}</Col>,
       }]),
-      { title: t.whoTenant, help: chosen && t.flatNo(flatLabel(chosen)), ok, body: <Col gap={16}>{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}<Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} /><Mobile f={f} /></Col> },
+      { title: t.whoTenant, help: chosen && t.flatNo(flatLabel(chosen)), ok, body: <Col gap={16}>{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}<Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} /><Mobile f={f} />{!v.tenant && <MessagesIn f={f} />}</Col> },
       ...(lease ? [{
         title: t.howMuchRent, ok, body: (
           <Col gap={16}>
@@ -294,6 +297,7 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
       <FlatField f={f} flats={flats} onChange={(id) => void pickFlat(id)} />{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}
       <Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} />
       <FieldRow><Mobile f={f} />{!inviteTenant && !v.tenant && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</FieldRow>
+      {!v.tenant && <MessagesIn f={f} />}
       {(!inviteTenant || needsLease()) && (
         <Col gap={14}>
           <T w={600}>{t.rentAndPayment}</T><FieldRow><DateField f={f} k="start" label={t.leaseStartDate} /><DateField f={f} k="end" label={t.endDateOptional} first={v.start} clear /></FieldRow>

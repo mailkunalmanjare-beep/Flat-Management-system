@@ -2,6 +2,7 @@
 import { setStringAsync } from 'expo-clipboard';
 import React, { useState } from 'react';
 import { View } from 'react-native';
+import { LANGUAGES } from '../core/lang';
 import { addDays, daysBetween, fmtDate, indianMobile, inr, num, ordinal, phoneLabel, toDate, today } from '../core/format';
 import { openUrl } from '../device';
 import { Btn, Card, Chip, Col, EmptyState, H2, IconBtn, Initials, Line, Row, SectionTitle, T, Tile } from '../ui/base';
@@ -34,7 +35,7 @@ export function MoreScreen() {
         <Card pad={12}>
           {link('verified_user_outlined', t.myProfile, '/more/profile')}{link('description_outlined', t.lease, '/more/lease')}{link('family_restroom', t.family, '/more/family')}{link('folder_outlined', t.documents, '/more/documents')}
           {s.isPrimary && link('local_police_outlined', t.policeVerification, '/more/police')}{s.isPrimary && link('description_outlined', t.rentAgreement, '/more/agreement', s.agreementDue)}
-          <Tile pad={4} icon="translate" title={t.language} trail={<View style={{ width: 130 }}><Select<Lang> testID="language" hint={t.language} value={lang.code} onChange={(v) => lang.set(v)} options={[{ value: 'en', label: 'English' }, { value: 'hi', label: 'हिन्दी' }, { value: 'mr', label: 'मराठी' }]} /></View>} />
+          <Tile pad={4} icon="translate" title={t.language} trail={<View style={{ width: 130 }}><Select<Lang> testID="language" hint={t.language} value={lang.code} onChange={(v) => lang.set(v)} options={LANGUAGES} /></View>} />
         </Card>
         <Card pad={12}>
           <Tile pad={4} testID="signOut" icon="logout" title={t.signOut} onPress={s.signOut} />

@@ -1,5 +1,6 @@
 // Port of admin_web/lib/screens/work_screens.dart: complaints, notices and the message log, reports.
 import React, { useState } from 'react';
+import { LANGUAGES, type Lang } from '../core/lang';
 import { View } from 'react-native';
 import { daysBetween, fmtDate, fmtDateTime, fmtPeriod, inr, isoDate, today } from '../core/format';
 import { useLive } from '../core/live';
@@ -123,11 +124,14 @@ function Notices() {
 function NewNotice({ properties, flats, close }: { properties: Rec[]; flats: Rec[]; close: (v?: any) => void }) {
   const [voice, setVoice] = useState<Picked | null>(null);
   const f = useForm({ title: '', message: '', audience: 'ALL', property: null as string | null, flats: [] as string[], channels: ['PUSH'] }), v = f.v, flip = (l: string[], x: string) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x]);
+  const translate = async (to: Lang) => { const r = await api.post('/notices/translate', { title: f.v.title.trim(), body: f.v.message.trim(), to }); f.set({ title: r.title, message: r.body }); };
   const save = async () => { const x = f.v, voiceKey = voice ? await upload('notices', voice) : null; return api.post('/notices', { title: x.title.trim(), body: x.message.trim(), voiceKey, audience: x.audience, propertyId: x.audience === 'PROPERTY' ? x.property : null, flatIds: x.audience === 'FLATS' ? x.flats : [], channels: x.channels }); };
   return (
     <FormDialog title={t.newNotice} saveLabel={t.publish} width={560} close={close} f={f} save={save}>
       <Field f={f} k="title" label={t.title} rule={required} /><Field f={f} k="message" label={t.message} lines={5} rule={(x) => !x.trim() && !voice && t.required} />
-      <Row wrap gap={8}><SpeakButton words={t.voice} toText={speak} onText={(s) => f.set({ message: addText(f.v.message, s) })} /><VoiceNote words={t.voice} value={voice} onChange={setVoice} /></Row><SelectField f={f} k="audience" label={t.audience} options={options(['ALL', 'PROPERTY', 'FLATS'])} />
+      <Row wrap gap={8}><SpeakButton words={t.voice} toText={speak} onText={(s) => f.set({ message: addText(f.v.message, s) })} /><VoiceNote words={t.voice} value={voice} onChange={setVoice} /></Row>
+      {!!(v.title.trim() || v.message.trim()) && <Col gap={6}><T s={13} w={500}>{t.translateTo}</T><Row wrap gap={8}>{LANGUAGES.map((l) => <Btn key={l.value} small kind="outlined" testID={'translate-' + l.value} label={l.label} onPress={() => translate(l.value)} />)}</Row><T s={13} c={C.textMuted}>{t.translateHelp}</T></Col>}
+      <SelectField f={f} k="audience" label={t.audience} options={options(['ALL', 'PROPERTY', 'FLATS'])} />
       {v.audience === 'PROPERTY' && <SelectField f={f} k="property" label={t.property} options={properties.map((p) => ({ value: p.id, label: p.name }))} rule={required} />}
       {v.audience === 'FLATS' && <Bind f={f} k="flats" rule={(x) => !x.length && t.required}><Row wrap gap={6}>{flats.map((x) => <ChoiceChip key={x.id} label={flatLabel(x)} on={v.flats.includes(x.id)} onPress={() => f.set({ flats: flip(f.v.flats, x.id) })} />)}</Row>{f.err.flats && <T s={12} c={C.danger}>{f.err.flats}</T>}</Bind>}
       <T w={600}>{t.channels}</T><Row wrap gap={8}>{['PUSH', 'SMS', 'WHATSAPP'].map((x) => <ChoiceChip key={x} label={t.enumLabel(x)} on={v.channels.includes(x)} onPress={() => f.set({ channels: flip(f.v.channels, x) })} />)}</Row><T s={13} c={C.textMuted}>{t.channelsHelp}</T>
@@ -166,7 +170,7 @@ export function ReportsScreen() {
             </Filters>
             <Load of={q}>
               {({ r }) => !r ? <EmptyState icon="door_front_door_outlined" message={t.chooseFlatForLedger} /> : !r.rows.length ? <EmptyState icon="bar_chart_outlined" message={t.noReportRows} /> : (
-                <Table columns={r.columns} numeric={r.moneyColumns ?? []} rows={(r.rows as unknown[][]).map((x) => x.map((v, i) => word(v, (r.moneyColumns ?? []).includes(i))))} />
+                <Table columns={r.columns.map(t.reportColumn)} numeric={r.moneyColumns ?? []} rows={(r.rows as unknown[][]).map((x) => x.map((v, i) => word(v, (r.moneyColumns ?? []).includes(i))))} />
               )}
             </Load>
           </Page>

@@ -1,4 +1,5 @@
 // Port of ui_kit/lib/src/format.dart and indianMobile() in phone_otp.dart.
+import { lang } from './lang';
 export const num = (v: unknown): number => (v == null || v === '' ? 0 : Number(v)); // display only, never for sums sent back
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const two = (n: number) => String(n).padStart(2, '0');
@@ -27,7 +28,8 @@ export const fmtDateTime = (v: string | Date | null | undefined) => (v ? `${fmtD
 /** "2026-12" → "Dec 2026". */
 export const fmtPeriod = (p: string | null | undefined) => (p ? `${MON[+p.slice(5, 7) - 1]} ${p.slice(0, 4)}` : '—');
 export const monthName = (p: string) => MON[+p.slice(5, 7) - 1];
-export const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+/** 5 → "5th"; Hindi and Marathi write only the number. */
+export const ordinal = (n: number) => lang.code !== 'en' ? String(n) : n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
 /** "98765 43210", "+91 98765-43210", "09876543210" → "+919876543210"; null when it is no Indian mobile. */
 export function indianMobile(input: string): string | null {

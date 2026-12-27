@@ -2,6 +2,7 @@
 import React, { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { uiWords } from '../core/lang';
 import { errorText } from '../core/errors';
 import { indianMobile } from '../core/format';
 import { Btn, ErrorBanner, Row, Spinner, T } from './base';
@@ -38,7 +39,7 @@ function BrandPanel({ headline, body }: { headline: string; body?: string }) {
       <View style={{ flex: 1 }} />
       <T s={44} w={600} lh={1.15} ls={-1} c="#fff" style={{ maxWidth: 460 }}>{headline}</T>{body && <T s={15} c={C.primaryTint} style={{ maxWidth: 420, marginTop: 18 }}>{body}</T>}
       <View aria-hidden style={{ marginTop: 18, maxWidth: 340, paddingHorizontal: 20, paddingVertical: 18, borderRadius: R.lg, backgroundColor: '#fff', boxShadow: '0 18px 40px rgba(20,30,50,0.25)' }}>
-        <Row><T s={12} c={C.textMuted} style={{ flex: 1 }}>Collected this month</T><View style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, backgroundColor: C.successSoft }}><T s={11} w={500} c={C.success}>↑ 3.2%</T></View></Row>
+        <Row><T s={12} c={C.textMuted} style={{ flex: 1 }}>{uiWords.collected}</T><View style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, backgroundColor: C.successSoft }}><T s={11} w={500} c={C.success}>↑ 3.2%</T></View></Row>
         <T s={28} w={600} style={{ marginVertical: 8 }}>₹2,75,550</T>
         <View style={{ flexDirection: 'row', gap: 6, height: 44, alignItems: 'flex-end' }}>{[0.5, 0.65, 0.55, 0.8, 1].map((h, i) => <View key={i} style={{ flex: 1, height: 44 * h, borderRadius: 99, backgroundColor: i === 4 ? C.primary : C.primaryMuted }} />)}</View>
       </View>
@@ -49,7 +50,7 @@ function BrandPanel({ headline, body }: { headline: string; body?: string }) {
 export function LoadingScreen({ error, onRetry, onSignOut }: { error: string | null; onRetry: () => unknown; onSignOut: () => unknown }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: C.background }}>
-      {error ? <View style={{ width: '100%', maxWidth: 440, gap: 12 }}><ErrorBanner message={error} /><Btn label="Retry" onPress={onRetry} /><Btn kind="text" label="Sign out" onPress={onSignOut} /></View> : <Spinner />}
+      {error ? <View style={{ width: '100%', maxWidth: 440, gap: 12 }}><ErrorBanner message={error} /><Btn label={uiWords.retry} onPress={onRetry} /><Btn kind="text" label={uiWords.signOut} onPress={onSignOut} /></View> : <Spinner />}
     </View>
   );
 }

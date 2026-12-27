@@ -1,5 +1,6 @@
 // Ports of admin_web/lib/{app,router}.dart: the owner app's pages and who may see them.
 import React, { useEffect } from 'react';
+import { lang } from '../core/lang';
 import type { Nav } from '../core/nav';
 import { ownerRedirect } from '../core/redirects';
 import type { AppSession } from '../core/session';
@@ -34,9 +35,10 @@ const pages = {
 type Props = { s: AppSession; nav: Nav; residentSignIn?: (refreshToken: string) => Promise<unknown>; notice?: string | null };
 export function OwnerApp({ s, nav, residentSignIn, notice }: Props) {
   use(s);
+  const language = use(lang).code; // the key draws every page again in the new language
   nav.parentOf = parentOf;
   const brand = s.me?.organization?.brand ?? productName;
   useEffect(() => { if (isWeb && typeof document !== 'undefined') document.title = brand; }, [brand]);
   const table = { ...pages, '/login': () => <LoginScreen s={s} residentSignIn={residentSignIn} notice={notice} />, '/forgot-password': () => <ForgotPasswordScreen />, '/reset-password': () => <NewPasswordScreen s={s} />, '/mfa': () => <MfaScreen s={s} />, '/onboarding': () => <OnboardingScreen s={s} /> };
-  return <OwnerCtx.Provider value={s}><Routes nav={nav} table={table} redirect={(p) => ownerRedirect(s.status, s.recovering, p)} loading={<LoadingScreen error={s.error} onRetry={s.reload} onSignOut={s.signOut} />} /></OwnerCtx.Provider>;
+  return <OwnerCtx.Provider key={language} value={s}><Routes nav={nav} table={table} redirect={(p) => ownerRedirect(s.status, s.recovering, p)} loading={<LoadingScreen error={s.error} onRetry={s.reload} onSignOut={s.signOut} />} /></OwnerCtx.Provider>;
 }
