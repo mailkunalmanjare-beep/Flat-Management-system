@@ -8,7 +8,7 @@ import type { MonthState, Rec } from '../core/money';
 import type { Nav } from '../core/nav';
 import { api, db, rows, type AppSession } from '../core/session';
 import { Store, use } from '../core/store';
-import { mimeOf, openUrl, pickFile, saveBytes, type Picked as PickedFile } from '../device';
+import { mimeOf, openUrl, pickFile, saveBytes, type Picked as PickedFile, smaller } from '../device';
 import t, { TEXTS, type Texts } from '../l10n/owner';
 import { Btn, Chip, Col, IconBtn, IconTile, Row, T } from '../ui/base';
 import { call } from '../ui/call';
@@ -248,8 +248,9 @@ export const openPdf = async (path: string, name: string) => saveBytes(`${name}.
 export async function pickAndUpload(kind: string, { images = false, max = 0, tooLarge = '' } = {}): Promise<{ key: string; name: string } | null> {
   let out: { key: string; name: string } | null = null;
   await act(async () => {
-    const f = await pickFile(images ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png');
-    if (!f) return;
+    const got = await pickFile(images ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png');
+    if (!got) return;
+    const f = await smaller(got);
     if (max && f.bytes.length > max) throw new ApiFailure('FILE_TOO_LARGE', tooLarge);
     out = { key: await upload(kind, f), name: f.name };
   });

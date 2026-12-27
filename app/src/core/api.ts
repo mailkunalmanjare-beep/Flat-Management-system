@@ -32,7 +32,8 @@ export class ApiClient {
 
   /** Upload with a signed URL from POST /files/upload-url (no login sent: the URL is the permission). */
   async putToStorage(url: string, bytes: Uint8Array, contentType: string) {
-    const r = await this.fetcher(url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: bytes as any }).catch(() => { throw offline(); });
+    const put = () => this.fetcher(url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: bytes as any });
+    const r = await put().catch(put).catch(() => { throw offline(); }); // a weak connection gets a second try
     if (!r.ok) throw new ApiFailure('UPLOAD', 'The file could not be uploaded. Try again.');
   }
 

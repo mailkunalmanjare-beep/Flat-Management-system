@@ -226,6 +226,7 @@ Five reports, for a date range of up to 5 years and all or one property. Each ca
 - **Voice** (P1-VOICE-01): a 🎤 **Speak** button under the complaint description (tenant), the notice message and the expense note (owner): tap, speak in Hindi, Marathi or English, tap again; the words are added to the box to check. **Record** adds a voice note (up to 2 minutes) to a complaint, or sends a notice as a voice message, with or without text. The owner plays a complaint's voice note on the complaint page; tenants play a voice notice when they open it. Recording works in the websites (Chrome, Safari); the Android app waits.
 - **Languages** (P1-I18N-01, P1-NOT-07): the owner app is in English, Hindi and Marathi (login page, More, Settings). Messages to tenants have their own language: one for all in Settings, or another for one tenant in Add / Edit tenant. New notice can translate the text; the owner reads it before publishing.
 - **Family or Bachelors** (P1-OCC-10): Add tenant first asks who will live there. Family: one tenant and a family photo. Bachelors: every person with mobile, Aadhaar, PAN and photo, and one of them pays: the bill, reminders and login go to that person.
+- **Family members** (P1-OCC-11): after the main person, each member with their relation, an optional mobile number and their papers; also later on the flat's page.
 
 | Tab | What can be changed |
 |---|---|

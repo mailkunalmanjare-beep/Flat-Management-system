@@ -536,11 +536,17 @@ export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}):
     const lease = { ..._lease, id: 'lease-new' + n, flat_id: flat.id, occupant_id: id(0), household: b.household ?? null, monthly_rent: b.monthlyRent, deposit_amount: b.depositAmount, due_day: b.dueDay, grace_days: b.graceDays, rent_increase_pct: 0, start_date: b.startDate, end_date: b.endDate, occupants: { name: b.name, phone: b.phone }, flats: flat, deposits: { id: 'dep-new' + n, amount: b.depositAmount, received: 0, refunded: 0, status: 'PENDING', deductions: [] } };
     l.leases.push(lease);
     all.forEach((p, i) => {
-      l.occupants.push({ id: id(i), name: p.name, phone: p.phone || null, email: p.email ?? null, kind: 'TENANT', status: 'ACTIVE', flat_id: flat.id, kyc_status: 'NOT_SUBMITTED', occupation: p.occupation ?? null, permanent_address: p.permanentAddress ?? null, date_of_birth: p.dateOfBirth ?? null, emergency_contact: p.emergencyName ? { name: p.emergencyName, phone: p.emergencyPhone } : null, members_count: i ? 1 : all.length, created_at: new Date(Date.now() + i).toISOString(), flats: flat, leases: i ? [] : [lease], invoices: [] });
+      l.occupants.push({ id: id(i), name: p.name, phone: p.phone || null, email: p.email ?? null, kind: i && b.household === 'FAMILY' ? 'FAMILY' : 'TENANT', relation: p.relation ?? null, status: 'ACTIVE', flat_id: flat.id, kyc_status: 'NOT_SUBMITTED', occupation: p.occupation ?? null, permanent_address: p.permanentAddress ?? null, date_of_birth: p.dateOfBirth ?? null, emergency_contact: p.emergencyName ? { name: p.emergencyName, phone: p.emergencyPhone } : null, members_count: i ? 1 : all.length, created_at: new Date(Date.now() + i).toISOString(), flats: flat, leases: i ? [] : [lease], invoices: [] });
       (p.documents ?? []).forEach((d: Rec) => l.occupant_documents.push({ id: 'doc-new' + ++made, occupant_id: id(i), doc_type: d.docType, file_key: d.fileKey, file_name: d.fileName, status: 'APPROVED', created_at: new Date().toISOString(), occupants: { flat_id: flat.id, name: p.name } }));
     });
     return { occupantId: id(0), leaseId: lease.id };
   }
+  if (b?.kind === 'FAMILY' && /^\/occupants(\/[^/]+)?$/.test(path)) { // a family member added or corrected later
+    const id = path.split('/')[2] ?? 'member' + ++made, old = l.occupants.find((o) => o.id === id), row = { name: b.name, phone: b.phone || null, relation: b.relation ?? null, occupation: b.occupation || null, permanent_address: b.permanentAddress || null, date_of_birth: b.dateOfBirth ?? null, emergency_contact: b.emergencyName ? { name: b.emergencyName, phone: b.emergencyPhone } : null };
+    if (old) Object.assign(old, row); else l.occupants.push({ id, ...row, kind: 'FAMILY', status: 'ACTIVE', flat_id: b.flatId, kyc_status: 'NOT_SUBMITTED', members_count: 1, created_at: new Date().toISOString(), flats: l.flats.find((f) => f.id === b.flatId), leases: [], invoices: [] });
+    return { id };
+  }
+  if (method === 'DELETE' && /^\/occupants\/[^/]+$/.test(path)) { l.occupants = l.occupants.filter((o) => o.id !== path.split('/')[2]); return {}; }
   if (path === '/settings/message-language') { l.org_settings[0].message_language = b.language; return {}; }
   if (path === '/notices/translate') return ({ en: { title: 'Water supply', body: 'There will be no water tomorrow from 10 to 2.' }, hi: { title: 'पानी की सूचना', body: 'कल 10 से 2 बजे तक पानी नहीं आएगा।' }, mr: { title: 'पाण्याची सूचना', body: 'उद्या 10 ते 2 पर्यंत पाणी येणार नाही.' } } as Rec)[b.to];
   if (path === '/settings/electricity-rate') { l.org_settings[0].electricity_rate = Number(b.rate); return {}; }

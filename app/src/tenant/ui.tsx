@@ -4,7 +4,7 @@ import { fmtPeriod, phoneLabel } from '../core/format';
 import { lang as shared, type Lang } from '../core/lang';
 import type { Nav } from '../core/nav';
 import { use } from '../core/store';
-import { mimeOf, openUrl, pickFile, saveBytes } from '../device';
+import { mimeOf, openUrl, pickFile, saveBytes, smaller } from '../device';
 import { en, hi, mr } from '../l10n/tenant';
 import { Card, T, Tile } from '../ui/base';
 import { Loaded, type Loading } from '../ui/loaded';
@@ -92,7 +92,7 @@ export async function pickAndUpload(api: TenantSession['api'], kind: string, ima
   let out: { key: string; name: string } | null = null;
   await act(async () => {
     const f = await pickFile(imagesOnly ? '.jpg,.jpeg,.png' : '.pdf,.jpg,.jpeg,.png');
-    if (f) out = await store(api, kind, f);
+    if (f) out = await store(api, kind, await smaller(f));
   });
   return out;
 }

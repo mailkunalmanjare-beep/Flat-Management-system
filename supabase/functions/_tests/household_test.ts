@@ -30,6 +30,25 @@ test("a family with a photo; a new photo replaces it", async () => {
   ok(await o.post(`/occupants/${occupantId}/documents`, { docType: "FAMILY_PHOTO", fileKey: file(o.org, "new") }), 201);
   assert.deepEqual((await db`select file_key from occupant_documents where occupant_id = ${occupantId} and deleted_at is null`).map((d) => d.fileKey), [file(o.org, "new")]);
 });
+test("family members: relation, papers, and no mobile needed; one more can be added and corrected later", async () => {
+  const o = await owner(), f = await flat(o);
+  const { occupantId } = ok(await o.post("/occupants/onboard", {
+    flatId: f.id, ...BASE, household: "FAMILY",
+    people: [
+      { name: "Asha Kumar", phone: "", relation: "WIFE", documents: [{ docType: "AADHAAR", fileKey: file(o.org, "a") }, { docType: "OTHER", fileKey: file(o.org, "b") }] },
+      { name: "Rohan Kumar", phone: "+919812300005", relation: "SON" },
+    ],
+  }), 201);
+  const people = async () => (await db`select name, phone, kind, relation from occupants where flat_id = ${f.id} and deleted_at is null order by created_at`).map((x) => [x.name, x.phone, x.kind, x.relation]);
+  assert.deepEqual(await people(), [["Ravi Kumar", "+919812300001", "TENANT", null], ["Asha Kumar", null, "FAMILY", "WIFE"], ["Rohan Kumar", "+919812300005", "FAMILY", "SON"]]);
+  assert.equal((await row(db`select members_count from occupants where id = ${occupantId}`)).membersCount, 3);
+  assert.equal((await db`select 1 from occupant_documents d join occupants x on x.id = d.occupant_id where x.name = 'Asha Kumar' and d.org_id = ${o.org}`).length, 2);
+  assert.deepEqual((await db`select occupant_id from invoices where flat_id = ${f.id}`).map((i) => i.occupantId), [occupantId]);
+  const more = { flatId: f.id, name: "Sita", phone: "", kind: "FAMILY" };
+  const id = ok(await o.post("/occupants", { ...more, relation: "SISTER" }), 201).id;
+  ok(await o.put("/occupants/" + id, { ...more, relation: "MOTHER" }), 204);
+  assert.deepEqual((await people()).at(-1), ["Sita", null, "FAMILY", "MOTHER"]);
+});
 test("one wrong thing and nobody is saved", async () => {
   const o = await owner(), f = await flat(o), post = (x: object) => o.post("/occupants/onboard", { flatId: f.id, ...BASE, household: "BACHELORS", ...x });
   fails(await post({ people: [{ name: "Amit", documents: [{ docType: "PAN", fileKey: file(NONE, "x") }] }] }), 400, "INVALID_FILE_KEY", "fileKey");
@@ -37,7 +56,8 @@ test("one wrong thing and nobody is saved", async () => {
   fails(await post({ people: [{ name: "Amit", phone: "123" }] }), 400, "VALIDATION_FAILED", "people[0].phone");
   fails(await post({ people: [{ name: " " }] }), 400, "VALIDATION_FAILED", "people[0].name");
   fails(await post({ household: "HOSTEL" }), 400, "VALIDATION_FAILED", "household");
-  fails(await post({ household: "FAMILY", people: [{ name: "Amit" }] }), 400, "VALIDATION_FAILED", "people");
+  fails(await post({ household: null, people: [{ name: "Amit" }] }), 400, "VALIDATION_FAILED", "household");
+  fails(await post({ household: "FAMILY", people: [{ name: "Amit", relation: "BOSS" }] }), 400, "VALIDATION_FAILED", "people[0].relation");
   assert.equal((await db`select 1 from occupants where org_id = ${o.org}`).length, 0);
 });
 test("a lease for someone already in the flat takes the others too; without the question it stays empty", async () => {

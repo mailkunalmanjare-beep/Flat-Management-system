@@ -13,7 +13,7 @@ import { usePage } from '../ui/routes';
 import { C, R, usePhone } from '../ui/theme';
 import { addChargeDialog, chargeDialog, recordPaymentDialog, reverseDialog } from './billing_dialogs';
 import { FlatChip, typeLabel, type Flat } from './building';
-import { houseLabel } from './household';
+import { familyMemberDialog, houseLabel } from './household';
 import { KycChip, showKyc } from './kyc';
 import { deductionsDialog, depositPaymentDialog, documentDialog, leaseDialog, moveOutDialog, occupantDialog } from './occupant_dialogs';
 import { PropertyPhoto } from './property_photo';
@@ -37,6 +37,10 @@ async function load(id: string) {
 type Data = Awaited<ReturnType<typeof load>>;
 type Tab = { d: Data; reload: () => Promise<void> };
 
+/** P1-OCC-11: who can be added: a family member (not to bachelors), another tenant (not to a family). */
+const member = (d: Data, o?: Rec) => familyMemberDialog({ flatId: d.f.id, o, taken: d.living.filter((x) => x.id !== o?.id).map((x) => x.phone) });
+const takesFamily = (d: Data) => !!d.lease && d.lease.household !== 'BACHELORS';
+const about = (o: Rec) => (o.kind === 'FAMILY' && o.relation ? t.relation(o.relation) : t.enumLabel(o.kind));
 export function FlatScreen() {
   const { id } = usePage(), q = useLoad(() => load(id), 'flat:' + id, { keep: true });
   return <Load of={q} title={t.flat}>{(d, reload) => <FlatPage d={d} reload={reload} />}</Load>;
@@ -88,7 +92,7 @@ function PhoneFlat({ d, after, property, chip, pay, edit, go }: { d: Data; after
         {who ? (
           <>
             <FamilyPhoto d={d} height={200} />
-            <Row gap={12}><Initials name={who.name} size={46} /><View style={{ flex: 1 }}><T s={17} w={600}>{who.name}</T>{d.living.length > 1 && <T s={13} c={C.textMuted}>{d.living.filter((o) => o !== who).map((o) => o.name).join(', ')}</T>}</View></Row>
+            <Row gap={12}><Initials name={who.name} size={46} /><View style={{ flex: 1 }}><T s={17} w={600}>{who.name}</T>{d.living.some((o) => o !== who && o.kind !== 'FAMILY') && <T s={13} c={C.textMuted}>{d.living.filter((o) => o !== who && o.kind !== 'FAMILY').map((o) => o.name).join(', ')}</T>}</View></Row>
             {who.phone ? <BigContact phone={who.phone} name={who.name} message={late ? (x) => x.overdueMessage(who.name, inr(due), f.number) : (x) => x.helloMessage(who.name)} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
           </>
         ) : f.status === 'VACANT' ? (
@@ -100,6 +104,13 @@ function PhoneFlat({ d, after, property, chip, pay, edit, go }: { d: Data; after
         <Card gap={12}>
           {due > 0 ? <View><T c={C.textSecondary}>{t.toPay}</T><T s={28} w={600} lh={1.3} c={late ? C.danger : C.warning}>{inr(due)}</T></View> : <Row gap={10}><IconTile n="check" t="success" /><T w={600} c={C.success}>{t.allPaid}</T></Row>}
           {pay && <Btn icon="payments_outlined" label={t.recordPayment} onPress={pay} />}
+        </Card>
+      )}
+      {takesFamily(d) && (
+        <Card pad={0}>
+          <View style={{ padding: 14, paddingBottom: 6 }}><T w={600}>{t.familyMembers}</T></View>
+          {d.living.filter((o) => o.kind === 'FAMILY').map((o) => <View key={o.id}><Tile pad={14} lead={<Initials name={o.name} size={40} />} title={o.name} sub={[about(o), o.phone].filter(Boolean).join(' · ')} onPress={() => after(member(d, o))} />{line}</View>)}
+          <View style={{ padding: 14, paddingTop: 8 }}><Btn kind="outlined" icon="person_add_alt" testID="addMember" label={t.addMember} onPress={() => after(member(d))} /></View>
         </Card>
       )}
       <Card pad={0}>{rows.map(([icon, label, sub], i) => <View key={label}>{i > 0 && line}<Go icon={icon} label={label} sub={sub} onPress={() => go(tabs[i])} /></View>)}{line}<Go icon="edit_outlined" label={t.editFlat} onPress={edit} /></Card>
@@ -151,12 +162,12 @@ function Lease({ d, reload }: Tab) {
   const { f, lease } = d, house = houseLabel(lease, d.tenants.length), phone = usePhone(), deposit = one(lease?.deposits), after = async (p: Promise<unknown>) => { if (await p) await reload(); };
   return (
     <>
-      <Section title={t.occupants}><Btn kind="outlined" icon="person_add_alt" label={t.addOccupant} onPress={() => void after(occupantDialog({ flatId: f.id }))} /></Section>
+      <Section title={t.occupants}>{takesFamily(d) && <Btn kind="outlined" icon="person_add_alt" testID="addMember" label={t.addMember} onPress={() => void after(member(d))} />}{lease?.household !== 'FAMILY' && <Btn kind="outlined" icon="person_add_alt" label={t.addOccupant} onPress={() => void after(occupantDialog({ flatId: f.id }))} />}</Section>
       {house && <Row><Chip label={house} t="primary" /></Row>}{!phone && <FamilyPhoto d={d} height={260} />}
       {!d.living.length && <Card><T>{t.noOccupant}</T></Card>}
       {d.living.map((o) => {
-        const person = <Row gap={12} style={{ flexGrow: 1, flexShrink: 1 }}><Initials name={o.name} size={40} /><View style={{ flex: 1 }}><Row wrap gap={8}><T w={600}>{o.name}</T>{d.tenants.length > 1 && o.id === lease?.occupant_id && <Chip label={t.paysRent} t="success" />}</Row><T s={13} c={C.textMuted}>{[t.enumLabel(o.kind), o.phone, o.email].filter(Boolean).join(' · ')}</T></View></Row>;
-        const tools = <Row wrap>{o.kind !== 'FAMILY' && <View style={{ marginRight: 4 }}><KycChip o={o} /></View>}<IconBtn n="verified_user_outlined" label={t.viewKyc} onPress={() => void showKyc(o.id).then(reload)} /><IconBtn n="attach_file" label={t.addDocument} onPress={() => void after(documentDialog(o.id))} /><IconBtn n="edit_outlined" label={t.edit} onPress={() => void after(occupantDialog({ occupant: o }))} /></Row>;
+        const person = <Row gap={12} style={{ flexGrow: 1, flexShrink: 1 }}><Initials name={o.name} size={40} /><View style={{ flex: 1 }}><Row wrap gap={8}><T w={600}>{o.name}</T>{d.tenants.length > 1 && o.id === lease?.occupant_id && <Chip label={t.paysRent} t="success" />}</Row><T s={13} c={C.textMuted}>{[about(o), o.phone, o.email].filter(Boolean).join(' · ')}</T></View></Row>;
+        const tools = <Row wrap>{o.kind !== 'FAMILY' && <View style={{ marginRight: 4 }}><KycChip o={o} /></View>}<IconBtn n="verified_user_outlined" label={t.viewKyc} onPress={() => void showKyc(o.id).then(reload)} /><IconBtn n="attach_file" label={t.addDocument} onPress={() => void after(documentDialog(o.id))} /><IconBtn n="edit_outlined" label={t.edit} onPress={() => void after(o.kind === 'FAMILY' ? member(d, o) : occupantDialog({ occupant: o }))} /></Row>;
         return <Card key={o.id} pad={14}>{phone ? <View style={{ gap: 8 }}>{person}{tools}</View> : <Row>{person}{tools}</Row>}</Card>;
       })}
       <Section title={t.tabLease}>

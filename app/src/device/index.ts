@@ -9,7 +9,7 @@ import * as Linking from 'expo-linking';
 import { shareAsync } from 'expo-sharing';
 import { safeFileName } from '../core/format';
 import { sheet, toast } from '../ui/overlay';
-import { MIME, words, type CheckoutOptions, type CheckoutResult, type Picked } from './types';
+import { DeviceError, MIME, words, type CheckoutOptions, type CheckoutResult, type Picked } from './types';
 export * from './types';
 
 const MAX = 2400; // readable on an A4 print and far below the 5 MB limit
@@ -18,7 +18,7 @@ function write(name: string, bytes: Uint8Array) { const f = new File(Paths.cache
 
 /** `accept` like ".pdf,.jpg,.png"; null when the person closed the chooser. */
 /** ponytail: phones record only in the website for now; the Android app waits (CLAUDE.md). */
-export async function startRecording(): Promise<import('./types').Recorder> { throw new Error(words.noMic); }
+export async function startRecording(): Promise<import('./types').Recorder> { throw new DeviceError(words.noMic); }
 export async function pickFile(accept: string): Promise<Picked | null> {
   const ext = accept.split(',').map((e) => e.trim().replace('.', ''));
   const choices = [{ value: 'camera', icon: 'photo_camera_outlined', label: words.camera }, { value: 'gallery', icon: 'photo_library_outlined', label: words.gallery }];
@@ -34,6 +34,8 @@ export async function pickFile(accept: string): Promise<Picked | null> {
 }
 /** A photo from the camera or the gallery, as a JPEG small enough to send. `uri` shows it. With `png` a PNG stays one. */
 export const pickPhoto = (camera: boolean, png = false): Promise<Picked | null> => photo(camera, png);
+/** Photos from the camera and gallery are already small here. */
+export const smaller = async (f: Picked) => f;
 export const canCall = () => true;
 async function photo(camera: boolean, png = false): Promise<Picked | null> {
   if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;

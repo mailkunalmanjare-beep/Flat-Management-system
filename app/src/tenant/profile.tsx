@@ -87,7 +87,7 @@ function Details({ s, occ, reload, onSaved }: { s: TenantSession; occ: Rec; relo
     <Card pad={16} gap={14}>
       <View style={{ gap: 6 }}><Btn testID="autofill" kind="outlined" icon="qr_code_scanner" label={t.autofillAadhaar} onPress={autofill} /><T s={12} c={C.textMuted}>{t.autofillHint}</T></View>
       <Field f={f} k="name" label={t.name} autoCapitalize="words" rule={(v) => !v.trim() && t.required} />
-      <Field f={f} k="phone" label={t.phone} inputMode="tel" rule={phoneRule} />
+      <Field f={f} k="phone" label={t.phone} prefix="+91" inputMode="tel" rule={phoneRule} />
       <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" />
       <Field f={f} k="address" label={t.permanentAddress} lines={3} />
       <Row top gap={12}>
@@ -97,7 +97,7 @@ function Details({ s, occ, reload, onSaved }: { s: TenantSession; occ: Rec; relo
       <Field f={f} k="occupation" label={t.occupation} />
       <Field f={f} k="members" label={t.membersCount} inputMode="numeric" rule={(v) => !(/^\d+$/.test(v.trim()) && +v >= 1) && t.required} />
       <Field f={f} k="eName" label={t.emergencyName} autoCapitalize="words" />
-      <Field f={f} k="ePhone" label={t.emergencyPhone} inputMode="tel" rule={phoneRule} />
+      <Field f={f} k="ePhone" label={t.emergencyPhone} prefix="+91" inputMode="tel" rule={phoneRule} />
       <Btn testID="saveDetails" label={t.saveDetails} onPress={save} />
     </Card>
   );

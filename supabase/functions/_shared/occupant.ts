@@ -14,6 +14,8 @@ import { date, dec, email, int, list, need, obj, oneOf, type Out, PHONE, PHONE_M
 
 const MOBILE = str({ re: PHONE_OR_BLANK, msg: PHONE_MSG });
 const LAST4 = (msg: string) => str({ re: /^$|^[0-9A-Za-z]{4}$/, msg });
+/** P1-OCC-11: a family member is the main person's … */
+const RELATION = oneOf("WIFE|HUSBAND|SON|DAUGHTER|FATHER|MOTHER|BROTHER|SISTER|GRANDFATHER|GRANDMOTHER|FATHER_IN_LAW|MOTHER_IN_LAW|SON_IN_LAW|DAUGHTER_IN_LAW|OTHER", true);
 const OCCUPANT = obj({
   flatId: need(uuid),
   name: text({ max: 100 }),
@@ -34,6 +36,7 @@ const OCCUPANT = obj({
   policeVerificationStatus: oneOf("NOT_STARTED|APPLIED|VERIFIED|REJECTED", true),
   policeVerifiedOn: date(),
   messageLanguage: oneOf(LANGS, true),
+  relation: RELATION,
 });
 const RENT = need(dec(0, 10_000_000)), DEPOSIT = dec(0, 100_000_000), PCT = dec(0, 100), DUE = int(1, 28), GRACE = int(0, 15);
 /** The light meter when the tenant moves in (often from last month's bill): the first light bill counts from it. */
@@ -54,8 +57,8 @@ const PERSON = {
   emergencyPhone: MOBILE,
   documents: list(DOCUMENT, 0, 10),
 };
-/** Who moves in. The request's own person pays; `people` are the other bachelors. */
-const MOVE_IN = { ...PERSON, household: oneOf("FAMILY|BACHELORS"), people: list(obj({ name: text({ max: 100 }), phone: MOBILE, ...PERSON }), 0, 49) };
+/** Who moves in. The request's own person pays; `people` are the others: the family members (with a relation) or the other bachelors. */
+const MOVE_IN = { ...PERSON, household: oneOf("FAMILY|BACHELORS"), people: list(obj({ name: text({ max: 100 }), phone: MOBILE, relation: RELATION, ...PERSON }), 0, 49) };
 const ONBOARD = obj({
   flatId: need(uuid),
   name: text({ max: 100 }),
@@ -152,6 +155,7 @@ function occupantFields(sql: Sql, r: Out<typeof OCCUPANT>) {
   for (const k of ["idProofType", "permanentAddress", "occupation", "gender", "policeStation", "policeVerificationRef", "messageLanguage"] as const) {
     if (r[k] !== null) f[k] = trim(r[k]);
   }
+  if (r.relation !== null) f.relation = r.kind === "FAMILY" ? trim(r.relation) : null;
   if (r.dateOfBirth) f.dateOfBirth = r.dateOfBirth;
   if (r.policeVerificationStatus) f.policeVerificationStatus = r.policeVerificationStatus;
   if (r.policeVerifiedOn) f.policeVerifiedOn = r.policeVerifiedOn;
@@ -271,7 +275,8 @@ type MoveIn = { [K in keyof typeof MOVE_IN]: Out<(typeof MOVE_IN)[K]> };
 /** Family or bachelors on the lease, the payer's details, and the other people, in the lease's transaction: everybody or nobody is saved. */
 async function moveIn(sql: Sql, t: Tenant, flatId: string, payerId: string, leaseId: string, r: MoveIn) {
   const others = r.people ?? [];
-  if (others.length && r.household !== "BACHELORS") invalid("Only bachelors are added one by one", "people");
+  if (others.length && !r.household) invalid("Say if they are a family or bachelors", "household");
+  const family = r.household === "FAMILY";
   const [payer] = await sql`select phone from occupants where id = ${payerId} and org_id = ${t.orgId}`;
   const phones = [payer.phone, ...others.map((p) => p.phone)].filter(Boolean);
   if (new Set(phones).size < phones.length) fail(400, "SAME_MOBILE", "Two people have the same mobile number", "people");
@@ -287,7 +292,7 @@ async function moveIn(sql: Sql, t: Tenant, flatId: string, payerId: string, leas
   await details(payerId, r);
   for (const p of others) {
     // clock_timestamp: later than the payer, who is saved with the time the transaction began, so lists show the payer first
-    await details(await createOccupant(sql, t, flatId, { name: p.name.trim(), phone: trim(p.phone), kind: "TENANT", createdAt: sql`clock_timestamp()` }), p);
+    await details(await createOccupant(sql, t, flatId, { name: p.name.trim(), phone: trim(p.phone), kind: family ? "FAMILY" : "TENANT", relation: family ? trim(p.relation) : null, createdAt: sql`clock_timestamp()` }), p);
   }
 }
 
