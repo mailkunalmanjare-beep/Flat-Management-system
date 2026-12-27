@@ -5,20 +5,17 @@ import { addDays, daysBetween, fmtDate, fmtPeriod, inr, isoMonth, monthName, num
 import type { Rec } from '../core/money';
 import { db, row, rows } from '../core/session';
 import { use } from '../core/store';
-import { Btn, Card, Chip, Col, EmptyState, IconTile, Initials, Row, T, TextStyle } from '../ui/base';
-import { call } from '../ui/call';
+import { Card, Chip, Col, EmptyState, IconTile, Initials, Row, T, TextStyle } from '../ui/base';
 import { MonthBars } from '../ui/data';
 import { D, Ic, LineIcon } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
-import { act, Menu } from '../ui/overlay';
+import { Menu } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { C, R, type Tone } from '../ui/theme';
 import { lastMonths, shortInr } from './home';
-import { openUrl } from '../device';
-import { counts, flatLabel, Frame, Load, Page, t, useOwner } from './ui';
+import { BigContact, counts, flatLabel, Frame, Go, Load, Page, t, useOwner } from './ui';
 
 const summary = (month: string, property: string | null) => row(db.rpc('dashboard_summary', { p_month: month, p_property: property }));
-const go = 'chevron_right';
 
 export function PhoneHome() {
   const { s, nav } = useOwner(), c = use(counts), [month, setMonth] = useState(isoMonth(new Date())), [property, setProperty] = useState<string | null>(null);
@@ -50,7 +47,7 @@ export function PhoneHome() {
                 </TextStyle>
               </View>
               <Card pad={14} onPress={() => nav.push('/late?' + at)}>
-                <Row gap={12}><IconTile n={late ? 'error_outline' : 'check'} t={late ? 'danger' : 'success'} /><Col flex><T w={600}>{late ? t.peopleLate(late) : t.nobodyLate}</T>{late > 0 && <T w={600} c={C.danger}>{inr(d!.overdue)}</T>}</Col><Ic n={go} color={C.textMuted} /></Row>
+                <Row gap={12}><IconTile n={late ? 'error_outline' : 'check'} t={late ? 'danger' : 'success'} /><Col flex><T w={600}>{late ? t.peopleLate(late) : t.nobodyLate}</T>{late > 0 && <T w={600} c={C.danger}>{inr(d!.overdue)}</T>}</Col><Ic n="chevron_right" color={C.textMuted} /></Row>
               </Card>
               <Card pad={0} style={{ overflow: 'hidden' }}>
                 <Row style={{ alignItems: 'stretch' }}>
@@ -82,21 +79,15 @@ function Cell({ icon, label, value, after, color, right, onPress }: { icon: stri
     </Pressable>
   );
 }
-const Go = ({ icon, label, value, onPress }: { icon: string; label: string; value?: string; onPress: () => void }) => (
-  <Pressable role="button" onPress={() => void act(onPress)} style={({ pressed }) => ({ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, opacity: pressed ? 0.7 : 1 })}>
-    <Ic n={icon} size={22} color={C.primary} /><View style={{ flex: 1 }}><T>{label}</T></View>{value && <T w={600}>{value}</T>}<Ic n={go} color={C.textMuted} />
-  </Pressable>
-);
-
 /** One person: who, where, how much or when, and two large buttons to reach them. */
 function Person({ name, phone, flat, big, chip, tone, message, onPress }: { name: string; phone?: string | null; flat: string; big: string; chip: string; tone: Tone; message: string; onPress: () => void }) {
   return (
     <Card gap={12}>
       <Pressable role="button" onPress={onPress} style={{ gap: 12 }}>
-        <Row gap={12}><Initials name={name || '?'} size={42} /><Col flex><T w={600}>{name || '—'}</T><T s={13} c={C.textMuted}>{t.flatNo(flat)}</T></Col><Ic n={go} color={C.textMuted} /></Row>
+        <Row gap={12}><Initials name={name || '?'} size={42} /><Col flex><T w={600}>{name || '—'}</T><T s={13} c={C.textMuted}>{t.flatNo(flat)}</T></Col><Ic n="chevron_right" color={C.textMuted} /></Row>
         <Row between wrap gap={8}><T s={22} w={600} lh={1.3}>{big}</T><Chip label={chip} t={tone} /></Row>
       </Pressable>
-      {phone ? <Row gap={10}><Btn style={{ flex: 1 }} icon="call_outlined" label={t.callTip} onPress={() => call(phone, name, t)} /><Btn style={{ flex: 1, borderColor: C.success, paddingHorizontal: 10 }} kind="outlined" onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)}><Ic n="chat_outlined" size={18} color={C.success} /><T s={14} w={500} c={C.success}>{t.whatsappWord}</T></Btn></Row> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
+      {phone ? <BigContact phone={phone} name={name} message={message} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
     </Card>
   );
 }

@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- P1-PROP-01/04/09, P1-OCC-01/02: easier phone screens for flats and tenants (computers keep theirs). Flats: All / Full / Empty / To pay with counts, one short line per flat, Add tenant or Add rent on the line. Flat page: who lives there with Call and WhatsApp, what is unpaid, then plain rows. Add tenant, Add flats: one question per page with Back and Next (`ui/steps.tsx`), rare fields under More choices. A new property asks only for its name. "Add occupant" is now "Add tenant". No server or database change.
+
 - P1-RPT-01/02: new owner home page on phones (computers keep theirs): rent received with a progress line and what is still to come, who is late, empty rooms, complaints, money spent and what is left. Late rent (every late person with Call and WhatsApp), leases ending soon and the last 6 months each open on their own page. No server change.
 - P1-OCC-09: Settings → Old register. A photo of a register page or an Excel file is read by OpenAI (`OPENAI_REGISTER_MODEL`, default gpt-4o) into rows; the owner checks them; `POST /register/import` adds each row (tenant, family, lease when rent is given) in its own transaction. `POST /register/read` keeps no file. No migration.
 - P1-PROP-04/09: new flat type **Single room** (`ROOM`; Excel also takes "Single room"). Flat numbers can have no letter, one letter (S101, S102 or S1, S2 from any number) or a letter for each type with its own count (S for single rooms, D for 1RK, all changeable); adding floors continues the same letters. Fixed: a ground-floor row numbered 1, 2, 3 went on as 003 instead of 4. Migration 0033.

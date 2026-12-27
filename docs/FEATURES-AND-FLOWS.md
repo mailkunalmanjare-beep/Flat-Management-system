@@ -106,12 +106,15 @@ How the Android app behaves:
 ### Flats
 
 - One list of every flat in every property, with search and tabs.
+- **On phones:** four boxes with counts (All, Full, Empty, To pay) and one line per flat: number, tenant and what is unpaid. An empty flat has **Add tenant** on its line; a tenant without rent has **Add rent**.
 - Add, edit, archive or delete a flat: number, floor, block, type, area in sq ft, status.
 - The same flat number cannot be used twice in one block.
 - "Occupied" is set by the lease, never by hand.
 - A flat with a tenant but no lease shows **Lease missing** and an Add lease button.
 
 ### Flat page
+
+On phones the page starts with who lives there (Call, WhatsApp) and what is unpaid (Record payment); the parts below are rows that open one by one.
 
 | Tab | What is there |
 |---|---|
@@ -126,7 +129,7 @@ How the Android app behaves:
 
 - List with search by name, mobile, flat or property, and status filters, including "KYC to review".
 - Each row shows mobile, flat, rent and payment day, KYC state, deposit due and a Call button.
-- **Add occupant**: one form saves person, lease and deposit together, and can send the invite at once. It shows the first bill's amount and date before saving.
+- **Add tenant**: on phones in short steps (which flat, who, how much rent, check); on computers one form. It saves person, lease and deposit together, and can send the invite at once. It shows the first bill's amount and date before saving.
 - Types of occupant: tenant, family, or the owner living there.
 - Someone added by mistake, without a lease, can be deleted. Others are moved out.
 
@@ -320,7 +323,7 @@ In the organization and support pages the operator sees only counts and owner co
 
 ### 6.2 Adding a tenant
 
-1. Owner opens Add occupant and picks a vacant flat.
+1. Owner opens Add tenant and picks a vacant flat (or presses Add tenant on the empty flat).
 2. Types name, mobile, rent, start date, payment day, grace days, deposit, and if wanted monthly maintenance and water.
 3. The server checks that the mobile number is free.
 4. Person, lease and deposit are saved together. The flat becomes Occupied.

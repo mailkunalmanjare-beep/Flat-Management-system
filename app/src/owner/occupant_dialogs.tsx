@@ -1,7 +1,7 @@
 // Port of admin_web/lib/screens/occupant_dialogs.dart: tenants, invites, leases, deposits, move-out, documents. Each resolves with true when something was saved.
 import * as Clipboard from 'expo-clipboard';
 import React, { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { addDays, fmtDate, inr, isoDate, num, ordinal, toDate, today } from '../core/format';
 import type { Rec } from '../core/money';
 import { Rules } from '../core/rules';
@@ -11,9 +11,10 @@ import { Btn, Col, IconBtn, Row, T } from '../ui/base';
 import { Bind, Check, DateField, Field, FormDialog, SelectField, useForm, type FormState } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
-import { C, R } from '../ui/theme';
+import { Steps, type Step } from '../ui/steps';
+import { C, R, usePhone } from '../ui/theme';
 import { payModes } from './billing_dialogs';
-import { allFlats, amount, amountOf, fetched, FieldRow, FlatField, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
+import { allFlats, amount, amountOf, fetched, FieldRow, FlatField, flatLabel, newKey, openPdf, options, pickAndUpload, refreshCounts, required, t } from './ui';
 
 type Close = (v?: any) => void;
 const ask = async (render: (close: Close) => React.ReactNode) => { const ok = !!(await openDialog<unknown>(render)); if (ok) refreshCounts(); return ok; };
@@ -62,7 +63,7 @@ export async function newPassword({ id, name, phone }: Rec): Promise<void> {
 
 /** P1-OCC-01 add / edit occupant. The tenant fills in everything else through KYC in the resident app.
     A vacant flat (or none chosen yet): tenant with rent terms; an occupied one: a person only. */
-export async function occupantDialog({ flatId, occupant }: { flatId?: string; occupant?: Rec }): Promise<boolean> {
+export async function occupantDialog({ flatId, occupant, easy }: { flatId?: string; occupant?: Rec; /** Phones: the steps also for a tenant without a lease. */ easy?: boolean }): Promise<boolean> {
   if (!occupant) {
     const now = await fetched(async () => {
       const status = flatId ? (await row(db.from('flats').select('status').eq('id', flatId).single()))!.status : null;
@@ -70,7 +71,7 @@ export async function occupantDialog({ flatId, occupant }: { flatId?: string; oc
       return { status, tenants: flatId && status !== 'OCCUPIED' ? (await occupantsOf(flatId)).filter((o) => o.kind === 'TENANT') : [] };
     });
     if (!now) return false;
-    if (now.status !== 'OCCUPIED') return now.tenants.length ? leaseDialog({ flatId: flatId!, occupants: now.tenants }) : onboardDialog({ flatId });
+    if (now.status !== 'OCCUPIED') return now.tenants.length && !easy ? leaseDialog({ flatId: flatId!, occupants: now.tenants }) : onboardDialog({ flatId, tenant: now.tenants[0] });
   }
   let invited: Parameters<typeof showInvited>[0] | undefined;
   const ok = await ask((close) => <OccupantDialog flatId={flatId ?? occupant?.flat_id} o={occupant} close={close} onInvited={(x) => { invited = x; }} />);
@@ -205,11 +206,11 @@ export function firstBillDue(start: string, dueDay: number, now: string): string
 
 /** P1-OCC-01/02 Add occupant: one request saves occupant + lease + deposit together or not at all; optionally invites the tenant.
     `inviteTenant` = "Invite tenant" (P2-RES-01): any flat, always invites; the rent part shows only when the flat has no lease yet, so an invited tenant always ends up with one. */
-export async function onboardDialog({ flatId, inviteTenant = false }: { flatId?: string; inviteTenant?: boolean }): Promise<boolean> {
+export async function onboardDialog({ flatId, inviteTenant = false, tenant }: { flatId?: string; inviteTenant?: boolean; tenant?: Rec }): Promise<boolean> {
   const r = await fetched(() => Promise.all([allFlats(), orgDays()]));
-  return r ? tenantForm({ flats: r[0].filter((f) => inviteTenant || f.status === 'VACANT' || f.id === flatId), settings: r[1], occupantsOf, flatId, inviteTenant }) : false;
+  return r ? tenantForm({ flats: r[0].filter((f) => inviteTenant || f.status === 'VACANT' || f.id === flatId), settings: r[1], occupantsOf, flatId, inviteTenant, tenant }) : false;
 }
-type TenantForm = { flats: Rec[]; settings?: Rec | null; occupantsOf: (flatId: string) => Promise<Rec[]>; flatId?: string; inviteTenant?: boolean };
+type TenantForm = { flats: Rec[]; settings?: Rec | null; occupantsOf: (flatId: string) => Promise<Rec[]>; flatId?: string; inviteTenant?: boolean; /** Already lives there, without a lease. */ tenant?: Rec };
 /** The form of onboardDialog, with its data passed in. */
 export async function tenantForm(p: TenantForm): Promise<boolean> {
   let invited: Parameters<typeof showInvited>[0] | undefined;
@@ -217,10 +218,10 @@ export async function tenantForm(p: TenantForm): Promise<boolean> {
   if (ok && invited) await showInvited(invited);
   return ok;
 }
-function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTenant, close, onInvited }: TenantForm & { close: Close; onInvited: (x: Parameters<typeof showInvited>[0]) => void }) {
-  const leased = useRef(false); // saved by an earlier try whose invite failed
+function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTenant, tenant: here, close, onInvited }: TenantForm & { close: Close; onInvited: (x: Parameters<typeof showInvited>[0]) => void }) {
+  const phone = usePhone(), [more, setMore] = useState(false), leased = useRef(false); // saved by an earlier try whose invite failed
   // tenant = already in the chosen flat, without a lease
-  const f = useForm({ flat: flatId ?? null, tenant: null as Rec | null, name: '', phone: '', email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true }), v = f.v;
+  const f = useForm({ flat: flatId ?? null, tenant: (here ?? null) as Rec | null, name: here?.name ?? '', phone: local(here?.phone), email: '', start: today(), end: null as string | null, rent: '', deposit: '0', ...days(settings), ...meterStart(), invite: true }), v = f.v;
   const needsLease = () => !leased.current && flats.some((x) => x.id === f.v.flat && x.status !== 'OCCUPIED');
   const pickFlat = async (id: string | null) => {
     leased.current = false;
@@ -251,7 +252,42 @@ function TenantDialog({ flats, settings, occupantsOf: people, flatId, inviteTena
     }
     return true;
   };
-  const rent = Number(amountOf(v.rent)), day = whole(1, 28)(v.dueDay) ? 0 : +v.dueDay;
+  const rent = Number(amountOf(v.rent)), day = whole(1, 28)(v.dueDay) ? 0 : +v.dueDay, chosen = flats.find((x) => x.id === v.flat);
+  if (phone) {
+    const line = (k: string, x: string) => <Row between gap={12} style={{ paddingVertical: 9, borderBottomWidth: 1, borderColor: C.divider }}><T c={C.textMuted}>{k}</T><T w={600} right style={{ flexShrink: 1 }}>{x}</T></Row>;
+    const places = [...new Set(flats.map((x) => x.properties?.name as string))], lease = needsLease() || (!v.flat && !inviteTenant), ok = () => f.ok();
+    const steps: Step[] = [
+      ...(flatId ? [] : [{
+        title: t.whichFlat, help: !flats.length ? undefined : inviteTenant ? t.whichFlatInvite : t.whichFlatHelp, off: !v.flat,
+        body: (next: () => void) => <Col gap={16}>{!flats.length && <T c={C.danger}>{t.noVacantFlats}</T>}{places.map((p) => (
+          <Col key={p} gap={8}>{places.length > 1 && <T w={600}>{p}</T>}<Row wrap gap={8}>{flats.filter((x) => x.properties?.name === p).map((x) => {
+            const on = x.id === v.flat;
+            return <Pressable key={x.id} testID={'pick-' + x.id} role="button" aria-selected={on} onPress={() => { f.set({ flat: x.id }); void pickFlat(x.id); next(); }} style={({ pressed }) => ({ minWidth: 96, minHeight: 60, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center', borderRadius: R.md, borderWidth: 1.5, borderColor: on ? C.primary : C.inputBorder, backgroundColor: on || pressed ? C.primarySoft : C.surface })}><T s={17} w={600} c={C.primaryDark}>{flatLabel(x)}</T></Pressable>;
+          })}</Row></Col>
+        ))}</Col>,
+      }]),
+      { title: t.whoTenant, help: chosen && t.flatNo(flatLabel(chosen)), ok, body: <Col gap={16}>{v.tenant && needsLease() && <T c={C.warning}>{t.tenantNoLease(v.tenant.name)}</T>}<Field f={f} k="name" label={t.fullName} placeholder="Rahul Sharma" autoCapitalize="words" rule={required} /><Mobile f={f} /></Col> },
+      ...(lease ? [{
+        title: t.howMuchRent, ok, body: (
+          <Col gap={16}>
+            <Money f={f} k="rent" label={t.monthlyRent} rule={(x) => !(Number(amountOf(x)) > 0) && t.rentRequired} />
+            <Field f={f} k="deposit" label={t.depositShort} prefix="₹" inputMode="decimal" selectTextOnFocus rule={(x) => !(Number(amountOf(x)) >= 0) && t.invalidNumber} />
+            <DateField f={f} k="start" label={t.moveInDate} />
+            <Field f={f} k="meter" label={t.meterShort} help={t.meterShortHelp} inputMode="decimal" rule={(x) => !!x.trim() && amount(true)(x)} />{!!v.meter.trim() && <DateField f={f} k="meterOn" label={t.meterStartDate} last={today()} />}
+            {!more ? <Btn kind="text" icon="add" label={t.moreChoices} style={{ alignSelf: 'flex-start' }} onPress={() => setMore(true)} /> : <><DayFields f={f} /><DateField f={f} k="end" label={t.endDateOptional} first={v.start} clear />{!inviteTenant && !v.tenant && <Field f={f} k="email" label={t.email} inputMode="email" autoCapitalize="none" rule={optionalEmail} />}</>}
+          </Col>
+        ),
+      }] : []),
+      { title: t.allRight, body: (
+        <Col gap={16}>
+          <View>{line(t.flat, chosen ? flatLabel(chosen) : '—')}{line(t.fullName, v.name.trim())}{line(t.mobile, digits(v.phone))}{lease && <>{line(t.monthlyRent, inr(rent))}{line(t.depositShort, inr(Number(amountOf(v.deposit))))}{line(t.moveInDate, fmtDate(v.start))}{!!v.meter.trim() && line(t.meterStartReading, amountOf(v.meter))}</>}</View>
+          {lease && rent > 0 && day > 0 && <View style={{ padding: 12, borderRadius: R.md, backgroundColor: C.primarySoft }}><T w={500}>{t.rentPreview(inr(rent), ordinal(day), inr(rent), fmtDate(firstBillDue(v.start, day, today())))}</T></View>}
+          {!inviteTenant && <Invite f={f} />}
+        </Col>
+      ) },
+    ];
+    return <Steps title={inviteTenant ? t.inviteTenant : t.addOccupant} steps={steps} close={() => close()} done={{ label: inviteTenant ? t.inviteTenant : t.addOccupant, onPress: async () => close(await save()) }} />;
+  }
   return (
     <FormDialog title={inviteTenant ? t.inviteTenant : t.addOccupant} saveLabel={inviteTenant ? t.inviteTenant : undefined} width={640} close={close} f={f} save={save}>
       <T c={C.textMuted}>{inviteTenant ? t.inviteHelp : t.occupantShortHelp}</T>{!flats.length && <T c={C.danger}>{t.noVacantFlats}</T>}

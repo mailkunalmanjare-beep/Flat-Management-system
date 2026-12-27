@@ -5,7 +5,8 @@ import { Btn, Card, ChoiceChip, Col, IconBtn, Line, Row, T } from '../ui/base';
 import { Input } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { Dialog } from '../ui/overlay';
-import { C, R } from '../ui/theme';
+import { Steps } from '../ui/steps';
+import { C, R, usePhone } from '../ui/theme';
 import { byNumber, floorLabel, typeLabel, type Flat } from './building';
 import { Filter, t } from './ui';
 
@@ -58,7 +59,7 @@ type Props = {
 };
 /** Closes with 'saved', 'excel' (import a list instead) or nothing. */
 export function AddFlats({ title, mode, had, wings, planRoom, save, close }: Props) {
-  const top = Math.max(0, ...had.map((f) => f.floor ?? 0)), below = top > 0 ? had.filter((f) => f.floor === top).sort(byNumber) : [], hasGround = had.some((f) => f.floor === 0);
+  const phone = usePhone(), top = Math.max(0, ...had.map((f) => f.floor ?? 0)), below = top > 0 ? had.filter((f) => f.floor === top).sort(byNumber) : [], hasGround = had.some((f) => f.floor === 0);
   const [floors, setFloorCount] = useState(had.length ? 1 : 3), [ground, setGround] = useState<'none' | 'flats' | 'shops'>('none'), [numbering, setNumbering] = useState(() => numberingOf(had));
   const [kind, setKind] = useState<'none' | 'one' | 'types'>(numbering.letters ? 'types' : numbering.prefix ? 'one' : 'none');
   /** The usual floor, and the floors that differ from it. */
@@ -121,37 +122,55 @@ export function AddFlats({ title, mode, had, wings, planRoom, save, close }: Pro
       </View>
     );
   };
+  const locked = !count || !!problem || nameTaken || (named && mode === 'wing' && !name);
+  const wingName = named && <Input testID="wing" label={t.blockName} placeholder="A" value={wing} onChange={setWing} maxLength={40} autoFocus error={nameTaken ? t.wingExists(name) : null} help={mode === 'new' ? t.wingHelp : undefined} />;
+  const floorCount = <Count id="floors" label={mode === 'floor' ? t.howManyFloorsToAdd : t.howManyFloors} help={mode === 'floor' ? undefined : t.aboveGround} value={floors} max={MAX_FLOORS} set={setFloors} big={phone} />;
+  const eachCount = <Count id="each" label={t.flatsOnEachFloor} value={each.length} max={MAX_EACH} set={setCount} big={phone} />;
+  const typeAsk = <Ask label={t.whatType}><Types value={each.length && each.every((s) => s.type === each[0].type) ? each[0].type : null} onPick={setAllTypes} id="all" /></Ask>;
+  const groundAsk = !hasGround && <Ask label={t.onTheGround}><Row wrap gap={8}>{([['none', t.groundEmpty], ['flats', t.navFlats], ['shops', t.shops]] as const).map(([v, label]) => <ChoiceChip key={v} label={label} on={ground === v} onPress={() => { setGround(v); setOwn(({ 0: _, ...o }) => o); setPicked(null); }} />)}</Row></Ask>;
+  const numberAsk = (
+    <Ask label={phone ? undefined : t.flatNumbers}>
+      <Row wrap gap={8}>{([['none', t.noLetter], ['one', t.oneLetter], ['types', t.letterPerType]] as const).map(([k, label]) => <ChoiceChip key={k} label={label} on={kind === k} onPress={() => pickKind(k)} />)}</Row>
+      {kind === 'one' && letter('letter', t.letter, numbering.prefix, (prefix) => number({ prefix }))}
+      {kind === 'types' && <Row wrap gap={8}>{types.map((x) => letter('letter' + x, typeLabel(x), numbering.letters?.[x] ?? '', (v) => number({ letters: { ...numbering.letters, [x]: v } })))}</Row>}
+      <Row wrap gap={8}>{([[100, [101, 102]], [0, [1, 2, 3]]] as const).map(([per, l]) => <ChoiceChip key={per} label={l.map((n) => sample + n).join(', ') + '…'} on={numbering.per === per} onPress={() => number({ per })} />)}</Row>
+      {numbering.per === 0 && !had.length && <View style={{ width: 120 }}><Input testID="start" label={t.startFrom} inputMode="numeric" maxLength={4} selectTextOnFocus value={numbering.start === undefined ? '1' : numbering.start ? String(numbering.start) : ''} onChange={(v) => number({ start: +v.replace(/\D/g, '') || 0 })} /></View>}
+    </Ask>
+  );
+  const drawing = (
+    <Card pad={14} gap={6}>
+      <T w={600}>{mode === 'floor' ? t.newFlats(count) : t.yourBuilding(count)}</T><Row gap={6}><Ic n="touch_app" size={16} color={C.textMuted} /><T s={13} c={C.textMuted} style={{ flexShrink: 1 }}>{t.tapToChange}</T></Row>
+      <View>{shown.map(line)}</View>
+    </Card>
+  );
+  const warning = problem && <View role="alert"><T s={13} c={C.danger}>{problem}</T></View>;
+  const others = mode === 'new' && <Row wrap>{!named && <Btn kind="text" icon="add" label={t.hasWings} onPress={() => setNamed(true)} />}<Btn kind="text" icon="upload_file" label={t.importFlats} onPress={() => close('excel')} /></Row>;
+  if (phone) return (
+    <Steps title={title} close={() => close()} done={{ label: t.createFlats(count), off: locked, onPress: create }} steps={[
+      { title: mode === 'floor' ? t.howManyFloorsToAdd : t.floorsQuestion, help: mode === 'floor' ? undefined : t.aboveGround, off: nameTaken || (mode === 'wing' && !name), body: <Col gap={22}>{wingName}{floorCount}{groundAsk}{others}</Col> },
+      { title: t.roomsQuestion, body: <Col gap={22}>{eachCount}{typeAsk}</Col> },
+      { title: t.flatNumbers, body: numberAsk },
+      { title: t.checkBuilding, body: <Col gap={14}>{warning}{drawing}</Col> },
+    ]} />
+  );
   return (
-    <Dialog title={title} width={640} close={() => close()} actions={[{ label: t.cancel, kind: 'text', onPress: () => close() }, { label: t.createFlats(count), disabled: !count || !!problem || nameTaken || (named && mode === 'wing' && !name), onPress: create }]}>
-      <Col gap={18}>
-        {named && <Input testID="wing" label={t.blockName} placeholder="A" value={wing} onChange={setWing} maxLength={40} autoFocus error={nameTaken ? t.wingExists(name) : null} help={mode === 'new' ? t.wingHelp : undefined} />}
-        <Col gap={6}>
-          <Count id="floors" label={mode === 'floor' ? t.howManyFloorsToAdd : t.howManyFloors} help={mode === 'floor' ? undefined : t.aboveGround} value={floors} max={MAX_FLOORS} set={setFloors} />
-          <Count id="each" label={t.flatsOnEachFloor} value={each.length} max={MAX_EACH} set={setCount} />
-        </Col>
-        <Ask label={t.whatType}><Types value={each.length && each.every((s) => s.type === each[0].type) ? each[0].type : null} onPick={setAllTypes} id="all" /></Ask>
-        {!hasGround && <Ask label={t.onTheGround}><Row wrap gap={8}>{([['none', t.groundEmpty], ['flats', t.navFlats], ['shops', t.shops]] as const).map(([v, label]) => <ChoiceChip key={v} label={label} on={ground === v} onPress={() => { setGround(v); setOwn(({ 0: _, ...o }) => o); setPicked(null); }} />)}</Row></Ask>}
-        <Ask label={t.flatNumbers}>
-          <Row wrap gap={8}>{([['none', t.noLetter], ['one', t.oneLetter], ['types', t.letterPerType]] as const).map(([k, label]) => <ChoiceChip key={k} label={label} on={kind === k} onPress={() => pickKind(k)} />)}</Row>
-          {kind === 'one' && letter('letter', t.letter, numbering.prefix, (prefix) => number({ prefix }))}
-          {kind === 'types' && <Row wrap gap={8}>{types.map((x) => letter('letter' + x, typeLabel(x), numbering.letters?.[x] ?? '', (v) => number({ letters: { ...numbering.letters, [x]: v } })))}</Row>}
-          <Row wrap gap={8}>{([[100, [101, 102]], [0, [1, 2, 3]]] as const).map(([per, l]) => <ChoiceChip key={per} label={l.map((n) => sample + n).join(', ') + '…'} on={numbering.per === per} onPress={() => number({ per })} />)}</Row>
-          {numbering.per === 0 && !had.length && <View style={{ width: 120 }}><Input testID="start" label={t.startFrom} inputMode="numeric" maxLength={4} selectTextOnFocus value={numbering.start === undefined ? '1' : numbering.start ? String(numbering.start) : ''} onChange={(v) => number({ start: +v.replace(/\D/g, '') || 0 })} /></View>}
-        </Ask>
-        <Card pad={14} gap={6}>
-          <T w={600}>{mode === 'floor' ? t.newFlats(count) : t.yourBuilding(count)}</T><Row gap={6}><Ic n="touch_app" size={16} color={C.textMuted} /><T s={13} c={C.textMuted} style={{ flexShrink: 1 }}>{t.tapToChange}</T></Row>
-          <View>{shown.map(line)}</View>
-        </Card>
-        {problem && <View role="alert"><T s={13} c={C.danger}>{problem}</T></View>}
-        {mode === 'new' && <Row wrap>{!named && <Btn kind="text" icon="add" label={t.hasWings} onPress={() => setNamed(true)} />}<Btn kind="text" icon="upload_file" label={t.importFlats} onPress={() => close('excel')} /></Row>}
-      </Col>
+    <Dialog title={title} width={640} close={() => close()} actions={[{ label: t.cancel, kind: 'text', onPress: () => close() }, { label: t.createFlats(count), disabled: locked, onPress: create }]}>
+      <Col gap={18}>{wingName}<Col gap={6}>{floorCount}{eachCount}</Col>{typeAsk}{groundAsk}{numberAsk}{drawing}{warning}{others}</Col>
     </Dialog>
   );
 }
-const Ask = ({ label, children }: { label: string; children: ReactNode }) => <Col gap={8}><T w={600}>{label}</T>{children}</Col>;
+const Ask = ({ label, children }: { label?: string; children: ReactNode }) => <Col gap={label ? 8 : 16}>{label && <T w={600}>{label}</T>}{children}</Col>;
 const Types = ({ value, onPick, id }: { value: string | null; onPick: (x: string) => void; id: string }) => <Row wrap gap={8}>{TYPES.map((x) => <ChoiceChip key={x} testID={id + x} label={typeLabel(x)} on={x === value} onPress={() => onPick(x)} />)}</Row>;
 /** A question answered with a number: − and +, or type it. */
-function Count({ id, label, help, value, max, set }: { id: string; label: string; help?: string; value: number; max: number; set: (n: number) => void }) {
+function Count({ id, label, help, value, max, set, big }: { id: string; label: string; help?: string; value: number; max: number; set: (n: number) => void; /** Alone under its question on a phone. */ big?: boolean }) {
+  const step = (n: number, icon: string, name: string, off: boolean) => <Pressable role="button" aria-label={name} disabled={off} onPress={() => set(value + n)} style={({ pressed }) => ({ width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primarySoft, opacity: off ? 0.4 : pressed ? 0.7 : 1 })}><Ic n={icon} size={30} color={C.primaryDark} /></Pressable>;
+  if (big) return (
+    <Row gap={20} style={{ justifyContent: 'center' }}>
+      {step(-1, 'remove', t.less(label), value < 1)}
+      <View style={{ width: 84 }}><Input testID={id} aria-label={label} inputMode="numeric" maxLength={2} selectTextOnFocus value={value ? String(value) : ''} placeholder="0" onChange={(v) => set(Math.min(max, +v.replace(/\D/g, '') || 0))} big /></View>
+      {step(1, 'add', t.more(label), value >= max)}
+    </Row>
+  );
   return (
     <Row gap={10} style={{ minHeight: 54 }}>
       <View style={{ flex: 1 }}><T w={600}>{label}</T>{help && <T s={12} c={C.textMuted}>{help}</T>}</View>

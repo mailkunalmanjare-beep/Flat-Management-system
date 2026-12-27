@@ -32,9 +32,9 @@ const PATHS = ['/', '/late', '/leases-ending', '/collection', '/flats', '/proper
 const TAPS: [path: string, taps: string[], then: string | RegExp][] = [
   ['/properties', [t.addProperty], t.propertyName], ['/properties/prop1', [t.addFlats], 'Add another wing or block'], ['/flats/flat31', ['Lease'], t.moveOut], ['/flats/flat31', ['Charges'], 'Add charge'], ['/flats/flat31', ['Invoices'], 'INV/2026/0040'],
   ['/flats/flat31', ['Payments'], 'RCT/2026/0030'], ['/flats/flat31', ['Complaints'], 'Kitchen sink is leaking and the cabinet below is wet'], ['/flats/flat31', ['Edit flat'], 'Flat number'], ['/flats/flat31', ['Charges', 'Add charge'], t.chargeType],
-  ['/flats/flat31', ['Lease', 'Add occupant'], t.fullName], ['/flats/flat31', ['Lease', 'Move out'], t.moveOut], ['/flats/flat34', ['Add lease'], 'Monthly rent'], ['/occupants', ['Add occupant'], 'Flat'],
+  ['/flats/flat31', ['Lease', 'Add tenant'], t.fullName], ['/flats/flat31', ['Lease', 'Move out'], t.moveOut], ['/flats/flat34', ['Add lease'], /^(Monthly rent \*?|Monthly rent|Who is the tenant\?)$/], ['/occupants', ['Add tenant'], /^(Flat|Which flat\?)$/],
   ['/invoices', ['Generate now'], t.month], ['/invoices', ['Ad hoc invoice'], 'Flat'], ['/invoices/inv0', ['Record payment'], 'Amount'], ['/payments', ['To approve (2)'], /UTR 412345678901/], ['/complaints', ['New complaint'], 'Title'],
-  ['/residents', ['Invite tenant'], 'Flat'], ['/residents', ['Lease requests'], 'We would like to stay one more year with the same rent.'], ['/notices', ['New notice'], 'Title'], ['/notices', ['Messages log'], '+919822010001'],
+  ['/residents', ['Invite tenant'], /^(Flat|Which flat\?)$/], ['/residents', ['Lease requests'], 'We would like to stay one more year with the same rent.'], ['/notices', ['New notice'], 'Title'], ['/notices', ['Messages log'], '+919822010001'],
   ['/expenses', ['Add expense'], 'Amount'], ['/police', ['Priyanka Raghunathan Deshmukh'], /Haveli/], ['/agreements', ['Priyanka Raghunathan Deshmukh'], 'Ramesh Chandrakant Patil'], ['/settings', ['Billing rules'], t.dueDay], ['/settings', ['Subscription'], 'Professional'], ['/settings', ['Audit log'], 'Invoice'],
 ];
 let nav: Nav, s: AppSession;
@@ -66,8 +66,8 @@ describe.each([[320, 1.3], [360, 1], [600, 1], [1280, 1], [1500, 1.3]])('at %i p
     const bad: unknown[] = [];
     for (const [path, taps, then] of TAPS) {
       await open(path, width, scale);
-      for (const x of taps) await tapText(x);
-      if (!has(then) && !has(then + ' *')) bad.push([path, taps, then]);
+      for (const x of taps) await tapText(width < 700 ? ({ 'Add lease': 'Add rent', Invoices: t.billsRowHelp } as Rec)[x] ?? x : x);
+      if (!has(then) && !(typeof then === 'string' && has(then + ' *'))) bad.push([path, taps, then]);
     }
     expect(bad).toEqual([]);
   });
@@ -116,6 +116,83 @@ describe('phone home', () => {
     demo.answers['rpc/dashboard_summary'] = { flats: 0, occupied: 0, properties: 0, collected: 0, billed: 0, pending: 0, overdue: 0, overdueFlats: 0, expenses: 0, openComplaints: {}, leasesEnding30: 0, byMonth: [] };
     await open('/', 360);
     expect([has(t.homeNext), has('Rent received')]).toEqual([true, false]);
+  });
+});
+
+describe('phone: flats and tenants made easy', () => {
+  test('flats: how many are full, empty and unpaid; one line each; the computer keeps its table', async () => {
+    await open('/flats', 360);
+    expect([has('Full'), has('Empty'), has('To pay')]).toEqual([true, true, true]);
+    expect([has(/Area|Occupied/), has('₹2,29,092 to pay')]).toEqual([false, true]);
+    await tap('show-empty');
+    expect([has('₹2,29,092 to pay'), screen.queryAllByText('Add tenant').length > 0]).toEqual([false, true]);
+    await tap('show-due');
+    expect([has('₹2,29,092 to pay'), has('Add tenant')]).toEqual([true, false]);
+  });
+  test('an empty flat → Add tenant → who, rent, check: saved in one go', async () => {
+    demo.answers['/occupants/onboard'] = { id: 'x', occupantId: 'new1' };
+    await open('/flats', 360);
+    await tap('show-empty'); await tapText('Add tenant');
+    expect([has('Who is the tenant?'), has('Step 1 of 3'), screen.queryByTestId('rent')]).toEqual([true, true, null]);
+    await tapText('Next');
+    expect(has('Who is the tenant?')).toBe(true); // name and mobile are needed first
+    await type('name', 'Asha Patil'); await type('phone', '9876543210'); await tapText('Next');
+    expect([has('How much is the rent?'), screen.queryByTestId('grace')]).toEqual([true, null]);
+    await tapText('Next');
+    expect(has('How much is the rent?')).toBe(true);
+    await type('rent', '15000'); await type('meter', '120'); await tapText('Next');
+    expect([has('Is everything right?'), has('Asha Patil'), has('₹15,000')]).toEqual([true, true, true]);
+    await tapText('Back');
+    expect(screen.getByTestId('rent').props.value).toBe('15000');
+    await tapText('Next'); expect(sent()).toEqual([]);
+    await tap('done');
+    expect(sent()).toEqual(['/invites/check', '/occupants/onboard', '/occupants/new1/invite']);
+    expect(demo.sent[1].body).toMatchObject({ name: 'Asha Patil', phone: '+919876543210', monthlyRent: 15000, depositAmount: 0, meterReading: '120' });
+  });
+  test('a tenant without rent: the same easy steps, name filled in, only the lease is new', async () => {
+    const o = demo.owner.occupants.find((x) => x.flat_id === 'flat34')!;
+    await open('/flats/flat34', 360);
+    await tapText('Add rent');
+    expect([has('Who is the tenant?'), screen.getByTestId('name').props.value]).toEqual([true, o.name]);
+    if (!o.phone) await type('phone', '9876543210');
+    await tapText('Next'); await type('rent', '9000'); await tapText('Next'); await tap('done');
+    expect(demo.sent.find((x) => x.path === '/leases')!.body).toMatchObject({ flatId: 'flat34', occupantId: o.id, monthlyRent: 9000 });
+    expect(sent()).not.toContain('/occupants/onboard');
+  });
+  test('from Occupants the flat is asked first: one tap chooses it', async () => {
+    await open('/occupants', 360);
+    await tapText('Add tenant');
+    expect([has('Which flat?'), has('Step 1 of 4')]).toEqual([true, true]);
+    await fireEvent.press(screen.getAllByTestId(/^pick-/)[0]); await settle();
+    expect(has('Who is the tenant?')).toBe(true);
+  });
+  test('a flat: who lives there and what is unpaid first, the rest behind plain rows', async () => {
+    await open('/flats/flat31', 360);
+    expect([has('Call'), has('WhatsApp'), has('₹2,29,092'), has('Area (sq ft)')]).toEqual([true, true, true, false]);
+    await tapText('Payments');
+    expect([has('RCT/2026/0030'), has('Call')]).toEqual([true, false]);
+    await tapText('Back to flat 301');
+    expect(has('Call')).toBe(true);
+  });
+  test('add flats: one question at a time, ready answers, then the building', async () => {
+    let made: Rec | undefined;
+    await act(async () => size(360)); await show(<View />);
+    void openDialog((close) => <AddFlats title="Add flats" mode="new" had={[]} wings={[]} planRoom={async () => ({ used: 0, max: null })} save={async (b) => { made = b; }} close={close} />);
+    await settle();
+    expect([has('How many floors?'), has('What type are they?')]).toEqual([true, false]);
+    await type('floors', '2'); await tapText('Next');
+    await label('More: Flats on each floor'); await tapText('Single room'); await tapText('Next');
+    await tapText('One letter'); await type('letter', 's'); await tapText('Next');
+    expect([has('S101'), has('S203')]).toEqual([true, true]);
+    await tapText('Create 6 flats');
+    expect(made!.flats.map((f: Rec) => f.number)).toEqual(['S101', 'S102', 'S103', 'S201', 'S202', 'S203']);
+  });
+  test('a new property asks for the name; the rest only when wanted', async () => {
+    await open('/properties', 360);
+    await tapText(t.addProperty);
+    expect([!!screen.queryByTestId('name'), screen.queryByTestId('pincode')]).toEqual([true, null]);
+    await tapText('More details');
+    expect(screen.queryByTestId('pincode')).toBeTruthy();
   });
 });
 
@@ -310,9 +387,10 @@ describe('add flats (P1-PROP-09)', () => {
   test.each([1400, 320])('a new building: floors, flats on each, type; ready to create at once (%i px)', async (w) => {
     size(w, w < 400 ? 1.3 : 1);
     await form();
-    expect(has('Create 6 flats')).toBe(true);
-    await type('floors', '2'); await label('More: Flats on each floor'); await tapText('1BHK');
-    await tapText('Shops');
+    const next = async () => { if (w < 700) await tapText('Next'); };
+    expect(has('Create 6 flats')).toBe(w > 700);
+    await type('floors', '2'); await tapText('Shops'); await next();
+    await label('More: Flats on each floor'); await tapText('1BHK'); await next(); await next();
     expect(has('Create 9 flats')).toBe(true);
     await tapText('Create 9 flats');
     expect(numbers()).toEqual(['001 SHOP', '002 SHOP', '003 SHOP', '101 1BHK', '102 1BHK', '103 1BHK', '201 1BHK', '202 1BHK', '203 1BHK']);
@@ -347,10 +425,11 @@ describe('add flats (P1-PROP-09)', () => {
   test.each([1400, 320])('single rooms with a letter: S101 or S1, from any number (%i px)', async (w) => {
     size(w, w < 400 ? 1.3 : 1);
     await form();
-    await type('floors', '2'); await tapText('Single room');
+    const next = async () => { if (w < 700) await tapText('Next'); };
+    await type('floors', '2'); await next(); await tapText('Single room'); await next();
     await tapText('One letter'); await type('letter', 's1');
     expect([has('S101, S102…'), has('S1, S2, S3…')]).toEqual([true, true]);
-    await tapText('S1, S2, S3…'); await type('start', '5'); await tapText('Create 4 flats');
+    await tapText('S1, S2, S3…'); await type('start', '5'); await next(); await tapText('Create 4 flats');
     expect(numbers()).toEqual(['S5 ROOM', 'S6 ROOM', 'S7 ROOM', 'S8 ROOM']);
   });
   test('a letter for each type: S for single rooms and D for 1RK are filled in and can be changed', async () => {

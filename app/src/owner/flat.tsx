@@ -17,7 +17,7 @@ import { KycChip, showKyc } from './kyc';
 import { deductionsDialog, depositPaymentDialog, documentDialog, leaseDialog, moveOutDialog, occupantDialog } from './occupant_dialogs';
 import { ProofList } from './proofs';
 import { FlatDialog } from './properties';
-import { ask, complaintTone, depositLabel, Fact, Facts, flatLabel, Frame, invoiceTone, Load, monthWord, one, openPdf, openStored, Page, PhoneActions, Section, Status, t, trackerLabels, useActions, useOwner, write } from './ui';
+import { ask, BigContact, complaintTone, depositLabel, Fact, Facts, flatLabel, Frame, Go, invoiceTone, Load, monthWord, one, openPdf, openStored, Page, Section, Status, t, trackerLabels, useActions, useOwner, write } from './ui';
 
 async function load(id: string) {
   const f = (await row(db.from('flats').select('id,property_id,block_id,number,floor,type,area_sqft,status,reminders_enabled,reminder_offsets,properties(name),blocks(name)').eq('id', id).single()))!;
@@ -39,7 +39,8 @@ export function FlatScreen() {
   return <Load of={q} title={t.flat}>{(d, reload) => <FlatPage d={d} reload={reload} />}</Load>;
 }
 function FlatPage({ d, reload }: Tab) {
-  const { nav } = useOwner(), phone = usePhone(), [tab, setTab] = useState(0), { f } = d;
+  // on a phone every part is its own page (?tab=1); without one: who lives here and what is unpaid
+  const { nav } = useOwner(), { query, path, first } = usePage(), phone = usePhone(), [picked, setTab] = useState(0), tab = phone ? +(query.tab ?? -1) : picked, { f } = d;
   // the oldest open bill is paid first
   const open = d.invoices.filter((i) => ['UNPAID', 'PARTIAL', 'OVERDUE'].includes(i.status)), after = async (p: Promise<unknown>) => { if (await p) await reload(); };
   const edit = async () => {
@@ -59,9 +60,9 @@ function FlatPage({ d, reload }: Tab) {
   return (
     <Frame title={f.number} actions={useActions(actions)}>
       <Page>
-        {phone ? <Card gap={6}><Row wrap gap={8}>{chip}{people}</Row>{property}{balance}</Card> : <Card><Row gap={18}><IconTile n="door_front_door_outlined" size={44} /><View style={{ flex: 1 }}>{property}{people}</View>{balance}{chip}</Row></Card>}
-        <PhoneActions>{actions}</PhoneActions>
-        <PillTabs labels={[t.tabOverview, t.tabLease, t.tabCharges, t.navInvoices, t.navPayments, t.navComplaints]} selected={tab} onSelect={setTab} />
+        {phone ? (tab < 0 ? <PhoneFlat d={d} after={after} property={property} chip={chip} pay={open.length ? () => after(recordPaymentDialog(open[open.length - 1])) : undefined} edit={edit} go={(n) => nav.push(`${path}?tab=${n}`)} />
+          : <Btn kind="text" icon="arrow_back" label={t.backToFlat(f.number)} style={{ alignSelf: 'flex-start' }} onPress={() => (first ? nav.go(path) : void nav.back())} />) : <Card><Row gap={18}><IconTile n="door_front_door_outlined" size={44} /><View style={{ flex: 1 }}>{property}{people}</View>{balance}{chip}</Row></Card>}
+        {!phone && <PillTabs labels={[t.tabOverview, t.tabLease, t.tabCharges, t.navInvoices, t.navPayments, t.navComplaints]} selected={tab} onSelect={setTab} />}
         {tab === 0 && <Overview d={d} reload={reload} />}
         {tab === 1 && <Lease d={d} reload={reload} />}
         {tab === 2 && <Charges d={d} reload={reload} />}
@@ -70,6 +71,35 @@ function FlatPage({ d, reload }: Tab) {
         {tab === 5 && <Complaints list={d.complaints} />}
       </Page>
     </Frame>
+  );
+}
+/** The first page of a flat on a phone. */
+function PhoneFlat({ d, after, property, chip, pay, edit, go }: { d: Data; after: (p: Promise<unknown>) => Promise<void>; property: React.ReactNode; chip: React.ReactNode; pay?: () => unknown; edit: () => unknown; go: (tab: number) => void }) {
+  const { f } = d, who = d.tenants[0] ?? d.living[0], due = num(d.balance?.due), late = num(d.balance?.overdue) > 0, add = () => after(occupantDialog({ flatId: f.id, easy: true })), line = <View style={{ height: 1, backgroundColor: C.divider }} />;
+  const rows: [string, string, string][] = [['description_outlined', t.tabLease, t.leaseRowHelp], ['receipt_long_outlined', t.navBills, t.billsRowHelp], ['payments_outlined', t.navPayments, t.paymentsRowHelp], ['bolt', t.tabCharges, t.chargesRowHelp], ['build_outlined', t.navComplaints, t.complaintsRowHelp], ['door_front_door_outlined', t.flatDetails, t.flatDetailsHelp]];
+  const tabs = [1, 3, 4, 2, 5, 0];
+  return (
+    <>
+      <Card gap={14}>
+        <Row gap={8} between wrap>{property}{who && f.status !== 'OCCUPIED' && chip}</Row>
+        {who ? (
+          <>
+            <Row gap={12}><Initials name={who.name} size={46} /><View style={{ flex: 1 }}><T s={17} w={600}>{who.name}</T>{d.living.length > 1 && <T s={13} c={C.textMuted}>{d.living.filter((o) => o !== who).map((o) => o.name).join(', ')}</T>}</View></Row>
+            {who.phone ? <BigContact phone={who.phone} name={who.name} message={late ? t.overdueMessage(who.name, inr(due), f.number) : t.helloMessage(who.name)} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
+          </>
+        ) : f.status === 'VACANT' ? (
+          <View style={{ alignItems: 'center', gap: 12, paddingVertical: 8 }}><IconTile n="meeting_room_outlined" size={56} /><T s={18} w={600}>{t.flatIsEmpty}</T><Btn icon="person_add_alt" label={t.addTenant} style={{ alignSelf: 'stretch' }} onPress={add} /></View>
+        ) : chip}
+      </Card>
+      {d.leaseMissing && <Card gap={12} color={C.warningSoft}><T c={C.warning}>{t.tenantNoLease(who!.name)}</T><Btn icon="add" label={t.addRent} onPress={add} /></Card>}
+      {(due > 0 || d.lease) && (
+        <Card gap={12}>
+          {due > 0 ? <View><T c={C.textSecondary}>{t.toPay}</T><T s={28} w={600} lh={1.3} c={late ? C.danger : C.warning}>{inr(due)}</T></View> : <Row gap={10}><IconTile n="check" t="success" /><T w={600} c={C.success}>{t.allPaid}</T></Row>}
+          {pay && <Btn icon="payments_outlined" label={t.recordPayment} onPress={pay} />}
+        </Card>
+      )}
+      <Card pad={0}>{rows.map(([icon, label, sub], i) => <View key={label}>{i > 0 && line}<Go icon={icon} label={label} sub={sub} onPress={() => go(tabs[i])} /></View>)}{line}<Go icon="edit_outlined" label={t.editFlat} onPress={edit} /></Card>
+    </>
   );
 }
 const dayLabel = (o: number) => (o === 0 ? t.onDueDay : o < 0 ? t.daysBefore(-o) : t.daysAfter(o));

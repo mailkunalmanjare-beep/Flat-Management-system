@@ -44,8 +44,8 @@ export function Frame({ label, help, error, focus, children, off }: { label?: st
     </View>
   );
 }
-export type InputProps = Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange'> & { value: string; onChange: (v: string) => void; label?: string; help?: string; error?: string | null; prefix?: string; suffix?: ReactNode; lines?: number; off?: boolean; enter?: () => unknown };
-export function Input({ value, onChange, label, help, error, prefix, suffix, lines = 1, off, enter, ...p }: InputProps) {
+export type InputProps = Omit<TextInputProps, 'value' | 'onChangeText' | 'onChange'> & { value: string; onChange: (v: string) => void; label?: string; help?: string; error?: string | null; prefix?: string; suffix?: ReactNode; lines?: number; off?: boolean; enter?: () => unknown; /** One large number in the middle. */ big?: boolean };
+export function Input({ value, onChange, label, help, error, prefix, suffix, lines = 1, off, enter, big, ...p }: InputProps) {
   const [focus, setFocus] = useState(false);
   return (
     <Frame label={label} help={help} error={error} focus={focus} off={off}>
@@ -53,7 +53,7 @@ export function Input({ value, onChange, label, help, error, prefix, suffix, lin
         {prefix && <T c={C.textSecondary} style={{ paddingLeft: 14 }}>{prefix}</T>}
         <TextInput {...p} aria-label={label ?? p['aria-label'] ?? p.placeholder} aria-invalid={!!error} value={value} onChangeText={onChange} editable={!off} multiline={lines > 1} numberOfLines={lines > 1 ? lines : undefined} placeholderTextColor={C.textMuted}
           onFocus={(e) => { setFocus(true); p.onFocus?.(e); }} onBlur={(e) => { setFocus(false); p.onBlur?.(e); }} onSubmitEditing={enter && (() => enter())} submitBehavior={lines > 1 ? 'newline' : 'blurAndSubmit'}
-          style={[{ flex: 1, minWidth: 0, fontFamily: FONT[400], fontSize: 14, color: C.text, paddingHorizontal: 14, paddingVertical: 11, paddingLeft: prefix ? 6 : 14, minHeight: lines > 1 ? 20 * lines + 24 : 46, textAlignVertical: lines > 1 ? 'top' : 'center' }, isWeb && ({ outlineStyle: 'none' } as any)]} />
+          style={[{ flex: 1, minWidth: 0, fontFamily: FONT[400], fontSize: 14, color: C.text, paddingHorizontal: 14, paddingVertical: 11, paddingLeft: prefix ? 6 : 14, minHeight: lines > 1 ? 20 * lines + 24 : 46, textAlignVertical: lines > 1 ? 'top' : 'center' }, big && { fontFamily: FONT[600], fontSize: 30, textAlign: 'center', minHeight: 64, paddingHorizontal: 4, paddingLeft: 4 }, isWeb && ({ outlineStyle: 'none' } as any)]} />
         {suffix}
       </Row>
     </Frame>

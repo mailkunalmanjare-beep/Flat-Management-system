@@ -1,6 +1,6 @@
 // Ports of admin_web/lib/screens/{shell,common,announcement_banner}.dart: page frame, sidebar counts, search, file helpers, status colours.
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ApiFailure } from '../core/api';
 import { inr, num } from '../core/format';
 import type { MonthState, Rec } from '../core/money';
@@ -192,6 +192,20 @@ export function ContactButtons({ phone, name, message }: { phone?: string | null
   if (!phone) return null;
   return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(phone, name, t)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)} /></Row>;
 }
+
+/** Two large buttons, for phones. */
+export const BigContact = ({ phone, name, message }: { phone: string; name: string; message: string }) => (
+  <Row gap={10}>
+    <Btn style={{ flex: 1 }} icon="call_outlined" label={t.callTip} onPress={() => call(phone, name, t)} />
+    <Btn style={{ flex: 1, borderColor: C.success, paddingHorizontal: 10 }} kind="outlined" onPress={() => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`)}><Ic n="chat_outlined" size={18} color={C.success} /><T s={14} w={500} c={C.success}>{t.whatsappWord}</T></Btn>
+  </Row>
+);
+/** A row that opens something: picture, plain words, arrow. */
+export const Go = ({ icon, label, sub, value, onPress }: { icon: string; label: string; sub?: string; value?: string; onPress: () => unknown }) => (
+  <Pressable role="button" onPress={() => void act(onPress)} style={({ pressed }) => ({ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: sub ? 10 : 0, opacity: pressed ? 0.7 : 1 })}>
+    <Ic n={icon} size={22} color={C.primary} /><View style={{ flex: 1 }}><T w={sub ? 500 : undefined}>{label}</T>{sub && <T s={13} c={C.textMuted}>{sub}</T>}</View>{value && <T w={600}>{value}</T>}<Ic n="chevron_right" color={C.textMuted} />
+  </Pressable>
+);
 
 // ---- rules and formats ----
 export const required = (v: unknown) => (v == null || !String(v).trim()) && t.required;
