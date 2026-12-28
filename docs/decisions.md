@@ -372,6 +372,13 @@
 
 ---
 
+### ADR-052 — Speed: open with the last visit's pages, small fonts, lighter server start
+
+- **Date:** 2026-12-28 · **Status:** Accepted (replaces the parts of ADR-035 about the API and the database region)
+- **Context:** Measured on the live site: every visit waited for `GET /me` (middle value 0.55 s, up to 2.8 s) before anything showed, then for the page's own data. Icons and three fonts were ~385 KB of ~815 KB. pdf-lib took most of the server's start-up time. The database and the Edge Functions are both in Mumbai (ap-south-1).
+- **Decision:** `pageCache` is kept in this browser's storage for the signed-in person: the app opens with the last copy and refreshes it behind. At most 7 days and 1.5 MB; page data only for the same website version; removed at sign-out, for another person or a blocked login. Never kept: the settings forms, and anything the operator sees. Websites get Poppins as WOFF2 split into Latin and Hindi/Marathi, and an icon font with only the icons in use (`app/scripts/make-fonts.py`). The server loads pdf-lib only when it makes a PDF.
+- **Consequences:** For a moment a page can show older amounts; when the refresh fails a message says so. Names and amounts stay on the device until sign-out, next to the login that could read them anyway. A new icon needs `make-fonts.py` (a test tells you).
+
 ## Template
 
 ```markdown

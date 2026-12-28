@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- Speed (ADR-052): the owner and tenant websites open at once with the last visit's pages and refresh them behind; fonts and icons ~385 KB → ~45 KB; the server starts without the PDF library; `GET /me` reads in parallel. The project notes now say Mumbai, not Sydney.
 - P1-PAY-10: after a payment, a deposit or an approved UPI screenshot, a popup sends the receipt text to the tenant on WhatsApp (phone app, or WhatsApp Web / desktop on a laptop) in the tenant's language, and opens the receipt PDF.
 - P1-BILL-09, P1-PAY-03: new design of the invoice and receipt PDF: band with logo, amount box coloured by state, totals, and a UPI QR code with the amount filled in. All other PDF tables have the same dark heading.
 - P1-RPT-05: Reports open on **Overview** with charts (received and spent per month, who has to pay, spent on what, how they paid, full and empty flats); every report shows its chart above the entries. No server change.

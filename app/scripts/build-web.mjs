@@ -14,8 +14,8 @@ const SITES = {
 if (!SITES[site] || !out) throw new Error('usage: node scripts/build-web.mjs <owner|tenant|ops> <output folder> [demo]');
 const app = path.resolve(import.meta.dirname, '..');
 execSync(`npx expo export -p web --output-dir "${out}" --clear`, { cwd: app, stdio: 'inherit', env: { ...process.env, EXPO_PUBLIC_APP: site, EXPO_PUBLIC_DEMO: demo ? site : '' } });
-// Vercel never uploads a folder called node_modules, and the icon font is in one
-fs.renameSync(path.join(out, 'assets/node_modules'), path.join(out, 'assets/packages'));
+// Vercel never uploads a folder called node_modules
+if (fs.existsSync(path.join(out, 'assets/node_modules'))) fs.renameSync(path.join(out, 'assets/node_modules'), path.join(out, 'assets/packages'));
 const js = path.join(out, '_expo/static/js/web');
 for (const f of fs.readdirSync(js)) fs.writeFileSync(path.join(js, f), fs.readFileSync(path.join(js, f), 'utf8').replaceAll('assets/node_modules/', 'assets/packages/'));
 for (const f of ['index.html', 'manifest.json']) {

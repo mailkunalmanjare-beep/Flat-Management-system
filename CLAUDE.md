@@ -44,7 +44,7 @@ Expo / React Native Web, TypeScript, one code base for all apps (ADR-048) · Sup
 ## Where things are (read first)
 
 - **This folder (`flat-management/`) is the real repo** (GitHub `Flat-Management-system`, one branch: `main`). The parent folder `flat-management-docs/` is an old snapshot with a 290 MB zip commit — never work, commit or push there.
-- **There is one hosted Supabase project and it is production** (Sydney, ap-southeast-2). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
+- **There is one hosted Supabase project and it is production** (Mumbai, ap-south-1). No staging, no Docker locally. Never apply migrations, seed or demo SQL to it without the owner's explicit OK; a change that needs a migration is not deployable until it is applied.
 - Secrets: `.env` in the project folder, gitignored; read values into env, never print them.
 - **App:** `app/src/owner`, `app/src/tenant`, `app/src/ops`; texts in `app/src/l10n` (`en`, `hi`, `mr`); made-up data in `app/src/demo`; tests in `app/tests`.
 - **Server:** `supabase/functions/api`, `hooks`, `worker`; shared rules in `_shared/`; tests in `_tests/`.

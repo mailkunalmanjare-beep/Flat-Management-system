@@ -105,7 +105,7 @@ export function createApp(open: RegExp): Hono<Env> {
     c.header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE");
     c.header("Access-Control-Allow-Headers", "Authorization,Content-Type,Idempotency-Key,apikey,x-client-info");
     c.header("Access-Control-Expose-Headers", "Content-Disposition");
-    c.header("Access-Control-Max-Age", "3600");
+    c.header("Access-Control-Max-Age", "7200");
   });
   app.use("*", async (c, next) => {
     if (open.test(c.req.path)) return await next();

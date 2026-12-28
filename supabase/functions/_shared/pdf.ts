@@ -1,7 +1,10 @@
 // Port of common/Pdf.java: a small builder for invoices, receipts, settlements and reports (A4, 40 pt margins).
 // ponytail: built-in Helvetica has no ₹ or Devanagari, so amounts print as "Rs." and other unknown letters as "?"; bundle a TTF when Hindi PDFs are needed.
 import qrcode from "npm:qrcode-generator@1.4.4";
-import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, type RGB, rgb, StandardFonts } from "npm:pdf-lib@1.17.1";
+import type { PDFDocument, PDFFont, PDFImage, PDFPage, RGB } from "npm:pdf-lib@1.17.1";
+
+/** pdf-lib's own rgb(): the library takes most of the server's start-up time, so only buildPdf loads it. */
+const rgb = (red: number, green: number, blue: number) => ({ type: "RGB", red, green, blue }) as RGB;
 
 const W = 595.28, H = 841.89, M = 40, PAD = 6;
 const BLUE = rgb(0x3d / 255, 0x7b / 255, 0xf7 / 255), MUTED = rgb(0x8a / 255, 0x94 / 255, 0xa6 / 255), BLACK = rgb(0, 0, 0);
@@ -264,6 +267,7 @@ export class Pdf {
   }
 }
 export async function buildPdf(content: (p: Pdf) => void, logo: Uint8Array | null = null): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts } = await import("npm:pdf-lib@1.17.1");
   const doc = await PDFDocument.create();
   let img: PDFImage | null = null;
   if (logo) img = await (logo[0] === 0x89 ? doc.embedPng(logo) : doc.embedJpg(logo)).catch(() => null);

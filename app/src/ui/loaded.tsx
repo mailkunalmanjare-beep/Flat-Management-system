@@ -5,7 +5,7 @@ import { uiWords } from '../core/lang';
 import { pageCache } from '../core/cache';
 import { errorText } from '../core/errors';
 import { Btn, ErrorBanner, Spinner } from './base';
-import { act } from './overlay';
+import { act, toast } from './overlay';
 import { usePage } from './routes';
 import { Reload } from './shell';
 
@@ -32,7 +32,11 @@ export function useLoad<D>(load: () => Promise<D>, key = '', { keep = false, tic
     seen.current = now;
     if (first) setS((o) => (o.key === key && o.data !== undefined ? o : { key, data: last(), error: null }));
     const p = start(), id = run.current;
-    p.catch((e) => id === run.current && setS((o) => (o.key === key && o.data !== undefined ? o : { key, error: errorText(e) })));
+    p.catch((e) => {
+      if (id !== run.current) return;
+      if (last() !== undefined) toast(errorText(e)); // an old copy stays on the page: say so
+      setS((o) => (o.key === key && o.data !== undefined ? o : { key, error: errorText(e) }));
+    });
   }, [now, top, start]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { run.current++; seen.current = ''; }, []);
   const cur = s.key === key ? s : { data: last(), error: null };

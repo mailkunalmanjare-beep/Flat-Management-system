@@ -18,7 +18,7 @@ else Main = require('./src/mobile/main').default;
 
 export default function App() {
   const [nav] = useState(() => new Nav(isWeb ? window : null));
-  const [fonts, failed] = useFonts({
+  const [fonts, failed] = useFonts(isWeb ? {} : { // websites: public/index.html
     Poppins: require('./assets/fonts/Poppins-Regular.ttf'), PoppinsMedium: require('./assets/fonts/Poppins-Medium.ttf'), PoppinsSemiBold: require('./assets/fonts/Poppins-SemiBold.ttf'),
   });
   useEffect(() => { if (failed) console.warn('fonts', failed); }, [failed]);

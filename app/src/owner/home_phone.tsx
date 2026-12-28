@@ -94,7 +94,7 @@ function Person({ name, phone, flat, big, chip, tone, message, onPress }: { name
 
 export function LateScreen() {
   const { nav } = useOwner(), p = usePage().query.p || null;
-  const q = useLoad(() => { let v = db.from('v_defaulters').select(); if (p) v = v.eq('property_id', p); return rows(v.order('amount', { ascending: false })); }, `late:${p}`);
+  const q = useLoad(() => { let v = db.from('v_defaulters').select(); if (p) v = v.eq('property_id', p); return rows(v.order('amount', { ascending: false })); }, `late:${p}`, { keep: true });
   return (
     <Frame title={t.lateRent}>
       <Load of={q}>
@@ -131,7 +131,7 @@ export function LeasesEndingScreen() {
 
 export function CollectionScreen() {
   const { query } = usePage(), p = query.p || null, month = lastMonths(12).find((m) => m === query.m) ?? isoMonth(new Date());
-  const q = useLoad(() => summary(month, p), `collection:${month}:${p}`);
+  const q = useLoad(() => summary(month, p), `collection:${month}:${p}`, { keep: true });
   const line = (k: string, v: string) => <Row between wrap gap={8}><T c={C.textSecondary}>{k}</T><T s={17} w={600}>{v}</T></Row>;
   return (
     <Frame title={t.lastSixMonths}>

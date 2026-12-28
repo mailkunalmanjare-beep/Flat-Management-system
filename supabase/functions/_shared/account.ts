@@ -34,8 +34,7 @@ async function me(c: C) {
   }
   let organization = null;
   if (u.orgId) {
-    const b = await brand(u.orgId);
-    const [o] = await db`select plan_code from organizations where id = ${u.orgId}`;
+    const [b, [o]] = await Promise.all([brand(u.orgId), db`select plan_code from organizations where id = ${u.orgId}`]);
     organization = { id: u.orgId, name: b.orgName, plan: o.planCode, brand: b.name, logoUrl: await logoUrl(b, u.orgId) };
   }
   return { userId: u.id, email: u.email, onboarded: true, name: u.name, phone: u.phone, role: u.role, organization, invite: null };

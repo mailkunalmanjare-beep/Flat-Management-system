@@ -1,5 +1,6 @@
 // Port of resident_app/lib/resident_session.dart: joining the invite, linked flats and the switcher, live badges.
 import { ApiFailure } from '../core/api';
+import { pageCache } from '../core/cache';
 import { watch } from '../core/live';
 import type { Rec } from '../core/money';
 import type { ResidentStatus } from '../core/redirects';
@@ -101,6 +102,8 @@ export class TenantSession extends Store {
       if (await this.join()) await a.refreshAfterOnboarding().catch((e) => { this.status = 'error'; this.error = e?.message ?? ''; });
     } else if (a.me?.role !== 'RESIDENT') this.status = 'notResident';
     else {
+      const last = pageCache.get('tenant-flats') as Rec[] | undefined;
+      if (this.status !== 'ready' && last?.length) { this.flats = last; if (!this.flat) this.flatId = last[0].flat_id; this.status = 'ready'; this.changed(); void this.refreshCounts(); }
       if (!this.joined) await this.join(true); // invites for more flats
       await this.loadFlats();
     }
@@ -115,6 +118,7 @@ export class TenantSession extends Store {
   private async loadFlats() {
     try {
       this.flats = await rows(db.from('user_flats').select('flat_id, relation, occupant_id, flats(number, properties(name), blocks(name))').eq('user_id', this.userId).order('created_at'));
+      pageCache.set('tenant-flats', this.flats);
       if (!this.flats.length) { this.accessEnded = true; this.status = 'loading'; setTimeout(() => void this.app.signOut(), 0); return; }
       this.accessEnded = false;
       if (!this.flat) this.flatId = this.flats[0].flat_id;
@@ -127,7 +131,7 @@ export class TenantSession extends Store {
         void this.refreshCounts();
         this.changed();
       });
-    } catch (e) { this.status = 'error'; this.error = (e as Error)?.message ?? String(e); }
+    } catch (e) { if (this.status !== 'ready') { this.status = 'error'; this.error = (e as Error)?.message ?? String(e); } }
   }
   /** From the "no invite" page, after the owner sent one. */
   retry = async () => { this.status = 'loading'; this.changed(); this.joined = false; await this.app.reload(); };

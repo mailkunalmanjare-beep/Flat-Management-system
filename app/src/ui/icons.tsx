@@ -1,8 +1,12 @@
 // Port of ui_kit/lib/src/line_icon.dart, plus Material icons under the names the Flutter screens use.
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import createIconSet from '@expo/vector-icons/createIconSet';
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
+import glyphs from '../../assets/icons.json';
 import { C } from './theme';
+
+/** Only the Material icons the screens use: 11 KB instead of 175 KB. A new icon: python scripts/make-fonts.py */
+const MaterialIcons = createIconSet(glyphs, 'material', require('../../assets/icons.ttf'));
 
 /** Icon paths from the design files (24×24). */
 export const D = {

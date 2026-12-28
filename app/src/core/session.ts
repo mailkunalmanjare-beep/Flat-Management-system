@@ -55,19 +55,21 @@ export class AppSession extends Store {
     const { data } = await this.auth.getSession();
     if (later()) return;
     const user = data.session?.user;
-    if (user?.id !== this.userId) pageCache.clear();
-    if (!user) { this.me = null; this.userId = ''; this.error = null; this.status = 'signedOut'; return this.changed(); }
-    if (user.id !== this.userId) this.me = null;
+    if (!user) { pageCache.clear(); this.me = null; this.userId = ''; this.error = null; this.status = 'signedOut'; return this.changed(); }
+    if (user.id !== this.userId) { this.me = null; await pageCache.open(user.id); if (later()) return; }
     this.userId = user.id; this.email = user.email ?? null; this.authPhone = user.phone || null; this.meta = user.user_metadata ?? {};
     const aal = await this.auth.mfa.getAuthenticatorAssuranceLevel();
     if (later()) return;
     if (aal.data?.currentLevel === 'aal1' && aal.data.nextLevel === 'aal2') { this.status = 'needsMfa'; return this.changed(); }
+    const last = pageCache.get('me') as Me | undefined;
+    if (!this.me && last?.onboarded) { this.me = last; this.status = 'ready'; this.changed(); } // the last visit's copy: no waiting for the server
     try {
       const me = (await this.server.get('/me')) as Me;
       if (later()) return;
-      this.me = me; this.error = null; this.status = me.onboarded ? 'ready' : 'needsOnboarding';
+      pageCache.set('me', me); this.me = me; this.error = null; this.status = me.onboarded ? 'ready' : 'needsOnboarding';
     } catch (e) {
       if (later()) return;
+      if (e instanceof ApiFailure && e.code === 'ACCOUNT_DISABLED') { pageCache.clear(); this.me = null; }
       // signed in but the server is away: keep the known user, else the loading page shows the message and Retry
       this.error = e instanceof ApiFailure ? e.message : errorText(e);
       this.status = this.me?.onboarded ? 'ready' : 'loading';
