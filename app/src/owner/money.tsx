@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { addDays, fmtDate, fmtPeriod, inr, isoDate, isoMonth, num, ordinal, toDate, today } from '../core/format';
-import { monthTracker, type Rec } from '../core/money';
+import { livePayments, monthTracker, type Rec } from '../core/money';
 import { api, db, row, rows } from '../core/session';
 import { use } from '../core/store';
 import { call } from '../ui/call';
@@ -107,12 +107,14 @@ export function InvoiceScreen() {
   return <Load of={q} title={t.navInvoices}>{(d, reload) => <InvoicePage {...d} reload={reload} />}</Load>;
 }
 function InvoicePage({ i, items, payments, reload }: { i: Rec; items: Rec[]; payments: Rec[]; reload: () => Promise<void> }) {
+  // money of an advance goes back to it when the bill is cancelled
+  const live = livePayments(payments), fromAdvance = i.status !== 'CANCELLED' && live.length > 0 && live.every((p) => p.mode === 'ADVANCE');
   const { nav } = useOwner(), open = ['UNPAID', 'PARTIAL', 'OVERDUE'].includes(i.status), after = async (p: Promise<boolean>) => { if (await p) await reload(); };
   const actions = (
     <>
       {open && <><Btn icon="payments_outlined" label={t.recordPayment} onPress={() => void after(recordPaymentDialog(i))} /><Btn kind="outlined" icon="link" label={t.sendPaymentLink} onPress={() => void paymentLinkDialog(i)} /></>}
       <Btn kind="outlined" icon="picture_as_pdf_outlined" label={t.downloadPdf} onPress={() => openPdf(`/invoices/${i.id}/pdf`, i.invoice_no)} />
-      {(i.status === 'UNPAID' || (i.status === 'OVERDUE' && num(i.amount_paid) === 0)) && <IconBtn n="block" color={C.danger} label={t.cancelInvoice} onPress={() => void after(cancelInvoiceDialog(i))} />}
+      {(i.status === 'UNPAID' || (i.status === 'OVERDUE' && num(i.amount_paid) === 0) || fromAdvance) && <IconBtn n="block" color={C.danger} label={t.cancelInvoice} onPress={() => void after(cancelInvoiceDialog(i))} />}
     </>
   );
   return (
@@ -136,7 +138,7 @@ function InvoicePage({ i, items, payments, reload }: { i: Rec; items: Rec[]; pay
 
 /** P1-PAY-06: all payments, or (ADR-037) the tenants' UPI screenshots waiting for approval. */
 export function PaymentsScreen() {
-  const [waiting, setWaiting] = useState(false), c = use(counts), q = useLoad(() => rows(db.from('payments').select(`*,${FLAT}`).order('paid_at', { ascending: false }).limit(300)), 'payments', { keep: true });
+  const [waiting, setWaiting] = useState(usePage().query.approve === '1'), c = use(counts), q = useLoad(() => rows(db.from('payments').select(`*,${FLAT}`).neq('mode', 'ADVANCE').order('paid_at', { ascending: false }).limit(300)), 'payments', { keep: true });
   return (
     <Frame title={t.navPayments}>
       <Page>

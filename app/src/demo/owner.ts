@@ -158,6 +158,7 @@ export const ownerTables: Tables = {
     {'flat_id': 'flat31', 'property_id': 'prop1', 'due': 229092, 'overdue': 129046, 'next_due_date': _day(5)},
     {'flat_id': 'flat32', 'property_id': 'prop1', 'due': 18500, 'overdue': 0, 'next_due_date': _day(5)},
   ],
+  'v_advance': [{'flat_id': 'flat33', 'left_amount': 250000}],
   'v_defaulters': [
     {
       'flat_id': 'flat31',
@@ -521,6 +522,7 @@ export const ownerDashboard: Rec = {
   'expenses': 160750.5,
   'openComplaints': {'HIGH': 1, 'MEDIUM': 2},
   'leasesEnding30': 1,
+  'todo': {'late': ['flat31', 'flat22'], 'approve': 1, 'meters': 2},
   'byMonth': range(0, 12).map((i) => 11 - i).map((k) => ({'month': _month(k), 'collected': k == 7 ? 0 : 900000 + k * 37000})),
 };
 

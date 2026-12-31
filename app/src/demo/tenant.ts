@@ -58,6 +58,7 @@ export const tenantTables: Record<string, Rec[]> = {
   ],
   'invoices': _bills,
   'payments': _payments,
+  'v_advance': [],
   'leases': [
     {
       'id': 'lease1',

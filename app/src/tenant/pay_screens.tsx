@@ -113,10 +113,10 @@ export function ReceiptScreen() {
   return (
     <LoadedPage of={q} title={t.paymentReceipt}>
       {({ p, dues }) => {
-        const inv = p.invoices, amount = num(p.amount), before = balanceBefore(p), still = sumOpen(dues), mode = p.mode === 'ONLINE' ? 'Online' : p.mode;
+        const inv = p.invoices, amount = num(p.amount), before = balanceBefore(p), still = sumOpen(dues), mode = p.mode === 'ONLINE' ? 'Online' : p.mode === 'ADVANCE' ? t.advanceRent : p.mode;
         const facts: [string, string][] = [
           [t.paidBy, p.occupants?.name ?? s.me?.name ?? '—'], [t.flatLabel, p.flats ? s.flatLabel({ flats: p.flats }) : s.flatLabel(s.flat)],
-          [t.forBill, inv?.invoice_no ?? (p.type === 'DEPOSIT' ? t.deposit : '—')], [t.billMonth, inv ? billTitle(inv) : '—'],
+          [t.forBill, inv?.invoice_no ?? (p.type === 'DEPOSIT' ? t.deposit : p.type === 'ADVANCE' ? t.advanceRent : '—')], [t.billMonth, inv ? billTitle(inv) : '—'],
           [t.methodLabel, !mode ? '—' : p.source === 'RAZORPAY' ? `${mode} · Razorpay` : mode], [t.referenceLabel, p.reference ?? p.gateway_payment_id ?? '—'],
         ];
         if (before != null) facts.push([t.balanceBefore, inr(before, true)], [t.balanceNow, inr(Math.max(0, before - amount), true)]);

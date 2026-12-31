@@ -180,7 +180,7 @@ export async function moveOutDialog(lease: Rec): Promise<boolean> {
   const line = (k: string, v: string, c?: string, w?: 600) => <Row key={k} gap={8} style={{ paddingVertical: 6 }}><View style={{ flex: 1 }}><T>{k}</T></View><T w={w} c={c}>{v}</T></Row>;
   await openDialog((close) => (
     <Dialog title={t.settlement} close={() => close()} actions={[{ label: t.downloadPdf, kind: 'text', onPress: () => openPdf(`/leases/${lease.id}/settlement`, 'settlement') }, { label: t.close, onPress: () => close() }]}>
-      {line(t.depositHeld, inr(r.depositHeld, true))}{(r.deductions as Rec[]).map((d, i) => <View key={i}>{line(d.label, '− ' + inr(d.amount, true))}</View>)}{line(t.duesFromDeposit, '− ' + inr(r.duesPaidFromDeposit, true))}{line(t.refund, inr(r.refund, true), undefined, 600)}{num(r.duesLeft) > 0 && line(t.duesLeft, inr(r.duesLeft, true), C.danger)}
+      {line(t.depositHeld, inr(r.depositHeld, true))}{(r.deductions as Rec[]).map((d, i) => <View key={i}>{line(d.label, '− ' + inr(d.amount, true))}</View>)}{line(t.duesFromDeposit, '− ' + inr(r.duesPaidFromDeposit, true))}{line(t.refund, inr(r.refund, true), undefined, 600)}{num(r.advanceReturned) > 0 && line(t.advanceBack, inr(r.advanceReturned, true), undefined, 600)}{num(r.duesLeft) > 0 && line(t.duesLeft, inr(r.duesLeft, true), C.danger)}
     </Dialog>
   ));
   return true;

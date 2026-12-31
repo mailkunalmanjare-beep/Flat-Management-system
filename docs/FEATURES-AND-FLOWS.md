@@ -87,10 +87,11 @@ How the Android app behaves:
 - Filter by property and by month (last 12 months).
 - Eight tiles: collected this month (with the billed amount), pending, overdue (with number of flats), occupancy, expenses, net income, open complaints, leases ending in 30 days.
 - Chart of money collected per month.
+- **To do today**: payments to check, people to remind, open complaints, light meters to read, leases ending. Tap a line to do it. A person you call or message leaves the list until tomorrow.
 - Top 5 overdue flats, with Call and WhatsApp buttons and a ready message.
 - Leases ending in the next 60 days, coloured at 30 and 7 days, with Call and WhatsApp.
 - A hint to add the first property when there are no flats.
-- On a phone the page is simpler: rent received and still to come, who is late (tap for Call and WhatsApp), empty rooms, complaints, money spent, money left, leases ending soon and the last 6 months.
+- On a phone the page is simpler: rent received and still to come, **To do today**, empty rooms, complaints, money spent, money left, leases ending soon and the last 6 months.
 
 ### Properties
 
@@ -167,6 +168,7 @@ On phones the page starts with who lives there (Call, WhatsApp) and what is unpa
 - All payments, and a **To approve** tab with tenants' UPI screenshots.
 - Record a payment: amount, mode (cash, UPI, cheque, bank), reference, date, note. Part payments are allowed.
 - Receipt PDF for every payment. After saving, a popup sends the receipt text on WhatsApp.
+- **Advance rent**: a tenant can give several months together (type more than the bill, or Take advance rent on the flat page). One receipt; it pays the open bills, then the next bills by itself. The rest is shown to both and returned at move-out.
 - Reverse a wrongly typed payment with a reason. Nothing is deleted.
 
 ### Expenses

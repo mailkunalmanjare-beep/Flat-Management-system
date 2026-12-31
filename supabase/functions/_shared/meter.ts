@@ -2,7 +2,7 @@
 import { randomInt } from "node:crypto";
 import type { Hono } from "npm:hono@4.13.27";
 import { aiReady, readPhoto } from "./ai.ts";
-import { cancelRow, invoice, save as saveInvoice } from "./billing.ts";
+import { cancelRow, giveBackAdvance, lockBill, save as saveInvoice, useAdvance } from "./billing.ts";
 import { manualLine, plain } from "./calc.ts";
 import { addDays, dmy, monthOf, today } from "./dates.ts";
 import { db, type Sql, tx } from "./db.ts";
@@ -139,9 +139,10 @@ const removeReading = (t: Tenant, readingId: string) =>
     const last = await lastOf(sql, t.orgId, m.flatId);
     if (last?.id !== readingId) fail(409, "NOT_LAST_READING", "Only the newest reading of a flat can be deleted");
     if (last.invoiceId) {
-      const i = await invoice(t.orgId, last.invoiceId, sql, true);
+      const i = await giveBackAdvance(sql, t.orgId, await lockBill(sql, t.orgId, last.invoiceId), t.userId);
       if (i.amountPaid > 0 && i.status !== "CANCELLED") fail(409, "INVOICE_HAS_PAYMENTS", "This light bill has a payment. Reverse the payment first.");
       if (i.status !== "CANCELLED") await cancelRow(sql, i.id, "Meter reading deleted");
+      await useAdvance(sql, t.orgId, i.occupantId, t.userId);
     }
     await sql`update meter_readings set deleted_at = now() where id = ${readingId}`;
   });

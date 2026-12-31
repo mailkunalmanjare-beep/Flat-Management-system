@@ -385,3 +385,16 @@ test('deleting the account asks first', async () => {
   await tapText(lang.t.delete);
   expect(sent('/resident/delete-account')).toHaveLength(1);
 });
+
+test('advance rent: what is kept is on Home; one receipt in Payments, not one for each bill it paid', async () => {
+  demo.answers.v_advance = [{ left_amount: 25000 }];
+  demo.answers.payments = [
+    { id: 'a', type: 'ADVANCE', mode: 'CASH', amount: 40123, receipt_no: 'R-ADV', paid_at: new Date().toISOString(), invoice_id: null, advance_id: null, reverses_payment_id: null, invoices: null },
+    { id: 'u', type: 'INVOICE', mode: 'ADVANCE', amount: 15123, receipt_no: null, paid_at: new Date().toISOString(), invoice_id: 'bill1', advance_id: 'a', reverses_payment_id: null, invoices: null }];
+  await open('/');
+  expect([screen.queryAllByText('Advance rent').length > 0, screen.queryAllByText(/^₹25,000/).length > 0]).toEqual([true, true]);
+  await go('/payments');
+  expect([screen.queryAllByText(/₹40,123/).length > 0, screen.queryAllByText(/^Advance rent/).length > 0, screen.queryAllByText(/^-?₹15,123(\.00)?$/).length]).toEqual([true, true, 1]); // only in the total "Paid" of this year
+  await go('/payments/a');
+  expect(screen.queryAllByText('Advance rent').length > 0).toBe(true);
+});

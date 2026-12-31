@@ -9,7 +9,7 @@ import { type Lang, LANGS, say, speaks } from "./messages.ts";
 import { paise } from "./money.ts";
 import { allow, type Message, sendAll, sendAuto, smsRs } from "./notify.ts";
 import { occupantInfo } from "./occupant.ts";
-import type { PaymentInfo } from "./payment.ts";
+import { advanceUse, type PaymentInfo } from "./payment.ts";
 import { activeOrgsWithFeature, brand, hasFeature, settings } from "./platform.ts";
 import { requireProperty } from "./property.ts";
 import { list, need, obj, oneOf, type Out, str, text, uuid } from "./valid.ts";
@@ -74,13 +74,16 @@ export async function remindFor(orgId: string): Promise<number> {
 
 /** After a rent payment commits. Best effort: it never fails the payment. */
 export async function receiptSms(orgId: string, p: PaymentInfo) {
-  if (p.type !== "INVOICE" || !p.invoiceId) return;
+  const advance = p.type === "ADVANCE";
+  if (!advance && (p.type !== "INVOICE" || !p.invoiceId)) return;
   try {
     if (!await hasFeature(orgId, "REMINDERS")) return;
-    const i = await invoice(orgId, p.invoiceId), o = i.occupantId ? await occupantInfo(orgId, i.occupantId) : null;
+    const i = advance ? null : await invoice(orgId, p.invoiceId!), who = i ? i.occupantId : (await db`select occupant_id from payments where id = ${p.id}`)[0].occupantId;
+    const o = who ? await occupantInfo(orgId, who) : null;
     if (!o?.phone) return;
     const org = (await brand(orgId)).orgName;
-    const text = (await speaks(orgId, i.occupantId)).receipt(org, smsRs(paise(p.amount)), i.invoiceNo, p.receiptNo, smsRs(i.balance));
+    const say = await speaks(orgId, who), amount = smsRs(paise(p.amount));
+    const text = i ? say.receipt(org, amount, i.invoiceNo, p.receiptNo, smsRs(i.balance)) : say.advance(org, amount, p.receiptNo, smsRs((await advanceUse(p.id)).kept));
     await sendAuto(orgId, { channel: "SMS", recipient: o.phone, template: "RECEIPT", body: text, relatedType: "PAYMENT", relatedId: p.id });
   } catch (e) {
     console.warn(`Receipt SMS skipped for payment ${p.id}: ${e instanceof Error ? e.message : e}`);

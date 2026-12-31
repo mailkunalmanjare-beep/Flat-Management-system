@@ -197,16 +197,16 @@ export const Facts = ({ children }: { children: ReactNode }) => <Row wrap top st
 /** Writes the message with the texts of the tenant's language. */
 export type Message = (m: Texts) => string;
 export const whatsapp = (phone: string, message: Message) => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message(counts.texts(phone)))}`);
-export function ContactButtons({ phone, name, message }: { phone?: string | null; name: string; message: Message }) {
+export function ContactButtons({ phone, name, message, onContact }: { phone?: string | null; name: string; message: Message; onContact?: () => void }) {
   if (!phone) return null;
-  return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => call(phone, name, t)} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => whatsapp(phone, message)} /></Row>;
+  return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => { onContact?.(); return call(phone, name, t); }} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => { onContact?.(); return whatsapp(phone, message); }} /></Row>;
 }
 
 /** Two large buttons, for phones. */
-export const BigContact = ({ phone, name, message }: { phone: string; name: string; message: Message }) => (
+export const BigContact = ({ phone, name, message, onContact }: { phone: string; name: string; message: Message; onContact?: () => void }) => (
   <Row gap={10}>
-    <Btn style={{ flex: 1 }} icon="call_outlined" label={t.callTip} onPress={() => call(phone, name, t)} />
-    <Btn style={{ flex: 1, borderColor: C.success, paddingHorizontal: 10 }} kind="outlined" onPress={() => whatsapp(phone, message)}><Ic n="chat_outlined" size={18} color={C.success} /><T s={14} w={500} c={C.success}>{t.whatsappWord}</T></Btn>
+    <Btn style={{ flex: 1 }} icon="call_outlined" label={t.callTip} onPress={() => { onContact?.(); return call(phone, name, t); }} />
+    <Btn style={{ flex: 1, borderColor: C.success, paddingHorizontal: 10 }} kind="outlined" onPress={() => { onContact?.(); return whatsapp(phone, message); }}><Ic n="chat_outlined" size={18} color={C.success} /><T s={14} w={500} c={C.success}>{t.whatsappWord}</T></Btn>
   </Row>
 );
 /** A row that opens something: picture, plain words, arrow. */

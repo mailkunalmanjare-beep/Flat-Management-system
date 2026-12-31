@@ -82,7 +82,7 @@ test("move-out: dues from the deposit oldest first, deductions kept, the rest re
   await db`insert into resident_invites ${db({ orgId: o.org, occupantId: h.occupant, flatId: h.flat, name: "Ravi", phone: "+919812300001" })}`;
   fails(await o.get(`/leases/${h.lease}/settlement`), 409, "LEASE_NOT_ENDED");
   const s = ok(await o.post(`/leases/${h.lease}/move-out`, { endDate: "2026-12-31", refundMode: "UPI" }));
-  assert.deepEqual(s, { leaseId: h.lease, depositHeld: 30000, deductions: [{ label: "Paint", amount: 2500.5 }], duesPaidFromDeposit: 10000, refund: 17499.5, duesLeft: 0 });
+  assert.deepEqual(s, { leaseId: h.lease, depositHeld: 30000, deductions: [{ label: "Paint", amount: 2500.5 }], duesPaidFromDeposit: 10000, refund: 17499.5, advanceReturned: 0, duesLeft: 0 });
   assert.deepEqual((await db`select period, status from invoices where flat_id = ${h.flat} order by period`).map((x) => x.period + x.status), ["2026-12PAID", "2027-01CANCELLED"]);
   assert.deepEqual((await db`select type, mode, amount from payments where flat_id = ${h.flat} order by receipt_no`).map((x) => `${x.type} ${x.mode} ${x.amount}`),
     ["DEPOSIT BANK 30000.00", "INVOICE CASH 5000.00", "INVOICE DEPOSIT 10000.00", "REFUND UPI 17499.50"]);

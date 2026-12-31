@@ -9,7 +9,7 @@ export const sumOpen = (bills: Rec[]) => Math.round(bills.reduce((s, b) => s + o
 /** Last day before a bill turns overdue: due date + its grace days. */
 export const graceEnd = (b: Rec) => addDays(b.due_date, b.grace_days ?? 0);
 
-export type Dash = { dues: Rec[]; invoices: Rec[]; payments: Rec[]; lease: Rec | null; notices: Rec[]; complaints: Rec[]; kycStatus: string; kycReason?: string | null; online: boolean; proofs: Record<string, Rec> };
+export type Dash = { dues: Rec[]; invoices: Rec[]; payments: Rec[]; lease: Rec | null; notices: Rec[]; complaints: Rec[]; kycStatus: string; kycReason?: string | null; online: boolean; proofs: Record<string, Rec>; /** P1-PAY-11: advance rent the owner still keeps. */ advance: number };
 export function figures(d: Pick<Dash, 'dues' | 'invoices' | 'payments' | 'lease'>, now = new Date()) {
   const deposit = depositOf(d.lease), live = livePayments(d.payments), monthly = d.invoices.filter((i) => i.kind !== 'ADHOC').at(-1);
   const left = deposit && deposit.status !== 'SETTLED' ? num(deposit.amount) - num(deposit.received) : 0;

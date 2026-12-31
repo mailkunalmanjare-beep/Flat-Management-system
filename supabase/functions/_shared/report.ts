@@ -14,16 +14,16 @@ type Ask = { org: string; from: string; to: string; property: string | null; fla
 type Def = { title: string; columns: string[]; money: number[]; rows: (a: Ask) => any };
 const flatNo = (column: string) => db`(select coalesce(b.name || '-', '') || f.number from flats f left join blocks b on b.id = f.block_id where f.id = ${db(column)})`;
 const of = (column: string, property: string | null) => property ? db`and ${db(column)} = ${property}` : db``;
-const PAID_ON = db`(p.paid_at at time zone 'Asia/Kolkata')::date`, SIGNED = db`case when p.type = 'REVERSAL' then -p.amount else p.amount end`;
+const PAID_ON = db`(p.paid_at at time zone 'Asia/Kolkata')::date`;
 
 const REPORTS: Record<string, Def> = {
   collection: {
     title: "Monthly collection",
     columns: ["Date", "Receipt", "Flat", "Paid by", "Mode", "Amount"],
     money: [5],
-    rows: (a) => db`select ${PAID_ON}, p.receipt_no, ${flatNo("p.flat_id")}, o.name, p.mode, ${SIGNED}
-      from payments p join flats f on f.id = p.flat_id left join occupants o on o.id = p.occupant_id
-      where p.org_id = ${a.org} and p.type in ('INVOICE','REVERSAL') and p.invoice_id is not null and ${PAID_ON} between ${a.from} and ${a.to}
+    rows: (a) => db`select ${PAID_ON}, p.receipt_no, ${flatNo("p.flat_id")}, o.name, p.mode, p.amount
+      from v_income p join flats f on f.id = p.flat_id left join occupants o on o.id = p.occupant_id
+      where p.org_id = ${a.org} and ${PAID_ON} between ${a.from} and ${a.to}
         ${of("f.property_id", a.property)} order by p.paid_at, p.created_at`,
   },
   dues: {
@@ -48,8 +48,8 @@ const REPORTS: Record<string, Def> = {
     money: [1, 2, 3],
     rows: (a) => db`
       with m as (select to_char(d, 'YYYY-MM') as month from generate_series(date_trunc('month', ${a.from}::date), ${a.to}::date, interval '1 month') d),
-      inc as (select to_char(p.paid_at at time zone 'Asia/Kolkata', 'YYYY-MM') as month, sum(${SIGNED}) as amt from payments p join flats f on f.id = p.flat_id
-        where p.org_id = ${a.org} and p.type in ('INVOICE','REVERSAL') and p.invoice_id is not null ${of("f.property_id", a.property)} group by 1),
+      inc as (select to_char(p.paid_at at time zone 'Asia/Kolkata', 'YYYY-MM') as month, sum(p.amount) as amt from v_income p join flats f on f.id = p.flat_id
+        where p.org_id = ${a.org} ${of("f.property_id", a.property)} group by 1),
       exp as (select to_char(e.expense_date, 'YYYY-MM') as month, sum(e.amount) as amt from expenses e
         where e.org_id = ${a.org} and e.deleted_at is null ${of("e.property_id", a.property)} group by 1)
       select m.month, coalesce(inc.amt, 0), coalesce(exp.amt, 0), coalesce(inc.amt, 0) - coalesce(exp.amt, 0)
@@ -63,9 +63,9 @@ const REPORTS: Record<string, Def> = {
         select i.issue_date as d, 0 as seq, 'Invoice' as what, i.invoice_no as ref, i.total as debit, 0::numeric as credit
         from invoices i where i.org_id = ${a.org} and i.flat_id = ${a.flat} and i.status <> 'CANCELLED'
         union all
-        select ${PAID_ON}, 1, case p.type when 'REVERSAL' then 'Reversal' else 'Payment · ' || p.mode end, coalesce(p.receipt_no, p.reference, ''),
-          case when p.type = 'REVERSAL' then p.amount else 0 end, case when p.type = 'REVERSAL' then 0 else p.amount end
-        from payments p where p.org_id = ${a.org} and p.flat_id = ${a.flat} and p.invoice_id is not null and p.type in ('INVOICE','REVERSAL')
+        select ${PAID_ON}, 1, case p.type when 'REVERSAL' then 'Reversal' when 'REFUND' then 'Advance returned' when 'ADVANCE' then 'Advance · ' || p.mode else 'Payment · ' || p.mode end, coalesce(p.receipt_no, x.reference, ''),
+          greatest(-p.amount, 0), greatest(p.amount, 0)
+        from v_income p left join payments x on x.id = p.id where p.org_id = ${a.org} and p.flat_id = ${a.flat}
       ) x where d between ${a.from} and ${a.to} order by d, seq, ref, what`,
   },
 };

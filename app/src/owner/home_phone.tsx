@@ -13,6 +13,7 @@ import { Menu } from '../ui/overlay';
 import { usePage } from '../ui/routes';
 import { C, R, type Tone } from '../ui/theme';
 import { lastMonths, shortInr } from './home';
+import { reminded, RemindedToday, TodoCard } from './todo';
 import { BigContact, counts, flatLabel, Frame, Go, Load, Page, t, useOwner, type Message } from './ui';
 
 const summary = (month: string, property: string | null) => row(db.rpc('dashboard_summary', { p_month: month, p_property: property }));
@@ -26,7 +27,7 @@ export function PhoneHome() {
       <Load of={q}>
         {(d) => {
           if (d && num(d.flats) === 0 && !property) return <Page><EmptyState icon="apartment_outlined" message={t.homeNext} action={t.navProperties} onAction={() => nav.go('/properties')} /></Page>;
-          const billed = num(d!.billed), pending = num(d!.pending), left = num(d!.collected) - num(d!.expenses), late = num(d!.overdueFlats), empty = num(d!.flats) - num(d!.occupied);
+          const billed = num(d!.billed), pending = num(d!.pending), left = num(d!.collected) - num(d!.expenses), empty = num(d!.flats) - num(d!.occupied);
           const open = Object.values(d!.openComplaints ?? {}).reduce((a: number, b) => a + num(b), 0), part = billed > 0 ? Math.min(1, Math.max(0, (billed - pending) / billed)) : 0;
           return (
             <Page gap={12}>
@@ -46,9 +47,7 @@ export function PhoneHome() {
                   <Pressable role="button" onPress={() => nav.go('/invoices')} style={{ minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}><T s={14} c={C.navyMuted}>{t.stillToCome}</T><T s={17} w={600}>{inr(pending)}</T></Pressable>
                 </TextStyle>
               </View>
-              <Card pad={14} onPress={() => nav.push('/late?' + at)}>
-                <Row gap={12}><IconTile n={late ? 'error_outline' : 'check'} t={late ? 'danger' : 'success'} /><Col flex><T w={600}>{late ? t.peopleLate(late) : t.nobodyLate}</T>{late > 0 && <T w={600} c={C.danger}>{inr(d!.overdue)}</T>}</Col><Ic n="chevron_right" color={C.textMuted} /></Row>
-              </Card>
+              <TodoCard d={d!} at={at} />
               <Card pad={0} style={{ overflow: 'hidden' }}>
                 <Row style={{ alignItems: 'stretch' }}>
                   <Cell icon="meeting_room_outlined" label={t.emptyRooms} value={String(empty)} after={t.ofTotal(d!.flats)} onPress={() => nav.go('/flats')} />
@@ -80,20 +79,21 @@ function Cell({ icon, label, value, after, color, right, onPress }: { icon: stri
   );
 }
 /** One person: who, where, how much or when, and two large buttons to reach them. */
-function Person({ name, phone, flat, big, chip, tone, message, onPress }: { name: string; phone?: string | null; flat: string; big: string; chip: string; tone: Tone; message: Message; onPress: () => void }) {
+function Person({ name, phone, flat, big, chip, tone, message, onContact, done, onPress }: { onContact?: () => void; done?: boolean; name: string; phone?: string | null; flat: string; big: string; chip: string; tone: Tone; message: Message; onPress: () => void }) {
   return (
     <Card gap={12}>
       <Pressable role="button" onPress={onPress} style={{ gap: 12 }}>
         <Row gap={12}><Initials name={name || '?'} size={42} /><Col flex><T w={600}>{name || '—'}</T><T s={13} c={C.textMuted}>{t.flatNo(flat)}</T></Col><Ic n="chevron_right" color={C.textMuted} /></Row>
         <Row between wrap gap={8}><T s={22} w={600} lh={1.3}>{big}</T><Chip label={chip} t={tone} /></Row>
       </Pressable>
-      {phone ? <BigContact phone={phone} name={name} message={message} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
+      {done && <RemindedToday />}
+      {phone ? <BigContact phone={phone} name={name} message={message} onContact={onContact} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
     </Card>
   );
 }
 
 export function LateScreen() {
-  const { nav } = useOwner(), p = usePage().query.p || null;
+  const { nav } = useOwner(), p = usePage().query.p || null, seen = use(reminded);
   const q = useLoad(() => { let v = db.from('v_defaulters').select(); if (p) v = v.eq('property_id', p); return rows(v.order('amount', { ascending: false })); }, `late:${p}`, { keep: true });
   return (
     <Frame title={t.lateRent}>
@@ -102,7 +102,7 @@ export function LateScreen() {
           <Page gap={12} max={640}>
             {!all.length && <EmptyState icon="check" message={t.nobodyLate} />}
             {all.length > 0 && <View><T s={14} c={C.textMuted}>{t.peopleToPay(all.length)}</T><T s={30} w={600} lh={1.3}>{inr(all.reduce((a, x) => a + num(x.amount), 0))}</T></View>}
-            {all.map((x) => <Person key={x.flat_id} name={x.occupant_name ?? ''} phone={x.occupant_phone} flat={x.flat_number} big={inr(x.amount)} chip={t.daysLate(x.days_overdue)} tone="danger" message={(m) => m.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} onPress={() => nav.push('/flats/' + x.flat_id)} />)}
+            {all.map((x) => <Person key={x.flat_id} name={x.occupant_name ?? ''} phone={x.occupant_phone} flat={x.flat_number} big={inr(x.amount)} chip={t.daysLate(x.days_overdue)} tone="danger" done={seen.has(x.flat_id)} onContact={() => reminded.add(x.flat_id)} message={(m) => m.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} onPress={() => nav.push('/flats/' + x.flat_id)} />)}
           </Page>
         )}
       </Load>

@@ -23,16 +23,17 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 
 async function load(s: TenantSession): Promise<Dash> {
   const occ = s.occupantId;
-  const [invoices, payments, leases, notices, complaints, settings, proofs, kyc] = await Promise.all([
+  const [invoices, payments, leases, notices, complaints, settings, proofs, kyc, advances] = await Promise.all([
     rows(db.from('invoices').select('id, invoice_no, kind, period, total, amount_paid, due_date, grace_days, status, invoice_items(charge_type, description, amount)').eq('occupant_id', occ).neq('status', 'CANCELLED').order('due_date')),
     rows(db.from('payments').select('id, invoice_id, amount, type, paid_at, receipt_no, reverses_payment_id').eq('occupant_id', occ)),
     rows(db.from('leases').select('id, monthly_rent, due_day, start_date, end_date, deposits(id, amount, received, refunded, status)').eq('occupant_id', occ).eq('status', 'ACTIVE')),
     rows(db.from('notices').select('id, title, body, published_at, notice_reads(user_id)').order('published_at', { ascending: false }).limit(3)),
     rows(db.from('complaints').select('id, title, category, status, created_at').eq('flat_id', s.flatId!).neq('status', 'CLOSED').order('created_at', { ascending: false }).limit(3)),
     row(db.from('org_settings').select('razorpay_key_id, upi_id').maybeSingle()),
-    loadProofs(occ), loadKyc(occ),
+    loadProofs(occ), loadKyc(occ), rows(db.from('v_advance').select('left_amount').eq('occupant_id', occ)),
   ]);
   return {
+    advance: advances.reduce((n, a) => n + num(a.left_amount), 0),
     invoices, payments, notices, complaints, proofs, dues: invoices.filter((b) => ['UNPAID', 'PARTIAL', 'OVERDUE'].includes(b.status)), lease: leases[0] ?? null,
     kycStatus: kyc.occ.kyc_status ?? 'NOT_SUBMITTED', kycReason: kyc.occ.kyc_reject_reason, online: razorpayOn(settings) || settings?.upi_id != null,
   };
@@ -53,6 +54,7 @@ export function HomeScreen() {
             actions={phone ? undefined : <><Btn kind="outlined" icon="add" label={t.raiseComplaint} onPress={() => nav.go('/complaints/new')} />{d.dues.length > 0 && d.online && <Btn label={t.payAmount(inr(f.totalDue))} onPress={pay} />}</>}>
             <Page gap={20}>
               <KycBanner status={d.kycStatus} reason={d.kycReason} onPress={() => nav.go('/more/profile')} />
+              {d.advance > 0 && <Card pad={14}><Row gap={12}><IconTile n="savings_outlined" t="success" /><Col flex><T s={13} c={C.textMuted}>{t.advanceRent}</T><T s={18} w={600}>{inr(d.advance, true)}</T><T s={13} c={C.textMuted}>{t.advancePays}</T></Col></Row></Card>}
               <Kpis d={d} f={f} onPay={pay} />
               <Split flex={[3, 2]} wide={panel >= 900}><RentChart d={d} /><UnpaidBills d={d} f={f} onPayAll={pay} onPayDeposit={payDeposit} /></Split>
               <Split flex={[1, 1, 1]} wide={panel >= 900}><Notices d={d} /><Complaints d={d} /><LeaseCard lease={d.lease} /></Split>

@@ -120,7 +120,7 @@ const decided = (sql: Sql, t: Tenant, proofId: string, change: Record<string, un
 async function approve(t: Tenant, proofId: string) {
   const paid = await tx(t.userId, async (sql) => {
     const p = await pending(sql, t, proofId), day = p.paidOn > today() ? today() : p.paidOn;
-    const r = { invoiceId: p.invoiceId, amount: p.amount, mode: "UPI", reference: p.utr, paidOn: day, note: "UPI screenshot approved" };
+    const r = { invoiceId: p.invoiceId, amount: p.amount, mode: "UPI", reference: p.utr, paidOn: day, note: "UPI screenshot approved", advance: false };
     const key = "proof:" + proofId, x = p.invoiceId ? await payInvoice(sql, t, r, key) : await payDeposit(sql, t, p.leaseId, r, key);
     await decided(sql, t, proofId, { status: "APPROVED", paymentId: x.id });
     return x;

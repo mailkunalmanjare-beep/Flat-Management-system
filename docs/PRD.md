@@ -198,6 +198,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-PAY-07 | Deposit received and deposit refund recorded as payments of type DEPOSIT / REFUND | Must |
 | P1-PAY-08 | Reverse a wrongly recorded offline payment (with reason; creates a reversal entry, never deletes) | Should |
 | P1-PAY-10 | After a recorded payment, a deposit or an approved UPI screenshot, the owner can send the receipt text to the tenant on WhatsApp with one tap, in the tenant's language | Must |
+| P1-PAY-11 | Advance rent: a tenant can pay more than what is due; one receipt; it pays the open bills, then each new bill by itself; what is left is shown to owner and tenant and returned at move-out | Must |
 
 **AC**
 - A payment larger than the invoice balance is rejected.
@@ -249,6 +250,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-RPT-03 | Reports: monthly collection, dues & defaulters, expenses by category, income vs expense (monthly/yearly), flat ledger | Must |
 | P1-RPT-04 | Export every report to PDF and Excel | Must |
 | P1-RPT-05 | Reports as charts: an overview of the last 1, 3, 6 or 12 months for all or one property, and a chart above the entries of every report | Must |
+| P1-RPT-06 | "To do today" on Home: people to remind, payments to check, complaints, meters to read, leases ending; each line opens its page | Must |
 
 **AC**
 - Dashboard loads in under 2 seconds for an organization with 500 flats.

@@ -22,8 +22,8 @@ async function dashboard() {
       (select count(*) from flats where deleted_at is null) as flats,
       (select count(*) from occupants where status = 'ACTIVE' and deleted_at is null) as tenants,
       (select count(*) from users where role = 'RESIDENT' and deleted_at is null) as resident_logins,
-      (select coalesce(sum(case when type = 'REVERSAL' then -amount else amount end), 0) from payments
-        where type in ('INVOICE', 'REVERSAL') and paid_at >= ${monthStart()}) as collected`;
+      (select coalesce(sum(amount), 0) from v_income
+        where paid_at >= ${monthStart()}) as collected`;
   const { collected, ...counts } = t;
   const plans = await db`select plan_code, count(*) as n from organizations group by plan_code order by plan_code`;
   const newOrganizations = await db`select to_char(m, 'YYYY-MM') as month,

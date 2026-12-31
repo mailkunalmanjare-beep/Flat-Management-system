@@ -379,6 +379,14 @@
 - **Decision:** `pageCache` is kept in this browser's storage for the signed-in person: the app opens with the last copy and refreshes it behind. At most 7 days and 1.5 MB; page data only for the same website version; removed at sign-out, for another person or a blocked login. Never kept: the settings forms, and anything the operator sees. Websites get Poppins as WOFF2 split into Latin and Hindi/Marathi, and an icon font with only the icons in use (`app/scripts/make-fonts.py`). The server loads pdf-lib only when it makes a PDF.
 - **Consequences:** For a moment a page can show older amounts; when the refresh fails a message says so. Names and amounts stay on the device until sign-out, next to the login that could read them anyway. A new icon needs `make-fonts.py` (a test tells you).
 
+### ADR-053 — Advance rent is a payment, and each bill it pays is another row
+
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Context:** Tenants give several months' rent together. A payment belonged to one bill and could not be more than its balance.
+- **Decision:** `payments.type = 'ADVANCE'` is the money received (one receipt, no bill). Paying a bill from it is an `INVOICE` row with `mode = 'ADVANCE'` and `advance_id`, without a receipt; undoing that is a `REVERSAL` with the same `advance_id`; what is returned at move-out is a `REFUND` with `advance_id`. `v_advance` says what is left, `v_income` is the one rule for money received (dashboard, reports, operator): the advance counts on the day it is given, its uses never. `useAdvance` runs in the transaction that makes a bill; one advisory lock per tenant is taken before any bill row.
+- **Alternatives:** A balance column on the tenant (can drift from the payments); making the future bills at once (light and other bills are not known yet).
+- **Consequences:** Income of the month can be higher than its bills. Too much typed by mistake is still refused unless the app sends `advance: true`. Tenants cannot pay an advance online or by screenshot; the owner records it.
+
 ## Template
 
 ```markdown

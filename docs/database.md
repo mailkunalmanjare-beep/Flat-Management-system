@@ -284,7 +284,7 @@ create table payments (
   org_id uuid not null references organizations(id),
   invoice_id uuid references invoices(id),
   occupant_id uuid references occupants(id),
-  type text not null default 'INVOICE' check (type in ('INVOICE','DEPOSIT','REFUND','REVERSAL')),
+  type text not null default 'INVOICE' check (type in ('INVOICE','DEPOSIT','REFUND','REVERSAL','ADVANCE')), -- 0037
   amount numeric(12,2) not null check (amount > 0),
   mode text not null check (mode in ('CASH','UPI','CHEQUE','BANK','ONLINE')),
   reference text, note text,
@@ -293,6 +293,7 @@ create table payments (
   source text not null default 'MANUAL' check (source in ('MANUAL','RAZORPAY')),
   gateway_payment_id text,
   reverses_payment_id uuid references payments(id),
+  advance_id uuid references payments(id), -- 0037: the advance a bill was paid from
   created_at timestamptz not null default now(), created_by uuid
 );
 create unique index payments_gateway_uq on payments (gateway_payment_id, invoice_id) where gateway_payment_id is not null; -- 0015: one online payment may pay several bills
@@ -386,6 +387,8 @@ create table audit_logs (
 | `custom_access_token_hook(event jsonb)` | Adds `org_id`, `app_role`, `user_id` claims from `public.users` (never overwrites the standard `role` claim) |
 | `v_flat_balance` | Due per flat = Σ(invoice total − amount_paid) for non-cancelled invoices |
 | `v_defaulters` | Flats with OVERDUE invoices, amount and days overdue |
+| `v_advance` | What is left of each advance (ADR-053) |
+| `v_income` | Money received, signed, each rupee once (ADR-053) |
 | `dashboard_summary(p_month, p_property)` | Dashboard numbers + 6-month series in one call (security invoker). Replaces the planned `mv_monthly_summary` until it is too slow |
 | `fn_apply_overdue_and_late_fees()` | Cron 01:00 IST |
 | Cron `due-reminders` | 09:00 IST → `pgmq.send('jobs', SEND_REMINDERS)` → Spring `NoticeService` |
@@ -484,6 +487,7 @@ create policy resident_read on invoices for select
 | 0034 | `20261227090000_message_language.sql` | 3 | `org_settings.message_language` (default `en`), `occupants.message_language` (null = the organization's); both only en/hi/mr; test `0034_message_language.test.sql` | ✅ prod 2026-12-27 |
 | 0035 | `20261228090000_household.sql` | 3 | `leases.household` (`FAMILY`, `BACHELORS`, null = not asked), document type `FAMILY_PHOTO`; the payer is `leases.occupant_id`, the other bachelors are `TENANT` occupants of the flat without a lease; test `0035_household.test.sql` | ✅ prod 2026-12-27 |
 | 0036 | `20261228120000_family_relation.sql` | 3 | `occupants.relation` (WIFE, SON, MOTHER, … OTHER; null = not asked), for occupants of kind `FAMILY`; test `0036_family_relation.test.sql` | ✅ prod 2026-12-28 |
+| 0037 | `20261231090000_advance_rent.sql` | 1 | `payments.advance_id`, type and mode `ADVANCE`; views `v_advance`, `v_income`; `dashboard_summary` counts from `v_income` and returns `todo`; `fn_notify_payment` texts (ADR-053); test `0037_advance_rent.test.sql` | ⏳ local |
 | 0028 | `20261219110000_worker_cron.sql` | 2 | `pg_net` + Cron job `queue-worker`: every 10 s calls the `worker` Edge Function while a queue has a due message (address and key in Vault: `worker_url`, `worker_key`); cron history purge (ADR-048) | ✅ new project 2026-12-19 |
 | 0027 | `20261219100000_rate_hits.sql` | 2 | `rate_hits` (key, at): hourly limits shared by all function instances; server only, no policies (ADR-048) | ✅ new project 2026-12-19 |
 | 0026 | `20261219090000_lock_functions_grants.sql` | 2 | Explicit privileges: `notify_flat` no longer callable by app users, visitors read nothing, signed-in users only read under RLS (ADR-048) | ✅ new project 2026-12-19 |

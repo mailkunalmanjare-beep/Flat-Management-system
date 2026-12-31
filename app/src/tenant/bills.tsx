@@ -75,7 +75,7 @@ function BillDetail({ id }: { id: string }) {
             <Row top gap={8}><Col flex><H2>{billTitle(inv)}</H2><T s={12} c={C.textMuted}>{`${inv.invoice_no} · ${t.dueOn(fmtDate(inv.due_date))}`}</T></Col><Chip label={t.invoiceStatus(inv.status)} t={invoiceTone(inv.status)} /></Row>
             <Row gap={8} style={{ alignItems: 'stretch' }}>{tile(t.total, inv.total, C.text, C.surfaceAlt)}{tile(t.paid, inv.amount_paid, C.success, C.successSoft)}{tile(t.balance, balance, C.danger, C.dangerSoft)}</Row>
             <View>{inv.invoice_items.map((i: Rec, k: number) => line(String(k), i.description, i.amount))}{num(inv.discount) > 0 && line('d', t.discount, -num(inv.discount))}{line('t', t.total, inv.total, 600)}</View>
-            {last && <View style={{ padding: 12, borderRadius: R.md, backgroundColor: C.surfaceAlt }}><T s={12}>{t.paidByOn(inr(last.amount), last.mode, fmtDate(last.paid_at)) + (last.receipt_no ? ` · ${last.receipt_no}` : '')}</T></View>}
+            {last && <View style={{ padding: 12, borderRadius: R.md, backgroundColor: C.surfaceAlt }}><T s={12}>{t.paidByOn(inr(last.amount), last.mode === 'ADVANCE' ? t.advanceRent : last.mode, fmtDate(last.paid_at)) + (last.receipt_no ? ` · ${last.receipt_no}` : '')}</T></View>}
             <Row wrap between gap={10}>
               <Btn kind="outlined" icon="download_outlined" label={t.pdf} onPress={() => openPdf(s, `/resident/invoices/${id}/pdf`, inv.invoice_no)} />
               {balance > 0 && inv.status !== 'CANCELLED' && <ProofGate proof={proof}><Btn label={t.payAmount(inr(balance, true))} onPress={() => nav.go('/pay?invoice=' + id)} /></ProofGate>}
@@ -93,7 +93,7 @@ export function PaymentsScreen() {
   const { s, t, nav } = useTenant(), side = usePanel() >= 1100, occ = s.occupantId;
   const q = useLoad(async () => {
     const [payments, leases, invoices] = await Promise.all([
-      rows(db.from('payments').select('id, invoice_id, type, amount, mode, paid_at, receipt_no, reverses_payment_id, invoices(invoice_no, period)').eq('occupant_id', occ).order('paid_at', { ascending: false })),
+      rows(db.from('payments').select('id, invoice_id, advance_id, type, amount, mode, paid_at, receipt_no, reverses_payment_id, invoices(invoice_no, period)').eq('occupant_id', occ).order('paid_at', { ascending: false })),
       rows(db.from('leases').select('start_date, deposits(amount, received, refunded, status)').eq('occupant_id', occ).eq('status', 'ACTIVE')),
       rows(db.from('invoices').select('total, amount_paid, period, status').eq('occupant_id', occ).neq('status', 'CANCELLED')),
     ]);
@@ -101,10 +101,11 @@ export function PaymentsScreen() {
   }, 'payments:' + s.flatId, { keep: true, tick: s.moneyTick });
   return (
     <LoadedPage of={q} title={t.paymentsTitle}>
-      {({ payments, lease, invoices }) => {
-        const year = new Date().getFullYear(), mine = livePayments(payments).filter((p) => toDate(p.paid_at).getFullYear() === year), sum = (l: Rec[], k: string) => l.reduce((a, x) => a + num(x[k]), 0);
+      {({ payments: all, lease, invoices }) => {
+        const payments = all.filter((p) => p.mode !== 'ADVANCE'); // the advance itself is in the list; what it paid is on the bills
+        const year = new Date().getFullYear(), mine = livePayments(all).filter((p) => toDate(p.paid_at).getFullYear() === year), sum = (l: Rec[], k: string) => l.reduce((a, x) => a + num(x[k]), 0);
         const paid = sum(mine, 'amount'), billed = sum(invoices.filter((i) => (i.period ?? '').startsWith(String(year))), 'total'), due = sumOpen(invoices.filter((i) => i.status !== 'PAID')), dep = depositOf(lease);
-        const what = (p: Rec) => (p.type === 'DEPOSIT' ? t.deposit : p.type === 'REFUND' ? t.depositRefunded : p.type === 'REVERSAL' ? t.reversal : p.invoices?.period ? fmtPeriod(p.invoices.period) : '—');
+        const what = (p: Rec) => (p.type === 'ADVANCE' ? t.advanceRent : p.type === 'DEPOSIT' ? t.deposit : p.type === 'REFUND' && p.advance_id ? t.advanceBack : p.type === 'REFUND' ? t.depositRefunded : p.type === 'REVERSAL' ? t.reversal : p.invoices?.period ? fmtPeriod(p.invoices.period) : '—');
         const table = !payments.length ? <EmptyState icon="payments_outlined" message={t.noPayments} /> : (
           <Table columns={[t.receiptLabel, t.dateColumn, t.forColumn, t.methodLabel, t.amountLabel, '']} numeric={[4]} flex={[4, 3, 3, 3, 3, 3]} minWidth={700} phoneTitle={2} phoneTrailing={4} onRow={(i) => nav.go('/payments/' + payments[i].id)}
             rows={payments.map((p) => [
@@ -123,7 +124,7 @@ export function PaymentsScreen() {
           </Col>
         );
         return (
-          <Frame title={t.paymentsTitle} subtitle={t.paidThisYearReceipts(inr(paid), mine.length)} wide
+          <Frame title={t.paymentsTitle} subtitle={t.paidThisYearReceipts(inr(paid), payments.filter((p) => p.receipt_no && p.type !== 'REFUND' && toDate(p.paid_at).getFullYear() === year).length)} wide
             actions={payments.some((p) => p.receipt_no) && <Btn kind="outlined" icon="download_outlined" label={t.downloadAllReceipts} onPress={async () => saveBytes('receipts.zip', await s.api.getBytes(`/resident/flats/${s.flatId}/receipts.zip`), 'application/zip')} />}>
             {side ? <Sides flex={[5, 3]} left={table} right={cards} /> : <Page gap={20}>{cards}{table}</Page>}
           </Frame>

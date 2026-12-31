@@ -192,11 +192,13 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 
 ### Record payment (dialog)
 - White radius-24 dialog. Balance shown in a `primarySoft` panel. Mode = `SegmentedControl` (Cash · UPI · Cheque · Bank); reference; date (today).
-- Primary: "Save & send receipt". New balance shown live; amount > balance blocked with an inline error.
+- Primary: "Save & send receipt". New balance shown live; amount > balance is kept as advance rent (blocked only for a bill without a tenant).
 
 ### Invoice detail
 - Header card: invoice no., `StatusChip`, due date, total / paid / balance as three small KPI blocks.
 - Lines table; payments list; actions: Record payment · Send payment link · Download PDF · Cancel (reason required, `danger`).
+- More than the balance shows a green box "₹X kept as advance rent" (P1-PAY-11), never an error, when the bill has a tenant.
+- Home: "To do today" card (P1-RPT-06) under the rent card; one line per kind of work, only when there is some; "All done for today" when empty.
 
 ### Settings
 - `ListRowCard` list (Organization, Billing rules, Reminders, Subscription, Audit log) with RoundArrowButtons; inside each, `FormSection` cards; on/off settings as `Toggle` rows (like the Permission list in the reference).

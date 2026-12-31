@@ -2,7 +2,7 @@
 // this module adds numbering, idempotency, locking and transactions. Amounts in its types are whole paise.
 import type { Hono } from "npm:hono@4.13.27";
 import { chargeLine, dueFor, firstBillPeriods, generationDate, invoiceStatus, type Line, manualLine, monthlyLines, plain, type Rule, total } from "./calc.ts";
-import { addMonths, dmy, endOfMonth, monthName, monthOf, today } from "./dates.ts";
+import { addMonths, clock, dmy, endOfMonth, istInstant, monthName, monthOf, today } from "./dates.ts";
 import { db, refused, type Sql, tx } from "./db.ts";
 import { admin, ApiException, body, type Env, fail, found, id, invalid, none, notFound, pdfResponse, type Tenant, trim } from "./http.ts";
 import { inr, paise, rs, rupees } from "./money.ts";
@@ -83,6 +83,7 @@ export async function save(sql: Sql, orgId: string, flatId: string, l: LeaseInfo
   const [i] = await sql`insert into invoices ${sql(row)} returning id`;
   const items = lines.map((x) => ({ orgId, invoiceId: i.id, ...x, rate: rupees(x.rate), amount: rupees(x.amount) }));
   await sql`insert into invoice_items ${sql(items)}`;
+  await useAdvance(sql, orgId, l?.occupantId ?? null, createdBy);
   return i.id;
 }
 
@@ -186,7 +187,8 @@ export const cancelRow = (sql: Sql, invoiceId: string, reason: string) =>
   sql`update invoices set status = 'CANCELLED', cancel_reason = ${reason.trim()}, cancelled_at = now() where id = ${invoiceId}`;
 /** ADR-040: issued bills stay as they are; unpaid monthly bills for months after the move-out month are cancelled. */
 export async function closeAfterMoveOut(sql: Sql, orgId: string, flatId: string, endedOn: string) {
-  for (const i of await monthlyFrom(sql, orgId, flatId, addMonths(monthOf(endedOn), 1))) {
+  for (const paid of await monthlyFrom(sql, orgId, flatId, addMonths(monthOf(endedOn), 1))) {
+    const i = await giveBackAdvance(sql, orgId, paid, null);
     if (i.amountPaid === 0 && i.status !== "CANCELLED") await cancelRow(sql, i.id, "Moved out on " + dmy(endedOn));
   }
 }
@@ -210,6 +212,57 @@ export async function applyPayment(sql: Sql, orgId: string, invoiceId: string, a
 export async function unapplyPayment(sql: Sql, orgId: string, invoiceId: string, amount: number): Promise<InvoiceInfo> {
   const i = await invoice(orgId, invoiceId, sql, true);
   return await setPaid(sql, i, Math.max(i.amountPaid - amount, 0));
+}
+
+// --- advance rent (P1-PAY-11) ------------------------------------------------------------------------------
+/** One at a time for each tenant, taken before any bill is locked: a bill and an advance saved at the same moment always see each other. */
+export const lockAdvance = async (sql: Sql, occupantId: string | null) =>
+  void (occupantId && await sql`select pg_advisory_xact_lock(hashtextextended(${"advance:" + occupantId}, 0))`);
+/** The bill, locked in the order that `useAdvance` needs. */
+export async function lockBill(sql: Sql, orgId: string, invoiceId: string): Promise<InvoiceInfo> {
+  await lockAdvance(sql, (await invoice(orgId, invoiceId, sql)).occupantId);
+  return await invoice(orgId, invoiceId, sql, true);
+}
+/**
+ * Pays this tenant's open bills from the advance that is left: `first`, then the oldest. Called whenever a bill is made or opens again,
+ * or an advance comes in. Each use is an INVOICE row with mode ADVANCE, without a receipt: the money was received (and counted) earlier.
+ */
+export async function useAdvance(sql: Sql, orgId: string, occupantId: string | null, createdBy: string | null, first: string | null = null) {
+  if (!occupantId) return;
+  await lockAdvance(sql, occupantId);
+  const have = (await sql`select id, paid_at, left_amount from v_advance where org_id = ${orgId} and occupant_id = ${occupantId} and left_amount > 0 order by paid_at, id`)
+    .map((a) => ({ id: a.id as string, paidAt: a.paidAt as Date, left: paise(a.leftAmount) }));
+  if (!have.length) return;
+  const open = await sql`select id, issue_date, flat_id from invoices where org_id = ${orgId} and occupant_id = ${occupantId} and status in ('UNPAID','PARTIAL','OVERDUE')
+    order by (id = ${first}::uuid) desc nulls last, due_date, invoice_no`;
+  for (const i of open) {
+    let balance = (await invoice(orgId, i.id, sql, true)).balance;
+    for (const a of have) {
+      const take = Math.min(a.left, balance);
+      if (take <= 0) continue;
+      await applyPayment(sql, orgId, i.id, take);
+      // paid on the day the money was there: the day it was given, or the day of a later bill
+      const made = istInstant(i.issueDate), paidAt = new Date(Math.max(+a.paidAt, Math.min(+made, +clock.now())));
+      await sql`insert into payments ${sql({ orgId, createdBy, type: "INVOICE", mode: "ADVANCE", amount: rupees(take), invoiceId: i.id, flatId: i.flatId, occupantId, advanceId: a.id, paidAt })}`;
+      a.left -= take;
+      balance -= take;
+    }
+  }
+}
+/** Takes uses of an advance off their bills (a REVERSAL row each), so the money is free again. */
+export async function undoUses(sql: Sql, orgId: string, by: { invoiceId: string } | { advanceId: string }, createdBy: string | null) {
+  const which = "invoiceId" in by ? sql`u.invoice_id = ${by.invoiceId}` : sql`u.advance_id = ${by.advanceId}`;
+  const uses = await sql`select u.* from payments u where u.org_id = ${orgId} and ${which} and u.type = 'INVOICE' and u.mode = 'ADVANCE'
+    and not exists (select 1 from payments r where r.reverses_payment_id = u.id)`;
+  for (const { id, amount, invoiceId, flatId, occupantId, advanceId } of uses) {
+    await unapplyPayment(sql, orgId, invoiceId, paise(amount));
+    await sql`insert into payments ${sql({ orgId, createdBy, type: "REVERSAL", mode: "ADVANCE", amount, invoiceId, flatId, occupantId, advanceId, reversesPaymentId: id, paidAt: clock.now() })}`;
+  }
+}
+/** Before a bill is cancelled: what the advance paid of it goes back to the advance. */
+export async function giveBackAdvance(sql: Sql, orgId: string, i: InvoiceInfo, createdBy: string | null): Promise<InvoiceInfo> {
+  await undoUses(sql, orgId, { invoiceId: i.id }, createdBy);
+  return await invoice(orgId, i.id, sql, true);
 }
 
 // --- PDF (P1-BILL-09) --------------------------------------------------------------------------------------
@@ -285,10 +338,12 @@ export function billingRoutes(app: Hono<Env>) {
   app.post("/invoices/:id/cancel", async (c) => {
     const t = admin(c), r = await body(c, obj({ reason: text({ min: 3, max: 300 }) }));
     await tx(t.userId, async (sql) => {
-      const i = await invoice(t.orgId, id(c), sql, true);
-      if (i.status === "CANCELLED") fail(409, "ALREADY_CANCELLED", "This invoice is already cancelled");
+      const bill = await lockBill(sql, t.orgId, id(c));
+      if (bill.status === "CANCELLED") fail(409, "ALREADY_CANCELLED", "This invoice is already cancelled");
+      const i = await giveBackAdvance(sql, t.orgId, bill, t.userId);
       if (i.amountPaid > 0) fail(409, "INVOICE_HAS_PAYMENTS", "This invoice has payments. Reverse them first, then cancel.");
       await cancelRow(sql, i.id, r.reason);
+      await useAdvance(sql, t.orgId, i.occupantId, t.userId);
     });
     return none(c);
   });

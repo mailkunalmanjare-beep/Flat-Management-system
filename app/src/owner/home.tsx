@@ -14,6 +14,7 @@ import { Split } from '../ui/shell';
 import { LanguagePicker } from '../ui/language';
 import { C, usePhone } from '../ui/theme';
 import { PhoneHome } from './home_phone';
+import { reminded, TodoCard } from './todo';
 import { ContactButtons, counts, ExtrasTile, Filter, Filters, flatLabel, Frame, help, Load, Page, t, useOwner } from './ui';
 
 /** ₹12.8L: an amount that fits above a thin bar. */
@@ -46,6 +47,7 @@ function WideHome() {
                 <Filter w={240}><Select label={t.property} value={property} onChange={setProperty} options={[{ value: null, label: t.allProperties }, ...d.properties.map((p) => ({ value: p.id, label: p.name }))]} /></Filter>
                 <Filter w={180}><Select label={t.month} value={month} onChange={setMonth} options={lastMonths(12).map((m) => ({ value: m, label: fmtPeriod(m) }))} /></Filter>
               </Filters>
+              {flats > 0 && <TodoCard d={d.s} at={`p=${property ?? ''}`} />}
               <KpiGrid>
                 <Kpi large hero label={t.kpiCollected} value={inr(collected)} caption={t.kpiBilled(inr(d.s.billed))} onPress={() => nav.go('/payments')} />
                 <Kpi large label={t.kpiPending} value={inr(d.s.pending)} onPress={() => nav.go('/invoices')} />
@@ -62,7 +64,7 @@ function WideHome() {
                   <H2>{t.topOverdue}</H2>
                   {!d.defaulters.length && <View style={{ padding: 16 }}><T>{t.noOverdue}</T></View>}
                   {d.defaulters.map((x) => <ExtrasTile key={x.flat_id} icon="door_front_door_outlined" title={`${x.flat_number} · ${x.occupant_name ?? '—'}`} sub={t.daysOverdue(x.days_overdue)} onPress={() => nav.push('/flats/' + x.flat_id)}
-                    extras={<><ContactButtons name={x.occupant_name ?? ''} phone={x.occupant_phone} message={(m) => m.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} /><T c={C.danger} w={600}>{inr(x.amount)}</T></>} />)}
+                    extras={<><ContactButtons name={x.occupant_name ?? ''} phone={x.occupant_phone} onContact={() => reminded.add(x.flat_id)} message={(m) => m.overdueMessage(x.occupant_name ?? '', inr(x.amount), x.flat_number)} /><T c={C.danger} w={600}>{inr(x.amount)}</T></>} />)}
                 </Card>
               </Split>
               {d.ending.length > 0 && (
