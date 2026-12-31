@@ -7,17 +7,18 @@ import type { PDFDocument, PDFFont, PDFImage, PDFPage, RGB } from "npm:pdf-lib@1
 const rgb = (red: number, green: number, blue: number) => ({ type: "RGB", red, green, blue }) as RGB;
 
 const W = 595.28, H = 841.89, M = 40, PAD = 6;
-const BLUE = rgb(0x3d / 255, 0x7b / 255, 0xf7 / 255), MUTED = rgb(0x8a / 255, 0x94 / 255, 0xa6 / 255), BLACK = rgb(0, 0, 0);
-const NAVY = rgb(0x16 / 255, 0x23 / 255, 0x3f / 255), WHITE = rgb(1, 1, 1), SKY = rgb(0xa6 / 255, 0xd2 / 255, 1), SOFT = rgb(0xee / 255, 0xf4 / 255, 1), ZEBRA = rgb(0xf8 / 255, 0xfa / 255, 0xfd / 255);
-const LINE = rgb(0xe3 / 255, 0xe8 / 255, 0xf2 / 255);
+const hex = (h: string) => rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4), 16) / 255);
+/** The app's green and gold (ADR-056; app/src/ui/theme.ts). */
+const GREEN = hex("12713F"), DARK = hex("0E3B28"), GOLD = hex("F4BC45"), MINT = hex("B4DFC2"), SOFT = hex("E5F4EA"), ZEBRA = hex("F8FBF8"), LINE = hex("E2E9E1");
+const MUTED = hex("5B6961"), BLACK = rgb(0, 0, 0), WHITE = rgb(1, 1, 1);
 type Style = { bold?: boolean; size: number; color?: RGB };
 const BODY: Style = { size: 10 }, BOLD: Style = { size: 10, bold: true }, SMALL: Style = { size: 8, color: MUTED };
 /** Colours of the amount box: [box, text]. */
 const TONE = {
-  due: [SOFT, rgb(0x14 / 255, 0x50 / 255, 0xb8 / 255)],
-  late: [rgb(0xfd / 255, 0xec / 255, 0xec / 255), rgb(0xb4 / 255, 0x28 / 255, 0x28 / 255)],
-  paid: [rgb(0xe3 / 255, 0xf5 / 255, 0xeb / 255), rgb(0x1e / 255, 0x7a / 255, 0x4c / 255)],
-  off: [rgb(0xf0 / 255, 0xef / 255, 0xf3 / 255), rgb(0x4f / 255, 0x53 / 255, 0x60 / 255)],
+  due: [hex("FFF1DA"), hex("8A5A0B")], // amber: green would look like "paid"
+  late: [hex("FBE7E7"), hex("B42828")],
+  paid: [hex("E1F3E8"), hex("1E7A4C")],
+  off: [hex("ECF1EB"), hex("48564E")],
 } satisfies Record<string, [RGB, RGB]>;
 export type Tone = keyof typeof TONE;
 export type Qr = { size: number; dark: (r: number, c: number) => boolean };
@@ -78,7 +79,7 @@ export class Pdf {
   }
   /** The organization's logo (40 pt high) left of its name; no or broken logo prints the name only. */
   title(text: string) {
-    const s: Style = { size: 18, bold: true, color: BLUE };
+    const s: Style = { size: 18, bold: true, color: GREEN };
     if (!this.img) return this.para(text, s);
     const k = Math.min(160 / this.img.width, 40 / this.img.height, 1), w = this.img.width * k, h = this.img.height * k;
     this.page.drawImage(this.img, { x: M, y: this.y - h, width: w, height: h });
@@ -120,16 +121,16 @@ export class Pdf {
   /** The dark band at the top of the first page: whose bill it is, and which. */
   letterhead(name: string, kind: string, no: string) {
     const h = 124, mid = H - h / 2;
-    this.page.drawRectangle({ x: 0, y: H - h, width: W, height: h, color: NAVY });
-    this.page.drawCircle({ x: W - 24, y: H - 6, size: 92, color: BLUE, opacity: 0.35 });
-    this.page.drawCircle({ x: W - 118, y: H + 22, size: 62, color: SKY, opacity: 0.18 });
-    this.page.drawRectangle({ x: 0, y: H - h - 4, width: W, height: 4, color: BLUE });
+    this.page.drawRectangle({ x: 0, y: H - h, width: W, height: h, color: DARK });
+    this.page.drawCircle({ x: W - 24, y: H - 6, size: 92, color: GREEN, opacity: 0.35 });
+    this.page.drawCircle({ x: W - 118, y: H + 22, size: 62, color: MINT, opacity: 0.18 });
+    this.page.drawRectangle({ x: 0, y: H - h - 4, width: W, height: 4, color: GOLD });
     this.round(M, mid + 28, 56, 56, 12, WHITE);
     if (this.img) {
       const k = Math.min(44 / this.img.width, 44 / this.img.height), w = this.img.width * k, ih = this.img.height * k;
       this.page.drawImage(this.img, { x: M + 28 - w / 2, y: mid - ih / 2, width: w, height: ih });
     } else {
-      const s: Style = { size: 26, bold: true, color: BLUE }, first = this.clean([...name.trim()][0] ?? "").toUpperCase();
+      const s: Style = { size: 26, bold: true, color: GREEN }, first = this.clean([...name.trim()][0] ?? "").toUpperCase();
       this.put(first, s, M + 28 - this.width(first, s) / 2, mid - 9);
     }
     const x = M + 72, room = W - M - 180 - x, big: Style = { size: 19, bold: true, color: WHITE };
@@ -181,7 +182,7 @@ export class Pdf {
     this.y -= 8;
     rows.forEach(([k, v], i) => {
       const last = i === rows.length - 1, s: Style = last ? { size: 12, bold: true, color: WHITE } : BODY, h = last ? 32 : 22;
-      if (last) this.round(x, this.y, w, h, 9, NAVY);
+      if (last) this.round(x, this.y, w, h, 9, DARK);
       const base = this.y - h / 2 - s.size * 0.35;
       this.put(this.clean(k), s, x + 12, base);
       this.fit(v, s, x + 100, base, w - 112, true);
@@ -212,16 +213,16 @@ export class Pdf {
     this.room(44);
     const mid = (text: string, s: Style, y: number) => this.put(this.clean(text), s, (W - this.width(text, s)) / 2, y);
     this.page.drawLine({ start: { x: M, y: 74 }, end: { x: W - M, y: 74 }, thickness: 0.7, color: LINE });
-    mid(thanks, { size: 11, bold: true, color: BLUE }, 56);
+    mid(thanks, { size: 11, bold: true, color: GREEN }, 56);
     mid(small, SMALL, 43);
-    this.page.drawRectangle({ x: 0, y: 0, width: W, height: 8, color: BLUE });
+    this.page.drawRectangle({ x: 0, y: 0, width: W, height: 8, color: GREEN });
     return this;
   }
   /** A row starting with "=" is a total: bold, without the marker. */
   table(head: string[], rows: string[][], widths: number[], right: number[] = []) {
     this.y -= 8;
     const header = head.map((text, i) => ({ text, style: { ...BOLD, color: WHITE }, right: right.includes(i) }));
-    this.row(header, widths, NAVY);
+    this.row(header, widths, DARK);
     for (const [n, r] of rows.entries()) {
       const b = r[0]?.startsWith("=");
       this.row(r.map((v, i) => ({ text: b && i === 0 ? v.slice(1) : v, style: b ? BOLD : BODY, right: right.includes(i) })), widths, n % 2 ? ZEBRA : undefined, header);
@@ -252,7 +253,7 @@ export class Pdf {
     const h = Math.max(...lines.map((l, i) => l.length * cells[i].style.size * 1.35)) + 2 * PAD;
     if (this.y - h < M) {
       this.newPage();
-      if (header) this.row(header, widths, NAVY);
+      if (header) this.row(header, widths, DARK);
     }
     if (bg) this.page.drawRectangle({ x: M, y: this.y - h, width: W - 2 * M, height: h, color: bg });
     let x = M;

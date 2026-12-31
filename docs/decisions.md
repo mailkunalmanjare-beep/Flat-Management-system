@@ -409,7 +409,7 @@
 - **Context:** The owner chose green reference designs and asked for buttons that are easier to reach. Many users hold the phone in one hand and read little.
 - **Decision:** `C` in `app/src/ui/theme.ts` is deep green (`#12713F`), dark green instead of navy, and gold for one spot per screen. "On its way" states are blue (`info`), so they never look like "done". Charts pair green with amber, because green with red fails for colour-blind people. On phones a page's main buttons sit above the tabs, and the owner's tabs have a + for six daily jobs. A test checks the contrast (4.5) of the colour pairs.
 - **Alternatives:** One + with a menu for tenants too (they have few jobs; round buttons on Home are enough); new pictures (the old ones were recoloured, no cost).
-- **Consequences:** The owner's tabs are Home, Flats, +, Bills, More. PDFs made by the server keep their own colours.
+- **Consequences:** The owner's tabs are Home, Flats, +, Bills, More. PDFs made by the server use the same green and gold (`supabase/functions/_shared/pdf.ts`); an unpaid bill is amber there, so it never looks paid.
 
 ## Template
 
