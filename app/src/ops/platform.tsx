@@ -179,7 +179,7 @@ function PlanDialog({ p, close }: { p: Rec; close: Close }) {
   const save = () => { const v = f.v; return api.put('/ops/plans/' + p.code, { name: v.name.trim(), pricePerFlat: v.price.trim(), maxFlats: v.maxFlats.trim() ? +v.maxFlats : null, monthlyMessages: +v.messages, features: v.features.split(',').map((x: string) => x.trim().toUpperCase()).filter(Boolean) }); };
   return (
     <FormDialog title={`${t.edit} ${p.code}`} saveLabel={t.save} close={close} f={f} save={save}>
-      <Field f={f} k="name" label={t.planName} rule={required} /><Field f={f} k="price" label={t.pricePerFlat} inputMode="decimal" rule={(v) => !/^\d+(\.\d+)?$/.test(v.trim()) && t.invalidNumber} /><Field f={f} k="maxFlats" label={t.maxFlatsBlank} inputMode="numeric" rule={whole(true)} />
+      <Field f={f} k="name" icon="category_outlined" label={t.planName} rule={required} /><Field f={f} k="price" label={t.pricePerFlat} inputMode="decimal" rule={(v) => !/^\d+(\.\d+)?$/.test(v.trim()) && t.invalidNumber} /><Field f={f} k="maxFlats" label={t.maxFlatsBlank} inputMode="numeric" rule={whole(true)} />
       <Field f={f} k="messages" label={t.monthlyMessages} inputMode="numeric" rule={whole(false)} /><Field f={f} k="features" label={t.features} />
     </FormDialog>
   );

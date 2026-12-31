@@ -5,7 +5,7 @@ import { addDays, fmtPeriod, inr, isoMonth, num, today } from '../core/format';
 import type { Rec } from '../core/money';
 import { api } from '../core/session';
 import { Btn, Col, ErrorBanner, IconBtn, Line, Row, T } from '../ui/base';
-import { Check, DateField, Field, FormDialog, Segmented, SelectField, useForm } from '../ui/form';
+import { Choices, Check, DateField, Field, FormDialog, Segmented, SelectField, useForm } from '../ui/form';
 import { Dialog, openDialog, toast } from '../ui/overlay';
 import { C, R, usePhone } from '../ui/theme';
 import { AdvanceNote } from './advance';
@@ -87,7 +87,7 @@ export async function recordPaymentDialog(invoice: Rec) {
   return true;
 }
 function RecordPayment({ invoice, close }: { invoice: Rec; close: Close }) {
-  const phone = usePhone(), balance = num(invoice.total) - num(invoice.amount_paid), [key] = useState(newKey); // one per dialog: a double click records once
+  const balance = num(invoice.total) - num(invoice.amount_paid), [key] = useState(newKey); // one per dialog: a double click records once
   const f = useForm({ amount: balance.toFixed(2), mode: 'UPI', reference: '', paidOn: today(), note: '' }), v = f.v, given = Number(amountOf(v.amount)) || 0, left = Math.min(balance, Math.max(0, balance - given)), extra = invoice.occupant_id && given > balance + 0.001 ? given - balance : 0;
   const save = async () => ({ amount: amountOf(f.v.amount), paidOn: f.v.paidOn, ...(await api.post('/payments', { invoiceId: invoice.id, amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference, paidOn: f.v.paidOn, note: f.v.note, ...(extra ? { advance: true } : {}) }, key)) });
   return (
@@ -95,8 +95,7 @@ function RecordPayment({ invoice, close }: { invoice: Rec; close: Close }) {
       <Row gap={8} style={{ padding: 16, backgroundColor: C.primarySoft, borderRadius: R.md }}><View style={{ flex: 1 }}><T>{`${invoice.invoice_no} · ${t.balance}`}</T></View><T w={600} c={C.primary}>{inr(balance, true)}</T></Row>
       <Field f={f} k="amount" label={t.amount} prefix="₹" inputMode="decimal" help={t.newBalance(inr(left, true))} rule={(x) => amount()(x) || (!invoice.occupant_id && Number(amountOf(x)) > balance + 0.001 && t.amountExceedsDue(inr(balance, true)))} />
       {extra > 0 && <AdvanceNote extra={extra} />}
-      {/* four words do not fit beside each other on a phone */}
-      {phone ? <SelectField f={f} k="mode" label={t.mode} options={options(payModes)} /> : <Segmented value={v.mode} options={options(payModes)} onChange={(mode) => f.set({ mode })} />}
+      <Choices label={t.mode} value={f.v.mode} options={options(payModes)} onChange={(mode) => f.set({ mode })} />
       <Field f={f} k="reference" label={v.mode === 'CHEQUE' ? t.chequeNo : t.reference} /><DateField f={f} k="paidOn" label={t.paidOn} last={today()} /><Field f={f} k="note" label={t.noteOptional} />
     </FormDialog>
   );

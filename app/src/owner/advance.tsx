@@ -5,7 +5,7 @@ import { inr, num, today } from '../core/format';
 import type { Rec } from '../core/money';
 import { api } from '../core/session';
 import { ChoiceChip, Col, Row, T } from '../ui/base';
-import { DateField, Field, FormDialog, SelectField, useForm } from '../ui/form';
+import { Choices, DateField, Field, FormDialog, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { openDialog } from '../ui/overlay';
 import { C, R } from '../ui/theme';
@@ -39,7 +39,7 @@ function Advance({ lease, due, close }: { lease: Rec; due: number; close: (v?: a
       {rent > 0 && <Row wrap gap={8}>{[1, 2, 3, 6].map((n) => <ChoiceChip key={n} testID={'months' + n} label={t.monthsCount(n)} on={f.v.amount === of(n)} onPress={() => f.set({ amount: of(n) })} />)}</Row>}
       <Field f={f} k="amount" label={t.amount} prefix="₹" inputMode="decimal" rule={amount()} />
       {extra > 0 && <AdvanceNote extra={extra} months={rent ? extra / rent : 0} />}
-      <SelectField f={f} k="mode" label={t.mode} options={options(MODES)} /><Field f={f} k="reference" label={f.v.mode === 'CHEQUE' ? t.chequeNo : t.reference} /><DateField f={f} k="paidOn" label={t.paidOn} last={today()} />
+      <Choices label={t.mode} value={f.v.mode} options={options(MODES)} onChange={(mode) => f.set({ mode })} /><Field f={f} k="reference" label={f.v.mode === 'CHEQUE' ? t.chequeNo : t.reference} /><DateField f={f} k="paidOn" label={t.paidOn} last={today()} />
     </FormDialog>
   );
 }

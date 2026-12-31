@@ -61,7 +61,7 @@ export function Dialog({ title, icon, children, actions = [], width = 420, close
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.surface, paddingTop: i.top, paddingBottom: i.bottom }}>
         <Row style={{ minHeight: 60, borderBottomWidth: 1, borderColor: C.divider, paddingRight: 12 }}><IconBtn n="close" label={uiWords.close} onPress={close} /><View style={{ flex: 1 }}><T s={19} w={600} lh={1.15} max={2} h>{title}</T></View></Row>
         <Scroller style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: 20 }}>{icon && <View style={{ alignItems: 'center', marginBottom: 16 }}>{icon}</View>}{body}</Scroller>
-        {actions.length > 0 && <View style={{ flexDirection: actions.length > 2 ? 'column-reverse' : 'row', gap: actions.length > 2 ? 8 : 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>{actions.map((a, k) => <Btn key={k} {...a} style={actions.length > 2 ? undefined : { flex: (a.kind ?? 'filled') === 'filled' ? 5 : 3 }} />)}</View>}
+        {actions.length > 0 && <View style={{ flexDirection: actions.length > 2 ? 'column-reverse' : 'row', gap: actions.length > 2 ? 8 : 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderColor: C.divider }}>{actions.map((a, k) => <Btn key={k} {...a} style={actions.length > 2 ? undefined : { minHeight: 52, flex: (a.kind ?? 'filled') === 'filled' ? 5 : 3 }} />)}</View>}
       </KeyboardAvoidingView>
     );
   return (
@@ -101,10 +101,29 @@ function MenuCard({ at, items, close, match }: { at: Rect; items: Exclude<MenuIt
     </View>
   );
 }
-/** Anything that opens a list of choices under it. */
-export function Menu({ items, children, disabled, label, match, style, testID }: { items: MenuItem[]; children: ReactNode; disabled?: boolean; label?: string; match?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
-  const ref = useRef<React.ComponentRef<typeof View>>(null), list = items.filter((i) => !!i);
-  const open = () => ref.current?.measureInWindow((x, y, w, h) => void openLayer((close) => <MenuCard at={{ x, y, w, h }} items={list} close={() => close()} match={match} />));
+/** The choices of a form's list on a phone: large rows from the bottom, the question on top. */
+function Sheet({ title, items, close }: { title?: string; items: Exclude<MenuItem, false | null | undefined>[]; close: () => void }) {
+  const i = useSafeAreaInsets(), { height } = useWindowDimensions();
+  return (
+    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <Pressable aria-hidden tabIndex={-1} onPress={close} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,24,33,0.45)' }]} />
+      <View testID="sheet" role="menu" style={{ backgroundColor: C.surface, borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, maxHeight: height * 0.75, paddingBottom: i.bottom + 10 }}>
+        <Row style={{ paddingLeft: 20, paddingRight: 8, paddingVertical: 8, borderBottomWidth: 1, borderColor: C.divider }}><View style={{ flex: 1 }}><T testID="sheetTitle" s={18} w={600} h>{title ?? ''}</T></View><IconBtn n="close" label={uiWords.close} onPress={close} /></Row>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 10, gap: 4 }}>
+          {items.map((x, k) => (
+            <Pressable key={k} role="menuitem" aria-selected={x.on} disabled={x.off} aria-disabled={x.off} onPress={() => { close(); act(x.onPress); }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54, paddingHorizontal: 14, paddingVertical: 8, borderRadius: R.md }, (pressed || x.on) && { backgroundColor: C.primarySoft }]}>
+              <T s={16} w={x.on ? 600 : 400} c={x.off ? C.textMuted : x.on ? C.primaryDark : undefined} style={{ flex: 1 }}>{x.label}</T>{x.on && <Ic n="check" size={22} color={C.primary} />}
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
+  );
+}
+/** Anything that opens a list of choices under it; `match` = the list of a form field. */
+export function Menu({ items, children, disabled, label, title, match, style, testID }: { title?: string; items: MenuItem[]; children: ReactNode; disabled?: boolean; label?: string; match?: boolean; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const ref = useRef<React.ComponentRef<typeof View>>(null), list = items.filter((i) => !!i), phone = usePhone();
+  const open = () => match && phone ? void openLayer((close) => <Sheet title={title} items={list} close={() => close()} />) : ref.current?.measureInWindow((x, y, w, h) => void openLayer((close) => <MenuCard at={{ x, y, w, h }} items={list} close={() => close()} match={match} />));
   return <Pressable ref={ref} testID={testID} role="button" aria-label={label} aria-haspopup="menu" disabled={disabled || !list.length} onPress={open} style={({ pressed }) => [pressed && { opacity: 0.7 }, style]}>{children}</Pressable>;
 }
 export const MoreMenu = ({ items, label = uiWords.more }: { items: MenuItem[]; label?: string }) => <Menu items={items} label={label} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ic n="more_vert" size={22} /></Menu>;

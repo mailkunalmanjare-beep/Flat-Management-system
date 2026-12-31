@@ -213,6 +213,9 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 - Resident Home: hero blue card "₹12,500 due by 05 Dec" + white "Pay now" button; if nothing due, white card "All paid ✓" + last receipt. Below: notices and complaints as `ListRowCard`s.
 - Visitor approval: full-screen white card, visitor photo in a ring, name, purpose; **Allow** (success) / **Deny** (danger) buttons, 60 s countdown ring.
 
+### Forms (P1-UX-02)
+All from `app/src/ui/form.tsx`; never draw a box yourself. Label above the box (never inside or on the border), box at least 54 px with 16 px text (smaller makes phones zoom). The icon comes from the field's name (`iconOf`); pass `icon` when it does not fit. Up to four short answers: `Choices`; more: `SelectField` (a sheet on phones). Help and mistakes go under the box.
+
 ### Pictures (P1-UX-01)
 One style, from `app/src/ui/art.tsx`. Use one where a person decides (login, Add tenant), where a page is empty, and at a good moment (payment received). At most one on a main card. Never behind amounts, lists or forms; the words must work without it.
 

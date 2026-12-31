@@ -85,7 +85,7 @@ function PropertyDialog({ p, close }: { p?: Rec; close: (id?: string) => void })
           <PropertyPhoto photo={f.v.photoKey} name={f.v.name} height={170} style={{ borderRadius: R.md }} />
           <Row wrap gap={8}><Btn kind="outlined" small icon="add_a_photo_outlined" testID="choosePhoto" label={f.v.photoKey ? t.changePhoto : t.addPhoto} onPress={choose} />{!!f.v.photoKey && <Btn kind="text" small label={t.remove} testID="removePhoto" onPress={() => f.set({ photoKey: '' })} />}</Row>
         </Col>
-        <Field f={f} k="name" label={t.propertyName} rule={required} />
+        <Field f={f} k="name" icon="apartment_outlined" label={t.propertyName} rule={required} />
         {!more ? <Btn kind="text" icon="add" label={t.moreDetails} style={{ alignSelf: 'flex-start' }} onPress={() => setMore(true)} /> : <><Field f={f} k="address" label={t.address} /><FieldRow gap={16}><Field f={f} k="city" label={t.city} /><Field f={f} k="state" label={t.state} /></FieldRow>
         <Field f={f} k="pincode" label={t.pincode} inputMode="numeric" rule={(v) => !!v.trim() && !/^[1-9]\d{5}$/.test(v.trim()) && t.invalidPincode} /></>}
       </Col>

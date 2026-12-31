@@ -4,7 +4,7 @@ import { Platform, useWindowDimensions, type ViewStyle } from 'react-native';
 export const C = {
   primary: '#1F6FEB', primaryDark: '#1450B8', link: '#1A5FD6', primarySoft: '#EAF3FF', primaryMuted: '#A6D2FF', primaryMid: '#6DB3FF', primaryTint: '#EEF5FF',
   navy: '#1E2738', navyLine: '#2B3A55', navyMuted: '#C3CAD8', background: '#E9E8EC', frame: '#F6F6F8', surface: '#FFFFFF', surfaceAlt: '#F6F6F8', chip: '#F3F2F5',
-  text: '#16181D', textSecondary: '#5E6270', textLabel: '#3B3F4A', textMuted: '#6A6E7B', border: '#ECEBEF', inputBorder: '#E3E2E7', divider: '#F0EFF3', hatch: '#D4D3D9',
+  text: '#16181D', textSecondary: '#5E6270', textLabel: '#3B3F4A', textMuted: '#6A6E7B', border: '#ECEBEF', inputBorder: '#E3E2E7', field: '#F8FAFD', fieldBorder: '#CDD5E1', fieldError: '#FFF7F7', divider: '#F0EFF3', hatch: '#D4D3D9',
   success: '#1E7A4C', successSoft: '#E3F3EA', warning: '#8A5A0B', warningSoft: '#FFF1DA', danger: '#B42828', dangerSoft: '#FBE7E7', neutral: '#4F5360', neutralSoft: '#F0EFF3',
 };
 export const R = { frame: 32, panel: 28, xl: 24, card: 22, lg: 20, md: 14, sm: 12 };

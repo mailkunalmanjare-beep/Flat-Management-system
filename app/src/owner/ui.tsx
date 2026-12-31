@@ -175,7 +175,7 @@ export function useActions(a: ReactNode) { return usePhone() ? undefined : a; }
 /** Fields side by side; on phones under each other. */
 export function FieldRow({ children, gap = 12 }: { children: ReactNode; gap?: number }) {
   const phone = usePhone();
-  return <View style={{ flexDirection: phone ? 'column' : 'row', gap: phone ? 14 : gap }}>{React.Children.toArray(children).map((c, i) => <View key={i} style={phone ? undefined : { flex: 1, minWidth: 0 }}>{c}</View>)}</View>;
+  return <View style={{ flexDirection: phone ? 'column' : 'row', gap: phone ? 18 : gap }}>{React.Children.toArray(children).map((c, i) => <View key={i} style={phone ? undefined : { flex: 1, minWidth: 0 }}>{c}</View>)}</View>;
 }
 /** A list row with chips, amounts or buttons: at the right where there is room, else under the text. */
 export function ExtrasTile({ icon, title, sub, note, extras, onPress, testID }: { icon: ReactNode; title: string; sub?: string | null; note?: string; extras?: ReactNode; onPress?: () => unknown; testID?: string }) {

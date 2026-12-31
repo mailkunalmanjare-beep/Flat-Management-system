@@ -10,8 +10,7 @@ import { api, db, row, rows } from '../core/session';
 import { openUrl } from '../device';
 import { Btn, Col, IconBtn, Note, Row, T } from '../ui/base';
 import { Art } from '../ui/art';
-import { Bind, Check, DateField, Field, FormDialog, SelectField, useForm, type FormState } from '../ui/form';
-import { Ic } from '../ui/icons';
+import { Choices, Bind, Check, DateField, Field, FormDialog, SelectField, useForm, type FormState } from '../ui/form';
 import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
 import { Steps, type Step } from '../ui/steps';
 import { C, R, usePhone } from '../ui/theme';
@@ -157,7 +156,7 @@ export async function depositPaymentDialog(lease: Rec, due: number) {
 }
 function DepositPayment({ lease, due, close }: { lease: Rec; due: number; close: Close }) {
   const f = useForm({ amount: due > 0 ? due.toFixed(2) : '', mode: 'UPI', reference: '' }), [key] = useState(newKey);
-  return <FormDialog title={t.recordDeposit} close={close} f={f} save={async () => ({ amount: amountOf(f.v.amount), ...(await api.post(`/leases/${lease.id}/deposit-payments`, { amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference }, key)) })}><Money f={f} k="amount" label={t.amount} rule={amount()} /><SelectField f={f} k="mode" label={t.mode} options={options(payModes)} /><Field f={f} k="reference" label={t.reference} /></FormDialog>;
+  return <FormDialog title={t.recordDeposit} close={close} f={f} save={async () => ({ amount: amountOf(f.v.amount), ...(await api.post(`/leases/${lease.id}/deposit-payments`, { amount: amountOf(f.v.amount), mode: f.v.mode, reference: f.v.reference }, key)) })}><Money f={f} k="amount" label={t.amount} rule={amount()} /><Choices label={t.mode} value={f.v.mode} options={options(payModes)} onChange={(mode) => f.set({ mode })} /><Field f={f} k="reference" label={t.reference} /></FormDialog>;
 }
 /** P1-OCC-05 deductions kept from the deposit at move-out. */
 export const deductionsDialog = (deposit: Rec) => ask((close) => <Deductions deposit={deposit} close={close} />);
@@ -191,7 +190,7 @@ function MoveOut({ lease, photos, close }: { lease: Rec; photos?: () => void; cl
   return (
     <FormDialog title={t.moveOut} saveLabel={t.moveOutConfirm} danger close={close} f={f} save={() => api.post(`/leases/${lease.id}/move-out`, { endDate: f.v.end, refundMode: f.v.mode })}>
       {photos && <Note icon="photo_camera" action={<Btn testID="photosFirst" small kind="outlined" label={t.roomPhotos} onPress={() => { close(); photos(); }} />}>{t.roomFirst}</Note>}
-      <T>{t.moveOutHelp}</T><DateField f={f} k="end" label={t.moveOutDate} first={lease.start_date} /><SelectField f={f} k="mode" label={t.refundMode} options={options(payModes)} />
+      <T>{t.moveOutHelp}</T><DateField f={f} k="end" label={t.moveOutDate} first={lease.start_date} /><Choices label={t.refundMode} value={f.v.mode} options={options(payModes)} onChange={(mode) => f.set({ mode })} />
     </FormDialog>
   );
 }

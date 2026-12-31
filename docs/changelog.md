@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P1-UX-02: **one form style everywhere**. Clear label above a large box, an icon for what is asked, 16 px text, mistakes in red with a sign under the box, a green tick at 10 mobile digits, lists that open from the bottom on phones, one-tap payment modes.
 - P1-UX-01 (ADR-055): **pictures**. 16 drawings in one style on the login, the home cards, Add tenant, empty pages, the payment and login popups, light meters, properties without a photo, room photos and the caretaker's pages.
 - P1-CTK-01 (ADR-054): **caretaker login**. The owner adds a caretaker (name, mobile, all or chosen properties) and shares the login once. The caretaker has four own pages: Home, Money (cash only, never more than is due, one receipt), Meters (today, at the owner's price) and Complaints (read, listen, call). No income, expenses, reports or deleting: every other endpoint answers 403 and RLS gives no rows. Payments show "Taken by <name>"; the owner sees each caretaker's cash of the month. Migration 0038 (`caretakers`, role `CARETAKER`).
 - P1-OCC-12: **room photos**. Ten places (walls, floor, door, window, fan, lights, kitchen, taps, bathroom, other), each with "When they came" and "When they left" side by side. Asked on the flat's page until the first photo is there, and in Move out; the tenant sees the same photos under Lease. Migration 0038 (`room_photos`).
