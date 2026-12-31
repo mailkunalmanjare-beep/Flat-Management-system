@@ -6,7 +6,7 @@ import type { Nav } from '../core/nav';
 import { use } from '../core/store';
 import { mimeOf, openUrl, pickFile, saveBytes, smaller } from '../device';
 import { en, hi, mr } from '../l10n/tenant';
-import { Card, T, Tile } from '../ui/base';
+import { Initials, Card, T, Tile } from '../ui/base';
 import { Loaded, type Loading } from '../ui/loaded';
 import { D } from '../ui/icons';
 import { act, toast } from '../ui/overlay';
@@ -50,16 +50,16 @@ async function search(s: TenantSession, t: Texts, nav: Nav, q: string) {
   if (b.length) nav.go('/bills/' + b[0].id); else if (p.length) nav.go('/payments'); else if (n.length) nav.go('/notices'); else toast(t.searchNoMatch(q));
 }
 
-export type FrameProps = { title: string; children: ReactNode; subtitle?: string | null; actions?: ReactNode; fab?: ReactNode; wide?: boolean; back?: { label: string; onPress: () => void } };
+export type FrameProps = { title: string; children: ReactNode; subtitle?: string | null; actions?: ReactNode; fab?: ReactNode; wide?: boolean; bottom?: ReactNode; back?: { label: string; onPress: () => void } };
 /** Page frame: menu, top bar, "Your owner" card; on phones the title bar and the five tabs. */
-export function Frame({ title, children, subtitle, actions, fab, wide, back }: FrameProps) {
+export function Frame({ title, children, subtitle, actions, fab, wide, bottom, back }: FrameProps) {
   const { s, t, nav } = useTenant(), { path, first } = usePage(), o = useOwner(), c = s.counts;
   const n = (v: number) => (v > 0 ? String(v) : null), flat = s.flat ? s.flatLabel(s.flat).split(' · ')[0] : null, due = n(s.agreementDue ? 1 : 0);
   const tab = { d: D.notices, label: t.navNotices, path: '/notices', badge: n(c.notices) }, comp = { d: D.complaints, label: t.navComplaints, path: '/complaints', badge: n(c.complaints) }, bills = { d: D.invoices, label: t.navBills, path: '/bills', badge: n(c.bills) };
   return (
-    <Shell brand={s.me?.organization?.brand ?? productName} logoUrl={s.me?.organization?.logoUrl} path={path} go={nav.go} title={title} subtitle={subtitle} largeTitle={wide} back={back} actions={actions} fab={fab} generalLabel={t.myAccount.toUpperCase()}
+    <Shell brand={s.me?.organization?.brand ?? productName} logoUrl={s.me?.organization?.logoUrl} path={path} go={nav.go} title={title} subtitle={subtitle} largeTitle={wide} back={back} actions={actions} bottom={bottom} fab={fab} generalLabel={t.myAccount.toUpperCase()}
       phone={{
-        selected: TAB[path.split('/')[1]] ?? 0, tabs: [{ d: D.home, label: t.navHome, path: '/' }, bills, comp, tab, { d: D.dashboard, label: t.navMore, path: '/more', badge: due }],
+        selected: TAB[path.split('/')[1]] ?? 0, lead: path === '/' ? <Initials name={s.me?.name ?? '?'} size={42} /> : undefined, tabs: [{ d: D.home, label: t.navHome, path: '/' }, bills, comp, tab, { d: D.dashboard, label: t.navMore, path: '/more', badge: due }],
         onBack: ['/', '/bills', '/complaints', '/notices', '/more'].includes(path) && first ? null : () => void nav.back(),
         actions: path !== '/notifications' && <Bell n={s.unread} label={t.notifications} onPress={() => nav.push('/notifications')} />,
       }}
@@ -107,7 +107,7 @@ export const openStored = async (s: TenantSession, key: string) => openUrl(await
 export const speak = async (s: TenantSession, p: { name: string; bytes: Uint8Array }): Promise<string> => (await s.api.postFile('/speech/text', p.name, p.bytes)).text;
 
 export const invoiceTone = (s: string): Tone => (s === 'PAID' ? 'success' : s === 'OVERDUE' ? 'danger' : s === 'CANCELLED' ? 'neutral' : 'warning');
-export const complaintTone = (s: string): Tone => (s === 'OPEN' || s === 'REOPENED' ? 'warning' : s === 'IN_PROGRESS' ? 'primary' : s === 'RESOLVED' || s === 'CLOSED' ? 'success' : 'neutral');
+export const complaintTone = (s: string): Tone => (s === 'OPEN' || s === 'REOPENED' ? 'warning' : s === 'IN_PROGRESS' ? 'info' : s === 'RESOLVED' || s === 'CLOSED' ? 'success' : 'neutral');
 export const docTone = (s: string): Tone => (s === 'APPROVED' ? 'success' : s === 'REJECTED' ? 'danger' : 'warning');
 /** A bill's name: its month, or (a one-time charge without one) its first line's description. */
 export const billTitle = (b: Rec): string => (b.period ? fmtPeriod(b.period) : b.invoice_items?.[0]?.description ?? b.invoice_no ?? '');

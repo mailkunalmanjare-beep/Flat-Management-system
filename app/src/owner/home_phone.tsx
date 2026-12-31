@@ -6,14 +6,15 @@ import type { Rec } from '../core/money';
 import { db, row, rows } from '../core/session';
 import { use } from '../core/store';
 import { Card, Chip, Col, EmptyState, IconTile, Initials, Row, T, TextStyle } from '../ui/base';
-import { Art } from '../ui/art';
+import { Art, type ArtName } from '../ui/art';
 import { MonthBars } from '../ui/data';
 import { D, Ic, LineIcon } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { Menu } from '../ui/overlay';
 import { usePage } from '../ui/routes';
-import { C, R, type Tone } from '../ui/theme';
+import { C, heroBg, R, shadow, type Tone } from '../ui/theme';
 import { lastMonths, shortInr } from './home';
+import { QuickRow } from './quick';
 import { reminded, RemindedToday, TodoCard } from './todo';
 import { BigContact, counts, flatLabel, Frame, Go, Load, Page, t, useOwner, type Message } from './ui';
 
@@ -30,39 +31,41 @@ export function PhoneHome() {
           if (d && num(d.flats) === 0 && !property) return <Page><EmptyState icon="apartment_outlined" message={t.homeNext} action={t.navProperties} onAction={() => nav.go('/properties')} /></Page>;
           const billed = num(d!.billed), pending = num(d!.pending), left = num(d!.collected) - num(d!.expenses), empty = num(d!.flats) - num(d!.occupied);
           const open = Object.values(d!.openComplaints ?? {}).reduce((a: number, b) => a + num(b), 0), part = billed > 0 ? Math.min(1, Math.max(0, (billed - pending) / billed)) : 0;
+          const bars = (d!.byMonth as Rec[]).slice(-6);
           return (
-            <Page gap={12}>
+            <Page gap={16}>
               <Menu label={`${t.property}: ${c.properties.find((p) => p.id === property)?.name ?? t.allProperties}`} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
                 items={[{ label: t.allProperties, on: !property, onPress: () => setProperty(null) }, ...c.properties.map((p) => ({ label: p.name, on: p.id === property, onPress: () => setProperty(p.id) }))]}>
                 <T s={17} w={600} max={1} style={{ flexShrink: 1 }}>{c.properties.find((p) => p.id === property)?.name ?? t.allProperties}</T><LineIcon d={D.chevronDown} size={18} stroke={2} />
               </Menu>
-              <View style={{ backgroundColor: C.navy, borderRadius: R.lg, padding: 18 }}>
+              <View style={{ borderRadius: R.xl, padding: 18, overflow: 'hidden', boxShadow: shadow.raised, ...heroBg }}>
+                <View aria-hidden style={{ position: 'absolute', right: -70, top: -50, width: 230, height: 230, borderRadius: 115, borderWidth: 34, borderColor: 'rgba(255,255,255,0.06)' }} />
                 <TextStyle c="#fff">
                   <Row between gap={8}>
                     <T s={14} c={C.navyMuted} style={{ flexShrink: 1 }}>{t.rentReceived}</T>
-                    <Menu label={`${t.month}: ${fmtPeriod(month)}`} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 99, borderWidth: 1, borderColor: '#4A5872' }}
+                    <Menu label={`${t.month}: ${fmtPeriod(month)}`} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 99, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)' }}
                       items={lastMonths(12).map((m) => ({ label: fmtPeriod(m), on: m === month, onPress: () => setMonth(m) }))}><T s={13}>{fmtPeriod(month)}</T><LineIcon d={D.chevronDown} size={14} stroke={2} color="#fff" /></Menu>
                   </Row>
-                  <Row gap={8}><Pressable role="button" onPress={() => nav.go('/payments')} style={{ flex: 1 }}><T s={32} w={600} lh={1.3} ls={-0.6}>{inr(d!.collected)}</T></Pressable>{inr(d!.collected).length <= 10 && <Art pic="keys" size={92} style={{ marginVertical: -4 }} />}</Row>
-                  <View aria-hidden style={{ height: 6, borderRadius: 3, backgroundColor: '#46536B', marginVertical: 12 }}><View testID="part" style={{ height: 6, borderRadius: 3, width: `${Math.round(part * 100)}%`, backgroundColor: '#4CC38A' }} /></View>
+                  <Row gap={8}><Pressable role="button" onPress={() => nav.go('/payments')} style={{ flex: 1 }}><T s={34} w={600} lh={1.3} ls={-0.6}>{inr(d!.collected)}</T></Pressable>{inr(d!.collected).length <= 10 && <Art pic="keys" size={104} style={{ marginVertical: -6 }} />}</Row>
+                  <View aria-hidden style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', marginVertical: 12 }}><View testID="part" style={{ height: 8, borderRadius: 4, width: `${Math.round(part * 100)}%`, backgroundColor: C.gold }} /></View>
                   <Pressable role="button" onPress={() => nav.go('/invoices')} style={{ minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}><T s={14} c={C.navyMuted}>{t.stillToCome}</T><T s={17} w={600}>{inr(pending)}</T></Pressable>
                 </TextStyle>
               </View>
+              <QuickRow nav={nav} />
               <TodoCard d={d!} at={at} />
-              <Card pad={0} style={{ overflow: 'hidden' }}>
-                <Row style={{ alignItems: 'stretch' }}>
-                  <Cell icon="meeting_room_outlined" label={t.emptyRooms} value={String(empty)} after={t.ofTotal(d!.flats)} onPress={() => nav.go('/flats')} />
-                  <Cell right icon="build_outlined" label={t.navComplaints} value={String(open)} after={t.openWord} onPress={() => nav.go('/complaints')} />
-                </Row>
-                <Row style={{ alignItems: 'stretch', borderTopWidth: 1, borderColor: C.divider }}>
-                  <Cell icon="receipt_long_outlined" label={t.moneySpent} value={inr(d!.expenses)} onPress={() => nav.push('/expenses')} />
-                  <Cell right icon="account_balance_wallet_outlined" label={t.leftWithYou} value={inr(left)} color={left < 0 ? C.danger : C.success} />
-                </Row>
-              </Card>
+              <Row gap={12} style={{ alignItems: 'stretch' }}>
+                <Cell art="home" bg={C.primarySoft} label={t.emptyRooms} value={String(empty)} after={t.ofTotal(d!.flats)} onPress={() => nav.push('/flats?show=empty')} />
+                <Cell art="complaints" bg={C.infoSoft} label={t.navComplaints} value={String(open)} after={t.openWord} onPress={() => nav.push('/complaints')} />
+              </Row>
+              <Row gap={12} style={{ alignItems: 'stretch' }}>
+                <Cell art="paid" bg={C.peach} label={t.moneySpent} value={inr(d!.expenses)} onPress={() => nav.push('/expenses')} />
+                <Cell art="received" bg={C.goldSoft} label={t.leftWithYou} value={inr(left)} color={left < 0 ? C.danger : C.success} onPress={() => nav.push('/reports')} />
+              </Row>
               <Card pad={0}>
                 <Go icon="event_outlined" label={t.leasesSoon} value={String(num(d!.leasesEnding30))} onPress={() => nav.push('/leases-ending?' + at)} />
                 <View style={{ height: 1, backgroundColor: C.divider }} />
                 <Go icon="bar_chart_outlined" label={t.lastSixMonths} onPress={() => nav.push(`/collection?m=${month}&${at}`)} />
+                {bars.length > 0 && <View style={{ paddingHorizontal: 14, paddingBottom: 14 }}><MonthBars height={170} labels={bars.map((m) => monthName(m.month))} values={bars.map((m) => num(m.collected))} format={inr} bubble={shortInr} /></View>}
               </Card>
             </Page>
           );
@@ -71,11 +74,13 @@ export function PhoneHome() {
     </Frame>
   );
 }
-function Cell({ icon, label, value, after, color, right, onPress }: { icon: string; label: string; value: string; after?: string; color?: string; right?: boolean; onPress?: () => void }) {
+/** One fact: a picture, what it is, how much. */
+function Cell({ art, bg, label, value, after, color, onPress }: { art: ArtName; bg: string; label: string; value: string; after?: string; color?: string; onPress: () => void }) {
   return (
-    <Pressable role={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, padding: 14, borderLeftWidth: right ? 1 : 0, borderColor: C.divider, backgroundColor: pressed ? C.surfaceAlt : undefined })}>
-      <Ic n={icon} size={22} color={C.primary} /><T s={13} c={C.textMuted} style={{ marginTop: 6 }}>{label}</T>
-      <Row wrap gap={5}><T s={18} w={600} c={color}>{value}</T>{after && <T s={13} c={C.textMuted}>{after}</T>}</Row>
+    <Pressable role="button" onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, padding: 14, borderRadius: R.card, backgroundColor: bg, opacity: pressed ? 0.8 : 1 })}>
+      <Row between top><Art pic={art} size={58} /><Ic n="chevron_right" size={22} color={C.textSecondary} /></Row>
+      <T s={14} c={C.textLabel} style={{ marginTop: 8 }}>{label}</T>
+      <Row wrap gap={5}><T s={20} w={600} lh={1.3} c={color}>{value}</T>{after && <T s={13} c={C.textSecondary}>{after}</T>}</Row>
     </Pressable>
   );
 }

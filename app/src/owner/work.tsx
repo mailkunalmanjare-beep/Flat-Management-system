@@ -17,7 +17,7 @@ import { addText, SpeakButton, StoredVoice, VoiceNote } from '../ui/voice';
 import { isVoice, type Picked } from '../device';
 import { C, R, usePhone } from '../ui/theme';
 import { StatusChips } from './money';
-import { allFlats, ask, complaintTone, Fact, Facts, fetched, Filter, Filters, FlatField, flatLabel, flatOptions, Frame, liveProperties, Load, messageTone, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, speak, storedLink, t, upload, useActions, useOwner, write } from './ui';
+import { useAddNow, allFlats, ask, complaintTone, Fact, Facts, fetched, Filter, Filters, FlatField, flatLabel, flatOptions, Frame, liveProperties, Load, messageTone, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, speak, storedLink, t, upload, useActions, useOwner, write } from './ui';
 
 const CATEGORIES = ['PLUMBING', 'ELECTRICAL', 'CARPENTRY', 'CLEANING', 'SECURITY', 'LIFT', 'PAINTING', 'APPLIANCE', 'OTHER'], PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
 const whereOf = (c: Rec): string => (c.flats ? flatLabel(c.flats) : (c.properties?.name ?? '—'));
@@ -27,6 +27,7 @@ export function ComplaintsScreen() {
   const { nav } = useOwner(), [status, setStatus] = useState<string | null>(null);
   const q = useLoad(() => { const x = db.from('complaints').select('*,flats(number,blocks(name)),properties(name)').is('deleted_at', null); return rows((status ? x.eq('status', status) : x.in('status', ['OPEN', 'IN_PROGRESS', 'REOPENED'])).order('created_at', { ascending: false }).limit(300)); }, 'complaints:' + status, { keep: true });
   const create = async () => { const flats = await fetched(allFlats); if (flats && (await openDialog((close) => <NewComplaint flats={flats} close={close} />))) { refreshCounts(); await q.reload(); } };
+  useAddNow(true, create);
   return (
     <Frame title={t.navComplaints} actions={<Btn icon="add" label={t.newComplaint} onPress={() => void create()} />}>
       <Page>
@@ -109,6 +110,7 @@ function Notices() {
     const r = await fetched(() => Promise.all([liveProperties(), allFlats()]));
     if (r && (await openDialog((close) => <NewNotice properties={r[0]} flats={r[1]} close={close} />))) await q.reload();
   };
+  useAddNow(true, publish);
   const remove = async (n: Rec) => { if ((await ask(t.removeNoticeConfirm, t.remove)) && (await write(() => api.delete('/notices/' + n.id)))) await q.reload(); };
   return (
     <Load of={q}>

@@ -403,6 +403,14 @@
 - **Alternatives:** PNG (several times larger); a picture library or Lottie (a new dependency, not our style); stock photos (licences, mixed looks).
 - **Consequences:** A new picture must match the style and the size limit. No new dependency, no server change.
 
+### ADR-056 — Green with a little gold, main buttons at the bottom
+
+- **Date:** 2027-01-01 · **Status:** Accepted (replaces the colours of ADR-017 and ADR-029)
+- **Context:** The owner chose green reference designs and asked for buttons that are easier to reach. Many users hold the phone in one hand and read little.
+- **Decision:** `C` in `app/src/ui/theme.ts` is deep green (`#12713F`), dark green instead of navy, and gold for one spot per screen. "On its way" states are blue (`info`), so they never look like "done". Charts pair green with amber, because green with red fails for colour-blind people. On phones a page's main buttons sit above the tabs, and the owner's tabs have a + for six daily jobs. A test checks the contrast (4.5) of the colour pairs.
+- **Alternatives:** One + with a menu for tenants too (they have few jobs; round buttons on Home are enough); new pictures (the old ones were recoloured, no cost).
+- **Consequences:** The owner's tabs are Home, Flats, +, Bills, More. PDFs made by the server keep their own colours.
+
 ## Template
 
 ```markdown

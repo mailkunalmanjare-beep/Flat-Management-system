@@ -7,7 +7,7 @@ import { Art, type ArtName } from './art';
 import { Chip, Col, Row, T, TextStyle, txt } from './base';
 import { Ic } from './icons';
 import { act } from './overlay';
-import { C, isWeb, R, shadow, tone, usePhone, type Tone } from './theme';
+import { C, heroBg, isWeb, R, shadow, tone, usePhone, type Tone } from './theme';
 
 export function GoButton({ onPress, light, label }: { onPress: () => unknown; light?: boolean; label: string }) {
   return <Pressable role="button" aria-label={label} hitSlop={8} onPress={() => void act(onPress)} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, borderWidth: light ? 0 : 1, borderColor: C.hatch }}><Ic n="north_east" size={14} color={light ? C.primary : C.text} /></Pressable>;
@@ -28,7 +28,7 @@ export function Kpi({ label, value, caption, tag, tagTone = 'primary', suffix, h
     </>
   );
   const pad = phone ? 14 : large ? 21 : 19, onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width - 2 * pad - 2);
-  const st = { flex: 1, padding: pad, borderRadius: r, borderWidth: 1, borderColor: hero ? C.primary : C.border, backgroundColor: hero ? C.primary : C.surface, boxShadow: hero ? shadow.raised : undefined };
+  const st = { flex: 1, padding: pad, borderRadius: r, borderWidth: 1, borderColor: hero ? C.primary : C.border, backgroundColor: C.surface, ...(hero && { ...heroBg, boxShadow: shadow.raised }) };
   return onPress ? <Pressable testID={testID} role="button" onLayout={onLayout} onPress={() => void act(onPress)} style={({ pressed }) => [st, pressed && { opacity: 0.85 }]}>{body}</Pressable> : <View testID={testID} onLayout={onLayout} style={st}>{body}</View>;
 }
 /** KPI tiles in equal columns: ≥ 1400 → 4, ≥ 1024 → 3, else 2; on narrow phones the blue tile and a left-over one take the full width. */
@@ -101,7 +101,7 @@ export function PillTabs({ labels, selected, onSelect, counts }: { labels: strin
   );
 }
 
-export const monthTone = (s: MonthState): Tone => ({ paid: 'success', partPaid: 'warning', overdue: 'danger', notPaid: 'warning', upcoming: 'primary', noBill: 'neutral' } as const)[s];
+export const monthTone = (s: MonthState): Tone => ({ paid: 'success', partPaid: 'warning', overdue: 'danger', notPaid: 'warning', upcoming: 'info', noBill: 'neutral' } as const)[s];
 export type TrackerLabels = { month: string; billed: string; paid: string; balance: string; dueDate: string; paidOn: string; status: string; receipt: string; late: string; state: (s: MonthState) => string };
 /** Month · Billed · Paid · Balance · Due date · Paid on · Status · Receipt. */
 export function MonthTracker({ rows: all, labels: l, onReceipt }: { rows: MonthRow[]; labels: TrackerLabels; onReceipt?: (p: Rec) => unknown }) {

@@ -14,7 +14,7 @@ import { C, usePhone } from '../ui/theme';
 import { allFlats, Filter, Filters, flatOptions, Frame, liveProperties, Load, Page, Section, t } from './ui';
 
 const REPORTS = ['overview', 'collection', 'dues', 'expenses', 'income-expense', 'ledger'];
-const SPENT = '#C2410C'; // checked against the blue for colour-blind readers
+const SPENT = '#D98A00'; // checked against the blue for colour-blind readers
 type Cells = unknown[][];
 type Pair = [label: string, value: number];
 /** Amounts added up per value of column `key`, largest first. Kinds that were fully reversed are left out. */

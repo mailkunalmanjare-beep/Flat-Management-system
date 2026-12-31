@@ -117,7 +117,7 @@ export async function openCheckout(o: CheckoutOptions): Promise<CheckoutResult |
   const Razorpay = await script();
   return new Promise((done) => new Razorpay({
     key: o.keyId, order_id: o.orderId, amount: o.amountPaise, currency: 'INR', name: o.name, description: o.description, image: o.image ?? undefined,
-    prefill: { email: o.email ?? undefined, contact: o.phone ?? undefined, method: o.method ?? undefined }, theme: { color: '#3D7BF7' },
+    prefill: { email: o.email ?? undefined, contact: o.phone ?? undefined, method: o.method ?? undefined }, theme: { color: '#12713F' },
     handler: (r: any) => done({ orderId: r.razorpay_order_id ?? '', paymentId: r.razorpay_payment_id ?? '', signature: r.razorpay_signature ?? '' }),
     modal: { ondismiss: () => done(null) },
   }).open());

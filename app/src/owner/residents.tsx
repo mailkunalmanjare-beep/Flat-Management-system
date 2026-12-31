@@ -21,7 +21,7 @@ export function ResidentsScreen() {
 }
 /** ADR-034: invites don't expire; LOCKED = 15 minutes after every 5th wrong try. */
 const stateOf = (i: Rec) => (i.revoked_at ? 'REVOKED' : i.locked_until && new Date(i.locked_until) > new Date() ? 'LOCKED' : i.accepted_at ? 'JOINED' : 'SENT');
-const inviteTone = (s: string): Tone => (({ JOINED: 'success', SENT: 'primary', LOCKED: 'danger' }) as Record<string, Tone>)[s] ?? 'neutral';
+const inviteTone = (s: string): Tone => (({ JOINED: 'success', SENT: 'info', LOCKED: 'danger' }) as Record<string, Tone>)[s] ?? 'neutral';
 const icon = (n: string, c = C.primary) => <Ic n={n} size={24} color={c} />;
 const Item = (p: React.ComponentProps<typeof ExtrasTile>) => <Card pad={0} style={{ paddingHorizontal: 16, paddingVertical: 4 }}><ExtrasTile {...p} /></Card>;
 

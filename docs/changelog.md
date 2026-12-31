@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- P1-UX-03 (ADR-056): **green design, daily jobs one tap away**. Deep green with a little gold in every app, pictures and icons in the same green. Phones: round buttons under the main card (owner: take money, add tenant, read meter, add expense; tenant: pay, complaint, payments, documents), a large + between the owner's tabs, the page's main buttons at the bottom above the tabs, picture cards and the six-month chart on the owner's home. Complaints moved from the tabs to More, Home and the +.
+- Fixed: in the phone app, Back after a form opened by a link forgot the page before it.
 - P1-UX-02: **one form style everywhere**. Clear label above a large box, an icon for what is asked, 16 px text, mistakes in red with a sign under the box, a green tick at 10 mobile digits, lists that open from the bottom on phones, one-tap payment modes.
 - P1-UX-01 (ADR-055): **pictures**. 16 drawings in one style on the login, the home cards, Add tenant, empty pages, the payment and login popups, light meters, properties without a photo, room photos and the caretaker's pages.
 - P1-CTK-01 (ADR-054): **caretaker login**. The owner adds a caretaker (name, mobile, all or chosen properties) and shares the login once. The caretaker has four own pages: Home, Money (cash only, never more than is due, one receipt), Meters (today, at the owner's price) and Complaints (read, listen, call). No income, expenses, reports or deleting: every other endpoint answers 403 and RLS gives no rows. Payments show "Taken by <name>"; the owner sees each caretaker's cash of the month. Migration 0038 (`caretakers`, role `CARETAKER`).

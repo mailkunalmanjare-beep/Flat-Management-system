@@ -3,7 +3,7 @@ import React, { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { daysBetween, fmtDate, fmtPeriod, inr, monthName, num, today } from '../core/format';
 import { billMonth, billOverdue, monthTracker, type MonthState } from '../core/money';
-import { Btn, Card, CardHeader, Chip, Col, H2, IconTile, Row, T, Tile } from '../ui/base';
+import { RoundButtons, Btn, Card, CardHeader, Chip, Col, H2, IconTile, Row, T, Tile } from '../ui/base';
 import { Kpi, KpiGrid, MonthTracker, type TrackerLabels } from '../ui/data';
 import { Select } from '../ui/form';
 import { Ic } from '../ui/icons';
@@ -55,7 +55,7 @@ export function HomeScreen() {
             <Page gap={20}>
               <KycBanner status={d.kycStatus} reason={d.kycReason} onPress={() => nav.go('/more/profile')} />
               {d.advance > 0 && <Card pad={14}><Row gap={12}><IconTile n="savings_outlined" t="success" /><Col flex><T s={13} c={C.textMuted}>{t.advanceRent}</T><T s={18} w={600}>{inr(d.advance, true)}</T><T s={13} c={C.textMuted}>{t.advancePays}</T></Col></Row></Card>}
-              <Kpis d={d} f={f} onPay={pay} />
+              <Kpis d={d} f={f} onPay={pay} quick={phone && <RoundButtons items={[...(d.dues.length > 0 && d.online ? [{ icon: 'payments_outlined', label: t.payNow, onPress: pay }] : []), { icon: 'build_outlined', label: t.raiseComplaint, onPress: () => nav.go('/complaints/new') }, { icon: 'receipt_long_outlined', label: t.navPayments, onPress: () => nav.go('/payments') }, { icon: 'folder_outlined', label: t.documents, onPress: () => nav.go('/more/documents') }]} />} />
               <Split flex={[3, 2]} wide={panel >= 900}><RentChart d={d} /><UnpaidBills d={d} f={f} onPayAll={pay} onPayDeposit={payDeposit} /></Split>
               <Split flex={[1, 1, 1]} wide={panel >= 900}><Notices d={d} /><Complaints d={d} /><LeaseCard lease={d.lease} /></Split>
               <Record d={d} />
@@ -71,8 +71,8 @@ export function HomeScreen() {
 export function KycBanner({ status, reason, onPress }: { status: string; reason?: string | null; onPress?: () => void }) {
   const t = useT(), phone = usePhone();
   if (status === 'APPROVED') return <Row gap={8} style={{ alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 99, backgroundColor: C.successSoft }}><Ic n="verified" size={18} color={C.success} /><T w={600} c={C.success}>{t.kycVerified}</T></Row>;
-  const [tn, icon, title, body] = (status === 'SUBMITTED' ? ['primary', 'hourglass_top', t.kycUnderReview, t.kycUnderReviewBody] : status === 'REJECTED' ? ['danger', 'error_outline', t.kycRejected, reason ?? ''] : ['warning', 'verified_user_outlined', t.completeKyc, t.completeProfileBody]) as [Tone, string, string, string];
-  const fg = tn === 'primary' ? C.primary : tone[tn][0], action = onPress && status !== 'SUBMITTED' ? <T w={600} c={fg}>{status === 'REJECTED' ? t.fixNow : t.start}</T> : null;
+  const [tn, icon, title, body] = (status === 'SUBMITTED' ? ['info', 'hourglass_top', t.kycUnderReview, t.kycUnderReviewBody] : status === 'REJECTED' ? ['danger', 'error_outline', t.kycRejected, reason ?? ''] : ['warning', 'verified_user_outlined', t.completeKyc, t.completeProfileBody]) as [Tone, string, string, string];
+  const fg = tone[tn][0], action = onPress && status !== 'SUBMITTED' ? <T w={600} c={fg}>{status === 'REJECTED' ? t.fixNow : t.start}</T> : null;
   return (
     <View style={{ backgroundColor: tone[tn][1], borderRadius: R.lg }}>
       <Tile pad={16} lead={<Ic n={icon} size={24} color={fg} />} onPress={onPress} title={<T w={600} c={status === 'REJECTED' ? fg : undefined}>{title}</T>} sub={<>{!!body && <T c={C.textSecondary}>{body}</T>}{phone && action}</>} trail={!phone && action} />
@@ -80,7 +80,7 @@ export function KycBanner({ status, reason, onPress }: { status: string; reason?
   );
 }
 
-function Kpis({ d, f, onPay }: { d: Dash; f: ReturnType<typeof figures>; onPay: () => void }) {
+function Kpis({ d, f, onPay, quick }: { d: Dash; f: ReturnType<typeof figures>; onPay: () => void; quick: ReactNode }) {
   const { t, nav } = useTenant(), now = new Date(), { lease } = d, { totals, deposit } = f;
   const onTime = monthTracker(now.getFullYear(), d.invoices, d.payments, now).filter((m) => m.state === 'paid' && !m.late).length, notOverdue = d.dues.filter((b) => !billOverdue(b, now));
   // "₹8,500 overdue · ₹14,850 by 12 Dec"; nothing due: "All paid" and the next rent
@@ -88,14 +88,13 @@ function Kpis({ d, f, onPay }: { d: Dash; f: ReturnType<typeof figures>; onPay: 
     totals.overdue > 0 && t.overdueAmount(inr(totals.overdue)), totals.pending > 0 && notOverdue.length && t.amountBy(inr(totals.pending), short(graceEnd(notOverdue[0]))),
     !d.dues.length && f.nextRentDate && lease && t.nextRent(inr(lease.monthly_rent), fmtDate(f.nextRentDate)), d.dues.length > 0 && !d.online && t.onlineNotSetUp,
   ].filter(Boolean).join(' · ');
-  return (
-    <KpiGrid>
-      <Kpi large hero art="home" label={d.dues.length ? t.totalDue : t.allPaidCheck} value={inr(f.totalDue)} caption={caption || t.allPaid} onPress={d.dues.length && d.online ? onPay : () => nav.go('/bills')} />
+  const hero = <Kpi large hero art="home" label={d.dues.length ? t.totalDue : t.allPaidCheck} value={inr(f.totalDue)} caption={caption || t.allPaid} onPress={d.dues.length && d.online ? onPay : () => nav.go('/bills')} />;
+  const rest = <>
       <Kpi large label={t.monthlyRent} value={lease ? inr(lease.monthly_rent) : '—'} caption={f.maintenance > 0 ? t.plusMaintenance(inr(f.maintenance)) : null} onPress={() => nav.go('/more/lease')} />
       <Kpi large label={t.securityDeposit} value={inr(deposit?.amount ?? 0)} caption={!deposit ? t.noDeposit : f.depositDue > 0 ? t.depositToPayCaption(inr(f.depositDue)) : lease && t.heldSince(fmtDate(lease.start_date))} onPress={() => nav.go('/payments')} />
       <Kpi large label={t.paidThisYear} value={inr(totals.paidThisYear)} positive={totals.paidThisYear > 0} caption={t.billsPaidOnTime(onTime)} onPress={() => nav.go('/payments')} />
-    </KpiGrid>
-  );
+    </>;
+  return quick ? <><KpiGrid>{hero}</KpiGrid>{quick}<KpiGrid>{rest.props.children}</KpiGrid></> : <KpiGrid>{hero}{rest.props.children}</KpiGrid>;
 }
 
 /** One bar per month for that month's bill: blue when paid in time, light when part paid or late, a grey stub when nothing was paid. */

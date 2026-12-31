@@ -45,6 +45,7 @@ const en = {
   rentNotSet: "Rent not set",
   underRepair: "Under repair",
   addRent: "Add rent",
+  quickTitle: "What do you want to do?",
   addTenant: "Add tenant",
   noFlatsYet: "Add your flats first. It takes one minute.",
   nothingHere: "Nothing here.",

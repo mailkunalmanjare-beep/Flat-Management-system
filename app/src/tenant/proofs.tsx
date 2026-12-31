@@ -16,7 +16,7 @@ export const proofWaiting = (p?: Rec | null) => p?.status === 'PENDING';
 /** Instead of Pay now while the owner checks a screenshot; the owner's reason above Pay now after a rejection. */
 export function ProofGate({ proof, children }: { proof?: Rec | null; children: ReactNode }) {
   const t = useT();
-  if (proofWaiting(proof)) return <Chip label={t.waitingForOwner(inr(proof!.amount))} t="primary" />;
+  if (proofWaiting(proof)) return <Chip label={t.waitingForOwner(inr(proof!.amount))} t="info" />;
   if (proof?.status !== 'REJECTED') return <>{children}</>;
   return <View style={{ alignItems: 'flex-end', gap: 4 }}><T s={12} c={C.danger} right>{t.proofRejected(proof.reject_reason ?? '')}</T>{children}</View>;
 }

@@ -213,6 +213,16 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 - Resident Home: hero blue card "₹12,500 due by 05 Dec" + white "Pay now" button; if nothing due, white card "All paid ✓" + last receipt. Below: notices and complaints as `ListRowCard`s.
 - Visitor approval: full-screen white card, visitor photo in a ring, name, purpose; **Allow** (success) / **Deny** (danger) buttons, 60 s countdown ring.
 
+### Green design (P1-UX-03, ADR-056)
+
+This replaces the colours in sections 1 and 2; the values are in `app/src/ui/theme.ts`.
+
+- One strong green card per page (`heroBg`); gold only for the first thing to do or the progress line.
+- Home on phones: main card, four round buttons (`RoundButtons`), to-do list, picture cards, chart.
+- Main buttons of a page go in the frame's `actions`; phones show them above the tabs.
+- `?add=1` opens a page's form at once (`useAddNow`); the + uses it.
+- Blue (`info`) = on its way, green = done, amber = waiting, red = late.
+
 ### Forms (P1-UX-02)
 All from `app/src/ui/form.tsx`; never draw a box yourself. Label above the box (never inside or on the border), box at least 54 px with 16 px text (smaller makes phones zoom). The icon comes from the field's name (`iconOf`); pass `icon` when it does not fit. Up to four short answers: `Choices`; more: `SelectField` (a sheet on phones). Help and mistakes go under the box.
 

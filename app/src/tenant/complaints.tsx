@@ -24,16 +24,17 @@ const isDone = (c: Rec) => c.status === 'RESOLVED' || c.status === 'CLOSED';
 
 /** Open / Resolved tabs, the flat's complaints as cards and, from 1100 px, the chosen one's status and chat beside them. */
 export function ComplaintsScreen() {
-  const { s, t, nav } = useTenant(), [tab, setTab] = useState(0), [sel, setSel] = useState<string>(), side = usePanel() >= 1100;
+  const phone = usePhone(), { s, t, nav } = useTenant(), [tab, setTab] = useState(0), [sel, setSel] = useState<string>(), side = usePanel() >= 1100;
   const q = useLoad(() => rows(db.from('complaints').select('id, title, category, status, created_at, rating').eq('flat_id', s.flatId!).order('created_at', { ascending: false })), 'complaints:' + s.flatId, { keep: true });
   return (
     <LoadedPage of={q} title={t.navComplaints}>
       {(all) => {
         const open = all.filter((c) => !isDone(c)), done = all.filter(isDone), list = tab === 0 ? open : done, chosen = list.find((c) => c.id === sel) ?? list[0];
         const cards = !list.length ? <EmptyState icon="build_outlined" message={t.noComplaints} /> : list.map((c) => <ComplaintCard key={c.id} c={c} selected={side && c === chosen} onPress={() => (side ? setSel(c.id) : nav.push('/complaints/' + c.id))} />);
+        const add = <Btn icon="add" label={t.raiseComplaint} onPress={() => nav.push('/complaints/new')} />;
         return (
           <Frame title={t.navComplaints} subtitle={t.openResolved(open.length, done.length)} wide
-            actions={<><PillTabs labels={[t.tabOpen, t.tabResolved]} selected={tab} onSelect={setTab} /><Btn icon="add" label={t.raiseComplaint} onPress={() => nav.push('/complaints/new')} /></>}>
+            actions={<><PillTabs labels={[t.tabOpen, t.tabResolved]} selected={tab} onSelect={setTab} />{!phone && add}</>} bottom={phone && add}>
             {side && chosen ? (
               <View style={{ flex: 1, flexDirection: 'row', gap: 20, paddingHorizontal: 28, paddingBottom: 28 }}>
                 <ScrollView style={{ flex: 4 }} contentContainerStyle={{ gap: 10 }}>{cards}</ScrollView>

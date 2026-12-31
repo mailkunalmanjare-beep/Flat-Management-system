@@ -26,8 +26,8 @@ test('the login shows who is who; a screen reader skips the pictures', async () 
 });
 test('home: a very large amount keeps the whole line', async () => {
   const dash = (collected: number) => { demo.answers['rpc/dashboard_summary'] = { flats: 5, occupied: 5, properties: 1, collected, billed: 0, pending: 0, overdue: 0, overdueFlats: 0, expenses: 0, openComplaints: {}, leasesEnding30: 0, byMonth: [] }; };
-  dash(125000); await open('/'); expect(pics()).toEqual(['keys', 'paid']);
-  dash(1234567890); await open('/'); expect(pics()).toEqual(['paid']);
+  dash(125000); await open('/'); expect(pics()).toEqual(['keys', 'paid', 'home', 'complaints', 'paid', 'received']);
+  dash(1234567890); await open('/'); expect(pics()).toEqual(['paid', 'home', 'complaints', 'paid', 'received']);
 });
 test('empty pages: a picture that fits; a list that is only filtered has none', async () => {
   demo.owner.complaints = []; demo.owner.notices = [];

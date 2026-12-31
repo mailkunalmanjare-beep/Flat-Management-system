@@ -21,7 +21,7 @@ import { lastMonths } from './home';
 import { KycChip } from './kyc';
 import { occupantDialog } from './occupant_dialogs';
 import { ProofList } from './proofs';
-import { speak, amount, amountOf, ask, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, t, useActions, useOwner, write } from './ui';
+import { useAddNow, speak, amount, amountOf, ask, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, t, useActions, useOwner, write } from './ui';
 
 const FLAT = 'flats(number,property_id,blocks(name),properties(name))';
 /** Status chips above a list: one line to swipe on phones instead of three. */
@@ -161,6 +161,7 @@ export function ExpensesScreen() {
     return { list, properties };
   }, `expenses:${category}:${month}`, { keep: true });
   const edit = async (properties: Rec[], e?: Rec) => { if (await openDialog((close) => <ExpenseDialog e={e} properties={properties} close={close} />)) { refreshCounts(); await q.reload(); } };
+  useAddNow(!!q.data?.properties.length, () => edit(q.data!.properties));
   const remove = async (e: Rec) => { if ((await ask(t.removeExpenseConfirm, t.remove)) && (await write(() => api.delete('/expenses/' + e.id)))) await q.reload(); };
   return (
     <Frame title={t.navExpenses}>

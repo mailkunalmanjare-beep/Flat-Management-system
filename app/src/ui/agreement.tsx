@@ -12,7 +12,7 @@ import { C, type Tone } from './theme';
 export type AgrText = (key: string) => string;
 export type Uploaded = { key: string; name: string };
 export type AgrUpload = (imagesOnly: boolean) => Promise<Uploaded | null>;
-export const agreementTone = (s?: string | null): Tone => (({ REGISTERED: 'success', REJECTED: 'danger', IN_PROCESS: 'primary', CANCELLED: 'neutral' }) as Record<string, Tone>)[s ?? ''] ?? 'warning';
+export const agreementTone = (s?: string | null): Tone => (({ REGISTERED: 'success', REJECTED: 'danger', IN_PROCESS: 'info', CANCELLED: 'neutral' }) as Record<string, Tone>)[s ?? ''] ?? 'warning';
 
 const WITNESS = ['name', 'mobile', 'address', 'aadhaarLast4'], PERSON = ['name', 'mobile', 'email', 'occupation', 'address', 'aadhaarLast4', 'panLast4'];
 /** Form values of a person from what was saved or is known. */

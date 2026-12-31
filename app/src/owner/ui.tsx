@@ -1,5 +1,5 @@
 // Ports of admin_web/lib/screens/{shell,common,announcement_banner}.dart: page frame, sidebar counts, search, file helpers, status colours.
-import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ApiFailure } from '../core/api';
 import { inr, num } from '../core/format';
@@ -10,7 +10,7 @@ import { api, db, rows, type AppSession } from '../core/session';
 import { Store, use } from '../core/store';
 import { mimeOf, openUrl, pickFile, saveBytes, type Picked as PickedFile, smaller } from '../device';
 import t, { TEXTS, type Texts } from '../l10n/owner';
-import { Btn, Chip, Col, IconBtn, IconTile, Row, T } from '../ui/base';
+import { Initials, Btn, Chip, Col, IconBtn, IconTile, Row, T } from '../ui/base';
 import { call } from '../ui/call';
 import { PillTabs, type TrackerLabels } from '../ui/data';
 import { Input, SelectField, type FormState } from '../ui/form';
@@ -21,6 +21,8 @@ import { useNav, usePage } from '../ui/routes';
 import { Page, Pill, Promo, Shell, TopBar, type NavItem } from '../ui/shell';
 import { C, productName, R, usePhone, type Tone } from '../ui/theme';
 
+import { openQuick } from './quick';
+
 export { t };
 export const OwnerCtx = createContext<AppSession>(null as any);
 export function useOwner(): { s: AppSession; nav: Nav } { return { s: use(useContext(OwnerCtx)), nav: useNav() }; }
@@ -29,12 +31,12 @@ export function useOwner(): { s: AppSession; nav: Nav } { return { s: use(useCon
 class Picked extends Store { id: string | null = null; set(id: string | null) { this.id = id; this.changed(); } }
 export const selectedProperty = new Picked();
 
-const MAIN = ['/flats', '/properties', '/invoices', '/payments', '/complaints', '/more'];
+const MAIN = ['/flats', '/properties', '/invoices', '/payments', '/more'];
 /** MOB-03: where a phone's back button goes when nothing was opened on top of another page; null on Home. */
 export function parentOf(path: string): string | null {
   if (path === '/') return null;
   if (path.startsWith('/room-photos/')) return '/flats';
-  if (MAIN.includes(path) || ['/late', '/leases-ending', '/collection'].includes(path)) return '/';
+  if (MAIN.includes(path) || ['/late', '/leases-ending', '/collection', '/complaints'].includes(path)) return '/';
   return path.lastIndexOf('/') > 0 ? path.slice(0, path.lastIndexOf('/')) : '/more';
 }
 
@@ -122,8 +124,18 @@ function Banner() {
 
 const badge = (n: number) => (n > 0 ? String(n) : null);
 const roleName = (r = '') => ({ SUPER_ADMIN: t.roleSuperAdmin, OWNER_ADMIN: t.roleOwnerAdmin, STAFF: t.roleStaff } as Record<string, string>)[r] ?? r;
-const TAB: Record<string, number> = { '': 0, flats: 1, properties: 1, invoices: 2, payments: 2, complaints: 3, late: 0, 'leases-ending': 0, collection: 0 };
+const TAB: Record<string, number> = { '': 0, flats: 1, properties: 1, invoices: 2, payments: 2, late: 0, 'leases-ending': 0, collection: 0 };
 export type FrameProps = { title: string; children: ReactNode; subtitle?: string | null; actions?: ReactNode; wide?: boolean };
+/** A page opened with ?add=1 (from the + or Home) opens its form once; the address is then cleaned, so a refresh does not open it again. */
+export function useAddNow(ready: boolean, add: () => Promise<unknown>) {
+  const { nav } = useOwner(), { path, query } = usePage(), asked = useRef(false);
+  useEffect(() => {
+    if (query.add !== '1' || !ready || asked.current) return;
+    asked.current = true;
+    const here = nav.full;
+    void add().then(() => { if (nav.full === here) nav.replace(path); });
+  }, [ready, query.add]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 /** Sidebar + top bar + page panel around every signed-in page; title bar and tabs on phones. */
 export function Frame({ title, children, subtitle, actions, wide }: FrameProps) {
   const { s, nav } = useOwner(), { path, first } = usePage(), c = use(counts), sel = use(selectedProperty), phone = usePhone(), up = parentOf(path);
@@ -132,10 +144,10 @@ export function Frame({ title, children, subtitle, actions, wide }: FrameProps) 
   const pair = path === '/flats' || path === '/properties' ? { paths: ['/flats', '/properties'], labels: [t.navFlats, t.navProperties], n: [null, null] } : path === '/invoices' || path === '/payments' ? { paths: ['/invoices', '/payments'], labels: [t.navInvoices, t.navPayments], n: [null, badge(c.proofs)] } : null;
   const item = (d: string, label: string, to: string, n = 0): NavItem => ({ d, label, path: to, badge: badge(n) });
   return (
-    <Shell brand={s.me?.organization?.brand ?? productName} logoUrl={s.me?.organization?.logoUrl} path={path} go={nav.go} title={title} subtitle={subtitle} largeTitle={wide} actions={actions}
+    <Shell brand={s.me?.organization?.brand ?? productName} logoUrl={s.me?.organization?.logoUrl} path={path} go={nav.go} title={title} subtitle={subtitle} largeTitle={wide} actions={phone ? undefined : actions} bottom={phone ? actions : undefined}
       phone={{
-        selected: TAB[path.split('/')[1]] ?? 4,
-        tabs: [item(D.home, t.navHome, '/'), item(D.flats, t.navFlats, '/flats'), item(D.invoices, t.navBills, '/invoices', c.proofs), item(D.complaints, t.navComplaints, '/complaints', c.complaints), item(D.dashboard, t.moreActions, '/more', c.police + c.agreements)],
+        selected: TAB[path.split('/')[1]] ?? 3, plus: { label: t.quickTitle, onPress: () => openQuick(nav) }, lead: path === '/' ? <Initials name={s.me?.name ?? '?'} size={42} /> : undefined,
+        tabs: [item(D.home, t.navHome, '/'), item(D.flats, t.navFlats, '/flats'), item(D.invoices, t.navBills, '/invoices', c.proofs), item(D.dashboard, t.moreActions, '/more', c.complaints + c.police + c.agreements)],
         onBack: up === null || (first && MAIN.includes(path)) ? null : () => void nav.back(), // a main tab has no back arrow
         actions: <IconBtn d={D.search} size={24} label={t.search} onPress={() => askSearch(nav)} />,
       }}
@@ -239,8 +251,8 @@ export function depositLabel(d?: Rec | null): string {
 export const one = (v: any): Rec | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
 export const invoiceTone = (s: string): Tone => (s === 'PAID' ? 'success' : s === 'OVERDUE' ? 'danger' : s === 'CANCELLED' ? 'neutral' : 'warning');
-export const complaintTone = (s: string): Tone => (({ OPEN: 'warning', IN_PROGRESS: 'primary', RESOLVED: 'success', REOPENED: 'danger' }) as Record<string, Tone>)[s] ?? 'neutral';
-export const messageTone = (s: string): Tone => (({ SENT: 'primary', DELIVERED: 'success', FAILED: 'danger' }) as Record<string, Tone>)[s] ?? 'neutral';
+export const complaintTone = (s: string): Tone => (({ OPEN: 'warning', IN_PROGRESS: 'info', RESOLVED: 'success', REOPENED: 'danger' }) as Record<string, Tone>)[s] ?? 'neutral';
+export const messageTone = (s: string): Tone => (({ SENT: 'info', DELIVERED: 'success', FAILED: 'danger' }) as Record<string, Tone>)[s] ?? 'neutral';
 export const flatTone = (s: string): Tone => (s === 'OCCUPIED' ? 'success' : s === 'MAINTENANCE' ? 'warning' : 'neutral');
 export const Status = ({ s, tone }: { s: string; tone: (s: string) => Tone }) => <Chip label={t.enumLabel(s)} t={tone(s)} />;
 export const monthWord = (s: MonthState) => ({ paid: t.trkStPaid, partPaid: t.trkStPart, notPaid: t.trkStNotPaid, overdue: t.trkStOverdue, upcoming: t.trkStUpcoming, noBill: t.trkStNoBill })[s];

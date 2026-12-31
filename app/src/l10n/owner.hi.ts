@@ -43,6 +43,7 @@ export const hi: Texts = {
   rentNotSet: "किराया नहीं लिखा",
   underRepair: "मरम्मत चल रही है",
   addRent: "किराया लिखें",
+  quickTitle: "आप क्या करना चाहते हैं?",
   addTenant: "किरायेदार जोड़ें",
   noFlatsYet: "पहले अपने फ्लैट जोड़ें। एक मिनट लगता है।",
   nothingHere: "यहाँ कुछ नहीं है।",

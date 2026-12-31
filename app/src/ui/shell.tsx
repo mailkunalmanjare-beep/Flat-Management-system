@@ -1,5 +1,5 @@
 // Ports of ui_kit/lib/src/{app_shell,phone}.dart: sidebar and top bar on websites, title bar and bottom tabs on phones.
-import React, { createContext, useContext, useState, type ReactNode } from 'react';
+import React, { Children, createContext, Fragment, isValidElement, useContext, useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiWords } from '../core/lang';
@@ -8,13 +8,13 @@ import { IconBtn, Row, T } from './base';
 import { D, Ic, LineIcon } from './icons';
 import { act, Menu, openLayer, type MenuItem } from './overlay';
 import { Scroller } from './scroller';
-import { C, FONT, isWeb, R, usePhone } from './theme';
+import { C, FONT, heroBg, isWeb, R, usePhone } from './theme';
 
 export type NavItem = { d: string; label: string; path: string; badge?: string | null; onPress?: () => unknown };
-export type PhoneNav = { tabs: NavItem[]; selected: number; onBack?: (() => void) | null; actions?: ReactNode };
+export type PhoneNav = { tabs: NavItem[]; selected: number; onBack?: (() => void) | null; actions?: ReactNode; /** The large + in the middle of the tabs. */ plus?: { label: string; onPress: () => unknown }; /** Before the title. */ lead?: ReactNode };
 export type ShellProps = {
   brand: string; logoUrl?: string | null; menu: NavItem[]; general?: NavItem[]; generalLabel?: string; path: string; go: (path: string) => void; title: string; subtitle?: string | null; children: ReactNode;
-  actions?: ReactNode; topBar?: ReactNode; promo?: ReactNode; largeTitle?: boolean; back?: { label: string; onPress: () => void } | null; phone?: PhoneNav; fab?: ReactNode;
+  actions?: ReactNode; topBar?: ReactNode; promo?: ReactNode; largeTitle?: boolean; back?: { label: string; onPress: () => void } | null; phone?: PhoneNav; fab?: ReactNode; /** Phones: the page's main buttons, above the tabs where the thumb is. */ bottom?: ReactNode;
 };
 const active = (i: NavItem, path: string) => (i.path === '/' ? path === '/' : path === i.path || path.startsWith(i.path + '/'));
 
@@ -95,10 +95,11 @@ export function Shell(p: ShellProps) {
   );
 }
 function PhoneFrame({ p, nav }: { p: ShellProps; nav: PhoneNav }) {
-  const i = useSafeAreaInsets();
+  const i = useSafeAreaInsets(), b = p.bottom, main = Children.toArray(isValidElement<{ children?: ReactNode }>(b) && b.type === Fragment ? b.props.children : b);
   return (
-    <View style={{ flex: 1, backgroundColor: C.surface, paddingTop: i.top, paddingLeft: i.left, paddingRight: i.right }}>
-      <Row style={{ minHeight: 60, paddingLeft: nav.onBack ? 4 : 16, paddingRight: 4, borderBottomWidth: 1, borderColor: C.divider }}>
+    <View style={{ flex: 1, backgroundColor: C.frame, paddingTop: i.top, paddingLeft: i.left, paddingRight: i.right }}>
+      <Row style={{ minHeight: 62, paddingLeft: nav.onBack ? 4 : 16, paddingRight: 6 }}>
+        {nav.lead && <View style={{ marginRight: 12 }}>{nav.lead}</View>}
         {nav.onBack && <IconBtn n="arrow_back" label={uiWords.back} onPress={nav.onBack} />}
         <View style={{ flex: 1 }}><T s={19} w={600} lh={1.2} max={2} h>{p.title}</T></View>{nav.actions}
       </Row>
@@ -106,14 +107,20 @@ function PhoneFrame({ p, nav }: { p: ShellProps; nav: PhoneNav }) {
         {(p.subtitle || p.actions) && <Row wrap between gap={10} style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 }}>{p.subtitle && <T s={13} c={C.textMuted}>{p.subtitle}</T>}{p.actions}</Row>}
         <View style={{ flex: 1 }}>{p.children}{p.fab && <View style={{ position: 'absolute', right: 16, bottom: 16 }}>{p.fab}</View>}</View>
       </KeyboardAvoidingView>
-      <View role="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.divider, paddingBottom: i.bottom }}>
+      {main.length > 0 && <Row testID="mainButtons" gap={10} style={{ paddingHorizontal: 16, paddingVertical: 10, alignItems: 'stretch' }}>{main.map((x, k) => <View key={k} style={{ flex: 1, minWidth: 0 }}>{x}</View>)}</Row>}
+      <View role="tablist" style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingTop: 6, paddingBottom: i.bottom + 6, backgroundColor: C.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, boxShadow: '0 -6px 20px rgba(14,40,26,0.08)' }}>
         {nav.tabs.map((t, k) => {
           const on = k === nav.selected, c = on ? C.primary : C.textSecondary;
           return (
-            <Pressable key={t.path} role="tab" aria-selected={on} aria-label={t.badge ? `${t.label}, ${t.badge}` : t.label} onPress={() => p.go(t.path)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2 }}>
-              <View><LineIcon d={t.d} size={24} color={c} />{t.badge && <Badge n={t.badge} />}</View>
-              <T s={12} c={c} w={on ? 600 : 400} max={1} style={{ marginTop: 2 }}>{t.label}</T>
-            </Pressable>
+            <Fragment key={t.path}>
+              {nav.plus && k === nav.tabs.length / 2 && (
+                <Pressable testID="plus" role="button" aria-label={nav.plus.label} onPress={() => void act(nav.plus!.onPress)} style={({ pressed }) => ({ width: 60, height: 60, marginHorizontal: 4, marginTop: -22, borderRadius: 30, borderWidth: 4, borderColor: C.frame, alignItems: 'center', justifyContent: 'center', ...heroBg, opacity: pressed ? 0.85 : 1 })}><Ic n="add" size={30} color="#fff" /></Pressable>
+              )}
+              <Pressable role="tab" aria-selected={on} aria-label={t.badge ? `${t.label}, ${t.badge}` : t.label} onPress={() => p.go(t.path)} style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ paddingHorizontal: 14, paddingVertical: 3, borderRadius: 99, backgroundColor: on ? C.primarySoft : undefined }}><View><LineIcon d={t.d} size={24} color={c} />{t.badge && <Badge n={t.badge} />}</View></View>
+                <T s={12} c={c} w={on ? 600 : 400} max={1} style={{ marginTop: 2 }}>{t.label}</T>
+              </Pressable>
+            </Fragment>
           );
         })}
       </View>
@@ -159,7 +166,7 @@ export function TopBar({ name, role, hint = 'Search flat, tenant or invoice', on
           <LineIcon d={D.search} size={18} color={C.textMuted} stroke={1.8} />
           <TextInput ref={ref} value={q} onChangeText={setQ} aria-label={hint} placeholder={hint} placeholderTextColor={C.textMuted} onSubmitEditing={() => void act(() => onSearch!(q))} returnKeyType="search"
             style={[{ flex: 1, minWidth: 0, fontFamily: FONT[400], fontSize: 13, color: C.text, padding: 0 }, isWeb && ({ outlineStyle: 'none' } as any)]} />
-          {!small && isWeb && <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: '#E6E5EA' }}><T s={11} c={C.textLabel}>Ctrl K</T></View>}
+          {!small && isWeb && <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: C.border }}><T s={11} c={C.textLabel}>Ctrl K</T></View>}
         </Row>
       )}
       <View style={{ flex: 1 }} />

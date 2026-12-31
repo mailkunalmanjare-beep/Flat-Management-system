@@ -6,6 +6,7 @@ import type { Rec } from '../core/money';
 import { Btn, Card, Col, EmptyState, Row, T } from '../ui/base';
 import { Input } from '../ui/form';
 import { Ic } from '../ui/icons';
+import { usePage } from '../ui/routes';
 import { C, R, type Tone, tone } from '../ui/theme';
 import { occupantDialog } from './occupant_dialogs';
 import { flatLabel, Page, t, useOwner } from './ui';
@@ -22,7 +23,7 @@ function look(x: Rec): [Tone, icon: string, words: string] {
 const order = (a: Rec, b: Rec) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
 
 export function PhoneFlats({ all, reload, add }: { all: Rec[]; reload: () => Promise<void>; add: () => void }) {
-  const { nav } = useOwner(), [show, setShow] = useState<Show>('all'), [find, setFind] = useState('');
+  const { nav } = useOwner(), { query } = usePage(), [show, setShow] = useState<Show>(query.show && Object.hasOwn(SHOW, query.show) ? (query.show as Show) : 'all'), [find, setFind] = useState('');
   if (!all.length) return <Page><EmptyState icon="door_front_door_outlined" message={t.noFlatsYet} action={t.addFlats} onAction={add} /></Page>;
   const word = find.trim().toLowerCase(), list = all.filter((x) => SHOW[show](x) && (!word || `${flatLabel(x)} ${x.properties?.name} ${x.occupant ?? ''}`.toLowerCase().includes(word))).sort(order);
   const group = (x: Rec) => [x.properties?.name, x.blocks?.name].filter(Boolean).join(' · '), groups = [...new Set(list.map(group))].sort();

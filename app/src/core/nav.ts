@@ -32,7 +32,7 @@ export class Nav extends Store {
   /** False: opened on top of another page. */
   get first() { return this.stack.length === 1; }
   go = (path: string) => { if (path === this.full && this.first) return; this.win?.history.pushState(null, '', path); this.set([path]); };
-  replace = (path: string) => { this.win?.history.replaceState(null, '', path); this.set([path]); };
+  replace = (path: string) => { this.win?.history.replaceState(null, '', path); this.set([path], this.stack.length - 1); };
   push = (path: string) => { if (this.win) return this.go(path); this.set([path], this.stack.length); };
   /** Back on the phone; false = leave the app. */
   back = (): boolean => {

@@ -9,7 +9,7 @@ import { indianMobile } from '../core/format';
 import { Btn, ErrorBanner, Row, Spinner, T } from './base';
 import { Field, useForm } from './form';
 import { D, LineIcon } from './icons';
-import { C, isWeb, productName, R, usePhone } from './theme';
+import { C, heroBg, isWeb, productName, R, usePhone } from './theme';
 
 /** Sign-in pages: form on white; on wide screens a blue panel with the headline beside it. */
 export function AuthLayout({ tagline, body, title, subtitle, footer, children, width = 400, art }: { /** On phones above the title; wide screens have the building. */ art?: ArtName; tagline: string; body?: string; title?: string; subtitle?: string; footer?: ReactNode; children: ReactNode; width?: number }) {
@@ -35,8 +35,8 @@ export function AuthLayout({ tagline, body, title, subtitle, footer, children, w
 }
 function BrandPanel({ headline, body }: { headline: string; body?: string }) {
   return (
-    <View style={{ flex: 1, padding: 40, borderRadius: 26, overflow: 'hidden', backgroundColor: C.primary }}>
-      <View style={{ position: 'absolute', right: -120, bottom: -140, width: 460, height: 460, borderRadius: 230, borderWidth: 60, borderColor: '#4D8DF5' }} />
+    <View style={{ flex: 1, padding: 40, borderRadius: 26, overflow: 'hidden', ...heroBg }}>
+      <View style={{ position: 'absolute', right: -120, bottom: -140, width: 460, height: 460, borderRadius: 230, borderWidth: 60, borderColor: 'rgba(255,255,255,0.10)' }} />
       <Row gap={12}><View style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}><LineIcon d={D.house} size={24} color={C.primary} stroke={1.8} /></View><T s={22} w={600} c="#fff">{productName}</T></Row>
       <View style={{ flex: 1 }} />
       <T s={44} w={600} lh={1.15} ls={-1} c="#fff" style={{ maxWidth: 460 }}>{headline}</T>{body && <T s={15} c={C.primaryTint} style={{ maxWidth: 420, marginTop: 18 }}>{body}</T>}

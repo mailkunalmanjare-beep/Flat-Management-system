@@ -5,7 +5,7 @@ import { initials } from '../core/format';
 import { Art, artOf, type ArtName } from './art';
 import { Ic, LineIcon } from './icons';
 import { act } from './overlay';
-import { C, FONT, R, shadow, tone, usePhone, type Tone, type Weight } from './theme';
+import { C, FONT, heroBg, R, shadow, tone, usePhone, type Tone, type Weight } from './theme';
 
 type TProps = { children?: ReactNode; s?: number; w?: Weight; c?: string; max?: number; center?: boolean; right?: boolean; strike?: boolean; lh?: number; ls?: number; sel?: boolean; num?: boolean; style?: StyleProp<TextStyle>; testID?: string; h?: boolean; onPress?: () => void };
 const TextCtx = createContext<{ s: number; w: Weight; c: string }>({ s: 14, w: 400, c: C.text });
@@ -62,7 +62,7 @@ export function IconBtn({ n, d, label, onPress, color = C.text, size = 22, disab
 /** White card with a thin border; dark = navy, hero = blue. With onPress the whole card is a button. */
 export function Card({ children, pad, dark, hero, color, style, onPress, testID, gap }: { children?: ReactNode; pad?: number; dark?: boolean; hero?: boolean; color?: string; style?: StyleProp<ViewStyle>; onPress?: () => unknown; testID?: string; gap?: number }) {
   const phone = usePhone();
-  const st: StyleProp<ViewStyle> = [{ padding: pad ?? (phone ? 16 : 22), backgroundColor: color ?? (dark ? C.navy : hero ? C.primary : C.surface), borderRadius: R.card, gap }, !(dark || hero || color) && { borderWidth: 1, borderColor: C.border }, hero && { boxShadow: shadow.raised }, style];
+  const st: StyleProp<ViewStyle> = [{ padding: pad ?? (phone ? 16 : 22), backgroundColor: color ?? (dark ? C.navy : C.surface), borderRadius: R.card, gap }, hero && heroBg, !(dark || hero || color) && { borderWidth: 1, borderColor: C.border }, hero && { boxShadow: shadow.raised }, style];
   const body = dark || hero ? <TextStyle c="#fff">{children}</TextStyle> : children;
   return onPress ? <Pressable testID={testID} role="button" onPress={() => void act(onPress)} style={({ pressed }) => [st, pressed && { opacity: 0.85 }]}>{body}</Pressable> : <View testID={testID} style={st}>{body}</View>;
 }
@@ -93,6 +93,15 @@ export function IconTile({ n, d, size = 40, t, selected }: { n?: string; d?: str
 }
 export const Initials = ({ name, size = 36, t = 'primary' }: { name: string; size?: number; t?: Tone }) => (
   <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: tone[t][1] }}><T s={size >= 40 ? 13 : 12} w={600} c={tone[t][0]}>{initials(name)}</T></View>
+);
+/** P1-UX-03: up to four large round buttons under the main card of a home page; the first one stands out in gold. */
+export const RoundButtons = ({ items }: { items: { icon: string; label: string; onPress: () => unknown }[] }) => (
+  <Row gap={8} style={{ alignItems: 'flex-start' }}>{items.map((x, i) => (
+    <Pressable key={x.label} testID={'quick-' + i} role="button" aria-label={x.label} onPress={() => void act(x.onPress)} style={({ pressed }) => ({ flex: 1, minWidth: 0, alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ width: 58, height: 58, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: i ? 1 : 0, borderColor: C.border, backgroundColor: i ? C.surface : C.gold }}><Ic n={x.icon} size={26} color={i ? C.primary : C.navy} /></View>
+      <T s={13} w={500} lh={1.25} center max={2}>{x.label}</T>
+    </Pressable>
+  ))}</Row>
 );
 /** `art`: another picture than the icon's own; null = only the icon. */
 export function EmptyState({ icon, message, action, onAction, art = artOf[icon] }: { icon: string; message: string; action?: string; onAction?: () => unknown; art?: ArtName | null }) {
