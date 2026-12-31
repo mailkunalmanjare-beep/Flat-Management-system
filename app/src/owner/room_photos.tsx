@@ -4,6 +4,7 @@ import { fmtDate } from '../core/format';
 import { api, db, row, rows } from '../core/session';
 import { pickPhoto, type Picked } from '../device';
 import { Card, Col, IconTile, Initials, Row, T } from '../ui/base';
+import { Art } from '../ui/art';
 import { useLoad } from '../ui/loaded';
 import { useMounted } from '../ui/overlay';
 import { keepPicture, RoomGrid, type Shot, type Stage } from '../ui/room';
@@ -45,7 +46,7 @@ function Room({ d, reload }: { d: Awaited<ReturnType<typeof load>>; reload: () =
       <Page>
         <Card gap={12}>
           <Row gap={12}><Initials name={name} size={44} /><Col flex><T s={16} w={600}>{name}</T><T s={13} c={C.textMuted}>{[flatLabel(lease.flats), lease.flats?.properties?.name, fmtDate(lease.start_date) + (lease.ended_on ? ` – ${fmtDate(lease.ended_on)}` : '')].filter(Boolean).join(' · ')}</T></Col></Row>
-          <T c={C.textSecondary}>{t.roomHelp}</T>
+          <Row gap={12}><Art pic="roomphotos" size={88} /><T c={C.textSecondary} style={{ flex: 1 }}>{t.roomHelp}</T></Row>
           <Row wrap gap={16}><T s={13} w={500} c={C.primaryDark}>{`${t.roomIn}: ${t.roomCount(count('IN'))}`}</T><T s={13} w={500} c={C.warning}>{`${t.roomOut}: ${t.roomCount(count('OUT'))}`}</T></Row>
         </Card>
         <RoomGrid shots={shots} words={roomWords()} link={storedLink} open={openStored} add={add} remove={remove} again={(s) => send(s as Waiting)} />

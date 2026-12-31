@@ -6,6 +6,7 @@ import type { Rec } from '../core/money';
 import { db, row, rows } from '../core/session';
 import { use } from '../core/store';
 import { Card, Chip, Col, EmptyState, IconTile, Initials, Row, T, TextStyle } from '../ui/base';
+import { Art } from '../ui/art';
 import { MonthBars } from '../ui/data';
 import { D, Ic, LineIcon } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
@@ -42,7 +43,7 @@ export function PhoneHome() {
                     <Menu label={`${t.month}: ${fmtPeriod(month)}`} style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 99, borderWidth: 1, borderColor: '#4A5872' }}
                       items={lastMonths(12).map((m) => ({ label: fmtPeriod(m), on: m === month, onPress: () => setMonth(m) }))}><T s={13}>{fmtPeriod(month)}</T><LineIcon d={D.chevronDown} size={14} stroke={2} color="#fff" /></Menu>
                   </Row>
-                  <Pressable role="button" onPress={() => nav.go('/payments')}><T s={32} w={600} lh={1.3} ls={-0.6}>{inr(d!.collected)}</T></Pressable>
+                  <Row gap={8}><Pressable role="button" onPress={() => nav.go('/payments')} style={{ flex: 1 }}><T s={32} w={600} lh={1.3} ls={-0.6}>{inr(d!.collected)}</T></Pressable>{inr(d!.collected).length <= 10 && <Art pic="keys" size={92} style={{ marginVertical: -4 }} />}</Row>
                   <View aria-hidden style={{ height: 6, borderRadius: 3, backgroundColor: '#46536B', marginVertical: 12 }}><View testID="part" style={{ height: 6, borderRadius: 3, width: `${Math.round(part * 100)}%`, backgroundColor: '#4CC38A' }} /></View>
                   <Pressable role="button" onPress={() => nav.go('/invoices')} style={{ minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}><T s={14} c={C.navyMuted}>{t.stillToCome}</T><T s={17} w={600}>{inr(pending)}</T></Pressable>
                 </TextStyle>

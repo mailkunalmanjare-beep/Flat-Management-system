@@ -90,7 +90,7 @@ function Kpis({ d, f, onPay }: { d: Dash; f: ReturnType<typeof figures>; onPay: 
   ].filter(Boolean).join(' · ');
   return (
     <KpiGrid>
-      <Kpi large hero label={d.dues.length ? t.totalDue : t.allPaidCheck} value={inr(f.totalDue)} caption={caption || t.allPaid} onPress={d.dues.length && d.online ? onPay : () => nav.go('/bills')} />
+      <Kpi large hero art="home" label={d.dues.length ? t.totalDue : t.allPaidCheck} value={inr(f.totalDue)} caption={caption || t.allPaid} onPress={d.dues.length && d.online ? onPay : () => nav.go('/bills')} />
       <Kpi large label={t.monthlyRent} value={lease ? inr(lease.monthly_rent) : '—'} caption={f.maintenance > 0 ? t.plusMaintenance(inr(f.maintenance)) : null} onPress={() => nav.go('/more/lease')} />
       <Kpi large label={t.securityDeposit} value={inr(deposit?.amount ?? 0)} caption={!deposit ? t.noDeposit : f.depositDue > 0 ? t.depositToPayCaption(inr(f.depositDue)) : lease && t.heldSince(fmtDate(lease.start_date))} onPress={() => nav.go('/payments')} />
       <Kpi large label={t.paidThisYear} value={inr(totals.paidThisYear)} positive={totals.paidThisYear > 0} caption={t.billsPaidOnTime(onTime)} onPress={() => nav.go('/payments')} />

@@ -5,7 +5,8 @@ import { inr, num, today } from '../core/format';
 import type { Rec } from '../core/money';
 import { prefs } from '../core/prefs';
 import { Store, use } from '../core/store';
-import { Card, Chip, IconTile, Row, T } from '../ui/base';
+import { Card, Chip, Row, T } from '../ui/base';
+import { Art } from '../ui/art';
 import { Ic } from '../ui/icons';
 import { C } from '../ui/theme';
 import { Go, t, useOwner } from './ui';
@@ -41,7 +42,7 @@ export function TodoCard({ d, at = '' }: { d: Rec; at?: string }) {
   return (
     <Card pad={0} style={{ overflow: 'hidden' }}>
       <Row gap={8} style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10 }}><T s={16} w={600} h style={{ flex: 1 }}>{t.todoTitle}</T>{list.length > 0 && <Chip label={String(list.length)} t="primary" />}</Row>
-      {!list.length && <Row gap={12} style={{ paddingHorizontal: 14, paddingBottom: 14 }}><IconTile n="check" t="success" /><T w={600} c={C.success} style={{ flex: 1 }}>{t.todoDone}</T></Row>}
+      {!list.length && <Row gap={12} style={{ paddingHorizontal: 14, paddingBottom: 14 }}><Art pic="paid" size={72} /><T s={16} w={600} c={C.success} style={{ flex: 1 }}>{t.todoDone}</T></Row>}
       {list.map(([n, icon, label, sub, to]) => <View key={to} testID={'todo' + to.split('?')[0]}>{line}<Go icon={icon} label={label} sub={sub} onPress={go(to)} /></View>)}
       {late.length > left && <>{line}<Go icon="check" label={t.todoReminded(late.length - left)} sub={left ? undefined : t.todoLateAmount(inr(d.overdue))} onPress={go('/late?' + at)} /></>}
     </Card>

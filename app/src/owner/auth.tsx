@@ -9,6 +9,7 @@ import { Rules } from '../core/rules';
 import { api, db, type AppSession } from '../core/session';
 import { openUrl } from '../device';
 import t from '../l10n/owner';
+import { Art, type ArtName } from '../ui/art';
 import { AuthLayout, PhoneOtp } from '../ui/auth';
 import { Btn, ErrorBanner, Row, T } from '../ui/base';
 import { Field, PasswordField, useForm } from '../ui/form';
@@ -39,10 +40,10 @@ function useGuard() {
   return { error, run: async (f: () => Promise<unknown>) => { set(null); try { await f(); return true; } catch (e) { set(errorText(e)); return false; } } };
 }
 const Choice = ({ icon, label, onPress }: { icon: ReactNode; label: string; onPress: () => unknown }) => <Btn kind="outlined" onPress={onPress} style={{ minHeight: 50, borderColor: C.inputBorder }}>{icon}<T w={500} style={{ flexShrink: 1 }}>{label}</T></Btn>;
-function RoleCard({ on, d, label, caption, onPress }: { on?: boolean; d: string; label: string; caption: string; onPress: () => void }) {
+function RoleCard({ on, d, art, label, caption, onPress }: { on?: boolean; d: string; art?: ArtName; label: string; caption: string; onPress: () => void }) {
   return (
     <Pressable role={on === undefined ? 'link' : 'radio'} aria-checked={on} aria-label={label} onPress={onPress} style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', padding: 14, borderRadius: 18, borderWidth: 1.5, borderColor: on ? C.primary : C.inputBorder, backgroundColor: on ? C.primarySoft : C.surface, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 10, backgroundColor: on ? C.primary : C.chip }}><LineIcon d={d} size={18} stroke={1.8} color={on ? '#fff' : C.textSecondary} /></View>
+      <View style={{ height: 76, justifyContent: 'center', marginBottom: 8 }}>{art ? <Art pic={art} size={76} /> : <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.chip }}><LineIcon d={d} size={22} stroke={1.8} color={C.textSecondary} /></View>}</View>
       <T w={600}>{label}</T><T s={12} c={C.textMuted}>{caption}</T>
     </Pressable>
   );
@@ -55,9 +56,9 @@ export function LoginScreen({ s, residentSignIn, notice }: { s: AppSession; resi
     <Page title={t.welcomeBack}>
       {notice && <ErrorBanner message={notice} />}
       <View role="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <RoleCard on={who === 'owner'} d={D.properties} label={t.roleOwner} caption={t.roleOwnerCaption} onPress={() => setWho('owner')} />
-        <RoleCard on={resident} d={D.person} label={t.roleResident} caption={t.roleResidentCaption} onPress={() => setWho('resident')} />
-        <RoleCard on={who === 'caretaker'} d={D.payments} label={t.roleCaretaker} caption={t.roleCaretakerCaption} onPress={() => setWho('caretaker')} />
+        <RoleCard art="owner" on={who === 'owner'} d={D.properties} label={t.roleOwner} caption={t.roleOwnerCaption} onPress={() => setWho('owner')} />
+        <RoleCard art="tenant" on={resident} d={D.person} label={t.roleResident} caption={t.roleResidentCaption} onPress={() => setWho('resident')} />
+        <RoleCard art="caretaker" on={who === 'caretaker'} d={D.payments} label={t.roleCaretaker} caption={t.roleCaretakerCaption} onPress={() => setWho('caretaker')} />
         {/* Not in the phone app: it has no operator pages */}
         {!residentSignIn && <RoleCard d={D.settings} label={t.roleOperator} caption={t.roleOperatorCaption} onPress={() => openUrl(config.opsSiteUrl, true)} />}
       </View>

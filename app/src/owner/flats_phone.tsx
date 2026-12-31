@@ -38,7 +38,7 @@ export function PhoneFlats({ all, reload, add }: { all: Rec[]; reload: () => Pro
     <Page gap={14}>
       <Row gap={8}>{box('all', t.all)}{box('full', t.fullFlats)}{box('empty', t.emptyFlat)}{box('due', t.toPay)}</Row>
       {all.length > 8 && <Input testID="find" value={find} onChange={setFind} placeholder={t.findFlatHint} />}
-      {!list.length && <EmptyState icon="check" message={t.nothingHere} />}
+      {!list.length && <EmptyState icon="check" art={null} message={t.nothingHere} />}
       {groups.map((g) => (
         <Col key={g} gap={8}>
           <T w={600} h>{g}</T>

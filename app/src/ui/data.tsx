@@ -3,6 +3,7 @@ import React, { Children, isValidElement, useState, type ReactElement, type Reac
 import { Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { fmtDate, fmtPeriod, inr } from '../core/format';
 import type { MonthRow, MonthState, Rec } from '../core/money';
+import { Art, type ArtName } from './art';
 import { Chip, Col, Row, T, TextStyle, txt } from './base';
 import { Ic } from './icons';
 import { act } from './overlay';
@@ -11,17 +12,19 @@ import { C, isWeb, R, shadow, tone, usePhone, type Tone } from './theme';
 export function GoButton({ onPress, light, label }: { onPress: () => unknown; light?: boolean; label: string }) {
   return <Pressable role="button" aria-label={label} hitSlop={8} onPress={() => void act(onPress)} style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, borderWidth: light ? 0 : 1, borderColor: C.hatch }}><Ic n="north_east" size={14} color={light ? C.primary : C.text} /></Pressable>;
 }
-export type KpiProps = { label: string; value: string; caption?: string | null; tag?: string | null; tagTone?: Tone; suffix?: string; hero?: boolean; danger?: boolean; positive?: boolean; large?: boolean; onPress?: () => unknown; testID?: string };
+export type KpiProps = { label: string; value: string; caption?: string | null; tag?: string | null; tagTone?: Tone; suffix?: string; hero?: boolean; danger?: boolean; positive?: boolean; large?: boolean; onPress?: () => unknown; testID?: string; /** A picture at the right edge, when the tile is wide enough for it and the amount. */ art?: ArtName };
 /** About how wide a text is, in font sizes: an amount shrinks to stay on one line. */
 const textEms = (x: string) => Math.max(1, [...x].reduce((n, c) => n + (/[,. ]/.test(c) ? 0.32 : 0.68), 0));
 /** KPI tile; large = dashboard style; hero = the one blue tile in a row. */
-export function Kpi({ label, value, caption, tag, tagTone = 'primary', suffix, hero, danger, positive, large, onPress, testID }: KpiProps) {
+export function Kpi({ label, value, caption, tag, tagTone = 'primary', suffix, hero, danger, positive, large, onPress, testID, art }: KpiProps) {
   const phone = usePhone(), [w, setW] = useState(0), base = large ? 36 : 28, fg = hero ? '#fff' : C.text, vc = hero ? '#fff' : danger ? C.danger : positive ? C.success : C.text, [tf, tb] = hero ? ['#fff', 'rgba(255,255,255,0.18)'] : tone[tagTone], r = large ? R.card : R.lg;
+  const pic = art && w >= 270 ? 80 : 0, room = w - pic; // the amount and the caption stay beside the picture
   const body = (
     <>
+      {pic > 0 && <Art pic={art!} size={pic} style={{ position: 'absolute', right: 14, bottom: 8 }} />}
       <Row gap={6}><View style={{ flex: 1 }}><T s={large ? 15 : 13} w={large ? 500 : 400} c={fg} style={{ opacity: large ? 1 : 0.85 }}>{label}</T></View>{large && onPress && <GoButton onPress={onPress} light={hero} label={label} />}</Row>
-      <T s={large ? 36 : 28} w={600} c={vc} lh={1.2} ls={large ? -0.8 : 0} num max={1} style={{ marginTop: large ? 10 : 6, fontSize: w ? Math.max(16, Math.min(base, Math.floor(w / textEms(value + (suffix ?? ''))))) : base }}>{value}{suffix && <T s={large ? 20 : 16} w={500} c={hero ? 'rgba(255,255,255,0.7)' : C.textMuted}>{` ${suffix}`}</T>}</T>
-      {(caption || tag) && <Row wrap gap={6} style={{ marginTop: large ? 10 : 2 }}>{tag && <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: tb }}><T s={12} c={tf}>{tag}</T></View>}{caption && <T s={12} c={hero ? C.primaryTint : C.textMuted}>{caption}</T>}</Row>}
+      <T s={large ? 36 : 28} w={600} c={vc} lh={1.2} ls={large ? -0.8 : 0} num max={1} style={{ marginTop: large ? 10 : 6, fontSize: w ? Math.max(16, Math.min(base, Math.floor(room / textEms(value + (suffix ?? ''))))) : base }}>{value}{suffix && <T s={large ? 20 : 16} w={500} c={hero ? 'rgba(255,255,255,0.7)' : C.textMuted}>{` ${suffix}`}</T>}</T>
+      {(caption || tag) && <Row wrap gap={6} style={{ marginTop: large ? 10 : 2, paddingRight: pic }}>{tag && <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: tb }}><T s={12} c={tf}>{tag}</T></View>}{caption && <T s={12} c={hero ? C.primaryTint : C.textMuted}>{caption}</T>}</Row>}
     </>
   );
   const pad = phone ? 14 : large ? 21 : 19, onLayout = (e: LayoutChangeEvent) => setW(e.nativeEvent.layout.width - 2 * pad - 2);

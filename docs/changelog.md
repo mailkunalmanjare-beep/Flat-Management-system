@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P1-UX-01 (ADR-055): **pictures**. 16 drawings in one style on the login, the home cards, Add tenant, empty pages, the payment and login popups, light meters, properties without a photo, room photos and the caretaker's pages.
 - P1-CTK-01 (ADR-054): **caretaker login**. The owner adds a caretaker (name, mobile, all or chosen properties) and shares the login once. The caretaker has four own pages: Home, Money (cash only, never more than is due, one receipt), Meters (today, at the owner's price) and Complaints (read, listen, call). No income, expenses, reports or deleting: every other endpoint answers 403 and RLS gives no rows. Payments show "Taken by <name>"; the owner sees each caretaker's cash of the month. Migration 0038 (`caretakers`, role `CARETAKER`).
 - P1-OCC-12: **room photos**. Ten places (walls, floor, door, window, fan, lights, kitchen, taps, bathroom, other), each with "When they came" and "When they left" side by side. Asked on the flat's page until the first photo is there, and in Move out; the tenant sees the same photos under Lease. Migration 0038 (`room_photos`).
 - P1-PAY-11 (ADR-053): **advance rent**. More than the bill, or "Take advance rent" on the flat's page, is saved as one payment with one receipt; open bills are paid first and each new bill (rent, light, other) takes from what is left by itself. Cancelling a bill, deleting a reading or reversing gives the money back; move-out returns the rest. `POST /leases/:id/advance-payments`, `advance` on `POST /payments`, `advanceReturned` on move-out. Migration 0037.

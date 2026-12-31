@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { fmtDate, fmtPeriod, inr, num, ordinal, toDate } from '../core/format';
 import { billMonth, monthTracker, type Rec } from '../core/money';
 import { api, db, row, rows } from '../core/session';
+import { Art } from '../ui/art';
 import { Btn, Card, Chip, EmptyState, H2, IconBtn, IconTile, Initials, Row, T, Tile } from '../ui/base';
 import { MonthTracker, monthTone, PillTabs, Table } from '../ui/data';
 import { Field, FormDialog, Select, Toggle, useForm } from '../ui/form';
@@ -102,7 +103,7 @@ function PhoneFlat({ d, after, property, chip, pay, takeAdvance, edit, go }: { d
             {who.phone ? <BigContact phone={who.phone} name={who.name} onContact={late ? () => reminded.add(f.id) : undefined} message={late ? (x) => x.overdueMessage(who.name, inr(due), f.number) : (x) => x.helloMessage(who.name)} /> : <T s={13} c={C.textMuted}>{t.noMobile}</T>}
           </>
         ) : f.status === 'VACANT' ? (
-          <View style={{ alignItems: 'center', gap: 12, paddingVertical: 8 }}><IconTile n="meeting_room_outlined" size={56} /><T s={18} w={600}>{t.flatIsEmpty}</T><Btn icon="person_add_alt" label={t.addTenant} style={{ alignSelf: 'stretch' }} onPress={add} /></View>
+          <View style={{ alignItems: 'center', gap: 12, paddingVertical: 8 }}><Art pic="home" size={140} /><T s={18} w={600}>{t.flatIsEmpty}</T><Btn icon="person_add_alt" label={t.addTenant} style={{ alignSelf: 'stretch' }} onPress={add} /></View>
         ) : chip}
       </Card>
       {d.leaseMissing && <Card gap={12} color={C.warningSoft}><T c={C.warning}>{t.tenantNoLease(who!.name)}</T><Btn icon="add" label={t.addRent} onPress={add} /></Card>}
@@ -131,7 +132,7 @@ const FamilyPhoto = ({ d, height }: { d: Data; height: number }) => d.familyPhot
 /** P1-OCC-12: asked once per tenant, until the first photo is there. */
 function RoomCard({ d }: { d: Data }) {
   const { nav } = useOwner();
-  return <Card testID="roomCard" gap={12}><Row gap={12}><IconTile n="photo_camera" size={46} /><View style={{ flex: 1 }}><T s={16} w={600}>{t.roomAsk}</T><T s={13} c={C.textMuted}>{t.roomAskHelp}</T></View></Row><Btn testID="roomStart" icon="photo_camera" label={t.roomStart} onPress={() => nav.push('/room-photos/' + d.lease!.id)} /></Card>;
+  return <Card testID="roomCard" gap={12}><Row gap={12}><Art pic="roomphotos" size={92} /><View style={{ flex: 1 }}><T s={16} w={600}>{t.roomAsk}</T><T s={13} c={C.textMuted}>{t.roomAskHelp}</T></View></Row><Btn testID="roomStart" icon="photo_camera" label={t.roomStart} onPress={() => nav.push('/room-photos/' + d.lease!.id)} /></Card>;
 }
 function RoomRow({ d }: { d: Data }) { const { nav } = useOwner(); return <Go icon="photo_camera" label={t.roomPhotos} sub={d.room ? t.roomCount(d.room) : t.roomNone} onPress={() => nav.push('/room-photos/' + d.lease!.id)} />; }
 const dayLabel = (o: number) => (o === 0 ? t.onDueDay : o < 0 ? t.daysBefore(-o) : t.daysAfter(o));

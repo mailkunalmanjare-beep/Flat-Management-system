@@ -9,6 +9,7 @@ import { api } from '../core/session';
 import { use } from '../core/store';
 import { openUrl } from '../device';
 import { Btn, Card, Col, EmptyState, IconTile, Initials, Line, Row, T } from '../ui/base';
+import { Art } from '../ui/art';
 import { Bind, Check, Field, FormDialog, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
@@ -28,14 +29,14 @@ export function CaretakersScreen() {
     <Frame title={t.navCaretakers} actions={phone ? undefined : button}>
       <Page>
         <Card gap={14}>
-          <T c={C.textSecondary}>{t.ckIntro}</T>
+          <Row gap={14}><Art pic="caretaker" size={104} /><T c={C.textSecondary} style={{ flex: 1 }}>{t.ckIntro}</T></Row>
           <Row wrap top style={{ columnGap: 32, rowGap: 14 }}>
             <View style={{ flexGrow: 1, flexBasis: 240, gap: 8 }}>{[t.ckCanCash, t.ckCanMeters, t.ckCanComplaints].map((x) => can('check_circle', C.success, x))}</View>
             <View style={{ flexGrow: 1, flexBasis: 240, gap: 8 }}>{[t.ckCantProfit, t.ckCantDelete].map((x) => can('block', C.danger, x))}</View>
           </Row>
           {phone && button}
         </Card>
-        <Load of={q}>{(list, reload) => (list.length ? <Col gap={12}>{list.map((k) => <Person key={k.id} k={k} reload={reload} />)}</Col> : <EmptyState icon="people_outline" message={t.ckNobody} />)}</Load>
+        <Load of={q}>{(list, reload) => (list.length ? <Col gap={12}>{list.map((k) => <Person key={k.id} k={k} reload={reload} />)}</Col> : <EmptyState icon="people_outline" art={null} message={t.ckNobody} />)}</Load>
       </Page>
     </Frame>
   );
@@ -81,7 +82,7 @@ function CaretakerDialog({ k, close }: { k?: Rec; close: (v?: any) => void }) {
 function showLogin(k: Rec) {
   const id = local(k.phone), message = t.ckMessage(k.name, site(), id, k.password), line = (a: string, b: string) => <Row gap={8} style={{ paddingVertical: 4 }}><View style={{ width: 130 }}><T c={C.textMuted}>{a}</T></View><View style={{ flex: 1 }}><T w={600} sel>{b}</T></View></Row>;
   return openDialog((close) => (
-    <Dialog title={t.ckReady} icon={<Ic n="check_circle" size={40} color={C.success} />} close={() => close()} actions={[
+    <Dialog title={t.ckReady} icon={<Art pic="caretaker" size={130} />} close={() => close()} actions={[
       { label: t.close, kind: 'text', onPress: () => close() }, { label: t.copyDetails, icon: 'copy', kind: 'text', onPress: async () => { await Clipboard.setStringAsync(message); toast(t.detailsCopied); } },
       { label: t.shareWhatsapp, testID: 'shareCaretaker', icon: 'chat_outlined', onPress: () => openUrl(`https://wa.me/${k.phone.replace('+', '')}?text=${encodeURIComponent(message)}`) },
     ]}>{line(t.website, site())}{line(t.loginId, id)}{line(t.password, k.password)}<T s={13} c={C.textMuted} style={{ marginTop: 8 }}>{t.ckPasswordOnce}</T></Dialog>

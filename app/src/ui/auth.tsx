@@ -3,6 +3,7 @@ import React, { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiWords } from '../core/lang';
+import { Art, type ArtName } from './art';
 import { errorText } from '../core/errors';
 import { indianMobile } from '../core/format';
 import { Btn, ErrorBanner, Row, Spinner, T } from './base';
@@ -11,12 +12,13 @@ import { D, LineIcon } from './icons';
 import { C, isWeb, productName, R, usePhone } from './theme';
 
 /** Sign-in pages: form on white; on wide screens a blue panel with the headline beside it. */
-export function AuthLayout({ tagline, body, title, subtitle, footer, children, width = 400 }: { tagline: string; body?: string; title?: string; subtitle?: string; footer?: ReactNode; children: ReactNode; width?: number }) {
+export function AuthLayout({ tagline, body, title, subtitle, footer, children, width = 400, art }: { /** On phones above the title; wide screens have the building. */ art?: ArtName; tagline: string; body?: string; title?: string; subtitle?: string; footer?: ReactNode; children: ReactNode; width?: number }) {
   const phone = usePhone(), win = useWindowDimensions(), i = useSafeAreaInsets();
   const form = (
     <KeyboardAvoidingView behavior="padding" enabled={!isWeb} style={{ flex: 1, backgroundColor: C.surface, borderRadius: phone ? 0 : 26 }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: phone ? 20 : 40, paddingVertical: phone ? 24 : 40 }}>
         <View style={{ width: '100%', maxWidth: width }}>
+          {phone && art && <Art pic={art} size={150} style={{ alignSelf: 'center', marginBottom: 12 }} />}
           {title && <T s={28} w={600} lh={1.3} h>{title}</T>}{subtitle && <T c={C.textMuted} style={{ marginTop: 4 }}>{subtitle}</T>}{(title || subtitle) && <View style={{ height: 16 }} />}
           {children}
           {footer && <View style={{ marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderColor: C.divider }}>{footer}</View>}
@@ -38,11 +40,7 @@ function BrandPanel({ headline, body }: { headline: string; body?: string }) {
       <Row gap={12}><View style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}><LineIcon d={D.house} size={24} color={C.primary} stroke={1.8} /></View><T s={22} w={600} c="#fff">{productName}</T></Row>
       <View style={{ flex: 1 }} />
       <T s={44} w={600} lh={1.15} ls={-1} c="#fff" style={{ maxWidth: 460 }}>{headline}</T>{body && <T s={15} c={C.primaryTint} style={{ maxWidth: 420, marginTop: 18 }}>{body}</T>}
-      <View aria-hidden style={{ marginTop: 18, maxWidth: 340, paddingHorizontal: 20, paddingVertical: 18, borderRadius: R.lg, backgroundColor: '#fff', boxShadow: '0 18px 40px rgba(20,30,50,0.25)' }}>
-        <Row><T s={12} c={C.textMuted} style={{ flex: 1 }}>{uiWords.collected}</T><View style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, backgroundColor: C.successSoft }}><T s={11} w={500} c={C.success}>↑ 3.2%</T></View></Row>
-        <T s={28} w={600} style={{ marginVertical: 8 }}>₹2,75,550</T>
-        <View style={{ flexDirection: 'row', gap: 6, height: 44, alignItems: 'flex-end' }}>{[0.5, 0.65, 0.55, 0.8, 1].map((h, i) => <View key={i} style={{ flex: 1, height: 44 * h, borderRadius: 99, backgroundColor: i === 4 ? C.primary : C.primaryMuted }} />)}</View>
-      </View>
+      <Art pic="building" size={380} style={{ alignSelf: 'flex-end', marginTop: 12, marginBottom: -56, marginRight: -8 }} />
     </View>
   );
 }

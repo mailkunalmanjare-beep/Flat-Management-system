@@ -4,8 +4,8 @@ import { inr, num, today, fmtDate } from '../core/format';
 import type { Lang } from '../core/lang';
 import type { Rec } from '../core/money';
 import { db, row } from '../core/session';
+import { Art } from '../ui/art';
 import { Btn, Col, T } from '../ui/base';
-import { Ic } from '../ui/icons';
 import { Dialog, openDialog } from '../ui/overlay';
 import { C } from '../ui/theme';
 import { flatLabel, openPdf, t, whatsapp } from './ui';
@@ -26,7 +26,7 @@ export const paidDialog = (p: Paid) => openDialog((close) => <PaidDialog p={p} c
 function PaidDialog({ p, close }: { p: Paid; close: () => void }) {
   const flat = p.flat ? flatLabel(p.flat) : '', left = p.left == null ? null : Math.max(0, p.left), kept = p.kept ? inr(p.kept, true) : '', bills = p.bills?.map((b) => b.no).join(', ');
   return (
-    <Dialog small title={t.paymentReceived} icon={<Ic n="check_circle" size={48} color={C.success} />} close={close} actions={[{ label: t.close, kind: 'text', onPress: close }]}>
+    <Dialog small title={t.paymentReceived} icon={<Art pic="received" size={132} />} close={close} actions={[{ label: t.close, kind: 'text', onPress: close }]}>
       <Col gap={12}>
         <Col gap={2}><T center s={30} w={600} num>{inr(p.amount, true)}</T><T center c={C.textSecondary}>{[p.name, flat].filter(Boolean).join(' · ')}</T>{left != null && <T center s={13} c={left ? C.warning : C.success}>{left ? `${t.balance}: ${inr(left, true)}` : t.nothingLeft}</T>}{!!kept && <T center w={600} c={C.success}>{t.advanceKept(kept)}</T>}</Col>
         {!!p.phone && <Btn testID="paidWhatsapp" icon="chat_outlined" label={t.sendOnWhatsapp} style={{ minHeight: 52, backgroundColor: C.success }} onPress={() => whatsapp(p.phone!, (m) => m.paidMessage(p.name ?? '', inr(p.amount, true), flat, p.bills ? bills || m.advanceRent : p.what, p.receiptNo ?? '', fmtDate(p.paidOn ?? today()), left == null ? '' : left ? inr(left, true) : '0', kept), p.language)} />}

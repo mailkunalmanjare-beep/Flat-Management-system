@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import { api } from '../core/session';
 import { pickPhoto } from '../device';
+import { Art } from '../ui/art';
 import { Ic } from '../ui/icons';
 import { C } from '../ui/theme';
 import { t, upload } from './ui';
@@ -37,7 +38,7 @@ export function PropertyPhoto({ photo, name, height, style, icon = 'apartment_ou
   return (
     <View style={[{ height, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
       {photo && url && !bad ? <Image testID={testID} source={{ uri: url }} onError={() => setBad(true)} resizeMode="cover" accessibilityLabel={t.photoOf(name)} style={{ width: '100%', height: '100%' }} />
-        : (!photo || bad) && <Ic n={icon} size={64} color={C.primaryMuted} />}
+        : (!photo || bad) && (icon === 'apartment_outlined' ? <Art pic="building" size={height - 60} style={{ marginBottom: 40 }} /> : <Ic n={icon} size={64} color={C.primaryMuted} />)}
     </View>
   );
 }

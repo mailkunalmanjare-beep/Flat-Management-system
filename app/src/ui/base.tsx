@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { initials } from '../core/format';
+import { Art, artOf, type ArtName } from './art';
 import { Ic, LineIcon } from './icons';
 import { act } from './overlay';
 import { C, FONT, R, shadow, tone, usePhone, type Tone, type Weight } from './theme';
@@ -93,8 +94,9 @@ export function IconTile({ n, d, size = 40, t, selected }: { n?: string; d?: str
 export const Initials = ({ name, size = 36, t = 'primary' }: { name: string; size?: number; t?: Tone }) => (
   <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: tone[t][1] }}><T s={size >= 40 ? 13 : 12} w={600} c={tone[t][0]}>{initials(name)}</T></View>
 );
-export function EmptyState({ icon, message, action, onAction }: { icon: string; message: string; action?: string; onAction?: () => unknown }) {
-  return <View style={{ padding: 48, alignItems: 'center', gap: 16 }}><IconTile n={icon} /><T center>{message}</T>{action && <Btn label={action} onPress={onAction} />}</View>;
+/** `art`: another picture than the icon's own; null = only the icon. */
+export function EmptyState({ icon, message, action, onAction, art = artOf[icon] }: { icon: string; message: string; action?: string; onAction?: () => unknown; art?: ArtName | null }) {
+  return <View style={{ paddingVertical: art ? 28 : 48, paddingHorizontal: 24, alignItems: 'center', gap: 16 }}>{art ? <Art pic={art} size={160} /> : <IconTile n={icon} />}<T center>{message}</T>{action && <Btn label={action} onPress={onAction} />}</View>;
 }
 /** Label and value side by side; on phones the label is above the value. */
 export function Detail({ k, v, kw = 150, ks, gap = 4 }: { k: string; v: ReactNode; kw?: number; ks?: number; gap?: number }) {

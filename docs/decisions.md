@@ -395,6 +395,14 @@
 - **Alternatives:** The planned `SUB_ADMIN` with permission tables (P3): every policy and screen would need the checks. Hiding menus only: not safe.
 - **Consequences:** A new caretaker ability needs an endpoint of its own. UPI, advance rent, reversals, changed meters and complaint status stay with the owner.
 
+### ADR-055 — Pictures are our own small WebP files in the app
+
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Context:** Many users read little; the screens had only icons. The app must stay fast on slow phones.
+- **Decision:** 16 pictures in one style, made with an image model, kept as transparent WebP in `app/assets/art` (under 65 KB each, checked by a test) and shown only through `Art` in `app/src/ui/art.tsx`. `EmptyState` picks one from its icon. They are decoration: hidden from screen readers, and an amount never gives up room for one.
+- **Alternatives:** PNG (several times larger); a picture library or Lottie (a new dependency, not our style); stock photos (licences, mixed looks).
+- **Consequences:** A new picture must match the style and the size limit. No new dependency, no server change.
+
 ## Template
 
 ```markdown

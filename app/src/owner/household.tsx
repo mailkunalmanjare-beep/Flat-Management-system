@@ -6,6 +6,7 @@ import type { Rec } from '../core/money';
 import { api } from '../core/session';
 import { pickPhoto, type Picked } from '../device';
 import { Btn, Card, Chip, Col, IconTile, Initials, Row, T, Tile } from '../ui/base';
+import { Art, type ArtName } from '../ui/art';
 import { Bind, Check, DateField, Field, SelectField, useForm, type FormState } from '../ui/form';
 import { confirm, Dialog, openDialog } from '../ui/overlay';
 import { C, R } from '../ui/theme';
@@ -44,12 +45,12 @@ export const bachelorsBody = async (people: Mate[], payer: Mate) => ({ household
 
 /** Two large buttons: Family or Bachelors. */
 export function HouseChoice({ value, onPick }: { value: House | null; onPick: (h: House) => void }) {
-  const one = (h: House, icon: string, title: string, sub: string) => (
+  const one = (h: House, art: ArtName, title: string, sub: string) => (
     <Pressable testID={'house-' + h} role="radio" aria-checked={value === h} aria-label={title} onPress={() => onPick(h)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: 220, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 84, borderRadius: R.md, borderWidth: 1.5, borderColor: value === h ? C.primary : C.inputBorder, backgroundColor: value === h || pressed ? C.primarySoft : C.surface })}>
-      <IconTile n={icon} size={48} /><View style={{ flex: 1 }}><T s={17} w={600}>{title}</T><T s={13} c={C.textMuted}>{sub}</T></View>
+      <Art pic={art} size={92} /><View style={{ flex: 1 }}><T s={17} w={600}>{title}</T><T s={13} c={C.textMuted}>{sub}</T></View>
     </Pressable>
   );
-  return <Row wrap gap={12}>{one('FAMILY', 'family_restroom', t.family, t.familyHelp)}{one('BACHELORS', 'groups', t.bachelors, t.bachelorsHelp)}</Row>;
+  return <Row wrap gap={12}>{one('FAMILY', 'family', t.family, t.familyHelp)}{one('BACHELORS', 'bachelors', t.bachelors, t.bachelorsHelp)}</Row>;
 }
 /** One paper or photo: choose or take a picture. It shows at once and is sent while the owner goes on. */
 export function PaperRow({ type, f }: { type: string; f: Form }) {

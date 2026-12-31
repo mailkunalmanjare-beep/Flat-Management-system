@@ -6,6 +6,7 @@ import type { Rec } from '../core/money';
 import { api } from '../core/session';
 import { isVoice, pickPhoto, openUrl, readQr, type Picked } from '../device';
 import { Btn, Card, Chip, Col, EmptyState, IconTile, Initials, Line, Note, Row, T, Tile } from '../ui/base';
+import { Art, type ArtName } from '../ui/art';
 import { Field, FormDialog, Input, useForm } from '../ui/form';
 import { D, Ic } from '../ui/icons';
 import { LanguagePicker } from '../ui/language';
@@ -38,9 +39,9 @@ const where = (f: Rec) => [f.tenant, f.property].filter(Boolean).join(' · ');
 
 function Home() {
   const { s, nav } = useOwner();
-  const big = (icon: string, tone: Tone, label: string, sub: string, to: string) => (
+  const big = (art: ArtName, label: string, sub: string, to: string) => (
     <Pressable key={to} testID={'go' + to} role="button" aria-label={label} onPress={() => nav.go(to)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: 260, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 84, borderRadius: R.lg, borderWidth: 1.5, borderColor: C.border, backgroundColor: pressed ? C.primarySoft : C.surface })}>
-      <IconTile n={icon} size={52} t={tone} /><View style={{ flex: 1 }}><T s={18} w={600}>{label}</T><T s={14} c={C.textSecondary}>{sub}</T></View><Ic n="chevron_right" size={26} color={C.textMuted} />
+      <Art pic={art} size={76} /><View style={{ flex: 1 }}><T s={18} w={600}>{label}</T><T s={14} c={C.textSecondary}>{sub}</T></View><Ic n="chevron_right" size={26} color={C.textMuted} />
     </Pressable>
   );
   return (
@@ -48,11 +49,11 @@ function Home() {
       const pay = d.flats.filter((f: Rec) => f.due > 0).length, left = unread(d).length, open = d.complaints.length;
       return (
         <>
-          <Card hero gap={4}><T c="rgba(255,255,255,0.8)">{t.ckTodayCash}</T><T s={34} w={600} c="#fff" lh={1.25} num testID="today">{inr(d.today.amount)}</T><T s={13} c="rgba(255,255,255,0.8)">{t.ckPayments(d.today.count)}</T></Card>
+          <Card hero><Row gap={8}><Col flex gap={4}><T c="rgba(255,255,255,0.8)">{t.ckTodayCash}</T><T s={34} w={600} c="#fff" lh={1.25} num testID="today">{inr(d.today.amount)}</T><T s={13} c="rgba(255,255,255,0.8)">{t.ckPayments(d.today.count)}</T></Col><Art pic="caretaker" size={104} style={{ marginVertical: -6 }} /></Row></Card>
           <Row wrap gap={12} style={{ alignItems: 'stretch' }}>
-            {big('payments_outlined', 'success', t.ckTakeMoney, pay ? t.ckFlatsToPay(pay) : t.ckEveryonePaid, '/money')}
-            {big('bolt', 'warning', t.ckReadMeter, left ? t.ckMetersLeft(left) : t.mtrRoundDone, '/meters')}
-            {big('build_outlined', 'primary', t.navComplaints, open ? t.ckOpen(open) : t.ckNoComplaints, '/complaints')}
+            {big('received', t.ckTakeMoney, pay ? t.ckFlatsToPay(pay) : t.ckEveryonePaid, '/money')}
+            {big('meters', t.ckReadMeter, left ? t.ckMetersLeft(left) : t.mtrRoundDone, '/meters')}
+            {big('complaints', t.navComplaints, open ? t.ckOpen(open) : t.ckNoComplaints, '/complaints')}
           </Row>
           <Card pad={0}>
             <View style={{ padding: 16, paddingBottom: 8 }}><T s={16} w={600}>{t.ckRecent}</T></View>
@@ -124,7 +125,7 @@ function Meters() {
       );
       return (
         <>
-          {todo.length ? <Search of={todo}>{(list) => <Card pad={0}>{list.map(line)}</Card>}</Search> : <EmptyState icon="task_alt" message={t.mtrAllDone} />}
+          {todo.length ? <Search of={todo}>{(list) => <Card pad={0}>{list.map(line)}</Card>}</Search> : <EmptyState icon="task_alt" art="meters" message={t.mtrAllDone} />}
           {done.length > 0 && <><T s={14} w={600} c={C.textMuted}>{`${t.mtrRead} (${done.length})`}</T><Card pad={0}>{done.map(line)}</Card></>}
         </>
       );
@@ -168,7 +169,7 @@ function Meter({ f: flat, flats, rate, photo, close }: { f: Rec; flats: Rec[]; r
 function Complaints() {
   const urgent = (p: string): Tone => (p === 'URGENT' || p === 'HIGH' ? 'danger' : 'neutral');
   return (
-    <CaretakerPage title={t.navComplaints}>{(d) => (!d.complaints.length ? <EmptyState icon="task_alt" message={t.ckNoComplaints} /> : d.complaints.map((c: Rec) => (
+    <CaretakerPage title={t.navComplaints}>{(d) => (!d.complaints.length ? <EmptyState icon="task_alt" art="complaints" message={t.ckNoComplaints} /> : d.complaints.map((c: Rec) => (
       <Card key={c.id} testID={'complaint-' + c.id} gap={12}>
         <Row gap={8} wrap><Status s={c.status} tone={complaintTone} />{urgent(c.priority) === 'danger' && <Chip label={t.enumLabel(c.priority)} t="danger" />}<View style={{ flex: 1 }} /><T s={13} c={C.textMuted}>{fmtDate(c.createdAt)}</T></Row>
         <Col gap={4}><T s={17} w={600}>{c.title}</T>{!!c.description && <T c={C.textSecondary}>{c.description}</T>}{!!c.preferredVisit && <T s={13} c={C.textMuted}>{`${t.preferredVisit}: ${c.preferredVisit}`}</T>}</Col>

@@ -49,7 +49,7 @@ function WideHome() {
               </Filters>
               {flats > 0 && <TodoCard d={d.s} at={`p=${property ?? ''}`} />}
               <KpiGrid>
-                <Kpi large hero label={t.kpiCollected} value={inr(collected)} caption={t.kpiBilled(inr(d.s.billed))} onPress={() => nav.go('/payments')} />
+                <Kpi large hero art="keys" label={t.kpiCollected} value={inr(collected)} caption={t.kpiBilled(inr(d.s.billed))} onPress={() => nav.go('/payments')} />
                 <Kpi large label={t.kpiPending} value={inr(d.s.pending)} onPress={() => nav.go('/invoices')} />
                 <Kpi large label={t.kpiOverdue} value={inr(d.s.overdue)} danger={num(d.s.overdue) > 0} caption={t.kpiOverdueFlats(d.s.overdueFlats)} onPress={() => nav.push('/reports?r=dues')} />
                 <Kpi large label={t.kpiOccupancy} value={flats === 0 ? '—' : `${Math.round((occupied * 100) / flats)}%`} caption={t.kpiOccupancyCaption(occupied, flats, num(d.s.properties))} onPress={() => nav.go('/properties')} />

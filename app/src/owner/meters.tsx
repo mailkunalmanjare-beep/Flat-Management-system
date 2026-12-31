@@ -7,6 +7,7 @@ import { errorText } from '../core/errors';
 import { api, db, row, rows } from '../core/session';
 import { use } from '../core/store';
 import { openUrl, pickPhoto, readQr, type Picked } from '../device';
+import { Art } from '../ui/art';
 import { Btn, Card, ChoiceChip, Col, EmptyState, IconBtn, IconTile, Line, Note, Row, T } from '../ui/base';
 import { MonthBars } from '../ui/data';
 import { Bind, Check, DateField, Field, FormDialog, Input, Select, useForm, type FormState } from '../ui/form';
@@ -87,7 +88,7 @@ function Meters({ flats: all, rate, mains, reload }: { flats: Rec[]; rate: numbe
         <Row wrap gap={8}>{chip('todo', t.mtrToRead)}{chip('done', t.mtrRead)}{chip('due', t.mtrNotPaid)}{chip('empty', t.mtrEmpty)}</Row>
         {flats.length > 6 && <Input testID="meterSearch" placeholder={t.mtrSearch} aria-label={t.mtrSearch} value={q} onChange={setQ} suffix={<View style={{ paddingRight: 14 }}><Ic n="search" size={20} color={C.textMuted} /></View>} />}
       </Col>
-      {!list.length && <EmptyState icon={words ? 'search_off' : shown === 'todo' ? 'task_alt' : 'bolt'} message={words ? t.searchNoMatch(q) : shown === 'todo' ? t.mtrAllDone : t.mtrNoneYet} />}
+      {!list.length && <EmptyState icon={words ? 'search_off' : shown === 'todo' ? 'task_alt' : 'bolt'} art={!words && shown === 'todo' ? 'meters' : null} message={words ? t.searchNoMatch(q) : shown === 'todo' ? t.mtrAllDone : t.mtrNoneYet} />}
       {groups.map((g) => (
         <Col key={g} gap={8}>
           {(groups.length > 1 || flats.some((f) => f.properties?.name !== g)) && <T s={13} w={600} c={C.textMuted}>{g}</T>}
@@ -106,7 +107,7 @@ function Round({ month, done, of, units, billed, due, photo, type }: { month: st
   const link = (icon: string, label: string, onPress: () => unknown, testID?: string) => <Pressable testID={testID} role="button" onPress={() => void act(onPress)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, opacity: pressed ? 0.6 : 1 })}><Ic n={icon} size={18} color="#fff" /><T s={14} w={500} c="#fff">{label}</T></Pressable>;
   return (
     <Card hero gap={16}>
-      <View><T s={13} c={soft}>{month}</T><T s={phone ? 22 : 26} w={600} c="#fff" lh={1.3}>{all ? t.mtrRoundDone : t.mtrRound(done, of)}</T></View>
+      <Row gap={12}><View style={{ flex: 1 }}><T s={13} c={soft}>{month}</T><T s={phone ? 22 : 26} w={600} c="#fff" lh={1.3}>{all ? t.mtrRoundDone : t.mtrRound(done, of)}</T></View><Art pic="meters" size={88} /></Row>
       <View role="progressbar" aria-label={t.mtrRound(done, of)} style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)' }}><View style={{ height: 10, borderRadius: 5, backgroundColor: '#fff', width: `${of ? (100 * done) / of : 0}%` }} /></View>
       <Row gap={12}>{fact(t.mtrUsed, String(Math.round(units * 100) / 100))}{fact(t.mtrBills, inr(billed))}{fact(t.mtrNotPaid, inr(due))}</Row>
       <View style={{ flexDirection: phone ? 'column' : 'row', gap: phone ? 4 : 8, alignItems: phone ? 'stretch' : 'center' }}>

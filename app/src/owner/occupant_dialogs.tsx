@@ -9,6 +9,7 @@ import { Rules } from '../core/rules';
 import { api, db, row, rows } from '../core/session';
 import { openUrl } from '../device';
 import { Btn, Col, IconBtn, Note, Row, T } from '../ui/base';
+import { Art } from '../ui/art';
 import { Bind, Check, DateField, Field, FormDialog, SelectField, useForm, type FormState } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
@@ -51,7 +52,7 @@ const occupantsOf = (flatId: string) => rows(db.from('occupants').select('id, na
 export function showInvited({ name, phone, invite, language }: { name: string; phone: string; invite: Rec; language?: Lang | '' }) {
   const message = counts.texts(phone, language).inviteMessage(name, invite.appUrl ?? '', local(phone), invite.password ?? ''), line = (k: string, v: string) => <Row gap={8} style={{ paddingVertical: 4 }}><View style={{ width: 130 }}><T c={C.textMuted}>{k}</T></View><View style={{ flex: 1 }}><T w={600} sel>{v}</T></View></Row>;
   return openDialog((close) => (
-    <Dialog title={t.inviteCreated} icon={<Ic n="check_circle" size={40} color={C.success} />} close={() => close()} actions={[
+    <Dialog title={t.inviteCreated} icon={<Art pic="welcome" size={140} />} close={() => close()} actions={[
       { label: t.close, kind: 'text', onPress: () => close() }, { label: t.copyDetails, icon: 'copy', kind: 'text', onPress: async () => { await Clipboard.setStringAsync(message); toast(t.detailsCopied); } },
       { label: t.shareWhatsapp, icon: 'chat_outlined', onPress: () => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message)}`) },
     ]}>{line(t.website, invite.appUrl ?? '')}{line(t.loginId, local(phone))}{line(t.password, invite.password ?? '')}<T s={13} c={C.textMuted} style={{ marginTop: 8 }}>{t.passwordOnce}</T></Dialog>

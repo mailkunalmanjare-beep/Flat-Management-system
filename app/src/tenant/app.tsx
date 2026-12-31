@@ -50,7 +50,7 @@ function LoginScreen() {
     } catch (e) { setError(errorText(e)); }
   };
   return (
-    <AuthLayout tagline={t.tagline} title={t.signInTitle} subtitle={t.signInHint}>
+    <AuthLayout art="tenant" tagline={t.tagline} title={t.signInTitle} subtitle={t.signInHint}>
       <View style={{ gap: 16 }}>
         {error ? <ErrorBanner message={error} /> : s.accessEnded && <ErrorBanner testID="accessEnded" message={t.accessEnded} />}
         <Field f={f} k="loginPhone" label={t.loginId} prefix="+91" inputMode="tel" autoComplete="tel" rule={(v) => !indianMobile(v) && t.invalidMobile} />

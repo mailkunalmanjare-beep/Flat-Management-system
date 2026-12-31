@@ -115,7 +115,7 @@ export function LeaseScreen() {
   return (
     <LoadedPage of={q} title={t.myLease}>
       {({ lease: l, requests, room = [], agreement, maintenance }, reload) => {
-        if (!l) return <Frame title={t.myLease} subtitle={flat}><EmptyState icon="description_outlined" message={t.noLease} /></Frame>;
+        if (!l) return <Frame title={t.myLease} subtitle={flat}><EmptyState icon="description_outlined" art="home" message={t.noLease} /></Frame>;
         const end: string | null = l.end_date, dep = depositOf(l), held = dep ? num(dep.received) - num(dep.refunded) : null, all = end ? months(l.start_date, addDays(end, 1)) : 0, wide = panel - 56 >= 1000;
         const ask = async (type: string, title: string) => {
           const date = await pickDate({ first: addDays(today(), 1), last: addDays(today(), 1100), title, cancel: t.cancel });

@@ -146,6 +146,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OCC-10 | Add tenant for a family (with a family photo) or for bachelors: any number of people with their details and Aadhaar, PAN and photo, one of them chosen as the payer of the rent | Must |
 | P1-OCC-11 | Family members of a tenant: name, relation to the main person, optional mobile number, Aadhaar, PAN, photo and another document; when adding the tenant or later on the flat's page (add, correct, remove) | Must |
 | P1-OCC-12 | Room photos by place (walls, floor, door, window, fan, lights, kitchen, taps, bathroom, other) when the tenant comes and when they leave, side by side; the tenant sees them too | Must |
+| P1-UX-01 | Pictures in one style on the login, home cards, choices, empty pages and good moments; small files, hidden from screen readers | Should |
 | P1-VOICE-01 | Voice for people who type slowly or cannot read: 🎤 Speak turns speech (Hindi, Marathi, English, mixed) into text in the complaint description, the notice message and the expense note; a tenant can add a voice note (≤ 2 min) to a complaint and an owner can send a notice as a voice message; the other side plays it. Recordings are private files; only the tenants of the notice's flats can play a voice notice. | Phase 1 |
 | P1-I18N-01 | The owner app in English, Hindi and Marathi, chosen on the login page, in More or in Settings, and remembered on the device | Must |
 
