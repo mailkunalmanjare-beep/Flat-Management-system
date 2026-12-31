@@ -8,7 +8,7 @@ import type { Rec } from '../core/money';
 import { Rules } from '../core/rules';
 import { api, db, row, rows } from '../core/session';
 import { openUrl } from '../device';
-import { Btn, Col, IconBtn, Row, T } from '../ui/base';
+import { Btn, Col, IconBtn, Note, Row, T } from '../ui/base';
 import { Bind, Check, DateField, Field, FormDialog, SelectField, useForm, type FormState } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
@@ -173,8 +173,8 @@ function Deductions({ deposit, close }: { deposit: Rec; close: Close }) {
 }
 
 /** P1-OCC-06 move-out: final invoice → deposit pays dues → deductions kept → refund. Shows the settlement after. */
-export async function moveOutDialog(lease: Rec): Promise<boolean> {
-  const r = await openDialog<Rec>((close) => <MoveOut lease={lease} close={close} />);
+export async function moveOutDialog(lease: Rec, photos?: () => void): Promise<boolean> {
+  const r = await openDialog<Rec>((close) => <MoveOut lease={lease} photos={photos} close={close} />);
   if (!r) return false;
   refreshCounts();
   const line = (k: string, v: string, c?: string, w?: 600) => <Row key={k} gap={8} style={{ paddingVertical: 6 }}><View style={{ flex: 1 }}><T>{k}</T></View><T w={w} c={c}>{v}</T></Row>;
@@ -185,10 +185,11 @@ export async function moveOutDialog(lease: Rec): Promise<boolean> {
   ));
   return true;
 }
-function MoveOut({ lease, close }: { lease: Rec; close: Close }) {
+function MoveOut({ lease, photos, close }: { lease: Rec; photos?: () => void; close: Close }) {
   const f = useForm({ end: today() < lease.start_date ? lease.start_date : today(), mode: 'BANK' });
   return (
     <FormDialog title={t.moveOut} saveLabel={t.moveOutConfirm} danger close={close} f={f} save={() => api.post(`/leases/${lease.id}/move-out`, { endDate: f.v.end, refundMode: f.v.mode })}>
+      {photos && <Note icon="photo_camera" action={<Btn testID="photosFirst" small kind="outlined" label={t.roomPhotos} onPress={() => { close(); photos(); }} />}>{t.roomFirst}</Note>}
       <T>{t.moveOutHelp}</T><DateField f={f} k="end" label={t.moveOutDate} first={lease.start_date} /><SelectField f={f} k="mode" label={t.refundMode} options={options(payModes)} />
     </FormDialog>
   );

@@ -10,7 +10,7 @@ test('plurals, choices and placeholders work like the ARB files', () => {
 });
 test('every language has every text, of the same kind', () => {
   const k = Object.keys(en).sort();
-  expect(k.length).toBe(444);
+  expect(k.length).toBe(450);
   for (const l of [hi, mr] as any[]) {
     expect(Object.keys(l).sort()).toEqual(k);
     for (const x of k) expect([x, typeof l[x], Object.keys(l[x]).length > 0 || l[x].length > 0]).toEqual([x, typeof (en as any)[x], true]);
@@ -18,7 +18,7 @@ test('every language has every text, of the same kind', () => {
 });
 test('the owner app has every text in every language, with the same placeholders', () => {
   const k = Object.keys(owner).sort(), en = TEXTS.en as any;
-  expect(k.length).toBe(906);
+  expect(k.length).toBe(961);
   // what a text makes of its arguments: every name, amount and date given to it must come out again
   const used = (f: any) => { const a = Array.from({ length: f.length }, (_, i) => `<${i}>`), s = String(f(...a)); return a.filter((x) => s.includes(x)).join(); };
   for (const l of [TEXTS.hi, TEXTS.mr] as any[]) {

@@ -98,7 +98,7 @@ export function MoreScreen() {
       <Page gap={12}>
         <Card pad={16}><Row gap={14}><Initials name={me?.name ?? '?'} size={44} /><Col flex><T w={500}>{me?.name ?? ''}</T>{[me?.organization?.name, me?.email].map((x) => x && <T key={x} s={13} c={C.textMuted} max={1}>{x}</T>)}</Col></Row></Card>
         <Card pad={16} gap={10}><Row gap={12}><Ic n="translate" size={22} color={C.primary} /><T>{t.language}</T></Row><LanguagePicker /></Card>
-        <Card pad={0}>{[line('people_outline', t.navOccupants, '/occupants'), line('bolt', t.navMeters, '/meters'), line('person_add_alt', t.inviteTenant, '/residents'), line('campaign_outlined', t.navNotices, '/notices'), line('account_balance_wallet_outlined', t.navExpenses, '/expenses'), line('bar_chart_outlined', t.navReports, '/reports')]}</Card>
+        <Card pad={0}>{[line('people_outline', t.navOccupants, '/occupants'), line('bolt', t.navMeters, '/meters'), line('person_add_alt', t.inviteTenant, '/residents'), line('badge_outlined', t.navCaretakers, '/caretakers'), line('campaign_outlined', t.navNotices, '/notices'), line('account_balance_wallet_outlined', t.navExpenses, '/expenses'), line('bar_chart_outlined', t.navReports, '/reports')]}</Card>
         <Card pad={0}>{[line('local_police_outlined', t.policeVerification, '/police', c.police), line('description_outlined', t.rentAgreement, '/agreements', c.agreements)]}</Card>
         <Card pad={0}>{[line('settings_outlined', t.navSettings, '/settings'), line('lock_outline', t.security, '/security'), line('help_outline', t.navHelp, help), line('logout', t.signOut, s.signOut)]}</Card>
       </Page>

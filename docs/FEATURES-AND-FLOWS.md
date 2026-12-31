@@ -231,6 +231,8 @@ Five reports, for a date range of up to 5 years and all or one property. Each ca
 - **Languages** (P1-I18N-01, P1-NOT-07): the owner app is in English, Hindi and Marathi (login page, More, Settings). Messages to tenants have their own language: one for all in Settings, or another for one tenant in Add / Edit tenant. New notice can translate the text; the owner reads it before publishing.
 - **Family or Bachelors** (P1-OCC-10): Add tenant first asks who will live there. Family: one tenant and a family photo. Bachelors: every person with mobile, Aadhaar, PAN and photo, and one of them pays: the bill, reminders and login go to that person.
 - **Family members** (P1-OCC-11): after the main person, each member with their relation, an optional mobile number and their papers; also later on the flat's page.
+- **Room photos** (P1-OCC-12): on the flat's page and in Move out; each place of the room with a photo from when the tenant came and one from when they left. The tenant sees the same photos under Lease.
+- **Caretaker** (P1-CTK-01): More → Caretakers. Add a name and mobile number, share the login. They take cash, read meters and see complaints in their own small app; payments say "Taken by" and their name.
 
 | Tab | What can be changed |
 |---|---|

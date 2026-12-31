@@ -108,7 +108,7 @@ export async function advanceUse(paymentId: string, sql: Sql = db) {
   return { kept: a ? paise(a.leftAmount) : 0, bills: bills.map((b) => ({ no: b.no as string, amount: paise(b.amount) })) };
 }
 /** The app shows what the money did. */
-async function told(p: PaymentInfo) {
+export async function told(p: PaymentInfo) {
   if (p.type !== "ADVANCE") return p;
   const u = await advanceUse(p.id);
   return { ...p, kept: num(u.kept), bills: u.bills.map((b) => ({ ...b, amount: num(b.amount) })) };
@@ -119,7 +119,7 @@ export async function payDeposit(sql: Sql, t: Tenant, leaseId: string, r: Paymen
   return await save(sql, t.orgId, t.userId, { ...g, type: "DEPOSIT", depositId: d.id, flatId: l.flatId, occupantId: l.occupantId });
 }
 /** The same Idempotency-Key returns the first payment (`fresh` is false then). The lock makes a double click wait for the first one. */
-const idempotent = (t: Tenant, key: string | null, create: (sql: Sql) => Promise<PaymentInfo>) =>
+export const idempotent = (t: Tenant, key: string | null, create: (sql: Sql) => Promise<PaymentInfo>) =>
   tx(t.userId, async (sql) => {
     if (key) {
       await sql`select pg_advisory_xact_lock(hashtextextended(${t.orgId + key}, 0))`;
@@ -128,7 +128,7 @@ const idempotent = (t: Tenant, key: string | null, create: (sql: Sql) => Promise
     }
     return { paid: await create(sql), fresh: true };
   });
-const idemKey = (c: C) => str({ max: 100 })(c.req.header("Idempotency-Key") || null, "Idempotency-Key");
+export const idemKey = (c: C) => str({ max: 100 })(c.req.header("Idempotency-Key") || null, "Idempotency-Key");
 
 /** P1-PAY-08: a wrongly recorded offline payment gets a REVERSAL row; nothing is deleted. */
 const reverse = (t: Tenant, paymentId: string, reason: string): Promise<PaymentInfo> =>

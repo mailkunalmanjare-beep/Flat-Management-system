@@ -77,6 +77,7 @@ const withRole = (roles: string[], message = DENIED) => (c: C): Tenant => {
 export const owner = withRole(["OWNER_ADMIN"], "Only the owner can do this");
 export const admin = withRole(["OWNER_ADMIN", "SUB_ADMIN"]);
 export const resident = withRole(["RESIDENT"]);
+export const caretaker = withRole(["CARETAKER"]);
 /** Operator: has no organization. Returns the operator's user id. */
 export const superAdmin = (c: C): string => c.get("account")?.role === "SUPER_ADMIN" ? c.get("claims").sub : fail(403, "FORBIDDEN", DENIED);
 

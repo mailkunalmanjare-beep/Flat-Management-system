@@ -199,6 +199,8 @@ Layout as built: Property / Month filters (labels always floating, 10 px top roo
 - Lines table; payments list; actions: Record payment · Send payment link · Download PDF · Cancel (reason required, `danger`).
 - More than the balance shows a green box "₹X kept as advance rent" (P1-PAY-11), never an error, when the bill has a tenant.
 - Home: "To do today" card (P1-RPT-06) under the rent card; one line per kind of work, only when there is some; "All done for today" when empty.
+- Caretaker app (P1-CTK-01): four bottom tabs, large rows, one amount or number per page; the save button says what happens ("I took ₹500 in cash"). Never a delete button.
+- Room photos (P1-OCC-12): one card per place, blue "When they came" left, amber "When they left" right; the photo shows at once and is sent behind it.
 
 ### Settings
 - `ListRowCard` list (Organization, Billing rules, Reminders, Subscription, Audit log) with RoundArrowButtons; inside each, `FormSection` cards; on/off settings as `Toggle` rows (like the Permission list in the reference).

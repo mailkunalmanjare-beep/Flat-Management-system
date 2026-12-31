@@ -302,9 +302,9 @@ describe('login (ADR-046, ADR-033)', () => {
     expect([screen.queryByTestId('email'), screen.queryByTestId('password')]).toEqual([null, null]);
     signIn.mockRestore();
   });
-  test('the first screen has three logins; Operator opens the operator website', async () => {
+  test('the first screen has four logins; Operator opens the operator website', async () => {
     await login();
-    expect([has('Owner / admin'), has('Resident'), has('Operator'), screen.getAllByRole('radio').length]).toEqual([true, true, true, 2]);
+    expect([has('Owner / admin'), has('Resident'), has('Caretaker'), has('Operator'), screen.getAllByRole('radio').length]).toEqual([true, true, true, true, 3]);
     await tapText('Operator');
     expect(openUrl).toHaveBeenLastCalledWith('https://flatapp-ops.vercel.app', true);
   });

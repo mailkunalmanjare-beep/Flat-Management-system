@@ -33,6 +33,7 @@ const MAIN = ['/flats', '/properties', '/invoices', '/payments', '/complaints', 
 /** MOB-03: where a phone's back button goes when nothing was opened on top of another page; null on Home. */
 export function parentOf(path: string): string | null {
   if (path === '/') return null;
+  if (path.startsWith('/room-photos/')) return '/flats';
   if (MAIN.includes(path) || ['/late', '/leases-ending', '/collection'].includes(path)) return '/';
   return path.lastIndexOf('/') > 0 ? path.slice(0, path.lastIndexOf('/')) : '/more';
 }
@@ -43,10 +44,12 @@ class Counts extends Store {
   properties: Rec[] = [];
   /** P1-NOT-07: messages to tenants go in `language`, or in the tenant's own (by phone number). Loaded ahead, because a browser blocks a WhatsApp window that opens after waiting. */
   language: Lang = 'en'; languages: Record<string, Lang> = {};
+  /** P1-CTK-01: the names of the caretakers, also of those who left, to say who took a payment. */
+  takers: Record<string, string> = {};
   /** The texts for a message to this number. */
   texts(phone?: string | null, chosen?: Lang | '' | null): Texts { return TEXTS[chosen || this.languages[phone ?? ''] || this.language]; }
   private at = 0; private run = 0; private who = '';
-  reset() { this.run++; Object.assign(this, { overdue: 0, complaints: 0, police: 0, agreements: 0, proofs: 0, properties: [], language: 'en', languages: {}, at: 0 }); selectedProperty.id = null; }
+  reset() { this.run++; Object.assign(this, { overdue: 0, complaints: 0, police: 0, agreements: 0, proofs: 0, properties: [], language: 'en', languages: {}, takers: {}, at: 0 }); selectedProperty.id = null; }
   async load(who = this.who, fresh = false) {
     if (who !== this.who) { this.reset(); this.who = who; }
     if (!fresh && Date.now() - this.at < 60000) return;
@@ -54,14 +57,15 @@ class Counts extends Store {
     const run = ++this.run, n = async (q: PromiseLike<{ count: number | null; error: any }>) => { const r = await q; if (r.error) throw r.error; return r.count ?? 0; };
     const head = (table: string) => db.from(table).select('id', { count: 'exact', head: true });
     try {
-      const [overdue, complaints, police, agreements, proofs, properties, settings, own] = await Promise.all([
+      const [overdue, complaints, police, agreements, proofs, properties, settings, own, takers] = await Promise.all([
         n(head('invoices').eq('status', 'OVERDUE')), n(head('complaints').in('status', ['OPEN', 'IN_PROGRESS', 'REOPENED']).is('deleted_at', null)),
         n(head('police_verifications').eq('status', 'APPROVED').is('owner_seen_at', null)), // ADR-043: certificates not downloaded yet
         n(head('rent_agreements').neq('status', 'WAITING_TENANT').is('owner_seen_at', null)), // ADR-044: changed since the owner last looked
         n(head('payment_proofs').eq('status', 'PENDING')), rows(db.from('properties').select('id,name').is('deleted_at', null).order('name')),
         rows(db.from('org_settings').select('message_language').limit(1)), rows(db.from('occupants').select('phone,message_language').in('message_language', LANGUAGES.map((l) => l.value)).eq('status', 'ACTIVE').is('deleted_at', null)),
+        rows(db.from('users').select('id,name').eq('role', 'CARETAKER')),
       ]);
-      if (run === this.run) { Object.assign(this, { overdue, complaints, police, agreements, proofs, properties, language: settings[0]?.message_language ?? 'en', languages: Object.fromEntries(own.map((o) => [o.phone, o.message_language])) }); this.changed(); }
+      if (run === this.run) { Object.assign(this, { overdue, complaints, police, agreements, proofs, properties, language: settings[0]?.message_language ?? 'en', languages: Object.fromEntries(own.map((o) => [o.phone, o.message_language])), takers: Object.fromEntries(takers.map((u) => [u.id, u.name])) }); this.changed(); }
     } catch { if (run === this.run) this.at = 0; } // again on the next page
   }
 }
@@ -137,7 +141,7 @@ export function Frame({ title, children, subtitle, actions, wide }: FrameProps) 
       }}
       menu={[
         item(D.dashboard, t.navDashboard, '/'), item(D.properties, t.navProperties, '/properties'), item(D.flats, t.navFlats, '/flats'), item(D.occupants, t.navOccupants, '/occupants'), item(D.invoices, t.navInvoices, '/invoices', c.overdue), item(D.payments, t.navPayments, '/payments'), item(D.bolt, t.navMeters, '/meters'),
-        item(D.expenses, t.navExpenses, '/expenses'), item(D.complaints, t.navComplaints, '/complaints', c.complaints), item(D.notices, t.navNotices, '/notices'), item(D.file, t.policeVerification, '/police', c.police), item(D.file, t.rentAgreement, '/agreements', c.agreements), item(D.reports, t.navReports, '/reports'),
+        item(D.expenses, t.navExpenses, '/expenses'), item(D.complaints, t.navComplaints, '/complaints', c.complaints), item(D.notices, t.navNotices, '/notices'), item(D.file, t.policeVerification, '/police', c.police), item(D.file, t.rentAgreement, '/agreements', c.agreements), item(D.reports, t.navReports, '/reports'), item(D.person, t.navCaretakers, '/caretakers'),
       ]}
       general={[item(D.settings, t.navSettings, '/settings'), { d: D.help, label: t.navHelp, path: '#help', onPress: help }, { d: D.logout, label: t.signOut, path: '#logout', onPress: s.signOut }]}
       promo={<Promo title={t.promoTitle} body={t.promoBody} action={t.promoAction} onAction={() => nav.go('/residents')} />}
@@ -196,7 +200,7 @@ export const Facts = ({ children }: { children: ReactNode }) => <Row wrap top st
 /** Call + WhatsApp buttons. WhatsApp opens a chat with `message` typed in, in the tenant's language; the owner presses send there. */
 /** Writes the message with the texts of the tenant's language. */
 export type Message = (m: Texts) => string;
-export const whatsapp = (phone: string, message: Message) => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message(counts.texts(phone)))}`);
+export const whatsapp = (phone: string, message: Message, language?: Lang) => openUrl(`https://wa.me/${phone.replace('+', '')}?text=${encodeURIComponent(message(counts.texts(phone, language)))}`);
 export function ContactButtons({ phone, name, message, onContact }: { phone?: string | null; name: string; message: Message; onContact?: () => void }) {
   if (!phone) return null;
   return <Row><IconBtn n="call_outlined" color={C.success} label={t.callTip} onPress={() => { onContact?.(); return call(phone, name, t); }} /><IconBtn n="chat_outlined" color={C.primary} label={t.whatsappTip} onPress={() => { onContact?.(); return whatsapp(phone, message); }} /></Row>;

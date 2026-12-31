@@ -63,7 +63,7 @@ const FIELDS = {
 };
 export type Scan = { flatId: string | null; reading: number | null; problem: "NOT_READ" | "NOT_KWH" | "NOT_SURE" | null };
 /** The flat (the app's own QR reading wins) and the number on the meter. The owner checks both before saving. */
-async function scan(t: Tenant, fileKey: string, qr: string | null): Promise<Scan> {
+export async function scan(t: Tenant, fileKey: string, qr: string | null): Promise<Scan> {
   const may = aiReady() && await allow("meter:" + t.userId, 300), a = may ? await readPhoto(t.orgId, fileKey, { name: "electricity_meter", model: env("OPENAI_METER_MODEL", "gpt-4o"), prompt: PROMPT, fields: FIELDS }) : null;
   const n = a?.reading, reading = a?.unit !== "UNKNOWN" && typeof n === "number" && n >= 0 && n < 1e8 ? Number(rupees(paise(n))) : null;
   const seen = typeof a?.code === "string" ? a.code.replace(/\D/g, "") : null;
@@ -90,7 +90,7 @@ const lastOf = async (sql: Sql, orgId: string, flatId: string) =>
 const show = (n: number) => plain(rupees(n));
 
 /** One transaction per flat (its row is locked): the same reading sent twice uses 0 units the second time, so it never bills twice. */
-const saveReading = (t: Tenant, r: Out<typeof READING>) =>
+export const saveReading = (t: Tenant, r: Out<typeof READING>) =>
   tx(t.userId, async (sql) => {
     await flatInfo(t.orgId, r.flatId, sql);
     await sql`select 1 from flats where id = ${r.flatId} for update`;

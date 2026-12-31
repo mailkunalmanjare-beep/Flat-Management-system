@@ -66,6 +66,7 @@ async function fileUrl(t: Tenant, key: string): Promise<string> {
       union all select v #>> '{}' from rent_agreements r, jsonb_path_query(coalesce(r.tenant_part, '{}'), 'strict $.**') v
         where r.org_id = ${t.orgId} and jsonb_typeof(v) = 'string'
           and r.occupant_id in (select occupant_id from user_flats where user_id = ${t.userId} and relation = 'PRIMARY')
+      union all select file_key from room_photos where org_id = ${t.orgId} and deleted_at is null and occupant_id in ${mine}
       union all select agreement_key from rent_agreements where org_id = ${t.orgId} and occupant_id in ${mine}
       union all select upi_qr_key from org_settings where org_id = ${t.orgId}
       -- P1-VOICE-01: the voice of a notice sent to one of the tenant's flats

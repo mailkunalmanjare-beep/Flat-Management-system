@@ -1,19 +1,22 @@
 // The sample data behind the app's real screens, in place of `fetch`: for tests and for looking at every screen without an account.
+import { today } from '../core/format';
 import type { Rec } from '../core/money';
+import { CARETAKER, caretakerCash, caretakerHome, caretakersApi, roomPicture } from './caretaker';
 import { opsApi } from './ops';
 import { ownerApi, ownerDashboard, ownerSave, sampleOwner } from './owner';
 import { tenantApi, tenantTables, USER } from './tenant';
 
 /** Who is signed in, the owner's data as changed so far, answers a test changes by path ("/me", "invoices"), "no internet", and every write that was sent. */
-export const demo = { who: 'tenant' as 'tenant' | 'owner' | 'ops', signedIn: true, fail: false, owner: sampleOwner(), answers: {} as Record<string, unknown>, sent: [] as { method: string; path: string; body: any }[] };
-export const resetDemo = (who: typeof demo.who = 'tenant') => Object.assign(demo, { who, signedIn: true, fail: false, owner: sampleOwner(), answers: {}, sent: [] });
+export const demo = { who: 'tenant' as 'tenant' | 'owner' | 'ops', /** Signed in as the owner's caretaker. */ caretaker: false, signedIn: true, fail: false, owner: sampleOwner(), answers: {} as Record<string, unknown>, sent: [] as { method: string; path: string; body: any }[] };
+export const resetDemo = (who: typeof demo.who = 'tenant') => Object.assign(demo, { who, caretaker: false, signedIn: true, fail: false, owner: sampleOwner(), answers: {}, sent: [] });
 
 const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+const userId = () => (demo.caretaker ? CARETAKER.id : USER);
 function session() {
   const exp = Math.floor(Date.now() / 1000) + 86400, at = new Date().toISOString();
   return {
-    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER, exp, aal: 'aal2' })}.c2ln`, refresh_token: 'sample', token_type: 'bearer', expires_in: 86400, expires_at: exp,
-    user: { id: USER, aud: 'authenticated', email: 'sample@example.com', app_metadata: {}, user_metadata: {}, created_at: at, factors: [{ id: 'f1', friendly_name: 'Authenticator 1765432100000', factor_type: 'totp', status: 'verified', created_at: at, updated_at: at }] },
+    access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: userId(), exp, aal: 'aal2' })}.c2ln`, refresh_token: 'sample', token_type: 'bearer', expires_in: 86400, expires_at: exp,
+    user: { id: userId(), aud: 'authenticated', email: 'sample@example.com', app_metadata: {}, user_metadata: {}, created_at: at, factors: [{ id: 'f1', friendly_name: 'Authenticator 1765432100000', factor_type: 'totp', status: 'verified', created_at: at, updated_at: at }] },
   };
 }
 /** The filters the screens rely on; everything else in the sample already belongs to this person. */
@@ -33,6 +36,7 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
   const answer = (status: number, body?: unknown, count = 0) => new Response(body === undefined || status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Content-Range': `*/${count}` } });
   if (demo.fail) throw new TypeError('Network request failed');
   if (p.includes('/auth/v1/')) {
+    if (p.endsWith('/token') && url.search.includes('grant_type=password')) demo.caretaker = false;
     if (p.endsWith('/token')) return demo.signedIn || url.search.includes('grant_type=refresh_token') ? answer(200, session()) : answer(400, { code: 'invalid_credentials', msg: 'Invalid login credentials' });
     return p.endsWith('/user') ? answer(200, session().user) : answer(200, {});
   }
@@ -51,11 +55,20 @@ export async function sampleFetch(input: any, init: any = {}): Promise<Response>
   const given = demo.answers[`${method} ${path}`] ?? demo.answers[path];
   if (given instanceof Response) return given.clone() as Response;
   if (given !== undefined) return answer(200, given);
+  if (path === '/caretaker/login') { demo.caretaker = true; return answer(200, { refreshToken: 'sample' }); }
+  if (demo.caretaker && path === '/me') return answer(200, { ...ownerApi('/me', q)!, role: 'CARETAKER', name: CARETAKER.name, phone: CARETAKER.phone });
+  const key = q.key ?? '';
+  if (key.startsWith('room/')) return answer(200, { url: roomPicture(key) });
+  if (demo.who === 'owner' && path === '/caretaker/home') return answer(200, caretakerHome(demo.owner));
+  if (demo.who === 'owner' && path.startsWith('/caretakers')) return answer(200, caretakersApi(demo.owner, method, path, demo.sent.at(-1)?.body as Rec));
   if (method === 'GET' && demo.who === 'owner' && (/\/(pdf|receipt|settlement)$/.test(path) || q.format)) return answer(409, { code: 'SAMPLE_REFUSED', message: 'This is the demo. On your own account the file opens here.' });
   if (method === 'GET' && path === '/meters/stickers') return answer(409, { code: 'SAMPLE_REFUSED', message: 'This is the demo. On your own account the sticker PDF opens here.' });
   if (method !== 'GET' && demo.who === 'owner') {
     try {
-      const saved = ownerSave(demo.owner, method, path, demo.sent[demo.sent.length - 1].body);
+      const b = demo.sent[demo.sent.length - 1].body as Rec;
+      if (path === '/caretaker/payments') return answer(201, caretakerCash(demo.owner, b));
+      if (path === '/caretaker/meter-readings') return answer(201, ownerSave(demo.owner, method, '/meter-readings', { ...b, readOn: today(), rate: demo.owner.org_settings[0].electricity_rate ?? 8.5, bill: true })!);
+      const saved = ownerSave(demo.owner, method, path.replace('/caretaker/', '/'), b);
       if (saved) return answer(200, saved);
     } catch (e) { return answer(409, { code: 'SAMPLE_REFUSED', message: (e as Error).message }); }
   }

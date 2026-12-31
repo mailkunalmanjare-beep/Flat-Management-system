@@ -11,12 +11,13 @@ import { Field, FormDialog, pickDate, Select, SelectField, useForm } from '../ui
 import { Ic } from '../ui/icons';
 import { Loaded, useLoad } from '../ui/loaded';
 import { confirm, Dialog, openDialog, toast } from '../ui/overlay';
+import { RoomGrid, type Shot } from '../ui/room';
 import { Page, Split, usePanel } from '../ui/shell';
 import { C, usePhone } from '../ui/theme';
 import { depositOf } from './dash';
 import { Bar } from './home';
 import { db, row, rows, type Rec, type TenantSession } from './session';
-import { docTone, Frame, lang, LoadedPage, Narrow, openStored, pickAndUpload, StatusTile, useOwner, useT, useTenant, type Lang } from './ui';
+import { docTone, Frame, lang, LoadedPage, Narrow, openStored, pickAndUpload, StatusTile, storedLink, useOwner, useT, useTenant, type Lang } from './ui';
 
 export function MoreScreen() {
   const { s, t, nav } = useTenant(), phone = usePhone(), me = s.me, o = useOwner();
@@ -101,18 +102,19 @@ const clamp = (n: number, hi: number) => Math.min(hi, Math.max(0, n));
 export function LeaseScreen() {
   const { s, t } = useTenant(), panel = usePanel(), phone = usePhone(), o = useOwner(), flat = s.flatLabel(s.flat), occ = s.occupantId;
   const q = useLoad(async () => {
-    const [lease, requests, bills, docs] = await Promise.all([
+    const [lease, requests, bills, docs, room] = await Promise.all([
       row(db.from('leases').select('start_date, end_date, monthly_rent, deposit_amount, due_day, grace_days, rent_increase_pct, deposits(received, refunded)').eq('occupant_id', occ).eq('status', 'ACTIVE').maybeSingle()),
       rows(db.from('lease_requests').select('type, requested_date, status, decision_note').eq('flat_id', s.flatId!).order('created_at', { ascending: false }).limit(10)),
       // maintenance on the latest monthly bill, and the signed agreement if the owner uploaded one
       rows(db.from('invoices').select('invoice_items(charge_type, amount)').eq('occupant_id', occ).neq('kind', 'ADHOC').neq('status', 'CANCELLED').order('due_date', { ascending: false }).limit(1)),
       rows(db.from('occupant_documents').select('file_key, file_name').eq('occupant_id', occ).eq('doc_type', 'AGREEMENT').is('deleted_at', null).order('created_at', { ascending: false }).limit(1)),
+      rows<Shot>(db.from('room_photos').select('id,stage,place,file_key,created_at').eq('occupant_id', occ).order('created_at')),
     ]);
-    return { lease, requests, agreement: docs[0], maintenance: (bills[0]?.invoice_items ?? []).filter((x: Rec) => x.charge_type === 'MAINTENANCE').reduce((a: number, x: Rec) => a + num(x.amount), 0) };
+    return { lease, requests, room, agreement: docs[0], maintenance: (bills[0]?.invoice_items ?? []).filter((x: Rec) => x.charge_type === 'MAINTENANCE').reduce((a: number, x: Rec) => a + num(x.amount), 0) };
   }, 'lease:' + s.flatId);
   return (
     <LoadedPage of={q} title={t.myLease}>
-      {({ lease: l, requests, agreement, maintenance }, reload) => {
+      {({ lease: l, requests, room = [], agreement, maintenance }, reload) => {
         if (!l) return <Frame title={t.myLease} subtitle={flat}><EmptyState icon="description_outlined" message={t.noLease} /></Frame>;
         const end: string | null = l.end_date, dep = depositOf(l), held = dep ? num(dep.received) - num(dep.refunded) : null, all = end ? months(l.start_date, addDays(end, 1)) : 0, wide = panel - 56 >= 1000;
         const ask = async (type: string, title: string) => {
@@ -136,10 +138,12 @@ export function LeaseScreen() {
         const person = (name: string, role: string, grey = false) => <Tile lead={<Initials name={name} size={42} t={grey ? 'neutral' : 'primary'} />} title={name} sub={<T s={12} c={C.textMuted}>{role}</T>} />;
         const people = <Card gap={6}><H2>{t.peopleOnLease}</H2>{person(s.me?.name ?? s.signedInAs, s.isPrimary ? t.primaryTenant : t.familyMember)}<Line />{person(o?.name ?? o?.organization ?? t.owner, o?.name ? `${t.owner} · ${o.organization}` : t.owner, true)}</Card>;
         const moving = <Card gap={12}><H2>{t.movingOut}</H2><T s={13} c={C.textMuted}>{t.movingOutBody}</T><Btn testID="giveNotice" kind="outlined" danger label={t.giveNotice} disabled={!s.isPrimary} onPress={() => ask('VACATE', t.moveOutDate)} /></Card>;
+        // P1-OCC-12: the same photos the owner sees
+        const photos = room.length > 0 && <View testID="roomPhotos" style={{ gap: 8 }}><SectionTitle>{t.roomPhotos}</SectionTitle><T s={13} c={C.textMuted}>{t.roomPhotosHelp}</T><RoomGrid shots={room} link={(k) => storedLink(s, k)} open={(k) => openStored(s, k)} words={{ came: t.roomIn, left: t.roomOut, none: t.roomNone, add: '', remove: '', again: '', place: t.roomPlace }} /></View>;
         const history = requests.length > 0 && <View style={{ gap: 8 }}><SectionTitle>{t.yourRequests}</SectionTitle>{requests.map((r, i) => <Card key={i} pad={14}><T w={500}>{t.leaseRequest(r.type, fmtDate(r.requested_date), r.status)}</T>{r.decision_note && <T s={13} c={C.textMuted}>{r.decision_note}</T>}</Card>)}</View>;
         return (
           <Frame title={t.myLease} subtitle={flat} wide actions={(agreement || s.isPrimary) && <>{agreement && <Btn kind="outlined" icon="download_outlined" label={t.rentAgreement} onPress={() => openStored(s, agreement.file_key)} />}{s.isPrimary && <Btn testID="renew" label={t.requestRenewal} onPress={() => ask('RENEW', t.newEndDate)} />}</>}>
-            <Page>{wide ? <Split flex={[3, 2]} wide top><Col gap={16}>{period}{termsCard}{history}</Col><Col gap={16}>{people}{moving}</Col></Split> : <>{period}{termsCard}{people}{moving}{history}</>}</Page>
+            <Page>{wide ? <Split flex={[3, 2]} wide top><Col gap={16}>{period}{termsCard}{photos}{history}</Col><Col gap={16}>{people}{moving}</Col></Split> : <>{period}{termsCard}{people}{photos}{moving}{history}</>}</Page>
           </Frame>
         );
       }}

@@ -49,18 +49,19 @@ function RoleCard({ on, d, label, caption, onPress }: { on?: boolean; d: string;
 }
 const otpTexts = () => ({ mobile: t.mobile, invalidMobile: t.invalidMobile, sendCode: t.sendSmsCode, codeSentTo: t.smsCodeSentTo, code: t.smsCode, verify: t.verify, useAnotherNumber: t.useAnotherNumber, resend: t.resendCode });
 /** `residentSignIn`: the phone app signs the tenant in here; without it the tenant website takes over. `notice`: why the person was signed out. */
-export function LoginScreen({ residentSignIn, notice }: { s: AppSession; residentSignIn?: (refreshToken: string) => Promise<unknown>; notice?: string | null }) {
-  const [resident, setResident] = useState(false), [byPhone, setByPhone] = useState(false), g = useGuard();
+export function LoginScreen({ s, residentSignIn, notice }: { s: AppSession; residentSignIn?: (refreshToken: string) => Promise<unknown>; notice?: string | null }) {
+  const [who, setWho] = useState<'owner' | 'resident' | 'caretaker'>('owner'), resident = who === 'resident', [byPhone, setByPhone] = useState(false), g = useGuard();
   return (
     <Page title={t.welcomeBack}>
       {notice && <ErrorBanner message={notice} />}
       <View role="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <RoleCard on={!resident} d={D.properties} label={t.roleOwner} caption={t.roleOwnerCaption} onPress={() => setResident(false)} />
-        <RoleCard on={resident} d={D.person} label={t.roleResident} caption={t.roleResidentCaption} onPress={() => setResident(true)} />
+        <RoleCard on={who === 'owner'} d={D.properties} label={t.roleOwner} caption={t.roleOwnerCaption} onPress={() => setWho('owner')} />
+        <RoleCard on={resident} d={D.person} label={t.roleResident} caption={t.roleResidentCaption} onPress={() => setWho('resident')} />
+        <RoleCard on={who === 'caretaker'} d={D.payments} label={t.roleCaretaker} caption={t.roleCaretakerCaption} onPress={() => setWho('caretaker')} />
         {/* Not in the phone app: it has no operator pages */}
         {!residentSignIn && <RoleCard d={D.settings} label={t.roleOperator} caption={t.roleOperatorCaption} onPress={() => openUrl(config.opsSiteUrl, true)} />}
       </View>
-      {resident ? <ResidentSignIn onToken={residentSignIn} /> : (
+      {who !== 'owner' ? <PasswordSignIn key={who} caretaker={!resident} onToken={resident ? residentSignIn : async (token) => { await s.setSession(token); await s.reload(); }} /> : (
         <>
           <EmailSignIn />
           {g.error && <ErrorBanner message={g.error} />}
@@ -87,22 +88,22 @@ function EmailSignIn() {
   );
 }
 /** ADR-050: mobile number + the password the owner shared. The tenant website gets the session's token in the address fragment, which never reaches a server. */
-function ResidentSignIn({ onToken }: { onToken?: (refreshToken: string) => Promise<unknown> }) {
+function PasswordSignIn({ caretaker, onToken }: { caretaker: boolean; onToken?: (refreshToken: string) => Promise<unknown> }) {
   const f = useForm({ residentPhone: '', residentPassword: '' }), g = useGuard();
   const go = async () => {
     if (!f.ok()) return;
     await g.run(async () => {
-      const { refreshToken } = await api.post('/resident/login', { phone: indianMobile(f.v.residentPhone), password: f.v.residentPassword.trim() });
+      const { refreshToken } = await api.post(caretaker ? '/caretaker/login' : '/resident/login', { phone: indianMobile(f.v.residentPhone), password: f.v.residentPassword.trim() });
       await (onToken ? onToken(refreshToken) : openUrl(`${config.residentAppUrl}/#rt=${encodeURIComponent(refreshToken)}`, true));
     });
   };
   return (
     <>
-      <View style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.md, backgroundColor: C.surfaceAlt }}><T s={13} c={C.textLabel}>{t.residentSignInHint}</T></View>
+      <View style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: R.md, backgroundColor: C.surfaceAlt }}><T s={13} c={C.textLabel}>{caretaker ? t.caretakerSignInHint : t.residentSignInHint}</T></View>
       <Field f={f} k="residentPhone" label={t.loginId} prefix="+91" placeholder="9876543210" inputMode="tel" autoComplete="tel" rule={(v) => !indianMobile(v) && t.invalidMobile} />
       <PasswordField f={f} k="residentPassword" label={t.password} autoComplete="current-password" rule={(v) => !v.trim() && t.required} enter={go} />
       {g.error && <ErrorBanner message={g.error} />}
-      <Btn testID="residentSignIn" label={t.loginAsResident} onPress={go} />
+      <Btn testID={caretaker ? 'caretakerSignIn' : 'residentSignIn'} label={caretaker ? t.loginAsCaretaker : t.loginAsResident} onPress={go} />
     </>
   );
 }

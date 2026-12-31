@@ -17,8 +17,8 @@ import { C, FONT, R, usePhone } from '../ui/theme';
 import { amount, amountOf, ask, ContactButtons, counts, FieldRow, FlatField, flatLabel, flatWhere, Frame, invoiceTone, Load, openPdf, openStored, Page, refreshCounts, selectedProperty, Status, t, upload, write } from './ui';
 
 /** Hundredths, so units and money stay exact; NaN while the text is no number. */
-const cents = (v: unknown) => (String(v ?? '').trim() === '' ? NaN : Math.round(Number(amountOf(String(v))) * 100));
-const plain = (hundredths: number) => String(hundredths / 100);
+export const cents = (v: unknown) => (String(v ?? '').trim() === '' ? NaN : Math.round(Number(amountOf(String(v))) * 100));
+export const plain = (hundredths: number) => String(hundredths / 100);
 const unit = (rate: unknown) => inr(rate, true).replace(/\.00$/, '');
 
 async function load() {
@@ -243,7 +243,7 @@ function Reading({ photo, flat, flats, rate, close }: { photo?: Picked; flat?: s
   );
 }
 /** The one number that matters, large enough to compare with the photo. */
-function BigNumber({ f, rule, auto }: { f: FormState<any>; rule: (v: string) => string | false; auto: boolean }) {
+export function BigNumber({ f, rule, auto }: { f: FormState<any>; rule: (v: string) => string | false; auto: boolean }) {
   const [focus, setFocus] = useState(false), error = f.err.reading;
   return (
     <Bind f={f} k="reading" rule={rule}>

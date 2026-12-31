@@ -52,12 +52,17 @@ const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ", DIGITS = "23456789";
 const newPassword = () => Array.from({ length: 8 }, (_, i) => i < 4 ? LETTERS[randomInt(LETTERS.length)] : DIGITS[randomInt(DIGITS.length)]).join("");
 const typed = (p: string) => p.replace(/\s/g, "").toUpperCase();
 const hash = (p: string, salt: string) => scryptSync(typed(p), salt, 32).toString("hex");
-const matches = (p: string, saved: string | null) => !!saved && same(saved.split(":")[1], hash(p, saved.split(":")[0]));
+export const matches = (p: string, saved: string | null) => !!saved && same(saved.split(":")[1], hash(p, saved.split(":")[0]));
+/** A new password and the hash to keep. */
+export function makePassword() {
+  const password = newPassword(), salt = randomBytes(16).toString("hex");
+  return { password, pinHash: `${salt}:${hash(password, salt)}` };
+}
 /** Only a hash is kept, where no app user can read it, so the password is shown once and a lost one is replaced. */
 async function givePassword(sql: Sql, orgId: string, inviteId: string): Promise<string> {
-  const p = newPassword(), salt = randomBytes(16).toString("hex"), pinHash = `${salt}:${hash(p, salt)}`;
+  const { password, pinHash } = makePassword();
   await sql`insert into resident_invite_pins ${sql({ inviteId, orgId, pinHash })} on conflict (invite_id) do update set pin_hash = excluded.pin_hash, created_at = now()`;
-  return p;
+  return password;
 }
 type Details = { id: string; appUrl: string; loginId: string; password: string };
 const details = (r: { id: string; phone: string; password: string }): Details => ({ id: r.id, appUrl: appUrl(), loginId: r.phone.replace("+91", ""), password: r.password });

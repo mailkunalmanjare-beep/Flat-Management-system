@@ -94,6 +94,7 @@ Flutter apps log in and read through **Supabase**, send every write to **Spring 
 | SUPER_ADMIN | Email + password + TOTP | All orgs (operator screens) |
 | OWNER_ADMIN | Email + password | Own org |
 | SUB_ADMIN (P3) | Email invite | Own org ∩ `user_permissions` ∩ `user_properties` |
+| CARETAKER | Mobile number + password | `/caretaker/*` only, own org ∩ `caretakers.property_ids`; no table through RLS (ADR-054) |
 | RESIDENT (P2) | Phone OTP | Flats in `user_flats` |
 | GUARD (P3) | Phone OTP | Properties in `user_properties` |
 

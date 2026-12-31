@@ -114,6 +114,7 @@ export const tenantTables: Record<string, Rec[]> = {
     {'id': 'd2', 'doc_type': 'PAN', 'file_key': 'k2', 'file_name': 'pan.jpg', 'id_last4': '567F', 'status': 'REJECTED', 'created_at': _ago(30)},
     {'id': 'd3', 'doc_type': 'AGREEMENT', 'file_key': 'k3', 'file_name': 'agreement.pdf', 'id_last4': null, 'status': 'APPROVED', 'created_at': _ago(190)},
   ],
+  'room_photos': ['WALLS', 'FAN', 'TAPS'].map((place) => ({ 'id': `IN-${place}`, 'stage': 'IN', place, 'file_key': `room/${place}/IN`, 'created_at': _ago(190) })),
   'resident_invites': [
     {'id': 'f1', 'name': 'Raghunathan Deshmukh', 'family_relation': 'Father', 'phone': '+919822010002', 'accepted_at': null, 'revoked_at': null},
     {'id': 'f2', 'name': 'Asha', 'family_relation': null, 'phone': '+919822010003', 'accepted_at': _ago(3), 'revoked_at': null},

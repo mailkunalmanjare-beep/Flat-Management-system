@@ -450,6 +450,12 @@ Password: ${password}`,
   agreementSubmit: "Submit",
   agreementSubmitted: "Submitted to the agreement team.",
   agreementYourDetails: "Your details",
+  roomPhotos: "Room photos",
+  roomPhotosHelp: "You and the owner see the same photos. They show how the room was when you came.",
+  roomIn: "When you came",
+  roomOut: "When you left",
+  roomNone: "No photos",
+  roomPlace: (v: V) => pick({ WALLS: `Walls`, FLOOR: `Floor`, DOOR: `Door and lock`, WINDOW: `Window`, FAN: `Fan`, LIGHTS: `Lights and switches`, KITCHEN: `Kitchen`, TAPS: `Taps`, BATHROOM: `Bathroom`, OTHER: `Other things` }, v, v),
 };
 export const hi: typeof en = {
   tagline: "आपके फ़्लैट के बिल, भुगतान, शिकायतें और सूचनाएँ — एक ही जगह।",
@@ -898,6 +904,12 @@ export const hi: typeof en = {
   policeSubmit: "आवेदन जमा करें",
   policeSubmitted: "आवेदन जमा हो गया।",
   back: "पीछे",
+  roomPhotos: "कमरे की फ़ोटो",
+  roomPhotosHelp: "आप और मालिक एक ही फ़ोटो देखते हैं। इनसे पता चलता है कि आपके आने पर कमरा कैसा था।",
+  roomIn: "आपके आने पर",
+  roomOut: "आपके जाने पर",
+  roomNone: "फ़ोटो नहीं है",
+  roomPlace: (v: V) => pick({ WALLS: `दीवारें`, FLOOR: `फ़र्श`, DOOR: `दरवाज़ा और ताला`, WINDOW: `खिड़की`, FAN: `पंखा`, LIGHTS: `लाइट और स्विच`, KITCHEN: `रसोई`, TAPS: `नल`, BATHROOM: `बाथरूम`, OTHER: `दूसरी चीज़ें` }, v, v),
 };
 export const mr: typeof en = {
   tagline: "तुमच्या फ्लॅटची बिले, पेमेंट, तक्रारी आणि सूचना — एकाच ठिकाणी.",
@@ -1346,4 +1358,10 @@ export const mr: typeof en = {
   policeSubmit: "अर्ज जमा करा",
   policeSubmitted: "अर्ज जमा झाला.",
   back: "मागे",
+  roomPhotos: "खोलीचे फोटो",
+  roomPhotosHelp: "तुम्ही आणि मालक एकच फोटो पाहता. तुम्ही आलात तेव्हा खोली कशी होती हे त्यातून कळते.",
+  roomIn: "तुम्ही आलात तेव्हा",
+  roomOut: "तुम्ही गेलात तेव्हा",
+  roomNone: "फोटो नाही",
+  roomPlace: (v: V) => pick({ WALLS: `भिंती`, FLOOR: `फरशी`, DOOR: `दरवाजा आणि कुलूप`, WINDOW: `खिडकी`, FAN: `पंखा`, LIGHTS: `लाईट आणि स्विच`, KITCHEN: `स्वयंपाकघर`, TAPS: `नळ`, BATHROOM: `बाथरूम`, OTHER: `इतर वस्तू` }, v, v),
 };

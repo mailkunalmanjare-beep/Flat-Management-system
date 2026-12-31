@@ -4,6 +4,7 @@ import { accountRoutes } from "../_shared/account.ts";
 import { agreementRoutes } from "../_shared/agreement.ts";
 import { billingRoutes } from "../_shared/billing.ts";
 import { fileRoutes } from "../_shared/files.ts";
+import { caretakerRoutes } from "../_shared/caretaker.ts";
 import { complaintRoutes } from "../_shared/complaint.ts";
 import { createApp, type Env } from "../_shared/http.ts";
 import { meterRoutes } from "../_shared/meter.ts";
@@ -19,12 +20,13 @@ import { proofRoutes } from "../_shared/proof.ts";
 import { propertyRoutes } from "../_shared/property.ts";
 import { razorpayRoutes } from "../_shared/razorpay.ts";
 import { reportRoutes } from "../_shared/report.ts";
+import { roomRoutes } from "../_shared/room.ts";
 import { residentRoutes } from "../_shared/resident.ts";
 
-export const app = createApp(/^\/api\/(health|v1\/(flats\/import-template|resident\/login))$/);
+export const app = createApp(/^\/api\/(health|v1\/(flats\/import-template|(resident|caretaker)\/login))$/);
 app.get("/api/health", (c) => c.json({ status: "UP" }));
 const v1 = new Hono<Env>();
 const modules = [accountRoutes, fileRoutes, platformRoutes, propertyRoutes, occupantRoutes, billingRoutes, paymentRoutes, noticeRoutes, razorpayRoutes,
-  proofRoutes, complaintRoutes, reportRoutes, residentRoutes, policeRoutes, agreementRoutes, meterRoutes, registerRoutes, speechRoutes, opsRoutes];
+  proofRoutes, complaintRoutes, reportRoutes, residentRoutes, policeRoutes, agreementRoutes, meterRoutes, registerRoutes, speechRoutes, opsRoutes, caretakerRoutes, roomRoutes];
 for (const add of modules) add(v1);
 app.route("/api/v1", v1);

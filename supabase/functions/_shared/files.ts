@@ -3,7 +3,7 @@ import type { Hono } from "npm:hono@4.13.27";
 import { admin, ApiException, body, type Env, env, fail, invalid, member, notFound, supabaseUrl } from "./http.ts";
 import { int, need, obj, text } from "./valid.ts";
 
-export const KINDS = ["documents", "complaints", "expenses", "profiles", "logos", "proofs", "qr", "police", "agreements", "meters", "properties", "notices"];
+export const KINDS = ["documents", "complaints", "expenses", "profiles", "logos", "proofs", "qr", "police", "agreements", "meters", "properties", "notices", "rooms"];
 /** Voice notes (P1-VOICE-01): what phones and browsers record; only complaints and notices take them. */
 export const AUDIO: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3" };
 const TYPES: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", ...AUDIO };

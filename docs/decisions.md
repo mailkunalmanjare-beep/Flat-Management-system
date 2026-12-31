@@ -387,6 +387,14 @@
 - **Alternatives:** A balance column on the tenant (can drift from the payments); making the future bills at once (light and other bills are not known yet).
 - **Consequences:** Income of the month can be higher than its bills. Too much typed by mistake is still refused unless the app sends `advance: true`. Tenants cannot pay an advance online or by screenshot; the owner records it.
 
+### ADR-054 — A caretaker is a role with its own few endpoints, not an owner with things hidden
+
+- **Date:** 2026-12-31 · **Status:** Accepted
+- **Context:** Owners let a caretaker collect cash and read meters, but must not show them profit or let them delete. The apps read most tables directly through RLS, so hiding buttons would protect nothing.
+- **Decision:** `users.role = 'CARETAKER'`. No RLS policy names it, so a caretaker reads no table except their own user row. Everything they need comes from `/caretaker/*` (`withRole(["CARETAKER"])`), limited to `caretakers.property_ids` (null = all); owner and tenant endpoints refuse them. Login is mobile number + a password made by the server (hash only, 5 wrong tries lock it for 15 minutes), as for tenants. `payments.created_by` says who took the money. Removing a caretaker ends the login at once and keeps the user row for that name.
+- **Alternatives:** The planned `SUB_ADMIN` with permission tables (P3): every policy and screen would need the checks. Hiding menus only: not safe.
+- **Consequences:** A new caretaker ability needs an endpoint of its own. UPI, advance rent, reversals, changed meters and complaint status stay with the owner.
+
 ## Template
 
 ```markdown

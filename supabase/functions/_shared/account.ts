@@ -79,6 +79,7 @@ export function accountRoutes(app: Hono<Env>) {
   });
   app.get("/me", async (c) => c.json(await me(c)));
   app.put("/me", async (c) => {
+    if (c.get("account")?.role === "CARETAKER") fail(403, "FORBIDDEN", "Ask the owner to change your name or number"); // the owner knows them by it
     const r = await body(c, PROFILE), sub = c.get("claims").sub;
     const taken = () => fail(409, "PHONE_TAKEN", TAKEN, "phone");
     await tx(sub, async (sql) => {

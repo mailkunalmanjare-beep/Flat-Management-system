@@ -2,6 +2,7 @@
 // Long names and large amounts on purpose: they show what does not fit.
 import { addDays, isoDate, today } from '../core/format';
 import type { Rec } from '../core/money';
+import { CARETAKER } from './caretaker';
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
 const _ago = (days: number) => new Date(Date.now() - days * 864e5).toISOString(), _day = (days: number) => addDays(today(), days);
@@ -241,6 +242,9 @@ export const ownerTables: Tables = {
     {'charge_type': 'MAINTENANCE', 'description': 'Society maintenance and common area electricity', 'qty': 1, 'rate': 3500, 'amount': 3500},
     {'charge_type': 'WATER', 'description': 'Water', 'qty': 12, 'rate': 45.5, 'amount': 546},
   ],
+  'caretakers': [{ 'id': CARETAKER.id, 'name': CARETAKER.name, 'phone': CARETAKER.phone, 'propertyIds': ['prop1'], 'lastLoginAt': _ago(0), 'createdAt': _ago(40) }],
+  'users': [{ 'id': CARETAKER.id, 'name': CARETAKER.name, 'role': 'CARETAKER' }],
+  'room_photos': [['IN', 'WALLS'], ['IN', 'FAN'], ['IN', 'TAPS'], ['OUT', 'WALLS']].map(([stage, place]) => ({ 'id': `${stage}-${place}`, 'lease_id': 'lease0', 'occupant_id': 'occ0', stage, place, 'file_key': `room/${place}/${stage}`, 'created_at': _ago(stage === 'IN' ? 190 : 0) })),
   'payments': [
     ...range(0, 4).map((k) => (
       {
@@ -249,7 +253,8 @@ export const ownerTables: Tables = {
         'flat_id': 'flat31',
         'type': k == 3 ? 'REVERSAL' : 'INVOICE',
         'amount': 129046,
-        'mode': k % 2 === 0 ? 'UPI' : 'BANK',
+        'mode': k === 1 ? 'CASH' : k % 2 === 0 ? 'UPI' : 'BANK',
+        'created_by': k === 1 ? CARETAKER.id : null,
         'source': 'MANUAL',
         'paid_at': `${_month(k)}-04T10:15:00Z`,
         'receipt_no': k == 3 ? null : `RCT/2026/00${30 - k}`,
@@ -549,6 +554,9 @@ export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}):
     return { id };
   }
   if (method === 'DELETE' && /^\/occupants\/[^/]+$/.test(path)) { l.occupants = l.occupants.filter((o) => o.id !== path.split('/')[2]); return {}; }
+  const room = /^\/leases\/([^/]+)\/room-photos$/.exec(path);
+  if (room) { const id = 'room' + ++made; l.room_photos.push({ id, lease_id: room[1], stage: b.stage, place: b.place, file_key: b.fileKey, created_at: new Date().toISOString() }); return { id }; }
+  if (path.startsWith('/room-photos/')) { l.room_photos = l.room_photos.filter((x) => x.id !== path.split('/')[2]); return {}; }
   if (path === '/settings/message-language') { l.org_settings[0].message_language = b.language; return {}; }
   if (path === '/notices/translate') return ({ en: { title: 'Water supply', body: 'There will be no water tomorrow from 10 to 2.' }, hi: { title: 'पानी की सूचना', body: 'कल 10 से 2 बजे तक पानी नहीं आएगा।' }, mr: { title: 'पाण्याची सूचना', body: 'उद्या 10 ते 2 पर्यंत पाणी येणार नाही.' } } as Rec)[b.to];
   if (path === '/settings/electricity-rate') { l.org_settings[0].electricity_rate = Number(b.rate); return {}; }

@@ -21,20 +21,22 @@ import { advanceDialog } from './advance';
 import { ProofList } from './proofs';
 import { reminded } from './todo';
 import { FlatDialog } from './properties';
-import { ask, BigContact, complaintTone, depositLabel, Fact, Facts, flatLabel, Frame, Go, invoiceTone, Load, monthWord, one, openPdf, openStored, Page, Section, Status, t, trackerLabels, useActions, useOwner, write } from './ui';
+import { use } from '../core/store';
+import { ask, BigContact, complaintTone, counts, depositLabel, Fact, Facts, flatLabel, Frame, Go, invoiceTone, Load, monthWord, one, openPdf, openStored, Page, Section, Status, t, trackerLabels, useActions, useOwner, write } from './ui';
 
 async function load(id: string) {
   const f = (await row(db.from('flats').select('id,property_id,block_id,number,floor,type,area_sqft,status,reminders_enabled,reminder_offsets,properties(name),blocks(name)').eq('id', id).single()))!;
-  const [blocks, people, leases, charges, invoices, payments, complaints, documents, balance, advances] = await Promise.all([
+  const [blocks, people, leases, charges, invoices, payments, complaints, documents, balance, advances, room] = await Promise.all([
     rows(db.from('blocks').select('id,name').eq('property_id', f.property_id).order('name')), rows(db.from('occupants').select().eq('flat_id', id).is('deleted_at', null).order('created_at')),
     rows(db.from('leases').select('*,occupants(name),deposits(*)').eq('flat_id', id).is('deleted_at', null).order('start_date', { ascending: false })), rows(db.from('flat_charges').select().eq('flat_id', id).is('deleted_at', null).order('active_from')),
     rows(db.from('invoices').select().eq('flat_id', id).order('issue_date', { ascending: false }).limit(100)), rows(db.from('payments').select().eq('flat_id', id).order('paid_at', { ascending: false }).limit(100)),
     rows(db.from('complaints').select().eq('flat_id', id).is('deleted_at', null).order('created_at', { ascending: false })), rows(db.from('occupant_documents').select('*,occupants!inner(flat_id,name)').eq('occupants.flat_id', id).order('created_at')),
     rows(db.from('v_flat_balance').select().eq('flat_id', id)), rows(db.from('v_advance').select('flat_id,left_amount').eq('flat_id', id)),
+    rows(db.from('room_photos').select('id,stage,lease_id,leases!inner(flat_id)').eq('leases.flat_id', id)),
   ]);
   const living = people.filter((o) => o.status === 'ACTIVE'), tenants = living.filter((o) => o.kind === 'TENANT'), lease = leases.find((l) => l.status === 'ACTIVE') ?? null;
   const familyPhoto = documents.filter((x) => x.doc_type === 'FAMILY_PHOTO' && !x.deleted_at && living.some((o) => o.id === x.occupant_id)).at(-1) ?? null;
-  return { f, familyPhoto, blocks, living, tenants, leases, lease, charges, invoices, payments, complaints, documents, balance: balance[0] ?? null, /** P1-PAY-11: advance rent still kept */ advance: advances.reduce((n, a) => n + num(a.left_amount), 0), leaseMissing: !lease && tenants.length > 0 };
+  return { f, familyPhoto, blocks, living, tenants, leases, lease, /** P1-OCC-12: photos of the room for this lease */ room: room.filter((x) => x.lease_id === lease?.id).length, charges, invoices, payments, complaints, documents, balance: balance[0] ?? null, /** P1-PAY-11: advance rent still kept */ advance: advances.reduce((n, a) => n + num(a.left_amount), 0), leaseMissing: !lease && tenants.length > 0 };
 }
 type Data = Awaited<ReturnType<typeof load>>;
 type Tab = { d: Data; reload: () => Promise<void> };
@@ -112,6 +114,7 @@ function PhoneFlat({ d, after, property, chip, pay, takeAdvance, edit, go }: { d
           {takeAdvance && <Btn kind="outlined" icon="savings_outlined" label={t.takeAdvance} testID="takeAdvance" onPress={takeAdvance} />}
         </Card>
       )}
+      {d.lease && (d.room ? null : <RoomCard d={d} />)}
       {takesFamily(d) && (
         <Card pad={0}>
           <View style={{ padding: 14, paddingBottom: 6 }}><T w={600}>{t.familyMembers}</T></View>
@@ -119,12 +122,18 @@ function PhoneFlat({ d, after, property, chip, pay, takeAdvance, edit, go }: { d
           <View style={{ padding: 14, paddingTop: 8 }}><Btn kind="outlined" icon="person_add_alt" testID="addMember" label={t.addMember} onPress={() => after(member(d))} /></View>
         </Card>
       )}
-      <Card pad={0}>{rows.map(([icon, label, sub], i) => <View key={label}>{i > 0 && line}<Go icon={icon} label={label} sub={sub} onPress={() => go(tabs[i])} /></View>)}{line}<Go icon="edit_outlined" label={t.editFlat} onPress={edit} /></Card>
+      <Card pad={0}>{rows.map(([icon, label, sub], i) => <View key={label}>{i > 0 && line}<Go icon={icon} label={label} sub={sub} onPress={() => go(tabs[i])} /></View>)}{d.lease && <>{line}<RoomRow d={d} /></>}{line}<Go icon="edit_outlined" label={t.editFlat} onPress={edit} /></Card>
     </>
   );
 }
 /** P1-OCC-10: tap to see all of it. */
 const FamilyPhoto = ({ d, height }: { d: Data; height: number }) => d.familyPhoto && <Pressable role="button" aria-label={t.enumLabel('FAMILY_PHOTO')} onPress={() => void write(() => openStored(d.familyPhoto!.file_key))}><PropertyPhoto photo={d.familyPhoto.file_key} name={d.familyPhoto.occupants?.name ?? ''} icon="family_restroom" testID="familyPhoto" height={height} style={{ borderRadius: R.md }} /></Pressable>;
+/** P1-OCC-12: asked once per tenant, until the first photo is there. */
+function RoomCard({ d }: { d: Data }) {
+  const { nav } = useOwner();
+  return <Card testID="roomCard" gap={12}><Row gap={12}><IconTile n="photo_camera" size={46} /><View style={{ flex: 1 }}><T s={16} w={600}>{t.roomAsk}</T><T s={13} c={C.textMuted}>{t.roomAskHelp}</T></View></Row><Btn testID="roomStart" icon="photo_camera" label={t.roomStart} onPress={() => nav.push('/room-photos/' + d.lease!.id)} /></Card>;
+}
+function RoomRow({ d }: { d: Data }) { const { nav } = useOwner(); return <Go icon="photo_camera" label={t.roomPhotos} sub={d.room ? t.roomCount(d.room) : t.roomNone} onPress={() => nav.push('/room-photos/' + d.lease!.id)} />; }
 const dayLabel = (o: number) => (o === 0 ? t.onDueDay : o < 0 ? t.daysBefore(-o) : t.daysAfter(o));
 function Overview({ d, reload }: Tab) {
   const { f, lease } = d, now = new Date(), [picked, setYear] = useState(now.getFullYear());
@@ -165,7 +174,7 @@ function ReminderDays({ id, now, close }: { id: string; now: number[] | null; cl
 }
 
 function Lease({ d, reload }: Tab) {
-  const { f, lease } = d, house = houseLabel(lease, d.tenants.length), phone = usePhone(), deposit = one(lease?.deposits), after = async (p: Promise<unknown>) => { if (await p) await reload(); };
+  const { nav } = useOwner(), { f, lease } = d, house = houseLabel(lease, d.tenants.length), phone = usePhone(), deposit = one(lease?.deposits), after = async (p: Promise<unknown>) => { if (await p) await reload(); };
   return (
     <>
       <Section title={t.occupants}>{takesFamily(d) && <Btn kind="outlined" icon="person_add_alt" testID="addMember" label={t.addMember} onPress={() => void after(member(d))} />}{lease?.household !== 'FAMILY' && <Btn kind="outlined" icon="person_add_alt" label={t.addOccupant} onPress={() => void after(occupantDialog({ flatId: f.id }))} />}</Section>
@@ -178,7 +187,7 @@ function Lease({ d, reload }: Tab) {
       })}
       <Section title={t.tabLease}>
         {!lease ? <Btn icon="description_outlined" label={t.newLease} onPress={() => void after(leaseDialog({ flatId: f.id, occupants: d.living.filter((o) => o.kind !== 'FAMILY') }))} /> : (
-          <><Btn kind="outlined" icon="edit_outlined" label={t.edit} onPress={() => void after(leaseDialog({ flatId: f.id, lease }))} /><Btn danger icon="logout" label={t.moveOut} onPress={() => void after(moveOutDialog(lease))} /></>
+          <><Btn kind="outlined" icon="edit_outlined" label={t.edit} onPress={() => void after(leaseDialog({ flatId: f.id, lease }))} /><Btn danger icon="logout" label={t.moveOut} onPress={() => void after(moveOutDialog(lease, () => nav.push('/room-photos/' + lease.id)))} /></>
         )}
       </Section>
       {!lease ? <Card><T>{d.leaseMissing ? t.tenantNoLease(d.tenants[0].name) : t.noLease}</T></Card> : (
@@ -187,6 +196,7 @@ function Lease({ d, reload }: Tab) {
           <Fact label={t.paymentDay} value={ordinal(lease.due_day)} /><Fact label={t.graceDays} value={String(lease.grace_days)} /><Fact label={t.rentIncrease} value={`${num(lease.rent_increase_pct)}%`} />
         </Facts></Card>
       )}
+      {lease && !phone && (d.room ? <Card pad={0}><RoomRow d={d} /></Card> : <RoomCard d={d} />)}
       {lease && deposit && (
         <>
           <Section title={t.deposit}>
@@ -209,7 +219,7 @@ function Lease({ d, reload }: Tab) {
       )}
       <Section title={t.history} />
       <Table phoneTrailing={4} columns={[t.occupant, t.startDate, t.endDate, t.monthlyRent, t.status, '']} numeric={[3]}
-        rows={d.leases.map((l) => [l.occupants?.name ?? '—', fmtDate(l.start_date), fmtDate(l.ended_on ?? l.end_date), inr(l.monthly_rent), t.enumLabel(l.status), l.status === 'ENDED' ? <Btn kind="text" small label={t.settlement} onPress={() => openPdf(`/leases/${l.id}/settlement`, 'settlement')} /> : null])} />
+        rows={d.leases.map((l) => [l.occupants?.name ?? '—', fmtDate(l.start_date), fmtDate(l.ended_on ?? l.end_date), inr(l.monthly_rent), t.enumLabel(l.status), l.status === 'ENDED' ? <Row><IconBtn n="photo_camera" label={t.roomPhotos} onPress={() => nav.push('/room-photos/' + l.id)} /><Btn kind="text" small label={t.settlement} onPress={() => openPdf(`/leases/${l.id}/settlement`, 'settlement')} /></Row> : null])} />
     </>
   );
 }
@@ -241,11 +251,12 @@ export function InvoiceTable({ list, flats }: { list: Rec[]; flats?: boolean }) 
 }
 /** Receipt PDF, and reverse for what was typed in by hand. */
 export function PaymentTable({ list, reload, flats }: { list: Rec[]; reload: () => Promise<void>; flats?: boolean }) {
+  const takers = use(counts).takers;
   if (!list.length) return <EmptyState icon="payments_outlined" message={t.noPayments} />;
   const reversed = new Set(list.map((p) => p.reverses_payment_id).filter(Boolean)), n = flats ? 1 : 0;
   return (
     <Table phoneTitle={flats ? 2 : 0} phoneTrailing={4 + n} columns={[t.date, t.receiptNo, ...(flats ? [t.flat] : []), t.type, t.mode, t.amount, '']} numeric={[4 + n]}
-      rows={list.map((p) => [fmtDate(toDate(p.paid_at)), p.receipt_no ?? '—', ...(flats ? [flatLabel(p.flats)] : []), t.enumLabel(p.type) + (reversed.has(p.id) ? ` · ${t.enumLabel('REVERSED')}` : ''), t.enumLabel(p.mode), (['REVERSAL', 'REFUND'].includes(p.type) ? '− ' : '') + inr(p.amount, true), (
+      rows={list.map((p) => [fmtDate(toDate(p.paid_at)), p.receipt_no ?? '—', ...(flats ? [flatLabel(p.flats)] : []), t.enumLabel(p.type) + (reversed.has(p.id) ? ` · ${t.enumLabel('REVERSED')}` : ''), takers[p.created_by] ? <View><T>{t.enumLabel(p.mode)}</T><T s={12} w={500} c={C.primaryDark}>{t.takenBy(takers[p.created_by])}</T></View> : t.enumLabel(p.mode), (['REVERSAL', 'REFUND'].includes(p.type) ? '− ' : '') + inr(p.amount, true), (
         <Row>
           {p.receipt_no && <IconBtn n="picture_as_pdf_outlined" label={t.receipt} onPress={() => openPdf(`/payments/${p.id}/receipt`, p.receipt_no)} />}
           {p.source === 'MANUAL' && ['INVOICE', 'DEPOSIT', 'ADVANCE'].includes(p.type) && !['DEPOSIT', 'ADVANCE'].includes(p.mode) && !reversed.has(p.id) && <IconBtn n="undo" label={t.reverse} onPress={() => void reverseDialog(p).then((ok) => (ok ? reload() : undefined))} />}

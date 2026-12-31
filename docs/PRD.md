@@ -145,6 +145,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-OCC-09 | Bring in an old register: photo of a page or Excel file → AI proposes rows (flat, tenant, mobile, family, rent, deposit, start) → owner corrects every row → Add all (each row saved on its own; rent makes a lease, only this month is billed) | Should |
 | P1-OCC-10 | Add tenant for a family (with a family photo) or for bachelors: any number of people with their details and Aadhaar, PAN and photo, one of them chosen as the payer of the rent | Must |
 | P1-OCC-11 | Family members of a tenant: name, relation to the main person, optional mobile number, Aadhaar, PAN, photo and another document; when adding the tenant or later on the flat's page (add, correct, remove) | Must |
+| P1-OCC-12 | Room photos by place (walls, floor, door, window, fan, lights, kitchen, taps, bathroom, other) when the tenant comes and when they leave, side by side; the tenant sees them too | Must |
 | P1-VOICE-01 | Voice for people who type slowly or cannot read: 🎤 Speak turns speech (Hindi, Marathi, English, mixed) into text in the complaint description, the notice message and the expense note; a tenant can add a voice note (≤ 2 min) to a complaint and an owner can send a notice as a voice message; the other side plays it. Recordings are private files; only the tenants of the notice's flats can play a voice notice. | Phase 1 |
 | P1-I18N-01 | The owner app in English, Hindi and Marathi, chosen on the login page, in More or in Settings, and remembered on the device | Must |
 
@@ -251,6 +252,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-RPT-04 | Export every report to PDF and Excel | Must |
 | P1-RPT-05 | Reports as charts: an overview of the last 1, 3, 6 or 12 months for all or one property, and a chart above the entries of every report | Must |
 | P1-RPT-06 | "To do today" on Home: people to remind, payments to check, complaints, meters to read, leases ending; each line opens its page | Must |
+| P1-CTK-01 | Caretaker login: takes cash with a receipt, reads meters, sees open complaints, for all or chosen properties; never sees income, expenses or reports and deletes nothing; the owner sees who took each payment | Must |
 
 **AC**
 - Dashboard loads in under 2 seconds for an organization with 500 flats.
