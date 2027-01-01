@@ -31,10 +31,10 @@ const PATHS = ['/', '/late', '/leases-ending', '/collection', '/flats', '/proper
   '/expenses', '/reports', '/police', '/agreements', '/agreements/owner', '/agreements/apply?flat=flat31', '/settings', '/security'];
 /** What to tap on a page, in order, and a text that must be there afterwards. */
 const TAPS: [path: string, taps: string[], then: string | RegExp][] = [
-  ['/properties', [t.addProperty], t.propertyName], ['/properties/prop1', [t.addFlats], 'Add another wing or block'], ['/flats/flat31', ['Lease'], t.moveOut], ['/flats/flat31', ['Charges'], 'Add charge'], ['/flats/flat31', ['Invoices'], 'INV/2026/0040'],
+  ['/properties', [t.addProperty], t.propertyName], ['/properties/prop1', [t.addFlats], 'Add another wing or block'], ['/flats/flat31', ['Lease'], t.moveOut], ['/flats/flat31', ['Charges'], 'Add charge'], ['/flats/flat31', ['Bills'], 'INV/2026/0040'],
   ['/flats/flat31', ['Payments'], 'RCT/2026/0030'], ['/flats/flat31', ['Complaints'], 'Kitchen sink is leaking and the cabinet below is wet'], ['/flats/flat31', ['Edit flat'], 'Flat number'], ['/flats/flat31', ['Charges', 'Add charge'], t.chargeType],
   ['/flats/flat31', ['Lease', 'Add tenant'], t.fullName], ['/flats/flat31', ['Lease', 'Move out'], t.moveOut], ['/flats/flat34', ['Add lease'], /^(Monthly rent \*?|Monthly rent|Who is the tenant\?)$/], ['/occupants', ['Add tenant'], /^(Flat|Which flat\?)$/],
-  ['/invoices', ['Generate now'], t.month], ['/invoices', ['Ad hoc invoice'], 'Flat'], ['/invoices/inv0', ['Record payment'], 'Amount'], ['/payments', ['To approve (2)'], /UTR 412345678901/], ['/complaints', ['New complaint'], 'Title'],
+  ['/invoices', [t.generateInvoices], t.month], ['/invoices', [t.adhocInvoice], 'Flat'], ['/invoices/inv0', ['Take money'], 'Amount'], ['/payments', ['To approve (2)'], /UTR 412345678901/], ['/complaints', ['New complaint'], 'Title'],
   ['/residents', ['Invite tenant'], /^(Flat|Which flat\?)$/], ['/residents', ['Lease requests'], 'We would like to stay one more year with the same rent.'], ['/notices', ['New notice'], 'Title'], ['/notices', ['Messages log'], '+919822010001'],
   ['/expenses', ['Add expense'], 'How much did you spend?'], ['/police', ['Priyanka Raghunathan Deshmukh'], /Haveli/], ['/agreements', ['Priyanka Raghunathan Deshmukh'], 'Ramesh Chandrakant Patil'], ['/settings', ['Billing rules'], t.dueDay], ['/settings', ['Subscription'], 'Professional'], ['/settings', ['Audit log'], 'Invoice'],
 ];
@@ -67,7 +67,7 @@ describe.each([[320, 1.3], [360, 1], [600, 1], [1280, 1], [1500, 1.3]])('at %i p
     const bad: unknown[] = [];
     for (const [path, taps, then] of TAPS) {
       await open(path, width, scale);
-      for (const x of taps) await tapText(width < 700 ? ({ 'Add lease': 'Add rent', Invoices: t.billsRowHelp } as Rec)[x] ?? x : x);
+      for (const x of taps) await tapText(width < 700 ? ({ 'Add lease': 'Add rent', Bills: t.billsRowHelp } as Rec)[x] ?? x : x);
       if (!has(then) && !(typeof then === 'string' && has(then + ' *'))) bad.push([path, taps, then]);
     }
     expect(bad).toEqual([]);

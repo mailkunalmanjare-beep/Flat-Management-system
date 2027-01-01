@@ -532,7 +532,7 @@ export const ownerDashboard: Rec = {
 };
 
 /** A copy that the demo may change. */
-export const sampleOwner = (): Tables => ({ ...ownerTables, ...JSON.parse(JSON.stringify({ properties: ownerTables.properties, blocks: ownerTables.blocks, flats: ownerTables.flats, meter_readings: ownerTables.meter_readings, org_settings: ownerTables.org_settings })) });
+export const sampleOwner = (): Tables => ({ ...ownerTables, ...JSON.parse(JSON.stringify({ properties: ownerTables.properties, blocks: ownerTables.blocks, flats: ownerTables.flats, meter_readings: ownerTables.meter_readings, invoices: ownerTables.invoices, org_settings: ownerTables.org_settings })) });
 let made = 0;
 /** Adds, changes or deletes a property, block or flat in the sample, with the server's main refusals (property.ts). null = some other request. */
 export function ownerSave(l: Tables, method: string, path: string, b: Rec = {}): Rec | null {

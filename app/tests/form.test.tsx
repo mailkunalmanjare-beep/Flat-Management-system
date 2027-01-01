@@ -27,7 +27,7 @@ test('on a phone a list opens from the bottom with its question on top; a tap ch
   expect(screen.queryByTestId('sheet')).toBeNull(); expect(screen.getByTestId('category')).not.toHaveTextContent('Choose');
 });
 test('how it was paid is one tap', async () => {
-  await open('/flats/flat31', 'Record payment');
+  await open('/flats/flat31', 'Take money');
   await act(async () => { fireEvent.press(screen.getByTestId('choice-CASH')); });
   expect(screen.getByTestId('choice-CASH').props['aria-checked'] ?? screen.getByTestId('choice-CASH').props.accessibilityState?.checked).toBe(true);
   expect(screen.queryByTestId('mode')).toBeNull();

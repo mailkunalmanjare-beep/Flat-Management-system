@@ -111,7 +111,7 @@ function Round({ month, done, of }: { month: string; done: number; of: number })
   );
 }
 /** A large number that also picks the list below it. */
-const Count = ({ n, label, color, money, on, onPress, testID }: { n: number; label: string; color: string; money: number; on: boolean; onPress: () => void; testID: string }) => (
+export const Count = ({ n, label, color, money, on, onPress, testID }: { n: number | string; label: string; color: string; money: number; on: boolean; onPress: () => void; testID: string }) => (
   <Pressable testID={testID} role="button" aria-selected={on} onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 92, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: R.lg, borderWidth: 2, borderColor: on ? C.primary : 'transparent', backgroundColor: on ? C.primarySoft : C.surface, opacity: pressed ? 0.7 : 1 })}>
     <T s={26} w={600} lh={1.15} c={color}>{n}</T><T s={13} w={500} center>{label}</T>{money > 0 && <T s={12} c={C.textMuted} max={1}>{inr(money)}</T>}
   </Pressable>
@@ -168,7 +168,7 @@ const Step = ({ n, ok, title, sub, action }: { n: number; ok?: boolean; title: s
 );
 /** One meter. Not read: a tap opens the new reading. Read: the old ones. Not paid: take the money, call or remind. */
 function MeterRow({ f, view, read, open, takeMoney }: { f: Rec; view: View4; read: boolean; open: () => void; takeMoney: () => unknown }) {
-  const o = f.lease?.occupants, last = f.last as Rec | null, due = view === 'due', bill = due ? f.due : last?.amount;
+  const phone = usePhone(), o = f.lease?.occupants, last = f.last as Rec | null, due = view === 'due', bill = due ? f.due : last?.amount;
   return (
     <View>
       <Pressable testID={'meter' + f.id} role="button" onPress={open} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 14, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
@@ -180,7 +180,7 @@ function MeterRow({ f, view, read, open, takeMoney }: { f: Rec; view: View4; rea
         {due || read ? bill != null && <Col gap={2} style={{ alignItems: 'flex-end' }}><T s={due ? 18 : undefined} w={600} c={due ? C.danger : undefined}>{inr(bill)}</T>{!due && last?.invoices && <Status s={last.invoices.status} tone={invoiceTone} />}</Col>
           : <View style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: C.primarySoft }}><T s={14} w={600} c={C.primaryDark}>{t.mtrReadNow}</T></View>}
       </Pressable>
-      {due && <Row gap={8} style={{ paddingLeft: 14, paddingRight: 8, paddingBottom: 12 }}><Btn testID={'takeMoney' + f.id} icon="payments_outlined" label={t.ckTakeMoney} onPress={takeMoney} style={{ flex: 1 }} /><ContactButtons phone={o?.phone} name={o?.name ?? ''} message={(m) => m.mtrRemind(o?.name ?? '', flatLabel(f), inr(f.due))} /></Row>}
+      {due && <Row gap={8} style={{ paddingLeft: 14, paddingRight: 8, paddingBottom: 12 }}><Btn testID={'takeMoney' + f.id} icon="payments_outlined" label={t.ckTakeMoney} onPress={takeMoney} style={phone && { flex: 1 }} /><ContactButtons phone={o?.phone} name={o?.name ?? ''} message={(m) => m.mtrRemind(o?.name ?? '', flatLabel(f), inr(f.due))} /></Row>}
     </View>
   );
 }

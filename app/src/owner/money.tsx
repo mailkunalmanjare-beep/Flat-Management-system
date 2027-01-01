@@ -13,12 +13,12 @@ import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { usePage } from '../ui/routes';
 import { C, usePhone } from '../ui/theme';
-import { adhocDialog, cancelInvoiceDialog, generateDialog, paymentLinkDialog, recordPaymentDialog } from './billing_dialogs';
-import { InvoiceTable, PaymentTable } from './flat';
+import { cancelInvoiceDialog, paymentLinkDialog, recordPaymentDialog } from './billing_dialogs';
+import { PaymentTable } from './flat';
 import { KycChip } from './kyc';
 import { occupantDialog } from './occupant_dialogs';
 import { ProofList } from './proofs';
-import { amount, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, Page, PhoneActions, Section, Status, t, useActions, useOwner } from './ui';
+import { amount, ContactButtons, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, Page, PhoneActions, Section, Status, t, useActions, useOwner } from './ui';
 
 const FLAT = 'flats(number,property_id,blocks(name),properties(name))';
 /** Status chips above a list: one line to swipe on phones instead of three. */
@@ -83,18 +83,6 @@ export function OccupantRow({ o, onPress }: { o: Rec; onPress: () => void }) {
   );
 }
 
-/** P1-BILL: status filter, Generate now, ad hoc. */
-export function InvoicesScreen() {
-  const [status, setStatus] = useState<string | null>(null);
-  // ponytail: newest 300; add paging when an org passes that per filter
-  const q = useLoad(() => { const x = db.from('invoices').select(`*,${FLAT}`); return rows((status ? x.eq('status', status) : x).order('issue_date', { ascending: false }).order('invoice_no', { ascending: false }).limit(300)); }, 'invoices:' + status, { keep: true });
-  const generate = async () => { const list = await fetched(liveProperties); if (list && (await generateDialog(list))) await q.reload(); };
-  return (
-    <Frame title={t.navInvoices} actions={<><Btn kind="outlined" icon="receipt_outlined" label={t.adhocInvoice} onPress={() => void adhocDialog().then((ok) => (ok ? q.reload() : undefined))} /><Btn icon="auto_awesome_outlined" label={t.generateInvoices} onPress={() => void generate()} /></>}>
-      <Page><StatusChips values={[null, 'UNPAID', 'PARTIAL', 'OVERDUE', 'PAID', 'CANCELLED']} selected={status} onSelect={setStatus} /><Load of={q}>{(list) => <InvoiceTable list={list} flats />}</Load></Page>
-    </Frame>
-  );
-}
 /** Totals, lines, payments; record payment · link · PDF · cancel. */
 export function InvoiceScreen() {
   const { id } = usePage(), q = useLoad(async () => {
@@ -119,9 +107,9 @@ function InvoicePage({ i, items, payments, reload }: { i: Rec; items: Rec[]; pay
       <Page>
         <Card gap={16}>
           <Row gap={8}><View style={{ flex: 1 }}><T c={C.link} w={500} onPress={() => nav.push('/flats/' + i.flat_id)} style={{ paddingVertical: 6 }}>{[i.flats?.properties?.name, flatLabel(i.flats), i.occupants?.name].filter(Boolean).join(' · ')}</T></View><Status s={i.status} tone={invoiceTone} /></Row>
+          {open && <Row gap={8}><View style={{ flex: 1, minWidth: 0 }}><T s={13} c={C.textMuted}>{t.balance}</T><T s={32} w={600} lh={1.2} c={i.status === 'OVERDUE' ? C.danger : undefined}>{inr(num(i.total) - num(i.amount_paid), true)}</T></View><ContactButtons phone={i.occupants?.phone} name={i.occupants?.name ?? ''} message={(m) => (i.status === 'OVERDUE' ? m.overdueMessage(i.occupants?.name ?? '', inr(num(i.total) - num(i.amount_paid)), flatLabel(i.flats)) : m.billRemind(i.occupants?.name ?? '', inr(num(i.total) - num(i.amount_paid)), flatLabel(i.flats), fmtDate(i.due_date)))} /></Row>}
           <Facts>
             <Fact label={t.period} value={i.period ? fmtPeriod(i.period) : t.enumLabel(i.kind)} /><Fact label={t.issueDate} value={fmtDate(i.issue_date)} /><Fact label={t.dueDate} value={fmtDate(i.due_date)} /><Fact label={t.total} value={inr(i.total, true)} /><Fact label={t.paid} value={inr(i.amount_paid, true)} />
-            <Fact label={t.balance} value={inr(num(i.total) - num(i.amount_paid), true)} c={i.status === 'OVERDUE' ? C.danger : undefined} />
           </Facts>
           {i.cancel_reason && <T>{`${t.reason}: ${i.cancel_reason}`}</T>}
         </Card>

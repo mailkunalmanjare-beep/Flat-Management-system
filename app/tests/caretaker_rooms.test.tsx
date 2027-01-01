@@ -36,7 +36,7 @@ describe('the caretaker', () => {
   });
   test.each(['/reports', '/expenses', '/settings', '/caretakers', '/flats/flat31', '/payments'])('cannot open the owner page %s', async (path) => {
     await open(path);
-    expect([has('Profit'), has('Record payment'), has('Add expense'), has('Add caretaker')]).toEqual([false, false, false, false]);
+    expect([has('Profit'), has('Take advance rent'), has('Add expense'), has('Add caretaker')]).toEqual([false, false, false, false]);
     expect(demo.sent.filter((x) => x.method === 'GET' && /reports|expenses|caretakers$/.test(x.path))).toEqual([]);
   });
   test('takes cash, never more than is due, and sends the receipt', async () => {

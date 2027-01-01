@@ -21,7 +21,7 @@ afterEach(() => lang.set('en'));
 test('more than the bill: the owner sees that the extra is kept, and the tenant is told', async () => {
   await open('/invoices/inv0');
   const inv = demo.owner.invoices.find((i) => i.id === 'inv0')!, due = inv.total - inv.amount_paid;
-  await tapText('Record payment');
+  await tapText('Take money');
   expect(screen.queryByTestId('advanceNote')).toBeNull();
   await amount(String(due + 20000));
   expect([has('₹20,000.00 kept as advance rent'), has('It pays the next bills by itself.')]).toEqual([true, true]);
@@ -34,13 +34,13 @@ test('more than the bill: the owner sees that the extra is kept, and the tenant 
 });
 test('an ordinary payment is sent as before', async () => {
   await open('/invoices/inv0');
-  await tapText('Record payment'); await tap('save');
+  await tapText('Take money'); await tap('save');
   expect('advance' in body('/payments')).toBe(false);
 });
 test('a bill without a tenant still refuses more than its amount', async () => {
   Object.assign(demo.owner.invoices.find((i) => i.id === 'inv0')!, { occupant_id: null, occupants: null });
   await open('/invoices/inv0');
-  await tapText('Record payment'); await amount('99999999'); await tap('save');
+  await tapText('Take money'); await amount('99999999'); await tap('save');
   expect([body('/payments'), screen.queryByTestId('advanceNote')]).toEqual([undefined, null]);
 });
 test.each([360, 1280])('advance rent from the flat page: 3 months with one tap (%i px)', async (w) => {

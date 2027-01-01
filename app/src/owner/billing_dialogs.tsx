@@ -58,7 +58,7 @@ export async function adhocDialog() {
   return flats ? ask((close) => <AdhocDialog flats={flats} close={close} />) : false;
 }
 function AdhocDialog({ flats, close }: { flats: Rec[]; close: Close }) {
-  const phone = usePhone(), next = useRef(1), [lines, setLines] = useState([0]);
+  const phone = usePhone(), next = useRef(1), [lines, setLines] = useState([0]), [more, setMore] = useState(false); // the quantity only when asked
   const blank = (i: number) => ({ ['type' + i]: 'OTHER', ['desc' + i]: '', ['qty' + i]: '1', ['rate' + i]: '' });
   const f = useForm<Rec>(() => ({ flat: null, due: addDays(today(), 7), ...blank(0) }));
   const save = () => api.post('/invoices', { flatId: f.v.flat, dueDate: f.v.due, items: lines.map((i) => ({ chargeType: f.v['type' + i], description: f.v['desc' + i].trim(), qty: f.v['qty' + i].trim(), rate: amountOf(f.v['rate' + i]) })) });
@@ -67,13 +67,13 @@ function AdhocDialog({ flats, close }: { flats: Rec[]; close: Close }) {
       <FlatField f={f} flats={flats} /><DateField f={f} k="due" label={t.dueDate} />
       {lines.map((i, n) => {
         const type = <SelectField f={f} k={'type' + i} label={t.chargeType} options={options(['RENT', ...chargeTypes])} />, desc = <Field f={f} k={'desc' + i} label={t.description} rule={required} />;
-        const qty = <Field f={f} k={'qty' + i} label={t.qty} inputMode="decimal" rule={positive} />, rate = <Field f={f} k={'rate' + i} label={t.rate} prefix="₹" inputMode="decimal" rule={amount(true)} />;
+        const qty = more && <Field f={f} k={'qty' + i} label={t.qty} inputMode="decimal" rule={positive} />, rate = <Field f={f} k={'rate' + i} label={more ? t.rate : t.amount} prefix="₹" inputMode="decimal" rule={amount(true)} />;
         const remove = lines.length > 1 && <IconBtn n="close" label={t.remove} onPress={() => setLines(lines.filter((x) => x !== i))} />;
         return phone ? (
-          <Col key={i} gap={14}>{n > 0 && <Line />}<Row gap={4}><View style={{ flex: 1 }}>{type}</View>{remove}</Row>{desc}<Row top gap={12}><View style={{ flex: 2 }}>{qty}</View><View style={{ flex: 3 }}>{rate}</View></Row></Col>
-        ) : <Row key={i} top gap={8}><View style={{ width: 150 }}>{type}</View><View style={{ flex: 1 }}>{desc}</View><View style={{ width: 76 }}>{qty}</View><View style={{ width: 120 }}>{rate}</View>{remove}</Row>;
+          <Col key={i} gap={14}>{n > 0 && <Line />}<Row gap={4}><View style={{ flex: 1 }}>{type}</View>{remove}</Row>{desc}<Row top gap={12}>{qty && <View style={{ flex: 2 }}>{qty}</View>}<View style={{ flex: 3 }}>{rate}</View></Row></Col>
+        ) : <Row key={i} top gap={8}><View style={{ width: 150 }}>{type}</View><View style={{ flex: 1 }}>{desc}</View>{qty && <View style={{ width: 76 }}>{qty}</View>}<View style={{ width: 120 }}>{rate}</View>{remove}</Row>;
       })}
-      <Btn kind="text" icon="add" label={t.addLine} style={{ alignSelf: 'flex-start' }} onPress={() => { const i = next.current++; f.set(blank(i)); setLines([...lines, i]); }} />
+      <Row wrap gap={4}><Btn kind="text" icon="add" label={t.addLine} style={{ alignSelf: 'flex-start' }} onPress={() => { const i = next.current++; f.set(blank(i)); setLines([...lines, i]); }} />{!more && <Btn kind="text" icon="tune" label={t.mtrOptions} onPress={() => setMore(true)} />}</Row>
     </FormDialog>
   );
 }
