@@ -23,6 +23,7 @@ import { people } from '../src/owner/register';
 import { AiCheck, ProofCards } from '../src/owner/proofs';
 import { counts, OwnerCtx, parentOf } from '../src/owner/ui';
 import { openDialog } from '../src/ui/overlay';
+import { within } from '@testing-library/react-native';
 import { act, alerts, fireEvent, texts, newNav, screen, settle, show, signedIn, size, tap, tapText, type } from './kit';
 
 const PATHS = ['/', '/late', '/leases-ending', '/collection', '/flats', '/properties', '/properties/prop1', '/flats/flat31', '/flats/flat34', '/invoices', '/invoices/inv0', '/invoices/inv3', '/payments',
@@ -784,14 +785,15 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
   test('the upload fails (no network in the basement): typing still works', async () => {
     demo.answers['/files/upload-url'] = new Response(JSON.stringify({ code: 'X', message: 'Upload failed' }), { status: 500 });
     await open('/meters');
-    await tap('meterPhotoflat32');
+    await tap('meterflat32'); await tap('readingPhoto');
     expect(has(/could not be read/)).toBe(true);
     await type('reading', '8500'); await tap('save');
     expect(body('/meter-readings')).toMatchObject({ flatId: 'flat32', reading: '8500', photoKey: null });
   });
   test('a lower number is stopped until the meter is marked as changed', async () => {
     await open('/meters');
-    await tap('meterflat32'); await tap('typeReading');
+    await tap('meterflat32'); // one tap on a meter that is not read yet: the new reading, with the last number to compare
+    expect([has('Last number'), has('8412')]).toEqual([true, true]);
     await type('reading', '10'); await tap('save');
     expect([has(/Less than the last reading \(8412\)/), body('/meter-readings')]).toEqual([true, undefined]);
     await tap('newMeter'); await tap('save');
@@ -800,8 +802,9 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
   });
   test('typing goes from flat to flat; a reading far above the usual is questioned', async () => {
     await open('/meters');
-    expect([has('1 of 3 meters read'), has('To read (2)'), has('Not paid (2)'), has('Empty flats (10)')]).toEqual([true, true, true, true]);
-    await tap('meterType');
+    expect([has('1 of 3 meters read'), has('Empty flats (10)')]).toEqual([true, true]);
+    expect(['todo', 'done', 'due'].map((v) => within(screen.getByTestId('show-' + v)).getByText(/^\d+$/).props.children)).toEqual([2, 1, 2]);
+    await tap('meterflat32');
     expect(has('B Wing-302')).toBe(true);
     await type('reading', '8912'); await settle();
     expect(has(/500 units is much more than usual \(about 100\)/)).toBe(true);
@@ -821,6 +824,18 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
     await go('/'); await go('/meters');
     expect([has('Start in 3 steps'), has('Set the price of one unit')]).toEqual([true, true]);
   });
+  test('not paid: the money is taken right there, for that light bill', async () => {
+    await open('/meters');
+    await tap('show-due'); await tap('takeMoneyflat32');
+    expect(screen.getByTestId('amount').props.value).toBe('816.00');
+    await tap('save');
+    expect(body('/payments')).toMatchObject({ invoiceId: 'inv0', amount: '816.00' });
+  });
+  test('a meter that is read opens its old readings', async () => {
+    await open('/meters');
+    await tap('show-done'); await tap('meterflat31');
+    expect([screen.queryByTestId('typeReading') != null, screen.queryByTestId('reading')]).toEqual([true, null]);
+  });
   test('price per unit, stickers and deleting a mistake', async () => {
     await open('/meters');
     await tap('meterRate'); await type('rate', '7.25'); await tap('save');
@@ -828,7 +843,7 @@ describe('light bills (P3-OPR-06, ADR-049)', () => {
     await tap('meterStickers');
     expect(screen.getByTestId('printStickers')).toBeTruthy();
     await tapText('Close');
-    await tap('meterflat32'); await tap('deleteReading'); await tap('confirm');
+    await tap('meterflat32'); await tap('oldReadings'); await tap('deleteReading'); await tap('confirm');
     expect(demo.sent.at(-1)).toMatchObject({ method: 'DELETE', path: '/meter-readings/mr-flat32-0' });
   });
   test('main meter: the owner sees main − tenants, adds a reading and switches it in Settings', async () => {

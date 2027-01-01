@@ -8,14 +8,15 @@ import { api, db, row, rows } from '../core/session';
 import { use } from '../core/store';
 import { openUrl, pickPhoto, readQr, type Picked } from '../device';
 import { Art } from '../ui/art';
-import { Btn, Card, ChoiceChip, Col, EmptyState, IconBtn, IconTile, Line, Note, Row, T } from '../ui/base';
+import { Btn, Card, Col, EmptyState, IconBtn, IconTile, Line, Note, Row, T } from '../ui/base';
 import { MonthBars } from '../ui/data';
 import { Bind, Check, DateField, Field, FormDialog, Input, Select, useForm, type FormState } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
 import { act, Dialog, openDialog } from '../ui/overlay';
 import { C, FONT, R, usePhone } from '../ui/theme';
-import { amount, amountOf, ask, ContactButtons, counts, FieldRow, FlatField, flatLabel, flatWhere, Frame, invoiceTone, Load, openPdf, openStored, Page, refreshCounts, selectedProperty, Status, t, upload, write } from './ui';
+import { recordPaymentDialog } from './billing_dialogs';
+import { amount, amountOf, ask, ContactButtons, counts, FieldRow, FlatField, flatLabel, flatWhere, Frame, Go, invoiceTone, Load, openPdf, openStored, Page, refreshCounts, selectedProperty, Status, t, upload, write } from './ui';
 
 /** Hundredths, so units and money stay exact; NaN while the text is no number. */
 export const cents = (v: unknown) => (String(v ?? '').trim() === '' ? NaN : Math.round(Number(amountOf(String(v))) * 100));
@@ -25,7 +26,7 @@ const unit = (rate: unknown) => inr(rate, true).replace(/\.00$/, '');
 async function load() {
   const [flats, leases, settings, properties] = await Promise.all([
     // the newest readings of each flat
-    rows(db.from('flats').select('id,number,status,property_id,blocks(name),properties(name),meter_readings(id,reading,units,amount,read_on,invoices(id,status,total,amount_paid))').is('deleted_at', null).order('number')
+    rows(db.from('flats').select('id,number,status,property_id,blocks(name),properties(name),meter_readings(id,reading,units,amount,read_on,invoices(id,invoice_no,status,total,amount_paid,occupant_id))').is('deleted_at', null).order('number')
       .is('meter_readings.deleted_at', null).order('created_at', { referencedTable: 'meter_readings', ascending: false }).limit(6, { referencedTable: 'meter_readings' })),
     rows(db.from('leases').select('flat_id,start_date,occupants(name,phone)').eq('status', 'ACTIVE').is('deleted_at', null)), row(db.from('org_settings').select('electricity_rate').single()),
     rows(db.from('properties').select('id,name,main_meter,main_meter_readings(id,reading,units,read_on)').is('deleted_at', null).is('main_meter_readings.deleted_at', null)
@@ -40,10 +41,10 @@ const usualUnits = (f?: Rec) => { const u = ((f?.meter_readings ?? []) as Rec[])
 type View4 = 'todo' | 'done' | 'due' | 'empty';
 
 export function MetersScreen() {
-  const q = useLoad(load, 'meters', { keep: true });
-  return <Frame title={t.navMeters}><Load of={q}>{(d, reload) => <Meters {...d} reload={reload} />}</Load></Frame>;
+  const q = useLoad(load, 'meters', { keep: true }), photo = useRef<(() => unknown) | null>(null);
+  return <Frame title={t.navMeters} actions={q.data?.flats.length ? <Btn testID="meterPhoto" icon="photo_camera" label={t.mtrPhoto} onPress={() => photo.current?.()} /> : undefined}><Load of={q}>{(d, reload) => <Meters {...d} reload={reload} camera={photo} />}</Load></Frame>;
 }
-function Meters({ flats: all, rate, mains, reload }: { flats: Rec[]; rate: number | null; mains: Rec[]; reload: () => Promise<void> }) {
+function Meters({ flats: all, rate, mains, reload, camera }: { flats: Rec[]; rate: number | null; mains: Rec[]; reload: () => Promise<void>; /** The page's main button is outside this list. */ camera: { current: (() => unknown) | null } }) {
   const property = use(selectedProperty).id, flats = all.filter((f) => !property || f.property_id === property), [tab, setTab] = useState<View4>('todo'), [q, setQ] = useState('');
   const month = isoMonth(new Date()), read = (f: Rec) => !!f.last?.read_on.startsWith(month), lived = flats.filter((f) => f.lease);
   const lists: Record<View4, Rec[]> = { todo: lived.filter((f) => !read(f)), done: lived.filter(read), due: flats.filter((f) => f.due > 0), empty: flats.filter((f) => !f.lease) };
@@ -52,31 +53,28 @@ function Meters({ flats: all, rate, mains, reload }: { flats: Rec[]; rate: numbe
   const now = useRef({ all, rate, lists }); now.current = { all, rate, lists };
 
   const open = async (x: { photo?: Picked; flat?: string }) => {
-    const saved = await openDialog<Rec>((close) => <Reading {...x} flats={now.current.all} rate={now.current.rate} close={close} />);
+    const saved = await openDialog<Rec | 'old'>((close) => <Reading {...x} flats={now.current.all} rate={now.current.rate} close={close} />);
     if (!saved) return;
+    if (saved === 'old') return history(now.current.all.find((f) => f.id === x.flat)!);
     refreshCounts(); await reload();
     const left = now.current.lists.todo.filter((f) => f.id !== saved.flat.id), next = left[0];
-    await openDialog((close) => <Saved m={saved} left={left.length} next={next} close={() => close()} go={() => { close(); return x.photo ? photo(true) : void open({ flat: next.id }); }} />);
+    await openDialog((close) => <Saved m={saved} left={left.length} next={next} close={() => close()} go={() => { close(); return x.photo ? photo() : void open({ flat: next.id }); }} />);
   };
   /** The chooser must open inside the tap itself, or the browser blocks it. */
-  const photo = async (camera: boolean, flat?: string) => { const p = await pickPhoto(camera); if (p) void open({ photo: p, flat }); };
-  const history = async (f: Rec) => { if ((await openDialog<string>((close) => <History f={f} close={close} changed={reload} />)) === 'type') await open({ flat: f.id }); };
+  const photo = async () => { const p = await pickPhoto(true); if (p) void open({ photo: p }); };
+  camera.current = photo;
+  const history = async (f: Rec): Promise<void> => { if ((await openDialog<string>((close) => <History f={f} close={close} changed={reload} />)) === 'type') await open({ flat: f.id }); };
+  const takeMoney = async (f: Rec) => { const bills = (f.meter_readings as Rec[]).map((r) => r.invoices).filter((i) => owed(i) > 0); if (await recordPaymentDialog(bills[bills.length - 1])) await reload(); }; // the oldest bill first
   const setRate = async () => { if (await openDialog((close) => <Rate rate={rate} close={close} />)) await reload(); };
   const stickers = () => stickersDialog(all, property);
   if (!all.length) return <Page><EmptyState icon="bolt" message={t.mtrNoFlats} /></Page>;
 
-  const mine = flats.flatMap((f) => (f.meter_readings ?? []) as Rec[]).filter((r) => r.read_on.startsWith(month)), sum = (k: string) => mine.reduce((n, r) => n + num(r[k]), 0);
-  const chip = (v: View4, label: string) => (lists[v].length > 0 || v === 'todo' || v === 'done') && <ChoiceChip key={v} testID={'show-' + v} label={`${label} (${lists[v].length})`} on={shown === v} onPress={() => setTab(v)} />;
-  const groups = [...new Set(list.map((f) => f.properties?.name as string))];
+  const billed = flats.flatMap((f) => (f.meter_readings ?? []) as Rec[]).filter((r) => r.read_on.startsWith(month)).reduce((n, r) => n + num(r.amount), 0), due = lists.due.reduce((n, f) => n + f.due, 0);
+  const count = (v: View4, label: string, color: string, money = 0) => <Count testID={'show-' + v} n={lists[v].length} label={label} color={color} money={money} on={shown === v} onPress={() => setTab(v)} />;
+  const groups = [...new Set(list.map((f) => f.properties?.name as string))], ready = all.some((f) => f.last) && !!rate;
   return (
-    <Page>
-      <Round month={fmtPeriod(month)} done={lists.done.length} of={lived.length} units={sum('units')} billed={sum('amount')} due={lists.due.reduce((n, f) => n + f.due, 0)} photo={photo} type={() => void open({ flat: lists.todo[0]?.id })} />
-      {mains.filter((p) => !property || p.id === property).map((p) => <MainMeter key={p.id} p={p} flats={all.filter((f) => f.property_id === p.id)} changed={reload} />)}
-      {all.some((f) => f.last) && rate ? (
-        <Row gap={12} style={{ alignItems: 'stretch' }}>
-          <Tool testID="meterRate" icon="currency_rupee" title={t.mtrRateValue(unit(rate))} sub={t.mtrChange} onPress={setRate} /><Tool testID="meterStickers" icon="qr_code_2" title={t.mtrStickersShort} sub={t.mtrPrint} onPress={stickers} />
-        </Row>
-      ) : (
+    <Page gap={16}>
+      {ready ? <Round month={fmtPeriod(month)} done={lists.done.length} of={lived.length} /> : (
         <Card gap={4}>
           <T s={16} w={600}>{t.mtrStart}</T>
           <Step n={1} ok={!!rate} title={t.mtrStep1} sub={rate ? t.mtrRateValue(unit(rate)) : t.mtrStep1Help} action={<Btn testID="meterRate" small kind="outlined" label={rate ? t.mtrChange : t.mtrSet} onPress={setRate} />} />
@@ -84,39 +82,40 @@ function Meters({ flats: all, rate, mains, reload }: { flats: Rec[]; rate: numbe
           <Step n={3} title={t.mtrStep3} sub={t.mtrStep3Help} />
         </Card>
       )}
-      <Col gap={12}>
-        <Row wrap gap={8}>{chip('todo', t.mtrToRead)}{chip('done', t.mtrRead)}{chip('due', t.mtrNotPaid)}{chip('empty', t.mtrEmpty)}</Row>
-        {flats.length > 6 && <Input testID="meterSearch" placeholder={t.mtrSearch} aria-label={t.mtrSearch} value={q} onChange={setQ} suffix={<View style={{ paddingRight: 14 }}><Ic n="search" size={20} color={C.textMuted} /></View>} />}
-      </Col>
+      <Row gap={10} style={{ alignItems: 'stretch' }}>{count('todo', t.mtrToRead, C.text)}{count('done', t.mtrRead, C.success, billed)}{count('due', t.mtrNotPaid, lists.due.length ? C.danger : C.text, due)}</Row>
+      {flats.length > 6 && <Input testID="meterSearch" placeholder={t.mtrSearch} aria-label={t.mtrSearch} value={q} onChange={setQ} suffix={<View style={{ paddingRight: 14 }}><Ic n="search" size={20} color={C.textMuted} /></View>} />}
+      {shown === 'empty' && <T s={16} w={600}>{t.mtrEmpty}</T>}
       {!list.length && <EmptyState icon={words ? 'search_off' : shown === 'todo' ? 'task_alt' : 'bolt'} art={!words && shown === 'todo' ? 'meters' : null} message={words ? t.searchNoMatch(q) : shown === 'todo' ? t.mtrAllDone : t.mtrNoneYet} />}
       {groups.map((g) => (
         <Col key={g} gap={8}>
           {(groups.length > 1 || flats.some((f) => f.properties?.name !== g)) && <T s={13} w={600} c={C.textMuted}>{g}</T>}
           <Card pad={0}>
-            {list.filter((f) => f.properties?.name === g).map((f, i) => <View key={f.id}>{i > 0 && <Line />}<MeterRow f={f} view={shown} read={read(f)} open={() => void history(f)} photo={() => photo(true, f.id)} /></View>)}
+            {list.filter((f) => f.properties?.name === g).map((f, i) => <View key={f.id}>{i > 0 && <Line />}<MeterRow f={f} view={shown} read={read(f)} open={() => void (shown === 'due' || read(f) ? history(f) : open({ flat: f.id }))} takeMoney={() => takeMoney(f)} /></View>)}
           </Card>
         </Col>
       ))}
+      {shown !== 'empty' && lists.empty.length > 0 && <Card pad={0}><Go icon="door_front_door_outlined" label={`${t.mtrEmpty} (${lists.empty.length})`} onPress={() => setTab('empty')} /></Card>}
+      {mains.filter((p) => !property || p.id === property).map((p) => <MainMeter key={p.id} p={p} flats={all.filter((f) => f.property_id === p.id)} changed={reload} />)}
+      {ready && <Row gap={12} style={{ alignItems: 'stretch' }}><Tool testID="meterRate" icon="currency_rupee" title={t.mtrRateValue(unit(rate))} sub={t.mtrChange} onPress={setRate} /><Tool testID="meterStickers" icon="qr_code_2" title={t.mtrStickersShort} sub={t.mtrPrint} onPress={stickers} /></Row>}
     </Page>
   );
 }
-/** This month at a glance, and the one big button. */
-function Round({ month, done, of, units, billed, due, photo, type }: { month: string; done: number; of: number; units: number; billed: number; due: number; photo: (camera: boolean) => Promise<void>; type: () => void }) {
-  const phone = usePhone(), soft = 'rgba(255,255,255,0.78)', all = of > 0 && done === of;
-  const fact = (label: string, value: string) => <View style={{ flex: 1, minWidth: 0 }}><T s={12} c={soft}>{label}</T><T s={phone ? 16 : 20} w={600} c="#fff" max={1}>{value}</T></View>;
-  const link = (icon: string, label: string, onPress: () => unknown, testID?: string) => <Pressable testID={testID} role="button" onPress={() => void act(onPress)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, paddingHorizontal: 12, opacity: pressed ? 0.6 : 1 })}><Ic n={icon} size={18} color="#fff" /><T s={14} w={500} c="#fff">{label}</T></Pressable>;
+/** How far this month's round is. The camera button is the page's main button. */
+function Round({ month, done, of }: { month: string; done: number; of: number }) {
+  const phone = usePhone();
   return (
-    <Card hero gap={16}>
-      <Row gap={12}><View style={{ flex: 1 }}><T s={13} c={soft}>{month}</T><T s={phone ? 22 : 26} w={600} c="#fff" lh={1.3}>{all ? t.mtrRoundDone : t.mtrRound(done, of)}</T></View><Art pic="meters" size={88} /></Row>
+    <Card hero pad={phone ? 16 : undefined} gap={10}>
+      <Row gap={12}><View style={{ flex: 1 }}><T s={13} c="rgba(255,255,255,0.78)">{month}</T><T s={phone ? 20 : 26} w={600} c="#fff" lh={1.3}>{of > 0 && done === of ? t.mtrRoundDone : t.mtrRound(done, of)}</T></View><Art pic="meters" size={phone ? 64 : 88} /></Row>
       <View role="progressbar" aria-label={t.mtrRound(done, of)} style={{ height: 10, borderRadius: 5, backgroundColor: 'rgba(255,255,255,0.25)' }}><View style={{ height: 10, borderRadius: 5, backgroundColor: '#fff', width: `${of ? (100 * done) / of : 0}%` }} /></View>
-      <Row gap={12}>{fact(t.mtrUsed, String(Math.round(units * 100) / 100))}{fact(t.mtrBills, inr(billed))}{fact(t.mtrNotPaid, inr(due))}</Row>
-      <View style={{ flexDirection: phone ? 'column' : 'row', gap: phone ? 4 : 8, alignItems: phone ? 'stretch' : 'center' }}>
-        <Btn testID="meterPhoto" kind="outlined" icon="photo_camera" label={t.mtrPhoto} onPress={() => photo(true)} style={{ borderColor: '#fff', minHeight: 54 }} />
-        <Row style={{ justifyContent: 'center' }}>{phone && link('photo_library', t.mtrGallery, () => photo(false))}{link('edit', t.mtrType, type, 'meterType')}</Row>
-      </View>
     </Card>
   );
 }
+/** A large number that also picks the list below it. */
+const Count = ({ n, label, color, money, on, onPress, testID }: { n: number; label: string; color: string; money: number; on: boolean; onPress: () => void; testID: string }) => (
+  <Pressable testID={testID} role="button" aria-selected={on} onPress={onPress} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 92, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderRadius: R.lg, borderWidth: 2, borderColor: on ? C.primary : 'transparent', backgroundColor: on ? C.primarySoft : C.surface, opacity: pressed ? 0.7 : 1 })}>
+    <T s={26} w={600} lh={1.15} c={color}>{n}</T><T s={13} w={500} center>{label}</T>{money > 0 && <T s={12} c={C.textMuted} max={1}>{inr(money)}</T>}
+  </Pressable>
+);
 /** The owner's main meter (P3-OPR-06): it counts the tenants' sub-meters too, so main − tenants = what the owner used. */
 function MainMeter({ p, flats, changed }: { p: Rec; flats: Rec[]; changed: () => Promise<void> }) {
   const [last, prev] = (p.main_meter_readings ?? []) as Rec[], period = last?.units != null && prev;
@@ -135,6 +134,7 @@ function MainMeter({ p, flats, changed }: { p: Rec; flats: Rec[]; changed: () =>
       </Row>
       {period ? (
         <>
+          {mine >= 0 && main > 0 && <View aria-hidden style={{ flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', backgroundColor: C.goldSoft }}><View style={{ width: `${(100 * tenants) / main}%`, backgroundColor: C.gold }} /><View style={{ flex: 1, backgroundColor: C.primary }} /></View>}
           <Row gap={12}>{fact(t.mainTotal, main)}{fact(t.mainTenants, tenants)}{fact(t.mainYou, mine, true)}</Row>
           <T s={12} c={mine < 0 ? C.warning : C.textMuted}>{mine < 0 ? t.mainOdd : t.mainPeriod(fmtDate(prev.read_on), fmtDate(last.read_on))}</T>
         </>
@@ -149,8 +149,8 @@ function MainReading({ p, last, close }: { p: Rec; last?: Rec; close: (v?: unkno
   return (
     <FormDialog title={t.mainMeter} width={440} close={close} f={f} save={save} saveLabel={t.mtrSaveReading}>
       <T center c={C.textMuted}>{p.name}</T>
+      <Before last={last} />
       <BigNumber f={f} rule={(x) => amount(true)(x) || (!!last && !v.fresh && cents(x) < before && t.mtrTooLow(plain(before)))} auto />
-      <T center s={13} c={C.textMuted}>{last ? t.mtrLast(num(last.reading), fmtDate(last.read_on)) : t.mtrNever}</T>
       {last && (v.fresh || now < before) && <Check testID="newMeter" on={v.fresh} label={t.mtrNewMeter} onChange={(fresh) => f.set({ fresh, reading: v.reading })} />}
       <DateField f={f} k="date" label={t.mtrDate} first={last?.read_on} last={today()} />
     </FormDialog>
@@ -166,33 +166,34 @@ const Step = ({ n, ok, title, sub, action }: { n: number; ok?: boolean; title: s
     <View style={{ flex: 1, minWidth: 0 }}><T w={600}>{title}</T><T s={13} c={C.textMuted}>{sub}</T></View>{action}
   </Row>
 );
-/** One meter: tap the text for its readings; at the right what is wanted next (photo, or the money). */
-function MeterRow({ f, view, read, open, photo }: { f: Rec; view: View4; read: boolean; open: () => void; photo: () => unknown }) {
-  const o = f.lease?.occupants, last = f.last as Rec | null, bill = view === 'due' ? f.due : last?.amount;
+/** One meter. Not read: a tap opens the new reading. Read: the old ones. Not paid: take the money, call or remind. */
+function MeterRow({ f, view, read, open, takeMoney }: { f: Rec; view: View4; read: boolean; open: () => void; takeMoney: () => unknown }) {
+  const o = f.lease?.occupants, last = f.last as Rec | null, due = view === 'due', bill = due ? f.due : last?.amount;
   return (
-    <Row gap={10} style={{ paddingLeft: 14, paddingRight: view === 'due' || !read ? 8 : 14 }}>
-      <Pressable testID={'meter' + f.id} role="button" onPress={open} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
+    <View>
+      <Pressable testID={'meter' + f.id} role="button" onPress={open} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingHorizontal: 14, paddingVertical: 12, opacity: pressed ? 0.7 : 1 })}>
         <IconTile n={read ? 'check' : 'bolt'} t={read ? 'success' : 'primary'} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T s={15} w={600}>{flatLabel(f)}</T>{!!o?.name && <T s={13} c={C.textSecondary} max={1}>{o.name}</T>}
+          <T s={16} w={600}>{flatLabel(f)}</T>{!!o?.name && <T s={13} c={C.textSecondary} max={1}>{o.name}</T>}
           <T s={12} c={C.textMuted}>{last ? (read && last.units != null ? `${num(last.reading)} · ${t.mtrUnits(num(last.units))}` : t.mtrLastShort(num(last.reading), fmtDate(last.read_on))) : t.mtrNever}</T>
         </View>
-        {(view === 'due' || (read && bill != null)) && <Col gap={2} style={{ alignItems: 'flex-end' }}><T w={600}>{inr(bill)}</T>{view !== 'due' && last?.invoices && <Status s={last.invoices.status} tone={invoiceTone} />}</Col>}
+        {due || read ? bill != null && <Col gap={2} style={{ alignItems: 'flex-end' }}><T s={due ? 18 : undefined} w={600} c={due ? C.danger : undefined}>{inr(bill)}</T>{!due && last?.invoices && <Status s={last.invoices.status} tone={invoiceTone} />}</Col>
+          : <View style={{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center', backgroundColor: C.primarySoft }}><T s={14} w={600} c={C.primaryDark}>{t.mtrReadNow}</T></View>}
       </Pressable>
-      {view === 'due' ? <ContactButtons phone={o?.phone} name={o?.name ?? ''} message={(m) => m.mtrRemind(o?.name ?? '', flatLabel(f), inr(f.due))} />
-        : !read && <Pressable testID={'meterPhoto' + f.id} role="button" aria-label={`${t.mtrPhoto} ${flatLabel(f)}`} onPress={() => void act(photo)} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primarySoft, opacity: pressed ? 0.6 : 1 })}><Ic n="photo_camera" size={22} color={C.primary} /></Pressable>}
-    </Row>
+      {due && <Row gap={8} style={{ paddingLeft: 14, paddingRight: 8, paddingBottom: 12 }}><Btn testID={'takeMoney' + f.id} icon="payments_outlined" label={t.ckTakeMoney} onPress={takeMoney} style={{ flex: 1 }} /><ContactButtons phone={o?.phone} name={o?.name ?? ''} message={(m) => m.mtrRemind(o?.name ?? '', flatLabel(f), inr(f.due))} /></Row>}
+    </View>
   );
 }
 
 type Found = { key: string | null; reading: number | null; note: string };
 /** Photo → flat and number (the owner checks both) → units → amount → the bill. Without a photo everything is typed. */
-function Reading({ photo, flat, flats, rate, close }: { photo?: Picked; flat?: string; flats: Rec[]; rate: number | null; close: (v?: Rec) => void }) {
+function Reading({ photo: first, flat, flats, rate, close }: { photo?: Picked; flat?: string; flats: Rec[]; rate: number | null; close: (v?: Rec | 'old') => void }) {
   const f = useForm({ flat: flat ?? null as string | null, reading: '', rate: rate ? String(rate) : '', date: today(), due: addDays(today(), 7), bill: true, fresh: false });
-  const [busy, setBusy] = useState(!!photo), [got, setGot] = useState<Found | null>(null), [more, setMore] = useState(false), [pick, setPick] = useState(!flat);
+  const [photo, setPhoto] = useState(first), [busy, setBusy] = useState(!!first), [got, setGot] = useState<Found | null>(null), [more, setMore] = useState(false), [pick, setPick] = useState(!flat);
   useEffect(() => {
     if (!photo) return;
     let here = true;
+    setBusy(true); setGot(null);
     void (async () => {
       let key: string | null = null, note: string = t.mtrCheck, reading: number | null = null, found: string | null = null;
       try {
@@ -205,12 +206,13 @@ function Reading({ photo, flat, flats, rate, close }: { photo?: Picked; flat?: s
       if (!here) return;
       // a sticker that was read beats the flat the camera was opened from: it is the meter in the photo
       const id = flats.some((x) => x.id === found) ? found : null;
-      f.set({ flat: id ?? flat ?? null, ...(reading !== null ? { reading: String(reading) } : {}) });
-      setPick(!id && !flat); setGot({ key, reading, note: id || flat ? note : `${note} ${t.mtrNoSticker}` }); setBusy(false);
+      f.set({ flat: id ?? f.v.flat ?? null, ...(reading !== null ? { reading: String(reading) } : {}) });
+      setPick(!id && !f.v.flat); setGot({ key, reading, note: id || f.v.flat ? note : `${note} ${t.mtrNoSticker}` }); setBusy(false);
     })();
     return () => { here = false; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const v = f.v, chosen = flats.find((x) => x.id === v.flat), last = chosen?.last as Rec | null | undefined, lease = chosen?.lease as Rec | null | undefined, name = lease?.occupants?.name ?? '';
+  }, [photo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const take = async (camera: boolean) => { const p = await pickPhoto(camera); if (p) setPhoto(p); };
+  const phone = usePhone(), v = f.v, chosen = flats.find((x) => x.id === v.flat), last = chosen?.last as Rec | null | undefined, lease = chosen?.lease as Rec | null | undefined, name = lease?.occupants?.name ?? '';
   const now = cents(v.reading), before = last ? cents(last.reading) : NaN, counted = !!last && !v.fresh, used = counted ? now - before : NaN, price = cents(v.rate);
   const billable = !!lease && used > 0, total = billable && v.bill && price > 0 ? Math.round((used * price) / 100) : 0; // hundredths of a rupee, like the server
   const usual = usualUnits(chosen), high = counted && usual > 0 && used / 100 > usual * 2;
@@ -221,13 +223,19 @@ function Reading({ photo, flat, flats, rate, close }: { photo?: Picked; flat?: s
   const readingRule = (x: string) => amount(true)(x) || (counted && cents(x) < before && t.mtrTooLow(plain(before)));
   return (
     <FormDialog title={t.mtrNewReading} width={480} close={close} f={f} save={save} off={busy} saveLabel={total > 0 ? t.mtrSaveBill(inr(total / 100, true)) : t.mtrSaveReading}>
-      {photo?.uri && <Image source={{ uri: photo.uri }} resizeMode="contain" aria-label={t.mtrSeePhoto} style={{ width: '100%', height: 190, borderRadius: R.md, backgroundColor: C.surfaceAlt }} />}
-      {busy ? <T center c={C.textMuted}>{t.mtrReading}</T> : got && <Note icon="info_outline" t={got.reading === null || got.note !== t.mtrCheck ? 'warning' : 'primary'}>{got.note}</Note>}
       {chosen && !pick ? (
         <Row gap={12}><IconTile n="bolt" size={44} /><View style={{ flex: 1, minWidth: 0 }}><T s={18} w={600}>{flatLabel(chosen)}</T><T s={13} c={C.textMuted} max={1}>{[name || t.mtrEmptyFlat, chosen.properties?.name].filter(Boolean).join(' · ')}</T></View><Btn testID="changeFlat" small kind="text" label={t.mtrChange} onPress={() => setPick(true)} /></Row>
       ) : <FlatField f={f} flats={flats} onChange={() => { f.set({ fresh: false }); setPick(false); }} />}
+      {photo?.uri && <Image source={{ uri: photo.uri }} resizeMode="contain" aria-label={t.mtrSeePhoto} style={{ width: '100%', height: 190, borderRadius: R.md, backgroundColor: C.surfaceAlt }} />}
+      {busy ? <T center c={C.textMuted}>{t.mtrReading}</T> : got && <Note icon="info_outline" t={got.reading === null || got.note !== t.mtrCheck ? 'warning' : 'primary'}>{got.note}</Note>}
+      {photo ? !busy && <Btn testID="readingPhoto" small kind="text" icon="photo_camera" label={t.mtrRetake} onPress={() => take(true)} style={{ alignSelf: 'center' }} /> : chosen && !pick && (
+        <Col gap={8}>
+          <Row gap={10}><Btn testID="readingPhoto" kind="outlined" icon="photo_camera" label={t.mtrPhoto} onPress={() => take(true)} style={{ flex: 1, minHeight: 52, borderColor: C.primary }} />{phone && <IconBtn n="photo_library" color={C.primary} label={t.mtrGallery} onPress={() => take(false)} />}</Row>
+          <T center s={13} c={C.textMuted}>{t.mtrOr}</T>
+        </Col>
+      )}
+      {chosen && <Before last={last} />}
       <BigNumber f={f} rule={readingRule} auto={!photo && !!chosen} />
-      {chosen && <T center s={13} c={C.textMuted}>{last ? t.mtrLast(num(last.reading), fmtDate(last.read_on)) : t.mtrNever}</T>}
       {last && (v.fresh || now < before) && <Check testID="newMeter" on={v.fresh} label={t.mtrNewMeter} sub={t.mtrNewMeterHelp} onChange={(fresh) => f.set({ fresh, reading: v.reading })} />}
       {high && <Note icon="warning" t="warning">{t.mtrHigh(plain(used), Math.round(usual))}</Note>}
       {chosen && now >= 0 && !(used < 0) && (
@@ -240,9 +248,16 @@ function Reading({ photo, flat, flats, rate, close }: { photo?: Picked; flat?: s
       {billable && v.bill && (more || !rate) && <Field f={f} k="rate" label={t.mtrRate} prefix="₹" inputMode="decimal" rule={(x) => !(cents(x) > 0) && t.mtrRateRequired} />}
       {more && <><FieldRow><DateField f={f} k="date" label={t.mtrDate} first={last?.read_on} last={today()} />{billable && v.bill && <DateField f={f} k="due" label={t.dueDate} first={today()} />}</FieldRow>{billable && <Check testID="makeBill" on={v.bill} label={t.mtrMakeBill(name)} onChange={(bill) => f.set({ bill })} />}</>}
       {chosen && !more && <Btn testID="moreOptions" kind="text" icon="tune" label={billable && v.bill ? t.mtrOptionsDue(fmtDate(v.due)) : t.mtrOptions} onPress={() => setMore(true)} />}
+      {last && v.flat === flat && !photo && <Btn testID="oldReadings" kind="text" icon="receipt_long_outlined" label={t.mtrHistory} onPress={() => close('old')} />}
     </FormDialog>
   );
 }
+/** The last number, right above the box for the new one: the digits are easy to compare. */
+const Before = ({ last }: { last?: Rec | null }) => (last ? (
+  <Row gap={12} style={{ paddingVertical: 12, paddingHorizontal: 16, borderRadius: R.lg, backgroundColor: C.surfaceAlt }}>
+    <View style={{ flex: 1, minWidth: 0 }}><T s={13} w={500} c={C.textLabel}>{t.mtrLastNumber}</T><T s={12} c={C.textMuted}>{fmtDate(last.read_on)}</T></View><T s={26} w={600} ls={2} c={C.textSecondary}>{num(last.reading)}</T>
+  </Row>
+) : <T center s={13} c={C.textMuted}>{t.mtrNever}</T>);
 /** The one number that matters, large enough to compare with the photo. */
 export function BigNumber({ f, rule, auto }: { f: FormState<any>; rule: (v: string) => string | false; auto: boolean }) {
   const [focus, setFocus] = useState(false), error = f.err.reading;
