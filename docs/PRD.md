@@ -150,6 +150,7 @@ A multi-tenant SaaS for flat owners in India to manage their properties, tenants
 | P1-UX-02 | One form style in all apps: label above a large box, icon, clear mistakes, lists from the bottom on phones, one tap for few answers | Must |
 | P1-UX-03 | Green design in all apps; daily jobs one tap from Home and from the + on phones; main buttons at the bottom | Must |
 | P1-UX-04 | Expenses: a form of taps (amount, kind, day, property, bill photo); phones show the month, the kinds and the days | Must |
+| P1-UX-05 | The app's own logo (red account book with ₹) on the login pages, menu, loading page, browser tab and phone icon | Must |
 | P1-VOICE-01 | Voice for people who type slowly or cannot read: 🎤 Speak turns speech (Hindi, Marathi, English, mixed) into text in the complaint description, the notice message and the expense note; a tenant can add a voice note (≤ 2 min) to a complaint and an owner can send a notice as a voice message; the other side plays it. Recordings are private files; only the tenants of the notice's flats can play a voice notice. | Phase 1 |
 | P1-I18N-01 | The owner app in English, Hindi and Marathi, chosen on the login page, in More or in Settings, and remembered on the device | Must |
 

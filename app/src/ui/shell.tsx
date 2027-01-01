@@ -2,6 +2,7 @@
 import React, { Children, createContext, Fragment, isValidElement, useContext, useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, TextInput, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppLogo } from './art';
 import { uiWords } from '../core/lang';
 import { initials } from '../core/format';
 import { IconBtn, Row, T } from './base';
@@ -31,11 +32,11 @@ function SideItem({ i, on, go }: { i: NavItem; on: boolean; go: (p: string) => v
     </View>
   );
 }
-/** The owner's logo; none or a broken link shows the house. */
+/** The owner's logo; none or a broken link shows the app's own. */
 function Mark({ url }: { url?: string | null }) {
   const [bad, setBad] = useState(false);
   if (url && !bad) return <Image testID="brandLogo" source={{ uri: url }} onError={() => setBad(true)} resizeMode="contain" style={{ width: 38, height: 38, borderRadius: 12 }} />;
-  return <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primary }}><LineIcon d={D.house} size={22} color="#fff" stroke={1.8} /></View>;
+  return <AppLogo size={38} />;
 }
 const Section = ({ label, top = 0 }: { label: string; top?: number }) => <T s={11} w={500} ls={1} c={C.textMuted} style={{ paddingHorizontal: 14, paddingTop: top, paddingBottom: 6 }}>{label}</T>;
 function Sidebar({ p, go }: { p: ShellProps; go: (path: string) => void }) {

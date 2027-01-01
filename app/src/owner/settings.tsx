@@ -9,7 +9,8 @@ import { api, db, row, rows } from '../core/session';
 import { ChoiceChip, Btn, Card, Chip, Col, EmptyState, H2, Row, Spinner, T } from '../ui/base';
 import { PillTabs, Table } from '../ui/data';
 import { Field, FormDialog, PasswordField, SelectField, Toggle, useForm } from '../ui/form';
-import { D, Ic, LineIcon } from '../ui/icons';
+import { Ic } from '../ui/icons';
+import { AppLogo } from '../ui/art';
 import { useLoad } from '../ui/loaded';
 import { act, openDialog, toast } from '../ui/overlay';
 import { C, productName, usePhone } from '../ui/theme';
@@ -116,7 +117,7 @@ function OrgTab({ org, settings, onSaved }: { org: Rec; settings: Rec; onSaved: 
         <Card testID="brandingCard" gap={14}>
           <View><H2>{t.branding}</H2><T s={13} c={C.textMuted}>{t.brandingHelp(productName)}</T></View><Field f={f} k="brand" label={t.brandName} placeholder={t.brandNameHint} rule={(v) => v.trim().length > 60 && t.rangeRule(1, 60)} /><T w={500}>{t.logo}</T>
           <Row wrap gap={12}>
-            <View style={{ width: 64, height: 64, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: f.v.logoUrl ? '#fff' : C.primary }}>{f.v.logoUrl ? <Image source={{ uri: f.v.logoUrl }} accessibilityLabel={t.logo} resizeMode="contain" style={{ width: 64, height: 64 }} /> : <LineIcon d={D.house} size={30} color="#fff" stroke={1.8} />}</View>
+            <View style={{ width: 64, height: 64, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}>{f.v.logoUrl ? <Image source={{ uri: f.v.logoUrl }} accessibilityLabel={t.logo} resizeMode="contain" style={{ width: 64, height: 64 }} /> : <AppLogo size={64} />}</View>
             <Btn kind="outlined" icon="upload_outlined" label={t.uploadLogo} onPress={upload} />{f.v.logo && <Btn kind="text" label={t.remove} onPress={() => f.set({ logo: null, logoUrl: null })} />}
           </Row>
           <T s={13} c={C.textMuted}>{t.logoRule}</T>

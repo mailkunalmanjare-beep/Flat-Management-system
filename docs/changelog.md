@@ -7,6 +7,7 @@
 
 ## [Unreleased]
 
+- P1-UX-05: **new logo**, a red account book (bahi-khata) with a gold ₹, on the login pages, the computer menu, the loading page, the browser tab and the phone icon; the Android icon and opening screen are cream behind it. An owner's own logo still replaces it in the menu. The app stays green.
 - P1-UX-04: **easier expenses**. The form is mostly taps: a large amount, eight picture buttons for the kind, Today / Yesterday / Other day, the property, a photo of the bill; Save shows the amount. Phones: a card with the month's total, where the money went (tap to filter) and the expenses by day; a tap opens one to change or remove it.
 - P1-UX-03 (ADR-056): **green design, daily jobs one tap away**. Deep green with a little gold in every app, pictures and icons in the same green. Phones: round buttons under the main card (owner: take money, add tenant, read meter, add expense; tenant: pay, complaint, payments, documents), a large + between the owner's tabs, the page's main buttons at the bottom above the tabs, picture cards and the six-month chart on the owner's home. Complaints moved from the tabs to More, Home and the +. PDFs (invoices, receipts, reports, settlements) use the same colours; "to pay" is amber.
 - Fixed: in the phone app, Back after a form opened by a link forgot the page before it.

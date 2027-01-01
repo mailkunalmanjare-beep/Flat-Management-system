@@ -3,12 +3,11 @@ import React, { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uiWords } from '../core/lang';
-import { Art, type ArtName } from './art';
+import { AppLogo, Art, type ArtName } from './art';
 import { errorText } from '../core/errors';
 import { indianMobile } from '../core/format';
 import { Btn, ErrorBanner, Row, Spinner, T } from './base';
 import { Field, useForm } from './form';
-import { D, LineIcon } from './icons';
 import { C, heroBg, isWeb, productName, R, usePhone } from './theme';
 
 /** Sign-in pages: form on white; on wide screens a blue panel with the headline beside it. */
@@ -18,6 +17,7 @@ export function AuthLayout({ tagline, body, title, subtitle, footer, children, w
     <KeyboardAvoidingView behavior="padding" enabled={!isWeb} style={{ flex: 1, backgroundColor: C.surface, borderRadius: phone ? 0 : 26 }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: phone ? 20 : 40, paddingVertical: phone ? 24 : 40 }}>
         <View style={{ width: '100%', maxWidth: width }}>
+          {phone && <Row gap={10} style={{ alignSelf: 'center', marginBottom: 16 }}><AppLogo size={40} /><T s={20} w={600}>{productName}</T></Row>}
           {phone && art && <Art pic={art} size={150} style={{ alignSelf: 'center', marginBottom: 12 }} />}
           {title && <T s={28} w={600} lh={1.3} h>{title}</T>}{subtitle && <T c={C.textMuted} style={{ marginTop: 4 }}>{subtitle}</T>}{(title || subtitle) && <View style={{ height: 16 }} />}
           {children}
@@ -37,7 +37,7 @@ function BrandPanel({ headline, body }: { headline: string; body?: string }) {
   return (
     <View style={{ flex: 1, padding: 40, borderRadius: 26, overflow: 'hidden', ...heroBg }}>
       <View style={{ position: 'absolute', right: -120, bottom: -140, width: 460, height: 460, borderRadius: 230, borderWidth: 60, borderColor: 'rgba(255,255,255,0.10)' }} />
-      <Row gap={12}><View style={{ width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }}><LineIcon d={D.house} size={24} color={C.primary} stroke={1.8} /></View><T s={22} w={600} c="#fff">{productName}</T></Row>
+      <Row gap={12}><AppLogo size={42} /><T s={22} w={600} c="#fff">{productName}</T></Row>
       <View style={{ flex: 1 }} />
       <T s={44} w={600} lh={1.15} ls={-1} c="#fff" style={{ maxWidth: 460 }}>{headline}</T>{body && <T s={15} c={C.primaryTint} style={{ maxWidth: 420, marginTop: 18 }}>{body}</T>}
       <Art pic="building" size={380} style={{ alignSelf: 'flex-end', marginTop: 12, marginBottom: -56, marginRight: -8 }} />

@@ -10,6 +10,8 @@ export const ART = {
 };
 export type ArtName = keyof typeof ART;
 export const Art = ({ pic, size, style }: { pic: ArtName; size: number; style?: StyleProp<ImageStyle> }) => <Image testID={'art-' + pic} aria-hidden source={ART[pic]} resizeMode="contain" style={[{ width: size, height: size }, style]} />;
+/** P1-UX-05: the app's own logo, the red account book. */
+export const AppLogo = ({ size }: { size: number }) => <Image testID="appLogo" aria-hidden source={require('../../assets/logo.webp')} style={{ width: size, height: size, borderRadius: size * 0.28 }} />;
 /** The picture of an empty page, by the icon it already has. Searches without a result and small lists keep the icon. */
 export const artOf: Record<string, ArtName> = {
   build_outlined: 'complaints', campaign_outlined: 'notices', notifications_none: 'notices', apartment_outlined: 'property', door_front_door_outlined: 'property', bolt: 'meters', task_alt: 'paid', check: 'paid',

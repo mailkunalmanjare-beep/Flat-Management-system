@@ -28,7 +28,6 @@
     body { overflow: hidden; }
     #root { display: flex; height: 100%; flex: 1; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; font: 600 20px system-ui, -apple-system, "Segoe UI", sans-serif; color: #1B1B1F; }
-    #splash .mark { width: 56px; height: 56px; border-radius: 16px; background: #12713F; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; }
     #splash .spin { width: 28px; height: 28px; border: 3px solid #B4DFC2; border-top-color: #12713F; border-radius: 50%; animation: s .8s linear infinite; }
     @keyframes s { to { transform: rotate(360deg); } }
   </style>
@@ -36,6 +35,6 @@
 <body>
   <noscript>Please turn on JavaScript to use this website.</noscript>
   <!-- The loading screen; the app replaces it when it starts -->
-  <div id="root"><div id="splash"><div class="mark">F</div>{{title}}<div class="spin"></div></div></div>
+  <div id="root"><div id="splash"><img src="/icons/Icon-192.png" alt="" width="64" height="64" style="border-radius:18px">{{title}}<div class="spin"></div></div></div>
 </body>
 </html>
