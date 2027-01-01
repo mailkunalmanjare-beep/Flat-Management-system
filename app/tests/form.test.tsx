@@ -20,7 +20,7 @@ test('a wrong answer says so under its box', async () => {
   expect(screen.getAllByTestId('fieldError').length).toBe(1);
 });
 test('on a phone a list opens from the bottom with its question on top; a tap chooses', async () => {
-  await open('/expenses', 'Add expense');
+  await open('/complaints', 'New complaint');
   await act(async () => { fireEvent.press(screen.getByTestId('category')); }); await settle();
   expect(screen.getByTestId('sheet')).toBeTruthy(); expect(screen.getByTestId('sheetTitle')).toHaveTextContent('Category');
   await act(async () => { fireEvent.press(screen.getAllByRole('menuitem')[1]); }); await settle();

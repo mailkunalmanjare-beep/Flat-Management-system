@@ -35,7 +35,7 @@ const TAPS: [path: string, taps: string[], then: string | RegExp][] = [
   ['/flats/flat31', ['Lease', 'Add tenant'], t.fullName], ['/flats/flat31', ['Lease', 'Move out'], t.moveOut], ['/flats/flat34', ['Add lease'], /^(Monthly rent \*?|Monthly rent|Who is the tenant\?)$/], ['/occupants', ['Add tenant'], /^(Flat|Which flat\?)$/],
   ['/invoices', ['Generate now'], t.month], ['/invoices', ['Ad hoc invoice'], 'Flat'], ['/invoices/inv0', ['Record payment'], 'Amount'], ['/payments', ['To approve (2)'], /UTR 412345678901/], ['/complaints', ['New complaint'], 'Title'],
   ['/residents', ['Invite tenant'], /^(Flat|Which flat\?)$/], ['/residents', ['Lease requests'], 'We would like to stay one more year with the same rent.'], ['/notices', ['New notice'], 'Title'], ['/notices', ['Messages log'], '+919822010001'],
-  ['/expenses', ['Add expense'], 'Amount'], ['/police', ['Priyanka Raghunathan Deshmukh'], /Haveli/], ['/agreements', ['Priyanka Raghunathan Deshmukh'], 'Ramesh Chandrakant Patil'], ['/settings', ['Billing rules'], t.dueDay], ['/settings', ['Subscription'], 'Professional'], ['/settings', ['Audit log'], 'Invoice'],
+  ['/expenses', ['Add expense'], 'How much did you spend?'], ['/police', ['Priyanka Raghunathan Deshmukh'], /Haveli/], ['/agreements', ['Priyanka Raghunathan Deshmukh'], 'Ramesh Chandrakant Patil'], ['/settings', ['Billing rules'], t.dueDay], ['/settings', ['Subscription'], 'Professional'], ['/settings', ['Audit log'], 'Invoice'],
 ];
 let nav: Nav, s: AppSession;
 async function open(path = '/', width = 360, scale = 1) {

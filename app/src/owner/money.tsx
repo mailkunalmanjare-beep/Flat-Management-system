@@ -1,27 +1,24 @@
 // Port of admin_web/lib/screens/money_screens.dart: occupants, invoices, payments, expenses.
 import React, { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { addDays, fmtDate, fmtPeriod, inr, isoDate, isoMonth, num, ordinal, toDate, today } from '../core/format';
+import { fmtDate, fmtPeriod, inr, isoDate, num, ordinal } from '../core/format';
 import { livePayments, monthTracker, type Rec } from '../core/money';
-import { api, db, row, rows } from '../core/session';
+import { db, row, rows } from '../core/session';
 import { use } from '../core/store';
 import { call } from '../ui/call';
-import { Btn, Card, Chip, ChoiceChip, Col, EmptyState, IconBtn, Initials, Line, Row, T } from '../ui/base';
+import { Btn, Card, Chip, ChoiceChip, EmptyState, IconBtn, Initials, Line, Row, T } from '../ui/base';
 import { monthTone, Table } from '../ui/data';
-import { DateField, Field, FormDialog, Select, SelectField, useForm } from '../ui/form';
+import { Field, useForm } from '../ui/form';
 import { Ic } from '../ui/icons';
 import { useLoad } from '../ui/loaded';
-import { openDialog } from '../ui/overlay';
 import { usePage } from '../ui/routes';
-import { addText, SpeakButton } from '../ui/voice';
 import { C, usePhone } from '../ui/theme';
 import { adhocDialog, cancelInvoiceDialog, generateDialog, paymentLinkDialog, recordPaymentDialog } from './billing_dialogs';
 import { InvoiceTable, PaymentTable } from './flat';
-import { lastMonths } from './home';
 import { KycChip } from './kyc';
 import { occupantDialog } from './occupant_dialogs';
 import { ProofList } from './proofs';
-import { useAddNow, speak, amount, amountOf, ask, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, openStored, options, Page, PhoneActions, pickAndUpload, refreshCounts, required, Section, Status, t, useActions, useOwner, write } from './ui';
+import { amount, counts, Fact, Facts, fetched, Filter, Filters, flatLabel, flatWhere, Frame, invoiceTone, liveProperties, Load, monthWord, one, openPdf, Page, PhoneActions, Section, Status, t, useActions, useOwner } from './ui';
 
 const FLAT = 'flats(number,property_id,blocks(name),properties(name))';
 /** Status chips above a list: one line to swipe on phones instead of three. */
@@ -146,53 +143,5 @@ export function PaymentsScreen() {
         {waiting ? <ProofList onDone={q.reload} /> : <Load of={q}>{(list, reload) => <PaymentTable list={list} reload={reload} flats />}</Load>}
       </Page>
     </Frame>
-  );
-}
-
-const CATEGORIES = ['REPAIR', 'ELECTRICITY', 'WATER', 'SALARY', 'TAX', 'CLEANING', 'SECURITY', 'OTHER'];
-/** P1-EXP-01..03: one month's expenses with bills, category filter and total. */
-export function ExpensesScreen() {
-  const [month, setMonth] = useState(isoMonth(new Date())), [category, setCategory] = useState<string | null>(null);
-  const q = useLoad(async () => {
-    const from = month + '-01', d = toDate(from);
-    let x = db.from('expenses').select('*,properties(name)').is('deleted_at', null).gte('expense_date', from).lt('expense_date', isoDate(new Date(d.getFullYear(), d.getMonth() + 1, 1)));
-    if (category) x = x.eq('category', category);
-    const [list, properties] = await Promise.all([rows(x.order('expense_date', { ascending: false })), liveProperties()]);
-    return { list, properties };
-  }, `expenses:${category}:${month}`, { keep: true });
-  const edit = async (properties: Rec[], e?: Rec) => { if (await openDialog((close) => <ExpenseDialog e={e} properties={properties} close={close} />)) { refreshCounts(); await q.reload(); } };
-  useAddNow(!!q.data?.properties.length, () => edit(q.data!.properties));
-  const remove = async (e: Rec) => { if ((await ask(t.removeExpenseConfirm, t.remove)) && (await write(() => api.delete('/expenses/' + e.id)))) await q.reload(); };
-  return (
-    <Frame title={t.navExpenses}>
-      <Page>
-        <Filters>
-          <Filter w={180} half><Select label={t.month} value={month} onChange={setMonth} options={lastMonths(24).map((m) => ({ value: m, label: fmtPeriod(m) }))} /></Filter><Filter w={200} half><Select label={t.category} value={category} onChange={setCategory} options={[{ value: null, label: t.all }, ...options(CATEGORIES)]} /></Filter>
-        </Filters>
-        <Load of={q}>
-          {({ list, properties }) => (
-            <Col gap={16}>
-              <Row wrap gap={16}><Fact label={t.total} value={inr(list.reduce((a, e) => a + num(e.amount), 0), true)} /><Btn icon="add" label={t.addExpense} disabled={!properties.length} onPress={() => void edit(properties)} /></Row>
-              {!list.length ? <EmptyState icon="account_balance_wallet_outlined" message={t.noExpenses} /> : (
-                <Table phoneTitle={2} phoneTrailing={4} flex={[3, 4, 3, 4, 3, 4]} columns={[t.date, t.property, t.category, t.vendorOptional, t.amount, '']} numeric={[4]} rows={list.map((e) => [fmtDate(e.expense_date), e.properties?.name ?? '—', t.enumLabel(e.category), e.vendor_name ?? '—', inr(e.amount, true), (
-                  <Row>{e.bill_key && <IconBtn n="attach_file" label={t.bill} onPress={() => openStored(e.bill_key)} />}<IconBtn n="edit_outlined" label={t.edit} onPress={() => void edit(properties, e)} /><IconBtn n="delete_outline" label={t.remove} onPress={() => void remove(e)} /></Row>
-                )])} />
-              )}
-            </Col>
-          )}
-        </Load>
-      </Page>
-    </Frame>
-  );
-}
-function ExpenseDialog({ e, properties, close }: { e?: Rec; properties: Rec[]; close: (v?: any) => void }) {
-  const f = useForm({ property: e?.property_id ?? (properties.length === 1 ? properties[0].id : null), category: e?.category ?? null, amount: String(e?.amount ?? ''), date: e?.expense_date ?? today(), vendor: e?.vendor_name ?? '', note: e?.note ?? '', bill: e?.bill_key ?? null, billName: t.billAttached });
-  const save = () => { const v = f.v, body = { propertyId: v.property, category: v.category, amount: amountOf(v.amount), expenseDate: v.date, vendorName: v.vendor, note: v.note, billKey: v.bill }; return e ? api.put('/expenses/' + e.id, body) : api.post('/expenses', body); };
-  return (
-    <FormDialog title={e ? t.editExpense : t.addExpense} close={close} f={f} save={save}>
-      <SelectField f={f} k="property" label={t.property} options={properties.map((p) => ({ value: p.id, label: p.name }))} rule={required} /><SelectField f={f} k="category" label={t.category} options={options(CATEGORIES)} rule={required} />
-      <Field f={f} k="amount" label={t.amount} prefix="₹" inputMode="decimal" rule={amount()} /><DateField f={f} k="date" label={t.date} first={addDays(today(), -3660)} last={today()} /><Field f={f} k="vendor" label={t.vendorOptional} /><Field f={f} k="note" label={t.noteOptional} /><SpeakButton words={t.voice} toText={speak} onText={(s) => f.set({ note: addText(f.v.note, s) })} />
-      <Btn kind="outlined" icon="upload_file" label={f.v.bill ? f.v.billName : t.attachBill} style={{ alignSelf: 'flex-start' }} onPress={async () => { const x = await pickAndUpload('expenses'); if (x) f.set({ bill: x.key, billName: x.name }); }} />
-    </FormDialog>
   );
 }
